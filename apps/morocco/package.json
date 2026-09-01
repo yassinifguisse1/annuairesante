@@ -1,0 +1,45 @@
+{
+  "name": "@annuaire-sante/morocco",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "next build --webpack",
+    "build:vercel": "convex deploy --cmd 'pnpm build'",
+    "convex:codegen": "convex codegen",
+    "convex:deploy": "convex deploy",
+    "convex:dev": "convex dev",
+    "dev": "next dev",
+    "lint": "eslint .",
+    "start": "next start",
+    "test": "node --experimental-strip-types --test routing/routes.test.ts i18n/locales.test.ts i18n/format.test.ts seo/hreflang.test.ts config/navigation.test.ts config/professionals.test.ts config/professional-directory.test.ts config/companies.test.ts config/company-directory.test.ts config/equipment-directory.test.ts config/home-care-directory.test.ts config/city-directory.test.ts config/editorial.test.ts domain/directory-view.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@annuaire-sante/config": "workspace:*",
+    "@annuaire-sante/i18n": "workspace:*",
+    "@annuaire-sante/seo": "workspace:*",
+    "@annuaire-sante/tailwind-config": "workspace:*",
+    "@annuaire-sante/ui": "workspace:*",
+    "@fontsource-variable/figtree": "catalog:",
+    "@fontsource-variable/noto-sans": "catalog:",
+    "@radix-ui/react-select": "catalog:",
+    "clsx": "catalog:",
+    "convex": "catalog:",
+    "lucide-react": "catalog:",
+    "next": "catalog:",
+    "next-intl": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwind-merge": "catalog:"
+  },
+  "devDependencies": {
+    "@annuaire-sante/eslint-config": "workspace:*",
+    "@annuaire-sante/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint": "catalog:",
+    "eslint-config-next": "catalog:",
+    "typescript": "catalog:"
+  }
+}

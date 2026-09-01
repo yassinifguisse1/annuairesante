@@ -1,0 +1,10 @@
+@import "@annuaire-sante/tailwind-config/base.css";
+
+@theme {
+  --color-country: #ea580c;
+}
+
+body {
+  background: #fafafa;
+  color: #171717;
+}

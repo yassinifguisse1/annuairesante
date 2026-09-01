@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@source "../../packages/ui/src";
+
+@theme {
+  --font-sans: Arial, Helvetica, sans-serif;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    min-height: 100%;
+  }
+
+  body {
+    min-height: 100%;
+    margin: 0;
+  }
+}

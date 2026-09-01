@@ -1,0 +1,46 @@
+import { SearchX } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+
+export type CompanyEmptyStateProps = {
+  resetHref: `/${string}`;
+  hasFilters: boolean;
+};
+
+export async function CompanyEmptyState({
+  resetHref,
+  hasFilters,
+}: CompanyEmptyStateProps) {
+  const t = await getTranslations("companyDirectory.results");
+
+  return (
+    <div className="grid min-h-[24rem] place-items-center rounded-[1.3rem] border border-dashed border-[#087f7859] bg-[#f7fbfa] px-5 py-10 text-center">
+      <div className="max-w-md">
+        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#dff3ef] text-[#087f78]">
+          <SearchX aria-hidden="true" size={27} strokeWidth={1.7} />
+        </span>
+        <h2 className="mt-5 font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-semibold tracking-[-0.035em] text-[#171d1f]">
+          {t("emptyTitle")}
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-[#567176]">
+          {t("emptyDescription")}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {hasFilters ? (
+            <a
+              className="inline-flex min-h-11 touch-manipulation items-center justify-center rounded-full bg-[#087f78] px-4 text-sm font-bold text-white no-underline transition-colors hover:bg-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
+              href={resetHref}
+            >
+              {t("removeFilters")}
+            </a>
+          ) : null}
+          <a
+            className="inline-flex min-h-11 touch-manipulation items-center justify-center rounded-full border border-[#142d3224] bg-white px-4 text-sm font-bold text-[#142d32] no-underline transition-colors hover:border-[#087f7859] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
+            href={`${resetHref}#company-directory-search`}
+          >
+            {t("changeSearch")}
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}

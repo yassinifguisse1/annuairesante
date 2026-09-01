@@ -1,0 +1,890 @@
+{
+  "_meta": {
+    "contentReview": "نسخة عربية هيكلية بانتظار المراجعة التحريرية."
+  },
+  "navigation": {
+    "home": "الرئيسية",
+    "professionals": "مهنيو الصحة",
+    "companies": "المؤسسات",
+    "medicalEquipment": "التجهيزات الطبية",
+    "homeCare": "الخدمات المنزلية",
+    "guides": "أدلة ونصائح",
+    "login": "تسجيل الدخول",
+    "addActivity": "أضف نشاطي",
+    "skipToContent": "الانتقال إلى المحتوى الرئيسي",
+    "mainNav": "التنقل الرئيسي",
+    "openMenu": "فتح القائمة الرئيسية"
+  },
+  "directoryView": {
+    "groupLabel": "وضع العرض",
+    "list": "قائمة",
+    "grid": "شبكة",
+    "showList": "عرض كقائمة",
+    "showGrid": "عرض كشبكة"
+  },
+  "hero": {
+    "badge": "الدليل الصحي المحلي الأول في المغرب",
+    "title": "اعثر على <highlight>المهنيين</highlight> والخدمات والتجهيزات الصحية بالقرب منك",
+    "journeyTitle": "كل مسارك الصحي",
+    "journeySubtitle": "مجتمع في دليل واحد",
+    "description": "ابحث عن مهنيي الصحة والمؤسسات والخدمات المتخصصة في جميع أنحاء المغرب.",
+    "explore": "استكشف الدليل",
+    "addActivity": "أضف نشاطي",
+    "verifiedLine": "ملفات ومؤسسات موثّقة في جميع أنحاء المغرب",
+    "imageAlt": "طبيبة مغربية تمسك جهازًا لوحيًا",
+    "trustTitle": "ثقة وقرب",
+    "trustText": "فاعلون صحيون موثّقون",
+    "searchLabel": "البحث في دليل الصحة",
+    "whatLabel": "ماذا تبحث؟",
+    "whatPlaceholder": "مهني أو خدمة أو تجهيز",
+    "whereLabel": "أين؟",
+    "wherePlaceholder": "مدينة أو حي",
+    "typeLabel": "النوع",
+    "typeAriaLabel": "نوع النتيجة",
+    "typePlaceholder": "اختر نوعًا",
+    "typeAll": "كل النتائج",
+    "typeProfessionals": "مهنيو الصحة",
+    "typeCompanies": "المؤسسات",
+    "typeEquipment": "تجهيزات وخدمات",
+    "search": "بحث",
+    "popularLabel": "عمليات بحث شائعة",
+    "suggestions": {
+      "generalPractitioner": "طبيب عام",
+      "cardiologist": "طبيب قلب",
+      "homeNurse": "ممرض منزلي",
+      "physiotherapist": "أخصائي علاج طبيعي",
+      "hospitalBed": "سرير طبي",
+      "wheelchair": "كرسي متحرك",
+      "oxygenConcentrator": "مكثّف أكسجين",
+      "ambulance": "سيارة إسعاف",
+      "oxygen": "أكسجين"
+    }
+  },
+  "categories": {
+    "eyebrow": "استكشف حسب الفئة",
+    "title": "اعثر بسرعة على الخدمة التي تحتاجها",
+    "description": "مهنيو صحة وخدمات منزلية وتجهيزات طبية في جميع أنحاء المغرب.",
+    "viewAll": "عرض كل الفئات",
+    "items": {
+      "medecins": { "name": "الأطباء", "label": "استشارات" },
+      "infirmiers": { "name": "الممرضون", "label": "رعاية" },
+      "kinesitherapeutes": {
+        "name": "أخصائيو العلاج الطبيعي",
+        "label": "إعادة تأهيل"
+      },
+      "cliniques-centres": { "name": "المصحات والمراكز", "label": "مؤسسات" },
+      "materiel-medical": { "name": "التجهيزات الطبية", "label": "شراء" },
+      "location-materiel": { "name": "تأجير التجهيزات", "label": "قصير الأمد" },
+      "oxygene-respiration": {
+        "name": "الأكسجين والتنفس",
+        "label": "في المنزل"
+      },
+      "soins-domicile": { "name": "الرعاية المنزلية", "label": "خدمات" },
+      "aide-personnes-agees": { "name": "مساعدة كبار السن", "label": "مرافقة" },
+      "ambulance-transport": { "name": "الإسعاف والنقل", "label": "طوارئ" }
+    }
+  },
+  "companies": {
+    "eyebrow": "مؤسسات موثوقة",
+    "title": "مؤسسات موثّقة بالقرب منك",
+    "description": "اكتشف مؤسسات متخصصة في التجهيزات الطبية والرعاية والمساعدة والخدمات الصحية في المغرب.",
+    "viewAll": "عرض كل المؤسسات",
+    "verified": "موثّق",
+    "viewProfile": "عرض الملف",
+    "call": "الاتصال بـ {name}",
+    "capabilities": {
+      "delivery": "توصيل متاح",
+      "home-visit": "تدخل منزلي",
+      "rental": "تأجير متاح"
+    }
+  },
+  "professionals": {
+    "eyebrow": "مهنيون موثوقون",
+    "title": "مهنيو صحة موثّقون",
+    "description": "اعثر على مهنيين مؤهلين بالقرب منك للاستشارات والرعاية والتدخلات المنزلية.",
+    "viewAll": "عرض كل المهنيين",
+    "verified": "موثّق",
+    "viewProfile": "عرض الملف",
+    "availability": {
+      "home-visit": "تدخل منزلي",
+      "this-week": "متاح هذا الأسبوع",
+      "clinic": "استشارة في العيادة"
+    }
+  },
+  "professionalDirectory": {
+    "eyebrow": "دليل المهنيين",
+    "hubTitle": "مهنيو الصحة في المغرب",
+    "hubIntro": "اختر التخصص والمدينة لمقارنة الملفات والخدمات وطريقة تقديم الرعاية.",
+    "specialtyTitle": "{specialty} في المغرب",
+    "specialtyCityTitle": "{specialty} في {city}",
+    "localSupport": "تطابق النتائج الملفات التي مدينتها الرئيسية هي {city}. وتُعرض مناطق التدخل في كل ملف.",
+    "search": {
+      "title": "ابدأ البحث",
+      "specialtyLabel": "التخصص",
+      "specialtyPlaceholder": "اختر تخصصًا",
+      "cityLabel": "المدينة",
+      "allCities": "كل المغرب",
+      "submit": "عرض المهنيين"
+    },
+    "popularSpecialties": "تخصصات شائعة",
+    "popularCities": "مدن شائعة",
+    "filters": {
+      "title": "تصفية النتائج",
+      "open": "عوامل التصفية",
+      "close": "إغلاق عوامل التصفية",
+      "activeCount": "{count, plural, =0 {لا توجد عوامل نشطة} one {عامل واحد نشط} two {عاملان نشطان} few {# عوامل نشطة} many {# عاملًا نشطًا} other {# عامل نشط}}",
+      "verified": "ملفات موثقة",
+      "homeVisit": "تدخل منزلي",
+      "cabinet": "استشارة في العيادة",
+      "available": "متاح قريبًا",
+      "language": "اللغة المتحدث بها",
+      "allLanguages": "كل اللغات",
+      "languages": {
+        "fr": "الفرنسية",
+        "ar": "العربية",
+        "en": "الإنجليزية"
+      },
+      "zone": "المنطقة أو الحي",
+      "zonePlaceholder": "مثال: المعاريف، كيليز…",
+      "apply": "تطبيق عوامل التصفية",
+      "reset": "مسح عوامل التصفية"
+    },
+    "results": {
+      "count": "{count, plural, =0 {لا يوجد مهنيون} one {مهني واحد} two {مهنيان} few {# مهنيين} many {# مهنيًا} other {# مهني}}",
+      "sortLabel": "الترتيب حسب",
+      "sortApply": "تطبيق",
+      "sorts": {
+        "relevance": "الأكثر صلة",
+        "verified": "الموثقون أولًا",
+        "availability": "التوفر"
+      },
+      "verified": "موثق",
+      "homeVisit": "في المنزل",
+      "cabinet": "في العيادة",
+      "languages": "اللغات",
+      "availability": {
+        "home-visit": "تدخلات منزلية",
+        "this-week": "متاح هذا الأسبوع",
+        "clinic": "استشارات في العيادة"
+      },
+      "viewProfile": "عرض الملف",
+      "emptyTitle": "لم يتم العثور على مهني لهذه العملية",
+      "emptyDescription": "جرّب مسح عامل تصفية أو تغيير المدينة أو استكشاف تخصص قريب.",
+      "removeFilters": "مسح عوامل التصفية",
+      "changeCity": "تغيير المدينة",
+      "exploreSpecialties": "استكشاف التخصصات"
+    },
+    "related": {
+      "cities": "البحث في مدينة أخرى",
+      "specialties": "اكتشاف تخصصات أخرى"
+    },
+    "context": {
+      "hubTitle": "العثور على مهني الصحة المناسب",
+      "hubBody": "قارن الخدمات ومناطق التدخل واللغات قبل فتح الملف. وتوجد معلومات التواصل العامة في كل صفحة مهنية.",
+      "specialtyTitle": "حضّر بحثك بشكل جيد",
+      "specialtyBody": "راجع الخدمات المعلنة وطريقة الاستشارة. وفي الحالات المستعجلة، اتصل بخدمات الطوارئ المناسبة بدل انتظار رد عبر الدليل.",
+      "cityTitle": "معلومات محلية معروضة بوضوح",
+      "cityBody": "لا تضمن المدينة الرئيسية التدخل في كل الأحياء. تحقق من المنطقة المغطاة وطريقة الرعاية في ملف المهني."
+    },
+    "pagination": {
+      "label": "ترقيم صفحات المهنيين",
+      "previous": "الصفحة السابقة",
+      "next": "الصفحة التالية"
+    }
+  },
+  "companyDirectory": {
+    "eyebrow": "دليل المؤسسات",
+    "title": "مؤسسات الصحة في المغرب",
+    "intro": "اكتشف مؤسسات متخصصة في التجهيزات والخدمات والحلول الصحية في جميع أنحاء المغرب.",
+    "support": "قارن الأنشطة والخدمات والمناطق المخدومة قبل فتح ملف المؤسسة.",
+    "search": {
+      "title": "البحث عن مؤسسة",
+      "activityLabel": "النشاط / الفئة",
+      "allActivities": "كل الأنشطة",
+      "cityLabel": "المدينة",
+      "allCities": "كل المغرب",
+      "submit": "عرض المؤسسات"
+    },
+    "filters": {
+      "title": "تصفية النتائج",
+      "open": "عوامل التصفية",
+      "close": "إغلاق عوامل التصفية",
+      "activeCount": "{count, plural, =0 {لا توجد عوامل نشطة} one {عامل واحد نشط} two {عاملان نشطان} few {# عوامل نشطة} many {# عاملًا نشطًا} other {# عامل نشط}}",
+      "trust": "الثقة",
+      "verified": "مؤسسات موثقة",
+      "activity": "النشاط",
+      "allActivities": "كل الأنشطة",
+      "capabilities": "الخدمات المتاحة",
+      "sale": "بيع",
+      "rental": "تأجير",
+      "delivery": "التوصيل متاح",
+      "installation": "تركيب",
+      "maintenance": "صيانة / خدمة ما بعد البيع",
+      "homeIntervention": "تدخل منزلي",
+      "city": "المدينة",
+      "allCities": "كل المدن",
+      "zone": "المنطقة أو الحي",
+      "zonePlaceholder": "مثال: المعاريف، أكدال…",
+      "apply": "تطبيق عوامل التصفية",
+      "reset": "مسح عوامل التصفية"
+    },
+    "results": {
+      "count": "{count, plural, =0 {لا توجد مؤسسات} one {مؤسسة واحدة} two {مؤسستان} few {# مؤسسات} many {# مؤسسة} other {# مؤسسة}}",
+      "countCity": "{count, plural, =0 {لا توجد مؤسسات في {city}} one {مؤسسة واحدة في {city}} two {مؤسستان في {city}} few {# مؤسسات في {city}} many {# مؤسسة في {city}} other {# مؤسسة في {city}}}",
+      "countActivity": "{count, plural, =0 {لا توجد مؤسسات في نشاط {activity}} one {مؤسسة واحدة في نشاط {activity}} two {مؤسستان في نشاط {activity}} few {# مؤسسات في نشاط {activity}} many {# مؤسسة في نشاط {activity}} other {# مؤسسة في نشاط {activity}}}",
+      "countActivityCity": "{count, plural, =0 {لا توجد مؤسسات في نشاط {activity} في {city}} one {مؤسسة واحدة في نشاط {activity} في {city}} two {مؤسستان في نشاط {activity} في {city}} few {# مؤسسات في نشاط {activity} في {city}} many {# مؤسسة في نشاط {activity} في {city}} other {# مؤسسة في نشاط {activity} في {city}}}",
+      "sortLabel": "الترتيب حسب",
+      "sortApply": "تطبيق",
+      "sorts": {
+        "relevance": "الأكثر صلة",
+        "newest": "الأحدث",
+        "name": "الاسم أ–ي"
+      },
+      "verified": "موثق",
+      "viewProfile": "عرض الملف",
+      "call": "الاتصال بـ {name}",
+      "capabilitiesLabel": "الخدمات المتاحة",
+      "capabilities": {
+        "sale": "بيع",
+        "rental": "تأجير",
+        "delivery": "توصيل",
+        "installation": "تركيب",
+        "maintenance": "صيانة / خدمة ما بعد البيع",
+        "homeIntervention": "تدخل منزلي"
+      },
+      "emptyTitle": "لا توجد مؤسسة تطابق بحثك",
+      "emptyDescription": "جرّب مسح عامل تصفية أو تغيير المدينة أو استكشاف نشاط آخر.",
+      "removeFilters": "مسح عوامل التصفية",
+      "changeSearch": "تعديل البحث"
+    },
+    "pagination": {
+      "label": "ترقيم صفحات المؤسسات",
+      "previous": "الصفحة السابقة",
+      "next": "الصفحة التالية"
+    },
+    "contextTitle": "قارن الخدمات قبل التواصل",
+    "contextBody": "راجع الخدمات المعلنة وإمكانيات التوصيل والتأجير والتركيب أو التدخل المنزلي. تتوفر معلومات التواصل العامة في كل ملف مؤسسة."
+  },
+  "equipmentDirectory": {
+    "eyebrow": "تجهيزات صحية",
+    "hubTitle": "التجهيزات الطبية في المغرب",
+    "hubIntro": "اكتشف مؤسسات متخصصة في بيع وتأجير وتوصيل وتركيب التجهيزات الطبية في المغرب.",
+    "productTitle": "{product} في المغرب",
+    "productCityTitle": "{product} في {city}",
+    "localSupport": "تطابق النتائج المؤسسات التي مدينتها الرئيسية هي {city}. وتُعرض مناطق التوصيل والتدخل في كل ملف.",
+    "search": {
+      "title": "البحث عن تجهيزات طبية",
+      "productLabel": "التجهيز",
+      "productPlaceholder": "اختر تجهيزًا",
+      "cityLabel": "المدينة",
+      "allCities": "كل المغرب",
+      "submit": "عرض المؤسسات"
+    },
+    "groups": {
+      "mobility": "الحركة",
+      "rest": "الراحة والسرير",
+      "respiratory": "الأكسجين والتنفس",
+      "facility": "العيادة وإعادة التأهيل"
+    },
+    "categoriesEyebrow": "استكشف التجهيزات",
+    "categoriesTitle": "فئات التجهيزات الطبية",
+    "categoriesDescription": "تصفّح الفئات الرئيسية للتجهيزات للعثور على المؤسسات المتخصصة بالقرب منك.",
+    "popularEquipment": "تجهيزات شائعة",
+    "popularCities": "مدن شائعة",
+    "featuredTitle": "مؤسسات متخصصة",
+    "guidesTitle": "للمقارنة بشكل أفضل",
+    "guideLit": "كيف تختار سريرًا طبيًا؟",
+    "filters": {
+      "title": "تصفية النتائج",
+      "open": "عوامل التصفية",
+      "close": "إغلاق عوامل التصفية",
+      "activeCount": "{count, plural, =0 {لا توجد عوامل نشطة} one {عامل واحد نشط} two {عاملان نشطان} few {# عوامل نشطة} many {# عاملًا نشطًا} other {# عامل نشط}}",
+      "trust": "الثقة",
+      "verified": "مؤسسات موثقة",
+      "capabilities": "الخدمات المتاحة",
+      "sale": "بيع",
+      "rental": "تأجير",
+      "delivery": "التوصيل متاح",
+      "installation": "تركيب",
+      "maintenance": "صيانة / خدمة ما بعد البيع",
+      "apply": "تطبيق عوامل التصفية",
+      "reset": "مسح عوامل التصفية"
+    },
+    "results": {
+      "count": "{count, plural, =0 {لا توجد مؤسسات} one {مؤسسة واحدة} two {مؤسستان} few {# مؤسسات} many {# مؤسسة} other {# مؤسسة}}",
+      "countProduct": "{count, plural, =0 {لا توجد مؤسسات لـ {product}} one {مؤسسة واحدة لـ {product}} two {مؤسستان لـ {product}} few {# مؤسسات لـ {product}} many {# مؤسسة لـ {product}} other {# مؤسسة لـ {product}}}",
+      "countProductCity": "{count, plural, =0 {لا توجد مؤسسات لـ {product} في {city}} one {مؤسسة واحدة لـ {product} في {city}} two {مؤسستان لـ {product} في {city}} few {# مؤسسات لـ {product} في {city}} many {# مؤسسة لـ {product} في {city}} other {# مؤسسة لـ {product} في {city}}}",
+      "sortLabel": "الترتيب حسب",
+      "sortApply": "تطبيق",
+      "sorts": {
+        "relevance": "الأكثر صلة",
+        "newest": "الأحدث",
+        "name": "الاسم أ–ي"
+      },
+      "verified": "موثق",
+      "viewProfile": "عرض الملف",
+      "call": "الاتصال بـ {name}",
+      "capabilitiesLabel": "الخدمات المتاحة",
+      "capabilities": {
+        "sale": "بيع",
+        "rental": "تأجير",
+        "delivery": "توصيل",
+        "installation": "تركيب",
+        "maintenance": "صيانة / خدمة ما بعد البيع",
+        "homeIntervention": "تدخل منزلي"
+      },
+      "emptyTitle": "لم يتم العثور على مؤسسة تعرض هذا التجهيز في هذه المدينة.",
+      "emptyDescription": "غيّر المدينة أو أزل عامل تصفية أو اطّلع على المقدّمين في جميع أنحاء المغرب.",
+      "emptyHubTitle": "لا توجد مؤسسة تطابق بحثك",
+      "emptyHubDescription": "جرّب مسح عامل تصفية أو استكشاف تجهيز آخر.",
+      "removeFilters": "مسح عوامل التصفية",
+      "changeCity": "تغيير المدينة",
+      "viewMorocco": "عرض المقدّمين في المغرب",
+      "exploreEquipment": "استكشاف التجهيزات الطبية"
+    },
+    "related": {
+      "equipment": "تجهيزات قريبة",
+      "cities": "البحث في مدينة أخرى"
+    },
+    "context": {
+      "hubTitle": "قارن قبل التواصل",
+      "hubBody": "يرجع دليل الصحة مؤسسات وخدماتها. هذه ليست متجرًا إلكترونيًا: تؤكَّد التوفر والتوصيل والتركيب مباشرة مع كل مقدّم خدمة.",
+      "productTitle": "معلومات مفيدة دون تشخيص",
+      "productBody": "تساعد صفحات التجهيزات الطبية على تحديد المقدّمين. وهي لا تغني عن رأي طبي ولا تعرض أسعارًا أو مخزونًا أو طلبًا عبر الإنترنت.",
+      "cityTitle": "بحث محلي معروض بوضوح",
+      "cityBody": "لا تضمن المدينة الرئيسية التوصيل إلى كل الأحياء. تحقق من المنطقة المغطاة والخدمات (بيع، تأجير، تركيب، صيانة) في ملف المؤسسة."
+    },
+    "pagination": {
+      "label": "ترقيم صفحات التجهيزات الطبية",
+      "previous": "الصفحة السابقة",
+      "next": "الصفحة التالية"
+    }
+  },
+  "homeCareDirectory": {
+    "eyebrow": "خدمات صحية منزلية",
+    "hubTitle": "خدمات منزلية في المغرب",
+    "hubIntro": "اعثروا على مهنيين ومؤسسات يقدّمون رعاية ومساعدة ومرافقة في المنزل في أنحاء المغرب. قارنوا الملفات وتواصلوا مع مقدّم الخدمة مباشرة.",
+    "localSupport": "تطابق النتائج المقدّمين الذين مدينتهم الرئيسية هي {city}. وتُؤكَّد منطقة التدخل في كل ملف.",
+    "search": {
+      "title": "البحث عن خدمة منزلية",
+      "serviceLabel": "الخدمة",
+      "servicePlaceholder": "اختر خدمة",
+      "cityLabel": "المدينة",
+      "allCities": "كل المغرب",
+      "submit": "عرض النتائج"
+    },
+    "groups": {
+      "care": "الرعاية",
+      "rehab": "إعادة التأهيل",
+      "assistance": "المساعدة",
+      "accompaniment": "المرافقة",
+      "transport": "النقل"
+    },
+    "categoriesEyebrow": "استكشف الخدمات",
+    "categoriesTitle": "خدمات منزلية حسب الحاجة",
+    "categoriesDescription": "تصفّحوا خدمات الرعاية والمساعدة والمرافقة والنقل للعثور على مقدّم خدمة بالقرب منكم.",
+    "popularServices": "خدمات شائعة",
+    "popularCities": "مدن شائعة",
+    "filters": {
+      "title": "تصفية النتائج",
+      "open": "عوامل التصفية",
+      "close": "إغلاق عوامل التصفية",
+      "activeCount": "{count, plural, =0 {لا توجد عوامل نشطة} one {عامل واحد نشط} two {عاملان نشطان} few {# عوامل نشطة} many {# عاملًا نشطًا} other {# عامل نشط}}",
+      "trust": "الثقة",
+      "verified": "ملفات موثّقة",
+      "professionals": "المهنيون",
+      "companies": "المؤسسات",
+      "homeVisit": "تدخل منزلي",
+      "available": "متاح قريبًا",
+      "homeIntervention": "تدخل منزلي",
+      "language": "اللغة المتحدَّث بها",
+      "allLanguages": "كل اللغات",
+      "languages": {
+        "fr": "الفرنسية",
+        "ar": "العربية",
+        "en": "الإنجليزية"
+      },
+      "zone": "المنطقة / الحي",
+      "zonePlaceholder": "المعاريف، أكدال…",
+      "apply": "تطبيق عوامل التصفية",
+      "reset": "مسح عوامل التصفية"
+    },
+    "providerType": {
+      "label": "نوع مقدّم الخدمة",
+      "all": "الكل",
+      "professional": "المهنيون",
+      "company": "المؤسسات"
+    },
+    "results": {
+      "count": "{count, plural, =0 {لا توجد نتائج} one {نتيجة واحدة} two {نتيجتان} few {# نتائج} many {# نتيجة} other {# نتيجة}}",
+      "countCity": "{count, plural, =0 {لا توجد نتائج في {city}} one {نتيجة واحدة في {city}} two {نتيجتان في {city}} few {# نتائج في {city}} many {# نتيجة في {city}} other {# نتيجة في {city}}}",
+      "countServiceCity": "{count, plural, =0 {لا توجد نتائج لـ {service} في {city}} one {نتيجة واحدة لـ {service} في {city}} two {نتيجتان لـ {service} في {city}} few {# نتائج لـ {service} في {city}} many {# نتيجة لـ {service} في {city}} other {# نتيجة لـ {service} في {city}}}",
+      "countProfessionals": "{count, plural, =0 {لا يوجد مهنيون} one {مهني واحد} two {مهنيان} few {# مهنيين} many {# مهنيًا} other {# مهني}}",
+      "countProfessionalsCity": "{count, plural, =0 {لا يوجد مهنيون في {city}} one {مهني واحد في {city}} two {مهنيان في {city}} few {# مهنيين في {city}} many {# مهنيًا في {city}} other {# مهني في {city}}}",
+      "countCompanies": "{count, plural, =0 {لا توجد مؤسسات} one {مؤسسة واحدة} two {مؤسستان} few {# مؤسسات} many {# مؤسسة} other {# مؤسسة}}",
+      "countCompaniesCity": "{count, plural, =0 {لا توجد مؤسسات في {city}} one {مؤسسة واحدة في {city}} two {مؤسستان في {city}} few {# مؤسسات في {city}} many {# مؤسسة في {city}} other {# مؤسسة في {city}}}",
+      "sortLabel": "الترتيب حسب",
+      "sortApply": "تطبيق",
+      "sorts": {
+        "relevance": "الأكثر صلة",
+        "newest": "الأحدث",
+        "name": "الاسم أ–ي"
+      },
+      "verified": "موثّق",
+      "viewProfile": "عرض الملف",
+      "emptyTitle": "لم يتم العثور على مقدّم خدمة يعرض هذه الخدمة في هذه المدينة.",
+      "emptyDescription": "غيّروا المدينة أو أزيلوا عامل تصفية أو اطّلعوا على المقدّمين في جميع أنحاء المغرب.",
+      "emptyHubTitle": "لا يوجد مقدّم خدمة يطابق بحثكم",
+      "emptyHubDescription": "جرّبوا مسح عامل تصفية أو استكشاف خدمة مشابهة.",
+      "removeFilters": "إزالة عوامل التصفية",
+      "changeCity": "تغيير المدينة",
+      "viewMorocco": "عرض كل المغرب",
+      "exploreRelated": "استكشاف خدمة مشابهة",
+      "exploreServices": "استكشاف الخدمات المنزلية"
+    },
+    "related": {
+      "services": "خدمات قريبة",
+      "cities": "البحث في مدينة أخرى"
+    },
+    "context": {
+      "hubTitle": "مهنيون ومؤسسات لحاجة واحدة",
+      "hubBody": "يمكن أن يقدّم الخدمات المنزلية مهني مستقل أو مؤسسة. يساعد دليل الصحة على تحديد المقدّمين. هذه ليست منصة حجز ولا تُقدَّم هنا معلومات طبية.",
+      "serviceTitle": "حاجة منزلية محددة بوضوح",
+      "serviceBody": "تجمع هذه الصفحة المقدّمين الذين يصرّحون بتقديم هذه الخدمة في المنزل. وهي لا تغني عن رأي طبي ولا تؤكد توفرًا فوريًا.",
+      "cityTitle": "بحث محلي معروض بوضوح",
+      "cityBody": "لا تضمن المدينة الرئيسية التدخل في كل الأحياء. تحققوا من المنطقة المغطاة وطريقة التدخل في كل ملف."
+    },
+    "pagination": {
+      "label": "ترقيم صفحات الخدمات المنزلية",
+      "previous": "الصفحة السابقة",
+      "next": "الصفحة التالية"
+    }
+  },
+  "profile": {
+    "about": "نبذة",
+    "services": "الخدمات المقدّمة",
+    "locations": "منطقة التدخل",
+    "mainCity": "المدينة الرئيسية",
+    "interventionZones": "مناطق التدخل",
+    "homeVisit": "زيارة منزلية",
+    "cabinet": "استشارة في العيادة",
+    "available": "متاح",
+    "notAvailable": "غير متاح",
+    "noPrivateAddress": "لا يُعرض العنوان الشخصي.",
+    "qualifications": "المؤهلات والمعلومات",
+    "experience": "الخبرة",
+    "availability": "التوفر",
+    "contact": "تواصل",
+    "call": "اتصال",
+    "callName": "الاتصال بـ {name}",
+    "contactTitle": "التواصل",
+    "contactDescription": "تواصل مع {name} لطلب معلومات. دليل الصحة لا يوفّر حجز مواعيد.",
+    "lastUpdated": "آخر تحديث في {date}",
+    "languages": "اللغات",
+    "verified": "موثّق",
+    "verifiedAria": "مهني موثّق",
+    "indicativePrice": "سعر استرشادي",
+    "website": "الموقع",
+    "phone": "الهاتف",
+    "visitWebsite": "زيارة موقع {name}"
+  },
+  "companyProfile": {
+    "about": "نبذة عن المؤسسة",
+    "services": "الخدمات المقدّمة",
+    "products": "المنتجات والتجهيزات",
+    "capabilities": "الإمكانات التجارية",
+    "coverage": "المناطق المخدومة",
+    "location": "العنوان والتواصل",
+    "gallery": "معرض الصور",
+    "brands": "العلامات المعروضة",
+    "sale": "بيع",
+    "rental": "تأجير",
+    "delivery": "توصيل",
+    "installation": "تركيب",
+    "maintenance": "صيانة / خدمة ما بعد البيع",
+    "homeIntervention": "تدخل منزلي",
+    "available": "متاح",
+    "notAvailable": "غير متاح",
+    "mainCity": "المدينة الرئيسية",
+    "interventionZones": "مناطق التدخل",
+    "deliveryZones": "مناطق التوصيل",
+    "address": "العنوان المهني",
+    "openingHours": "أوقات العمل",
+    "hoursUnavailable": "أوقات العمل غير معلنة",
+    "mapPlaceholder": "الخريطة قريبًا",
+    "mapUnavailable": "الخريطة التفاعلية غير متاحة بعد.",
+    "contact": "تواصل",
+    "call": "اتصال",
+    "callName": "الاتصال بـ {name}",
+    "viewSite": "عرض الموقع",
+    "visitWebsite": "زيارة موقع {name}",
+    "website": "الموقع",
+    "phone": "الهاتف",
+    "contactTitle": "التواصل مع المؤسسة",
+    "contactDescription": "تواصل مع {name} لطلب معلومات. دليل الصحة لا يوفّر طلبًا عبر الإنترنت ولا حجز مواعيد.",
+    "finalCtaTitle": "هل تحتاج منتجًا أو خدمة؟",
+    "finalCtaDescription": "راسل أو اتصل بـ {name} لتوضيح حاجتك. لا يتم أي دفع عبر دليل الصحة.",
+    "finalCta": "تواصل مع المؤسسة",
+    "lastUpdated": "آخر تحديث في {date}",
+    "verified": "موثّق",
+    "verifiedAria": "مؤسسة موثّقة"
+  },
+  "cities": {
+    "eyebrow": "استكشف المغرب",
+    "title": "مدن رائجة",
+    "description": "اعثر على مهنيين ومؤسسات وخدمات صحية في أبرز مدن المغرب.",
+    "viewAll": "عرض كل المدن",
+    "context": {
+      "professionalsAndCompanies": "مهنيون ومؤسسات",
+      "nearbyHealth": "خدمات صحية بالقرب منك"
+    }
+  },
+  "citiesDirectory": {
+    "hub": {
+      "eyebrow": "استكشف المغرب",
+      "title": "اعثروا على خدمات صحية في مدينتكم",
+      "intro": "استكشفوا مهنيي الصحة والمؤسسات والخدمات المنزلية والتجهيزات الطبية المرجعية في مدن المغرب. تفتح كل مدينة الصفحات الأساسية المنشورة دون تكرار نتائجها.",
+      "searchLabel": "البحث عن مدينة",
+      "cityLabel": "المدينة",
+      "cityPlaceholder": "اختيار مدينة",
+      "submit": "فتح صفحة المدينة",
+      "gridLabel": "المدن المتاحة"
+    },
+    "search": {
+      "title": "ماذا تبحثون؟",
+      "intentLabel": "الحاجة",
+      "intentPlaceholder": "طبيب قلب، ممرض منزلي، سرير طبي…",
+      "cityLabel": "المدينة",
+      "submit": "عرض النتائج",
+      "equipmentHub": "التجهيزات الطبية"
+    },
+    "professionals": {
+      "title": "مهنيو الصحة في {city}",
+      "cta": "عرض المهنيين في {city}",
+      "empty": "لا يوجد مهنيون مرجعيون بعد في هذه المدينة. استخدموا التخصصات أدناه لفتح الصفحات المحلية."
+    },
+    "companies": {
+      "title": "مؤسسات صحية في {city}",
+      "cta": "عرض المؤسسات",
+      "empty": "لا توجد مؤسسات مرجعية بعد في هذه المدينة. يمكنكم فتح دليل المؤسسات."
+    },
+    "specialties": {
+      "title": "تخصصات مطلوبة في {city}",
+      "label": "تخصصات في {city}"
+    },
+    "equipment": {
+      "title": "تجهيزات طبية في {city}",
+      "label": "تجهيزات في {city}"
+    },
+    "homeCare": {
+      "title": "خدمات منزلية في {city}",
+      "label": "خدمات منزلية في {city}"
+    },
+    "guides": {
+      "title": "أدلة ونصائح",
+      "readGuide": "قراءة الدليل"
+    },
+    "related": {
+      "title": "استكشفوا مدناً أخرى"
+    },
+    "linkWithCity": "{label} في {city}"
+  },
+  "howItWorks": {
+    "eyebrow": "بسيط وسريع",
+    "title": "كيف يعمل الدليل؟",
+    "description": "اعثر على المهني أو المؤسسة أو الخدمة الصحية المناسبة لحاجتك في خطوات قليلة.",
+    "steps": {
+      "recherchez": {
+        "number": "01",
+        "title": "ابحث عن حاجتك",
+        "description": "مهني صحة أو خدمة منزلية أو تجهيز طبي."
+      },
+      "localisez": {
+        "number": "02",
+        "title": "اختر مدينتك",
+        "description": "اعثر على الفاعلين الصحيين المتاحين بالقرب منك."
+      },
+      "comparez": {
+        "number": "03",
+        "title": "قارن الملفات",
+        "description": "اطّلع على الخدمات والمعلومات وحالات التوثيق."
+      },
+      "contactez": {
+        "number": "04",
+        "title": "تواصل مباشرة",
+        "description": "اتصل أو أرسل طلبًا إلى المهني أو المؤسسة."
+      }
+    }
+  },
+  "guides": {
+    "eyebrow": "أدلة ونصائح",
+    "title": "نصائح لتوجيه أفضل",
+    "description": "اكتشف أدلة عملية حول مهنيي الصحة والرعاية المنزلية والتجهيزات الطبية.",
+    "viewAll": "عرض كل الأدلة",
+    "readGuide": "قراءة الدليل"
+  },
+  "editorial": {
+    "hub": {
+      "eyebrow": "أدلة ونصائح",
+      "title": "معلومات ونصائح لتوجيه أفضل",
+      "description": "معلومات عملية حول مهنيي الصحة والتجهيزات الطبية والخدمات المنزلية ومساعدة كبار السن والحركة والتنفس وإعادة التأهيل في المغرب.",
+      "featured": "في الواجهة",
+      "latest": "أحدث الأدلة",
+      "latestDescription": "مراجع عملية لتحضير بحثك وطرح الأسئلة المناسبة.",
+      "allCategories": "كل الأدلة",
+      "categoryNavigation": "فئات الأدلة",
+      "searchLabel": "البحث في الأدلة",
+      "searchPlaceholder": "مثال: سرير طبي…",
+      "searchAction": "بحث",
+      "clearFilters": "عرض كل الأدلة",
+      "resultCount": "{count, plural, =0 {لا توجد أدلة} one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
+      "emptyTitle": "لم يتم العثور على دليل",
+      "emptyDescription": "جرّب كلمة أخرى أو ارجع إلى جميع الأدلة.",
+      "readGuide": "قراءة الدليل",
+      "readingTime": "مدة القراءة {count} دقائق",
+      "pagination": {
+        "navigation": "ترقيم صفحات الأدلة",
+        "previous": "السابق",
+        "next": "التالي"
+      }
+    },
+    "article": {
+      "published": "نُشر في",
+      "updated": "حُدّث في",
+      "readingTime": "مدة القراءة {count} دقائق",
+      "by": "بقلم",
+      "tableOfContents": "في هذا الدليل",
+      "sources": "المصادر والمراجع",
+      "authorTitle": "عن الكاتب",
+      "viewAuthor": "عرض الكاتب",
+      "related": "اقرأ أيضًا",
+      "readGuide": "قراءة الدليل",
+      "discoveryTitle": "تابع بحثك",
+      "discoveryDescription": "انتقل إلى مجموعة محدودة من صفحات دليل الصحة المرتبطة مباشرة بموضوع هذا الدليل.",
+      "disclaimerTitle": "معلومة تحريرية",
+      "disclaimer": "يقدّم هذا المحتوى معلومات عامة ولا يشكل تشخيصًا أو توصية علاجية شخصية. في حالة الطوارئ، اتصل بالخدمات المختصة."
+    },
+    "author": {
+      "eyebrow": "الكاتب",
+      "expertise": "مجالات الخبرة",
+      "articlesTitle": "الأدلة المنشورة",
+      "articlesDescription": "اطّلع على الأدلة والمقالات التي نشرها هذا الكاتب على دليل الصحة.",
+      "viewProfessional": "عرض الملف المهني",
+      "readGuide": "قراءة الدليل",
+      "readingTime": "مدة القراءة {count} دقائق"
+    }
+  },
+  "providerCTA": {
+    "eyebrow": "المهنيون والمؤسسات",
+    "title": "هل أنت مهني أو مؤسسة صحية؟",
+    "description": "انضم إلى دليل الصحة لعرض نشاطك وتعزيز ظهورك ومساعدة المرضى والعائلات على إيجادك بسهولة أكبر.",
+    "primaryCta": "أضف نشاطي مجانًا",
+    "trustText": "تسجيل مجاني • الملف يخضع للمراجعة",
+    "playLabel": "فيديو تعريفي للمهنيين — قريبًا",
+    "benefitsLabel": "مزايا للمهنيين والمؤسسات",
+    "benefits": {
+      "create-listing": {
+        "title": "أنشئ ملفك مجانًا",
+        "text": "اعرض نشاطك وتخصصاتك وخدماتك ومناطق تدخلك."
+      },
+      "grow-visibility": {
+        "title": "عزّز ظهورك",
+        "text": "اكتشفك المستخدمون الذين يبحثون عن خدمات ومهنيي صحة في المغرب."
+      },
+      "qualified-requests": {
+        "title": "استقبل طلبات مؤهلة",
+        "text": "اسمح للزوار بالتواصل معك مباشرة حسب احتياجاتهم."
+      }
+    },
+    "media": {
+      "clinic": "طبيبة بثوب أبيض في عيادة مضيئة",
+      "homeCare": "مهنية صحية تقيس ضغط مريضة في المنزل",
+      "clinicSpace": "فضاء سريري وتجهيزات طبية مع إطلالة على الدار البيضاء",
+      "oxygen": "تجهيزات أكسجين ورعاية مرتبة في محل خدمات صحية"
+    }
+  },
+  "trust": {
+    "eyebrow": "ثقة وأمان",
+    "title": "معلومات أكثر موثوقية لتوجيه أفضل",
+    "description": "يضع دليل الصحة عمليات مراجعة وتوثيق لمساعدة المستخدمين على التعرّف بسهولة أكبر على مهنيي ومؤسسات الصحة.",
+    "note": "دليل الصحة منصة للمرجعية والربط. وهي لا تغني عن رأي طبي ولا عن خدمات الطوارئ.",
+    "items": {
+      "verified": {
+        "title": "ملفات موثّقة",
+        "description": "يمكن فحص المعلومات والوثائق قبل منح صفة التوثيق."
+      },
+      "moderated": {
+        "title": "ملفات مراجعة",
+        "description": "يمكن مراقبة البطاقات والمحتويات أو تصحيحها أو تعليقها عند الحاجة."
+      },
+      "privacy": {
+        "title": "بيانات محمية",
+        "description": "وثائق التوثيق والمعلومات السرية لا تُعرض للعموم."
+      },
+      "transparency": {
+        "title": "شفافية",
+        "description": "الإبراز المميز أو المموّل لا يعني أن الملف موثّق طبيًا."
+      }
+    }
+  },
+  "footer": {
+    "description": "الدليل للعثور على مهنيين ومؤسسات وخدمات وتجهيزات صحية في المغرب.",
+    "trustLine": "بحث محلي • ملفات مراجعة • معلومات مفيدة",
+    "disclaimer": "دليل الصحة منصة للمرجعية والربط. وهي لا تقدّم تشخيصًا طبيًا ولا تغني عن خدمات الطوارئ.",
+    "copyright": "© دليل الصحة",
+    "languageLabel": "اختيار اللغة",
+    "landmarkLabel": "تذييل الصفحة",
+    "legalNavLabel": "معلومات قانونية",
+    "legal": {
+      "legalNotice": "الإشارات القانونية",
+      "privacy": "سياسة الخصوصية",
+      "terms": "شروط الاستخدام",
+      "cookies": "إدارة ملفات الارتباط"
+    },
+    "groups": {
+      "professionals": {
+        "title": "مهنيو الصحة",
+        "doctors": "الأطباء",
+        "nurses": "الممرضون",
+        "physiotherapists": "أخصائيو العلاج الطبيعي",
+        "physicalTherapists": "أخصائيو العلاج الفيزيائي",
+        "homeProfessionals": "مهنيون منزليون",
+        "viewAll": "عرض كل المهنيين"
+      },
+      "services": {
+        "title": "خدمات ومؤسسات",
+        "medicalEquipment": "التجهيزات الطبية",
+        "equipmentRental": "تأجير التجهيزات",
+        "oxygen": "الأكسجين والتنفس",
+        "homeCare": "الرعاية المنزلية",
+        "elderlyCare": "مساعدة كبار السن",
+        "ambulance": "الإسعاف والنقل",
+        "viewAll": "عرض كل المؤسسات"
+      },
+      "cities": {
+        "title": "المدن",
+        "viewAll": "عرض كل المدن"
+      },
+      "directory": {
+        "title": "دليل الصحة",
+        "about": "من نحن",
+        "guides": "أدلة ونصائح",
+        "addActivity": "أضف نشاطي",
+        "login": "تسجيل الدخول",
+        "verification": "كيف يعمل التوثيق؟",
+        "contact": "اتصل بنا"
+      }
+    }
+  },
+  "common": {
+    "brandHome": "دليل الصحة، الصفحة الرئيسية",
+    "breadcrumb": "مسار التنقل",
+    "language": "اختيار اللغة",
+    "currentLanguage": "اللغة الحالية: {language}",
+    "switchTo": "عرض الموقع بـ {language}",
+    "loading": "جارٍ التحميل…",
+    "empty": "لا توجد نتائج حاليًا.",
+    "french": "Français",
+    "arabic": "العربية",
+    "localeFr": "FR",
+    "localeAr": "العربية"
+  },
+  "errors": {
+    "generic": "حدث خطأ. يرجى المحاولة من جديد.",
+    "notFound": {
+      "title": "الصفحة غير موجودة",
+      "description": "هذه الصفحة غير موجودة أو لم تعد متاحة."
+    }
+  },
+  "forms": {
+    "required": "هذا الحقل إلزامي.",
+    "invalidEmail": "يرجى إدخال عنوان بريد إلكتروني صالح.",
+    "invalidPhone": "يرجى إدخال رقم هاتف صالح."
+  },
+  "seo": {
+    "home": {
+      "title": "دليل الصحة المغرب — اعثر على الخدمات الصحية بالقرب منك",
+      "description": "اعثر على مهنيين ومؤسسات وتجهيزات طبية وخدمات منزلية في جميع أنحاء المغرب."
+    },
+    "professionalsHub": {
+      "title": "مهنيو الصحة في المغرب | دليل الصحة",
+      "description": "استكشف مهنيي الصحة المدرجين في المغرب حسب التخصص والمدينة.",
+      "breadcrumb": "مهنيو الصحة"
+    },
+    "specialty": {
+      "title": "{name} في المغرب | دليل الصحة",
+      "description": "اعثر على {name} مدرجين في دليل الصحة المغرب."
+    },
+    "specialtyCity": {
+      "title": "{specialty} في {city} | دليل الصحة",
+      "description": "مهنيو {specialty} في {city}، على دليل الصحة المغرب."
+    },
+    "professional": {
+      "title": "{name}، {profession} في {city} | دليل الصحة",
+      "description": "{name}، {profession} في {city}. اطّلع على الخدمات ومنطقة التدخل ومعلومات التواصل على دليل الصحة المغرب."
+    },
+    "companiesHub": {
+      "title": "مؤسسات صحية في المغرب | دليل الصحة",
+      "description": "اكتشف المؤسسات والمصحات والخدمات الصحية المدرجة في المغرب.",
+      "breadcrumb": "المؤسسات"
+    },
+    "company": {
+      "title": "{name} في {city} | {category} | دليل الصحة",
+      "description": "{name} في {city} — {category}. اطّلع على الخدمات والمنتجات ومعلومات التواصل على دليل الصحة المغرب."
+    },
+    "equipmentHub": {
+      "title": "التجهيزات الطبية في المغرب | دليل الصحة",
+      "description": "استكشف التجهيزات الطبية التي تقدمها المؤسسات المدرجة في المغرب.",
+      "breadcrumb": "التجهيزات الطبية"
+    },
+    "equipment": {
+      "title": "{name} في المغرب | دليل الصحة",
+      "description": "اعثر على {name} لدى مؤسسات مدرجة في المغرب."
+    },
+    "equipmentCity": {
+      "title": "{product} في {city} | دليل الصحة",
+      "description": "{product} في {city}، على دليل الصحة المغرب."
+    },
+    "homeCareHub": {
+      "title": "خدمات منزلية في المغرب | دليل الصحة",
+      "description": "اعثر على رعاية وخدمات صحية منزلية في جميع أنحاء المغرب.",
+      "breadcrumb": "الخدمات المنزلية"
+    },
+    "service": {
+      "title": "{name} في المغرب | دليل الصحة",
+      "description": "اعثر على {name} على دليل الصحة المغرب."
+    },
+    "serviceCity": {
+      "title": "{service} في {city} | دليل الصحة",
+      "description": "{service} في {city}، على دليل الصحة المغرب."
+    },
+    "citiesHub": {
+      "title": "مدن مغطاة في المغرب | دليل الصحة",
+      "description": "تصفّح دليل الصحة حسب المدينة للعثور على مهنيين وخدمات بالقرب منك.",
+      "breadcrumb": "المدن"
+    },
+    "city": {
+      "title": "الصحة في {name} | دليل الصحة المغرب",
+      "description": "اكتشف المهنيين والمؤسسات والخدمات الصحية في {name}."
+    },
+    "guidesHub": {
+      "title": "أدلة صحية ونصائح عملية | دليل الصحة",
+      "description": "أدلة عملية لاختيار مهني أو خدمة منزلية أو تجهيز طبي في المغرب.",
+      "breadcrumb": "أدلة ونصائح"
+    },
+    "guide": {
+      "title": "{name} | دليل الصحة المغرب",
+      "description": "{name}"
+    },
+    "author": {
+      "title": "مقالات {name} | دليل الصحة",
+      "description": "مقالات من إعداد {name}."
+    },
+    "search": {
+      "title": "بحث | دليل الصحة المغرب",
+      "description": "نتائج البحث على دليل الصحة المغرب.",
+      "breadcrumb": "بحث"
+    },
+    "homeCrumb": "الرئيسية"
+  }
+}

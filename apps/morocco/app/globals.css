@@ -1,0 +1,6 @@
+@import "@annuaire-sante/tailwind-config/base.css";
+
+html[lang="ar"] {
+  font-family: "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Tahoma",
+    "Noto Sans Variable", sans-serif;
+}

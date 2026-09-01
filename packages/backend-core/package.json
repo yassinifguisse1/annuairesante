@@ -1,0 +1,22 @@
+{
+  "name": "@annuaire-sante/backend-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./context": "./src/context.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@annuaire-sante/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@annuaire-sante/eslint-config": "workspace:*",
+    "@annuaire-sante/typescript-config": "workspace:*",
+    "eslint": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,902 @@
+{
+  "_meta": {
+    "contentReview": "French is the source language for static UI copy."
+  },
+  "navigation": {
+    "home": "Accueil",
+    "professionals": "Professionnels de santé",
+    "companies": "Entreprises",
+    "medicalEquipment": "Matériel médical",
+    "homeCare": "Services à domicile",
+    "guides": "Guides & conseils",
+    "login": "Connexion",
+    "addActivity": "Ajouter mon activité",
+    "skipToContent": "Aller au contenu principal",
+    "mainNav": "Navigation principale",
+    "openMenu": "Ouvrir le menu principal"
+  },
+  "directoryView": {
+    "groupLabel": "Mode d’affichage",
+    "list": "Liste",
+    "grid": "Grille",
+    "showList": "Afficher en liste",
+    "showGrid": "Afficher en grille"
+  },
+  "hero": {
+    "badge": "#1 guide santé de proximité au Maroc",
+    "title": "Trouvez les <highlight>professionnels</highlight>, services et équipements de santé près de chez vous",
+    "journeyTitle": "Tout votre parcours santé",
+    "journeySubtitle": "réuni dans un seul annuaire",
+    "description": "Recherchez des professionnels de santé, des entreprises et des services spécialisés partout au Maroc.",
+    "explore": "Explorer l’annuaire",
+    "addActivity": "Ajouter mon activité",
+    "verifiedLine": "Profils et entreprises vérifiés partout au Maroc",
+    "imageAlt": "Une médecin marocaine tenant une tablette",
+    "trustTitle": "Confiance & proximité",
+    "trustText": "Des acteurs de santé vérifiés",
+    "searchLabel": "Rechercher dans Annuaire Santé",
+    "whatLabel": "Que recherchez-vous ?",
+    "whatPlaceholder": "Professionnel, service ou équipement",
+    "whereLabel": "Où ?",
+    "wherePlaceholder": "Ville ou quartier",
+    "typeLabel": "Type",
+    "typeAriaLabel": "Type de résultat",
+    "typePlaceholder": "Choisir un type",
+    "typeAll": "Tous les résultats",
+    "typeProfessionals": "Professionnels de santé",
+    "typeCompanies": "Entreprises",
+    "typeEquipment": "Matériel & services",
+    "search": "Rechercher",
+    "popularLabel": "Recherches populaires",
+    "suggestions": {
+      "generalPractitioner": "Médecin généraliste",
+      "cardiologist": "Cardiologue",
+      "homeNurse": "Infirmier à domicile",
+      "physiotherapist": "Kinésithérapeute",
+      "hospitalBed": "Lit médicalisé",
+      "wheelchair": "Fauteuil roulant",
+      "oxygenConcentrator": "Concentrateur d’oxygène",
+      "ambulance": "Ambulance",
+      "oxygen": "Oxygène"
+    }
+  },
+  "categories": {
+    "eyebrow": "Explorer par catégorie",
+    "title": "Trouvez rapidement le service qu’il vous faut",
+    "description": "Professionnels de santé, services à domicile et équipements médicaux partout au Maroc.",
+    "viewAll": "Voir toutes les catégories",
+    "items": {
+      "medecins": { "name": "Médecins", "label": "Consultations" },
+      "infirmiers": { "name": "Infirmiers", "label": "Soins" },
+      "kinesitherapeutes": {
+        "name": "Kinésithérapeutes",
+        "label": "Rééducation"
+      },
+      "cliniques-centres": {
+        "name": "Cliniques & centres",
+        "label": "Établissements"
+      },
+      "materiel-medical": { "name": "Matériel médical", "label": "Achat" },
+      "location-materiel": {
+        "name": "Location de matériel",
+        "label": "Court terme"
+      },
+      "oxygene-respiration": {
+        "name": "Oxygène & respiration",
+        "label": "À domicile"
+      },
+      "soins-domicile": { "name": "Soins à domicile", "label": "Services" },
+      "aide-personnes-agees": {
+        "name": "Aide aux personnes âgées",
+        "label": "Accompagnement"
+      },
+      "ambulance-transport": {
+        "name": "Ambulance & transport",
+        "label": "Urgence"
+      }
+    }
+  },
+  "companies": {
+    "eyebrow": "Entreprises de confiance",
+    "title": "Entreprises vérifiées près de chez vous",
+    "description": "Découvrez des entreprises spécialisées dans le matériel médical, les soins, l’assistance et les services de santé au Maroc.",
+    "viewAll": "Voir toutes les entreprises",
+    "verified": "Vérifié",
+    "viewProfile": "Voir le profil",
+    "call": "Appeler {name}",
+    "capabilities": {
+      "delivery": "Livraison disponible",
+      "home-visit": "Intervention à domicile",
+      "rental": "Location disponible"
+    }
+  },
+  "professionals": {
+    "eyebrow": "Professionnels de confiance",
+    "title": "Professionnels de santé vérifiés",
+    "description": "Trouvez des professionnels qualifiés près de chez vous pour vos consultations, soins et interventions à domicile.",
+    "viewAll": "Voir tous les professionnels",
+    "verified": "Vérifié",
+    "viewProfile": "Voir le profil",
+    "availability": {
+      "home-visit": "Intervention à domicile",
+      "this-week": "Disponible cette semaine",
+      "clinic": "Consultation en cabinet"
+    }
+  },
+  "professionalDirectory": {
+    "eyebrow": "Annuaire des professionnels",
+    "hubTitle": "Professionnels de santé au Maroc",
+    "hubIntro": "Choisissez une spécialité et une ville pour comparer des profils, leurs services et leurs modalités d’intervention.",
+    "specialtyTitle": "{specialty} au Maroc",
+    "specialtyCityTitle": "{specialty} à {city}",
+    "localSupport": "Les résultats correspondent aux profils dont la ville principale est {city}. Les zones d’intervention sont précisées sur chaque profil.",
+    "search": {
+      "title": "Commencer votre recherche",
+      "specialtyLabel": "Spécialité",
+      "specialtyPlaceholder": "Choisir une spécialité",
+      "cityLabel": "Ville",
+      "allCities": "Tout le Maroc",
+      "submit": "Afficher les professionnels"
+    },
+    "popularSpecialties": "Spécialités populaires",
+    "popularCities": "Villes populaires",
+    "filters": {
+      "title": "Affiner les résultats",
+      "open": "Filtres",
+      "close": "Fermer les filtres",
+      "activeCount": "{count, plural, =0 {Aucun filtre actif} one {# filtre actif} other {# filtres actifs}}",
+      "verified": "Profils vérifiés",
+      "homeVisit": "Intervention à domicile",
+      "cabinet": "Consultation en cabinet",
+      "available": "Disponible prochainement",
+      "language": "Langue parlée",
+      "allLanguages": "Toutes les langues",
+      "languages": {
+        "fr": "Français",
+        "ar": "Arabe",
+        "en": "Anglais"
+      },
+      "zone": "Zone ou quartier",
+      "zonePlaceholder": "Ex. Maarif, Guéliz…",
+      "apply": "Appliquer les filtres",
+      "reset": "Effacer les filtres"
+    },
+    "results": {
+      "count": "{count, plural, =0 {Aucun professionnel} one {# professionnel} other {# professionnels}}",
+      "sortLabel": "Trier par",
+      "sortApply": "Appliquer",
+      "sorts": {
+        "relevance": "Pertinence",
+        "verified": "Vérifiés en priorité",
+        "availability": "Disponibilité"
+      },
+      "verified": "Vérifié",
+      "homeVisit": "À domicile",
+      "cabinet": "En cabinet",
+      "languages": "Langues",
+      "availability": {
+        "home-visit": "Interventions à domicile",
+        "this-week": "Disponible cette semaine",
+        "clinic": "Consultations en cabinet"
+      },
+      "viewProfile": "Voir le profil",
+      "emptyTitle": "Aucun professionnel trouvé pour cette recherche",
+      "emptyDescription": "Essayez d’effacer un filtre, de changer de ville ou d’explorer une spécialité proche.",
+      "removeFilters": "Effacer les filtres",
+      "changeCity": "Changer de ville",
+      "exploreSpecialties": "Explorer les spécialités"
+    },
+    "related": {
+      "cities": "Rechercher dans une autre ville",
+      "specialties": "Découvrir d’autres spécialités"
+    },
+    "context": {
+      "hubTitle": "Trouver le bon professionnel de santé",
+      "hubBody": "Comparez les services proposés, les zones d’intervention et les langues parlées avant d’ouvrir un profil. Les coordonnées publiques sont regroupées sur chaque fiche.",
+      "specialtyTitle": "Bien préparer votre recherche",
+      "specialtyBody": "Consultez les services déclarés et les modalités de consultation. Pour une situation urgente, contactez les services d’urgence adaptés plutôt que d’attendre une réponse via l’annuaire.",
+      "cityTitle": "Des informations locales clairement présentées",
+      "cityBody": "La ville principale ne garantit pas une intervention dans tous les quartiers. Vérifiez la zone couverte et les modalités directement sur le profil du professionnel."
+    },
+    "pagination": {
+      "label": "Pagination des professionnels",
+      "previous": "Page précédente",
+      "next": "Page suivante"
+    }
+  },
+  "companyDirectory": {
+    "eyebrow": "Annuaire des entreprises",
+    "title": "Entreprises de santé au Maroc",
+    "intro": "Découvrez des entreprises spécialisées dans les équipements, services et solutions de santé partout au Maroc.",
+    "support": "Comparez les activités, services proposés et zones desservies avant d’ouvrir le profil d’une entreprise.",
+    "search": {
+      "title": "Rechercher une entreprise",
+      "activityLabel": "Activité / catégorie",
+      "allActivities": "Toutes les activités",
+      "cityLabel": "Ville",
+      "allCities": "Tout le Maroc",
+      "submit": "Afficher les entreprises"
+    },
+    "filters": {
+      "title": "Affiner les résultats",
+      "open": "Filtres",
+      "close": "Fermer les filtres",
+      "activeCount": "{count, plural, =0 {Aucun filtre actif} one {# filtre actif} other {# filtres actifs}}",
+      "trust": "Confiance",
+      "verified": "Entreprises vérifiées",
+      "activity": "Activité",
+      "allActivities": "Toutes les activités",
+      "capabilities": "Services disponibles",
+      "sale": "Vente",
+      "rental": "Location",
+      "delivery": "Livraison disponible",
+      "installation": "Installation",
+      "maintenance": "Maintenance / SAV",
+      "homeIntervention": "Intervention à domicile",
+      "city": "Ville",
+      "allCities": "Toutes les villes",
+      "zone": "Zone ou quartier",
+      "zonePlaceholder": "Ex. Maarif, Agdal…",
+      "apply": "Appliquer les filtres",
+      "reset": "Effacer les filtres"
+    },
+    "results": {
+      "count": "{count, plural, =0 {Aucune entreprise} one {# entreprise} other {# entreprises}}",
+      "countCity": "{count, plural, =0 {Aucune entreprise à {city}} one {# entreprise à {city}} other {# entreprises à {city}}}",
+      "countActivity": "{count, plural, =0 {Aucune entreprise de {activity}} one {# entreprise de {activity}} other {# entreprises de {activity}}}",
+      "countActivityCity": "{count, plural, =0 {Aucune entreprise de {activity} à {city}} one {# entreprise de {activity} à {city}} other {# entreprises de {activity} à {city}}}",
+      "sortLabel": "Trier par",
+      "sortApply": "Appliquer",
+      "sorts": {
+        "relevance": "Pertinence",
+        "newest": "Plus récents",
+        "name": "Nom A–Z"
+      },
+      "verified": "Vérifié",
+      "viewProfile": "Voir le profil",
+      "call": "Appeler {name}",
+      "capabilitiesLabel": "Services disponibles",
+      "capabilities": {
+        "sale": "Vente",
+        "rental": "Location",
+        "delivery": "Livraison",
+        "installation": "Installation",
+        "maintenance": "Maintenance / SAV",
+        "homeIntervention": "Intervention à domicile"
+      },
+      "emptyTitle": "Aucune entreprise ne correspond à votre recherche",
+      "emptyDescription": "Essayez d’effacer un filtre, de changer de ville ou d’explorer une autre activité.",
+      "removeFilters": "Effacer les filtres",
+      "changeSearch": "Modifier la recherche"
+    },
+    "pagination": {
+      "label": "Pagination des entreprises",
+      "previous": "Page précédente",
+      "next": "Page suivante"
+    },
+    "contextTitle": "Comparer les services avant de prendre contact",
+    "contextBody": "Consultez les services déclarés, les possibilités de livraison, location, installation ou intervention à domicile. Les coordonnées publiques sont disponibles sur chaque profil d’entreprise."
+  },
+  "equipmentDirectory": {
+    "eyebrow": "Équipements de santé",
+    "hubTitle": "Matériel médical au Maroc",
+    "hubIntro": "Découvrez des entreprises spécialisées dans la vente, la location, la livraison et l’installation de matériel médical au Maroc.",
+    "productTitle": "{product} au Maroc",
+    "productCityTitle": "{product} à {city}",
+    "localSupport": "Les résultats correspondent aux entreprises dont la ville principale est {city}. Les zones de livraison et d’intervention sont précisées sur chaque profil.",
+    "search": {
+      "title": "Rechercher du matériel médical",
+      "productLabel": "Équipement",
+      "productPlaceholder": "Choisir un équipement",
+      "cityLabel": "Ville",
+      "allCities": "Tout le Maroc",
+      "submit": "Afficher les entreprises"
+    },
+    "groups": {
+      "mobility": "Mobilité",
+      "rest": "Alitement & confort",
+      "respiratory": "Oxygène & respiration",
+      "facility": "Cabinet & rééducation"
+    },
+    "categoriesEyebrow": "Explorer les équipements",
+    "categoriesTitle": "Catégories de matériel médical",
+    "categoriesDescription": "Parcourez les principales catégories d’équipements pour trouver les entreprises spécialisées près de chez vous.",
+    "popularEquipment": "Équipements populaires",
+    "popularCities": "Villes populaires",
+    "featuredTitle": "Entreprises spécialisées",
+    "guidesTitle": "Pour bien comparer",
+    "guideLit": "Comment choisir un lit médicalisé ?",
+    "filters": {
+      "title": "Affiner les résultats",
+      "open": "Filtres",
+      "close": "Fermer les filtres",
+      "activeCount": "{count, plural, =0 {Aucun filtre actif} one {# filtre actif} other {# filtres actifs}}",
+      "trust": "Confiance",
+      "verified": "Entreprises vérifiées",
+      "capabilities": "Services disponibles",
+      "sale": "Vente",
+      "rental": "Location",
+      "delivery": "Livraison disponible",
+      "installation": "Installation",
+      "maintenance": "Maintenance / SAV",
+      "apply": "Appliquer les filtres",
+      "reset": "Effacer les filtres"
+    },
+    "results": {
+      "count": "{count, plural, =0 {Aucune entreprise} one {# entreprise} other {# entreprises}}",
+      "countProduct": "{count, plural, =0 {Aucune entreprise pour {product}} one {# entreprise pour {product}} other {# entreprises pour {product}}}",
+      "countProductCity": "{count, plural, =0 {Aucune entreprise pour {product} à {city}} one {# entreprise pour {product} à {city}} other {# entreprises pour {product} à {city}}}",
+      "sortLabel": "Trier par",
+      "sortApply": "Appliquer",
+      "sorts": {
+        "relevance": "Pertinence",
+        "newest": "Plus récents",
+        "name": "Nom A–Z"
+      },
+      "verified": "Vérifié",
+      "viewProfile": "Voir le profil",
+      "call": "Appeler {name}",
+      "capabilitiesLabel": "Services disponibles",
+      "capabilities": {
+        "sale": "Vente",
+        "rental": "Location",
+        "delivery": "Livraison",
+        "installation": "Installation",
+        "maintenance": "Maintenance / SAV",
+        "homeIntervention": "Intervention à domicile"
+      },
+      "emptyTitle": "Aucune entreprise proposant ce matériel n’a été trouvée dans cette ville.",
+      "emptyDescription": "Changez de ville, retirez un filtre ou consultez les prestataires sur tout le Maroc.",
+      "emptyHubTitle": "Aucune entreprise ne correspond à votre recherche",
+      "emptyHubDescription": "Essayez d’effacer un filtre ou d’explorer un autre équipement.",
+      "removeFilters": "Effacer les filtres",
+      "changeCity": "Changer de ville",
+      "viewMorocco": "Voir les prestataires au Maroc",
+      "exploreEquipment": "Explorer le matériel médical"
+    },
+    "related": {
+      "equipment": "Équipements proches",
+      "cities": "Rechercher dans une autre ville"
+    },
+    "context": {
+      "hubTitle": "Comparer avant de contacter",
+      "hubBody": "Annuaire Santé référence des entreprises et leurs services. Ce n’est pas une boutique en ligne : les disponibilités, la livraison et l’installation se confirment directement auprès de chaque prestataire.",
+      "productTitle": "Des informations utiles, sans diagnostic",
+      "productBody": "Les pages matériel médical aident à identifier des prestataires. Elles ne remplacent pas un avis médical et n’indiquent pas de prix, de stock ou de commande en ligne.",
+      "cityTitle": "Une recherche locale clairement présentée",
+      "cityBody": "La ville principale ne garantit pas une livraison dans tous les quartiers. Vérifiez la zone couverte et les services (vente, location, installation, maintenance) sur le profil de l’entreprise."
+    },
+    "pagination": {
+      "label": "Pagination du matériel médical",
+      "previous": "Page précédente",
+      "next": "Page suivante"
+    }
+  },
+  "homeCareDirectory": {
+    "eyebrow": "Services de santé à domicile",
+    "hubTitle": "Services à domicile au Maroc",
+    "hubIntro": "Trouvez des professionnels et des organisations qui proposent des soins, une assistance et un accompagnement à domicile partout au Maroc. Comparez les profils et contactez le prestataire directement.",
+    "localSupport": "Les résultats correspondent aux prestataires dont la ville principale est {city}. La zone d’intervention se confirme sur chaque profil.",
+    "search": {
+      "title": "Rechercher un service à domicile",
+      "serviceLabel": "Service",
+      "servicePlaceholder": "Choisir un service",
+      "cityLabel": "Ville",
+      "allCities": "Tout le Maroc",
+      "submit": "Afficher les résultats"
+    },
+    "groups": {
+      "care": "Soins",
+      "rehab": "Rééducation",
+      "assistance": "Assistance",
+      "accompaniment": "Accompagnement",
+      "transport": "Transport"
+    },
+    "categoriesEyebrow": "Explorer les services",
+    "categoriesTitle": "Services à domicile par besoin",
+    "categoriesDescription": "Parcourez les services de soins, d’assistance, d’accompagnement et de transport pour trouver un prestataire près de chez vous.",
+    "popularServices": "Services populaires",
+    "popularCities": "Villes populaires",
+    "filters": {
+      "title": "Affiner les résultats",
+      "open": "Filtres",
+      "close": "Fermer les filtres",
+      "activeCount": "{count, plural, =0 {Aucun filtre actif} one {# filtre actif} other {# filtres actifs}}",
+      "trust": "Confiance",
+      "verified": "Profils vérifiés",
+      "professionals": "Professionnels",
+      "companies": "Entreprises",
+      "homeVisit": "Intervention à domicile",
+      "available": "Disponible prochainement",
+      "homeIntervention": "Intervention à domicile",
+      "language": "Langue parlée",
+      "allLanguages": "Toutes les langues",
+      "languages": {
+        "fr": "Français",
+        "ar": "Arabe",
+        "en": "Anglais"
+      },
+      "zone": "Zone / quartier",
+      "zonePlaceholder": "Maarif, Agdal…",
+      "apply": "Appliquer les filtres",
+      "reset": "Effacer les filtres"
+    },
+    "providerType": {
+      "label": "Type de prestataire",
+      "all": "Tous",
+      "professional": "Professionnels",
+      "company": "Entreprises"
+    },
+    "results": {
+      "count": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
+      "countCity": "{count, plural, =0 {Aucun résultat à {city}} one {# résultat à {city}} other {# résultats à {city}}}",
+      "countServiceCity": "{count, plural, =0 {Aucun résultat pour {service} à {city}} one {# résultat pour {service} à {city}} other {# résultats pour {service} à {city}}}",
+      "countProfessionals": "{count, plural, =0 {Aucun professionnel} one {# professionnel} other {# professionnels}}",
+      "countProfessionalsCity": "{count, plural, =0 {Aucun professionnel à {city}} one {# professionnel à {city}} other {# professionnels à {city}}}",
+      "countCompanies": "{count, plural, =0 {Aucune entreprise} one {# entreprise} other {# entreprises}}",
+      "countCompaniesCity": "{count, plural, =0 {Aucune entreprise à {city}} one {# entreprise à {city}} other {# entreprises à {city}}}",
+      "sortLabel": "Trier par",
+      "sortApply": "Appliquer",
+      "sorts": {
+        "relevance": "Pertinence",
+        "newest": "Plus récents",
+        "name": "Nom A–Z"
+      },
+      "verified": "Vérifié",
+      "viewProfile": "Voir le profil",
+      "emptyTitle": "Aucun prestataire proposant ce service n’a été trouvé dans cette ville.",
+      "emptyDescription": "Changez de ville, retirez un filtre ou consultez les prestataires sur tout le Maroc.",
+      "emptyHubTitle": "Aucun prestataire ne correspond à votre recherche",
+      "emptyHubDescription": "Essayez d’effacer un filtre ou d’explorer un service similaire.",
+      "removeFilters": "Supprimer les filtres",
+      "changeCity": "Changer de ville",
+      "viewMorocco": "Voir tout le Maroc",
+      "exploreRelated": "Explorer un service similaire",
+      "exploreServices": "Explorer les services à domicile"
+    },
+    "related": {
+      "services": "Services proches",
+      "cities": "Rechercher dans une autre ville"
+    },
+    "context": {
+      "hubTitle": "Professionnels et organisations, un même besoin",
+      "hubBody": "Les services à domicile peuvent être proposés par un professionnel indépendant ou par une organisation. Annuaire Santé aide à identifier des prestataires. Ce n’est pas une plateforme de réservation et aucune information médicale n’est donnée ici.",
+      "serviceTitle": "Un besoin à domicile, clairement identifié",
+      "serviceBody": "Cette page regroupe les prestataires qui déclarent proposer ce service à domicile. Elle ne remplace pas un avis médical et ne confirme pas une disponibilité immédiate.",
+      "cityTitle": "Une recherche locale clairement présentée",
+      "cityBody": "La ville principale n’est pas une garantie d’intervention dans tous les quartiers. Vérifiez la zone couverte et le mode d’intervention sur chaque profil."
+    },
+    "pagination": {
+      "label": "Pagination des services à domicile",
+      "previous": "Page précédente",
+      "next": "Page suivante"
+    }
+  },
+  "profile": {
+    "about": "À propos",
+    "services": "Services proposés",
+    "locations": "Zone d’intervention",
+    "mainCity": "Ville principale",
+    "interventionZones": "Zones d’intervention",
+    "homeVisit": "Visite à domicile",
+    "cabinet": "Consultation en cabinet",
+    "available": "Disponible",
+    "notAvailable": "Non proposé",
+    "noPrivateAddress": "L’adresse personnelle n’est pas affichée.",
+    "qualifications": "Qualifications et informations",
+    "experience": "Expérience",
+    "availability": "Disponibilité",
+    "contact": "Contacter",
+    "call": "Appeler",
+    "callName": "Appeler {name}",
+    "contactTitle": "Prendre contact",
+    "contactDescription": "Contactez {name} pour une demande d’information. Annuaire Santé ne propose pas de prise de rendez-vous.",
+    "lastUpdated": "Mise à jour le {date}",
+    "languages": "Langues",
+    "verified": "Vérifié",
+    "verifiedAria": "Professionnel vérifié",
+    "indicativePrice": "Tarif indicatif",
+    "website": "Site web",
+    "phone": "Téléphone",
+    "visitWebsite": "Visiter le site de {name}"
+  },
+  "companyProfile": {
+    "about": "À propos de l’entreprise",
+    "services": "Services proposés",
+    "products": "Produits & équipements",
+    "capabilities": "Disponibilité commerciale",
+    "coverage": "Zones desservies",
+    "location": "Adresse et contact",
+    "gallery": "Galerie",
+    "brands": "Marques proposées",
+    "sale": "Vente",
+    "rental": "Location",
+    "delivery": "Livraison",
+    "installation": "Installation",
+    "maintenance": "Maintenance / SAV",
+    "homeIntervention": "Intervention à domicile",
+    "available": "Disponible",
+    "notAvailable": "Non proposé",
+    "mainCity": "Ville principale",
+    "interventionZones": "Zones d’intervention",
+    "deliveryZones": "Zones de livraison",
+    "address": "Adresse professionnelle",
+    "openingHours": "Horaires",
+    "hoursUnavailable": "Horaires non communiqués",
+    "mapPlaceholder": "Carte à venir",
+    "mapUnavailable": "La carte interactive n’est pas encore disponible.",
+    "contact": "Contacter",
+    "call": "Appeler",
+    "callName": "Appeler {name}",
+    "viewSite": "Voir le site",
+    "visitWebsite": "Visiter le site de {name}",
+    "website": "Site web",
+    "phone": "Téléphone",
+    "contactTitle": "Contacter l’entreprise",
+    "contactDescription": "Contactez {name} pour une demande d’information. Annuaire Santé ne propose pas de commande en ligne ni de prise de rendez-vous.",
+    "finalCtaTitle": "Besoin d’un produit ou d’un service ?",
+    "finalCtaDescription": "Écrivez ou appelez {name} pour préciser votre besoin. Aucun paiement n’est effectué sur Annuaire Santé.",
+    "finalCta": "Contacter l’entreprise",
+    "lastUpdated": "Mise à jour le {date}",
+    "verified": "Vérifié",
+    "verifiedAria": "Entreprise vérifiée"
+  },
+  "cities": {
+    "eyebrow": "Explorer le Maroc",
+    "title": "Villes populaires",
+    "description": "Trouvez des professionnels, entreprises et services de santé dans les principales villes du Maroc.",
+    "viewAll": "Voir toutes les villes",
+    "context": {
+      "professionalsAndCompanies": "Professionnels & entreprises",
+      "nearbyHealth": "Services de santé près de chez vous"
+    }
+  },
+  "citiesDirectory": {
+    "hub": {
+      "eyebrow": "Explorer le Maroc",
+      "title": "Trouvez des services de santé dans votre ville",
+      "intro": "Explorez les professionnels de santé, les entreprises, les services à domicile et le matériel médical référencés dans les villes du Maroc. Chaque ville ouvre les pages canoniques déjà publiées, sans dupliquer leurs résultats.",
+      "searchLabel": "Rechercher une ville",
+      "cityLabel": "Ville",
+      "cityPlaceholder": "Choisir une ville",
+      "submit": "Ouvrir la page ville",
+      "gridLabel": "Villes disponibles"
+    },
+    "search": {
+      "title": "Que recherchez-vous ?",
+      "intentLabel": "Besoin",
+      "intentPlaceholder": "Cardiologue, infirmier à domicile, lit médicalisé…",
+      "cityLabel": "Ville",
+      "submit": "Voir les résultats",
+      "equipmentHub": "Matériel médical"
+    },
+    "professionals": {
+      "title": "Professionnels de santé à {city}",
+      "cta": "Voir les professionnels à {city}",
+      "empty": "Aucun professionnel n’est encore référencé dans cette ville. Utilisez les spécialités ci-dessous pour ouvrir les pages locales."
+    },
+    "companies": {
+      "title": "Entreprises de santé à {city}",
+      "cta": "Voir les entreprises",
+      "empty": "Aucune entreprise n’est encore référencée dans cette ville. Vous pouvez ouvrir l’annuaire des entreprises."
+    },
+    "specialties": {
+      "title": "Spécialités recherchées à {city}",
+      "label": "Spécialités à {city}"
+    },
+    "equipment": {
+      "title": "Matériel médical à {city}",
+      "label": "Équipements à {city}"
+    },
+    "homeCare": {
+      "title": "Services à domicile à {city}",
+      "label": "Services à domicile à {city}"
+    },
+    "guides": {
+      "title": "Guides & conseils",
+      "readGuide": "Lire le guide"
+    },
+    "related": {
+      "title": "Explorer d’autres villes"
+    },
+    "linkWithCity": "{label} à {city}"
+  },
+  "howItWorks": {
+    "eyebrow": "Simple et rapide",
+    "title": "Comment ça marche ?",
+    "description": "Trouvez le professionnel, l’entreprise ou le service de santé adapté à votre besoin en quelques étapes.",
+    "steps": {
+      "recherchez": {
+        "number": "01",
+        "title": "Recherchez votre besoin",
+        "description": "Professionnel de santé, service à domicile ou équipement médical."
+      },
+      "localisez": {
+        "number": "02",
+        "title": "Choisissez votre ville",
+        "description": "Trouvez les acteurs de santé disponibles près de chez vous."
+      },
+      "comparez": {
+        "number": "03",
+        "title": "Comparez les profils",
+        "description": "Consultez les services proposés, les informations et les statuts de vérification."
+      },
+      "contactez": {
+        "number": "04",
+        "title": "Contactez directement",
+        "description": "Appelez ou envoyez une demande au professionnel ou à l’entreprise."
+      }
+    }
+  },
+  "guides": {
+    "eyebrow": "Guides & conseils",
+    "title": "Des conseils pour mieux vous orienter",
+    "description": "Découvrez des guides pratiques sur les professionnels de santé, les soins à domicile et les équipements médicaux.",
+    "viewAll": "Voir tous les guides",
+    "readGuide": "Lire le guide"
+  },
+  "editorial": {
+    "hub": {
+      "eyebrow": "Guides & conseils",
+      "title": "Informations et conseils pour mieux vous orienter",
+      "description": "Des informations pratiques sur les professionnels de santé, le matériel médical, les services à domicile, l’aide aux personnes âgées, la mobilité, la respiration et la rééducation au Maroc.",
+      "featured": "À la une",
+      "latest": "Derniers guides",
+      "latestDescription": "Des repères concrets pour préparer vos recherches et poser les bonnes questions.",
+      "allCategories": "Tous les guides",
+      "categoryNavigation": "Catégories des guides",
+      "searchLabel": "Rechercher dans les guides",
+      "searchPlaceholder": "Ex. lit médicalisé…",
+      "searchAction": "Rechercher",
+      "clearFilters": "Voir tous les guides",
+      "resultCount": "{count, plural, =0 {Aucun guide} one {# guide} other {# guides}}",
+      "emptyTitle": "Aucun guide trouvé",
+      "emptyDescription": "Essayez un autre mot-clé ou revenez à l’ensemble des guides.",
+      "readGuide": "Lire le guide",
+      "readingTime": "{count} min de lecture",
+      "pagination": {
+        "navigation": "Pagination des guides",
+        "previous": "Précédent",
+        "next": "Suivant"
+      }
+    },
+    "article": {
+      "published": "Publié le",
+      "updated": "Mis à jour le",
+      "readingTime": "{count} min de lecture",
+      "by": "Par",
+      "tableOfContents": "Dans ce guide",
+      "sources": "Sources & références",
+      "authorTitle": "À propos de l’auteur",
+      "viewAuthor": "Voir l’auteur",
+      "related": "À lire aussi",
+      "readGuide": "Lire le guide",
+      "discoveryTitle": "Poursuivre votre recherche",
+      "discoveryDescription": "Accédez à une sélection limitée de pages Annuaire Santé directement liées au sujet de ce guide.",
+      "disclaimerTitle": "Information éditoriale",
+      "disclaimer": "Ce contenu fournit des informations générales et ne constitue ni un diagnostic, ni une recommandation de traitement personnalisée. En cas d’urgence, contactez les services compétents."
+    },
+    "author": {
+      "eyebrow": "Auteur",
+      "expertise": "Domaines d’expertise",
+      "articlesTitle": "Guides publiés",
+      "articlesDescription": "Retrouvez les guides et articles publiés par cet auteur sur Annuaire Santé.",
+      "viewProfessional": "Voir le profil professionnel",
+      "readGuide": "Lire le guide",
+      "readingTime": "{count} min de lecture"
+    }
+  },
+  "providerCTA": {
+    "eyebrow": "Professionnels & entreprises",
+    "title": "Vous êtes professionnel ou entreprise de santé ?",
+    "description": "Rejoignez Annuaire Santé pour présenter votre activité, développer votre visibilité et permettre aux patients et aux familles de vous trouver plus facilement.",
+    "primaryCta": "Ajouter mon activité gratuitement",
+    "trustText": "Inscription gratuite • Profil soumis à validation",
+    "playLabel": "Vidéo de présentation pour les professionnels — bientôt disponible",
+    "benefitsLabel": "Avantages pour les professionnels et entreprises",
+    "benefits": {
+      "create-listing": {
+        "title": "Créez votre fiche gratuitement",
+        "text": "Présentez votre activité, vos spécialités, vos services et vos zones d’intervention."
+      },
+      "grow-visibility": {
+        "title": "Développez votre visibilité",
+        "text": "Soyez découvert par les utilisateurs qui recherchent des services et professionnels de santé au Maroc."
+      },
+      "qualified-requests": {
+        "title": "Recevez des demandes qualifiées",
+        "text": "Permettez aux visiteurs de vous contacter directement selon leurs besoins."
+      }
+    },
+    "media": {
+      "clinic": "Médecin en blouse blanche dans un cabinet lumineux",
+      "homeCare": "Professionnelle de santé prenant la tension d’une patiente à domicile",
+      "clinicSpace": "Espace clinique et matériel médical, avec vue sur Casablanca",
+      "oxygen": "Équipements d’oxygène et de soins organisés dans un local de services de santé"
+    }
+  },
+  "trust": {
+    "eyebrow": "Confiance & sécurité",
+    "title": "Des informations plus fiables pour mieux vous orienter",
+    "description": "Annuaire Santé met en place des processus de modération et de vérification pour aider les utilisateurs à identifier plus facilement les professionnels et entreprises de santé.",
+    "note": "Annuaire Santé est une plateforme de référencement et de mise en relation. Elle ne remplace pas un avis médical ni les services d’urgence.",
+    "items": {
+      "verified": {
+        "title": "Profils vérifiés",
+        "description": "Les informations et justificatifs peuvent être examinés avant l’attribution du statut vérifié."
+      },
+      "moderated": {
+        "title": "Profils modérés",
+        "description": "Les fiches et contenus peuvent être contrôlés, corrigés ou suspendus si nécessaire."
+      },
+      "privacy": {
+        "title": "Données protégées",
+        "description": "Les documents de vérification et informations confidentielles ne sont pas affichés publiquement."
+      },
+      "transparency": {
+        "title": "Transparence",
+        "description": "Une mise en avant Premium ou sponsorisée ne signifie pas qu’un profil est médicalement vérifié."
+      }
+    }
+  },
+  "footer": {
+    "description": "Le guide pour trouver des professionnels, entreprises, services et équipements de santé au Maroc.",
+    "trustLine": "Recherche locale • Profils modérés • Informations utiles",
+    "disclaimer": "Annuaire Santé est une plateforme de référencement et de mise en relation. Elle ne fournit pas de diagnostic médical et ne remplace pas les services d’urgence.",
+    "copyright": "© Annuaire Santé",
+    "languageLabel": "Choisir la langue",
+    "landmarkLabel": "Pied de page",
+    "legalNavLabel": "Informations légales",
+    "legal": {
+      "legalNotice": "Mentions légales",
+      "privacy": "Politique de confidentialité",
+      "terms": "Conditions d’utilisation",
+      "cookies": "Gestion des cookies"
+    },
+    "groups": {
+      "professionals": {
+        "title": "Professionnels de santé",
+        "doctors": "Médecins",
+        "nurses": "Infirmiers",
+        "physiotherapists": "Kinésithérapeutes",
+        "physicalTherapists": "Physiothérapeutes",
+        "homeProfessionals": "Professionnels à domicile",
+        "viewAll": "Voir tous les professionnels"
+      },
+      "services": {
+        "title": "Services & entreprises",
+        "medicalEquipment": "Matériel médical",
+        "equipmentRental": "Location de matériel",
+        "oxygen": "Oxygène & respiration",
+        "homeCare": "Soins à domicile",
+        "elderlyCare": "Aide aux personnes âgées",
+        "ambulance": "Ambulance & transport",
+        "viewAll": "Voir toutes les entreprises"
+      },
+      "cities": {
+        "title": "Villes",
+        "viewAll": "Voir toutes les villes"
+      },
+      "directory": {
+        "title": "Annuaire Santé",
+        "about": "À propos",
+        "guides": "Guides & conseils",
+        "addActivity": "Ajouter mon activité",
+        "login": "Connexion",
+        "verification": "Comment fonctionne la vérification ?",
+        "contact": "Nous contacter"
+      }
+    }
+  },
+  "common": {
+    "brandHome": "Annuaire Santé, accueil",
+    "breadcrumb": "Fil d’Ariane",
+    "language": "Choisir la langue",
+    "currentLanguage": "Langue actuelle : {language}",
+    "switchTo": "Afficher le site en {language}",
+    "loading": "Chargement…",
+    "empty": "Aucun résultat pour le moment.",
+    "french": "Français",
+    "arabic": "العربية",
+    "localeFr": "FR",
+    "localeAr": "العربية"
+  },
+  "errors": {
+    "generic": "Une erreur s’est produite. Veuillez réessayer.",
+    "notFound": {
+      "title": "Page introuvable",
+      "description": "Cette page n’existe pas ou n’est plus disponible."
+    }
+  },
+  "forms": {
+    "required": "Ce champ est obligatoire.",
+    "invalidEmail": "Veuillez saisir une adresse e-mail valide.",
+    "invalidPhone": "Veuillez saisir un numéro de téléphone valide."
+  },
+  "seo": {
+    "home": {
+      "title": "Annuaire Santé Maroc — Trouvez les services de santé près de vous",
+      "description": "Trouvez des professionnels, des entreprises, du matériel médical et des services à domicile partout au Maroc."
+    },
+    "professionalsHub": {
+      "title": "Professionnels de santé au Maroc | Annuaire Santé",
+      "description": "Explorez les professionnels de santé référencés au Maroc par spécialité et par ville.",
+      "breadcrumb": "Professionnels de santé"
+    },
+    "specialty": {
+      "title": "{name} au Maroc | Annuaire Santé",
+      "description": "Trouvez des {name} référencés sur Annuaire Santé Maroc."
+    },
+    "specialtyCity": {
+      "title": "{specialty} à {city} | Annuaire Santé",
+      "description": "Professionnels {specialty} à {city}, sur Annuaire Santé Maroc."
+    },
+    "professional": {
+      "title": "{name}, {profession} à {city} | Annuaire Santé",
+      "description": "{name}, {profession} à {city}. Consultez les services, la zone d’intervention et les informations de contact sur Annuaire Santé Maroc."
+    },
+    "companiesHub": {
+      "title": "Entreprises de santé au Maroc | Annuaire Santé",
+      "description": "Découvrez les entreprises, cliniques et services de santé référencés au Maroc.",
+      "breadcrumb": "Entreprises"
+    },
+    "company": {
+      "title": "{name} à {city} | {category} | Annuaire Santé",
+      "description": "{name} à {city} — {category}. Consultez les services, les produits et les informations de contact sur Annuaire Santé Maroc."
+    },
+    "equipmentHub": {
+      "title": "Matériel médical au Maroc | Annuaire Santé",
+      "description": "Explorez le matériel médical proposé par les entreprises référencées au Maroc.",
+      "breadcrumb": "Matériel médical"
+    },
+    "equipment": {
+      "title": "{name} au Maroc | Annuaire Santé",
+      "description": "Trouvez {name} auprès d’entreprises référencées au Maroc."
+    },
+    "equipmentCity": {
+      "title": "{product} à {city} | Annuaire Santé",
+      "description": "{product} à {city}, sur Annuaire Santé Maroc."
+    },
+    "homeCareHub": {
+      "title": "Services à domicile au Maroc | Annuaire Santé",
+      "description": "Trouvez des soins et services de santé à domicile partout au Maroc.",
+      "breadcrumb": "Services à domicile"
+    },
+    "service": {
+      "title": "{name} au Maroc | Annuaire Santé",
+      "description": "Trouvez {name} sur Annuaire Santé Maroc."
+    },
+    "serviceCity": {
+      "title": "{service} à {city} | Annuaire Santé",
+      "description": "{service} à {city}, sur Annuaire Santé Maroc."
+    },
+    "citiesHub": {
+      "title": "Villes couvertes au Maroc | Annuaire Santé",
+      "description": "Parcourez Annuaire Santé par ville pour trouver des professionnels et services près de chez vous.",
+      "breadcrumb": "Villes"
+    },
+    "city": {
+      "title": "Santé à {name} | Annuaire Santé Maroc",
+      "description": "Découvrez les professionnels, entreprises et services de santé à {name}."
+    },
+    "guidesHub": {
+      "title": "Guides santé et conseils pratiques | Annuaire Santé",
+      "description": "Guides pratiques pour mieux choisir un professionnel, un service à domicile ou du matériel médical au Maroc.",
+      "breadcrumb": "Guides & conseils"
+    },
+    "guide": {
+      "title": "{name} | Annuaire Santé Maroc",
+      "description": "{name}"
+    },
+    "author": {
+      "title": "Articles de {name} | Annuaire Santé",
+      "description": "Articles rédigés par {name}."
+    },
+    "search": {
+      "title": "Recherche | Annuaire Santé Maroc",
+      "description": "Résultats de recherche sur Annuaire Santé Maroc.",
+      "breadcrumb": "Recherche"
+    },
+    "homeCrumb": "Accueil"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "@annuaire-sante/cote-divoire",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "next build --webpack",
+    "build:vercel": "convex deploy --cmd 'pnpm build'",
+    "convex:codegen": "convex codegen",
+    "convex:deploy": "convex deploy",
+    "convex:dev": "convex dev",
+    "dev": "next dev",
+    "lint": "eslint .",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@annuaire-sante/config": "workspace:*",
+    "@annuaire-sante/i18n": "workspace:*",
+    "@annuaire-sante/tailwind-config": "workspace:*",
+    "@annuaire-sante/ui": "workspace:*",
+    "convex": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@annuaire-sante/eslint-config": "workspace:*",
+    "@annuaire-sante/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint": "catalog:",
+    "eslint-config-next": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "extends": "@annuaire-sante/typescript-config/library.json",
+  "compilerOptions": {
+    "lib": ["DOM", "ES2022"],
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts"],
+  "exclude": ["./_generated"]
+}
