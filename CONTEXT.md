@@ -25,8 +25,8 @@ The monorepo and shared capabilities that support all Country Applications; it i
 _Avoid_: Africa app, global tenant
 
 **Public Slug**:
-The stable, human-readable identifier used in a published URL for one entity inside one Country Application. It does not change when the display name changes.
-_Avoid_: ID in the path, regenerated slug, query-string identifier
+The stable, human-readable identifier used in a published URL for one entity inside one Country Application. It does not change when the display name changes, and it stays the same across French, Arabic, and English under the current Morocco routing policy.
+_Avoid_: ID in the path, regenerated slug, query-string identifier, locale-specific duplicate entity
 
 **Indexability Status**:
 Whether a resolvable public page may be treated as a canonical landing page for search engines.
@@ -45,12 +45,45 @@ User-facing chrome owned by a Country Application and stored in next-intl messag
 _Avoid_: Putting company names, professional bios, or Convex-managed fields into message files
 
 **Localized Country Data**:
-Dynamic records that later live in that Country Application’s Convex deployment, with per-locale fields such as `translations.fr` and `translations.ar`.
-_Avoid_: A shared cross-country translation table
+Dynamic records that later live in that Country Application’s Convex deployment, with per-locale fields on the same business record (`nameFr` / `nameAr` / `nameEn`, or `translations.fr` / `translations.ar` / `translations.en`). Morocco currently publishes French (`fr`, LTR), Arabic (`ar`, RTL), and English (`en`, LTR). Locales never create duplicate business records.
+_Avoid_: A shared cross-country translation table, one record per locale
 
 **Professional Profile**:
-The public page for one health professional inside a Country Application. Its Canonical URL is `/{locale}/professionnel/{slug}` and does not include city or specialty.
-_Avoid_: City-scoped profile URL, specialty-prefixed profile URL
+The public page and source-of-truth record for one healthcare professional inside a Country Application. Its Canonical URL is `/{locale}/professionnel/{slug}` and does not include city or specialty. A Professional is not a Country User, Profession, Specialty, Service, Company, Author, or CRM contact. Creation is administrator-controlled; unclaimed profiles with zero members are valid.
+_Avoid_: City-scoped profile URL, specialty-prefixed profile URL, authenticated user equals Professional
+
+**Professional Member**:
+An authenticated Country User allowed to manage one Professional profile (`owner` or `manager`). Membership is N:M and entity-scoped. A Professional owner is not a platform owner. Members cannot publish or verify themselves.
+_Avoid_: countryUsers.professionalId, self-assignment, platform_owner
+
+**Professional Profession**:
+The reviewed assignment of a canonical Profession to a Professional. A Professional may hold more than one Profession, with at most one active primary. Profession names are never stored as free text on the Professional.
+_Avoid_: profession: "Doctor" string field
+
+**Professional Specialty**:
+The reviewed assignment of a canonical Specialty to a Professional, always under an assigned Profession and an active `professionSpecialties` compatibility row.
+_Avoid_: Specialty stored as an array on Professional, incompatible Profession/Specialty pair
+
+**Professional Service**:
+The reviewed assignment of a canonical Service to a Professional. Services are not Specialties.
+_Avoid_: Home Nursing as a Specialty, Cardiology as a Service
+
+**Spoken Language**:
+A canonical language a Professional can speak. It is independent from website locales (`fr`, `ar`, `en`). Morocco currently seeds only reviewed spoken languages already present in product copy.
+_Avoid_: professional.language = Locale, generated world language database
+
+**Professional Location**:
+A Professional’s optional physical address, linked to a Geography Physical Location. It is not a Service Area. Direct location create/link is administrator-controlled so Geography catalog permission is not granted to Professional members.
+_Avoid_: Duplicating address fields on Professional, geography.manage for providers
+
+**Professional Service Area**:
+The geographic scope in which a Professional can provide service (region, province/prefecture, city, or neighborhood). It is independent from every Physical Location. V1 coverage is provider-level, not per-service.
+_Avoid_: Fake address, inferred radius, nullable polymorphic scopeId
+
+**Professional Contact Method**:
+A Professional-owned phone, WhatsApp, email, or website used for public or private contact. Account email and auth identity are never public contact methods. Public queries return only active public methods.
+_Avoid_: Exposing Convex Auth email, javascript: or data: website URLs
+
 
 **Company Profile**:
 The public page for one health company inside a Country Application. Its Canonical URL is `/{locale}/entreprise/{slug}` and does not include city or category.
@@ -68,12 +101,64 @@ _Avoid_: Occupation directory, appointment booking, automatically indexed servic
 A public discovery page for one city inside a Country Application. Its Canonical URL is `/{locale}/villes/{citySlug}`. It links to existing specialty, equipment, and home-care city pages and must not replace those intents or invent nested city URLs. A resolvable city route is not automatically indexable.
 _Avoid_: Nested city specialty URL, city product URL, automatically indexed thin city page
 
+**Region**:
+The highest administrative geography level represented inside one Country Application. A Region contains Provinces / Prefectures and Cities but does not imply service availability.
+_Avoid_: Country, service zone, translated duplicate region
+
+**Province / Prefecture**:
+The administrative geography level between a Region and a City. Its province-or-prefecture kind is explicit and its parent Region is authoritative.
+_Avoid_: Free-form area label, Neighborhood, service zone
+
+**City**:
+A stable localized geographic entity belonging to one Province / Prefecture and one matching Region. A City may support public discovery without guaranteeing providers or indexability. Display names may differ by locale; the Public Slug does not.
+_Avoid_: Locale-specific city record, provider count, service coverage claim
+
+**Neighborhood**:
+A City-scoped geographic entity whose identity and slug are meaningful within that City. Cities are not required to have Neighborhoods.
+_Avoid_: Globally unique neighborhood assumption, Service Area assignment
+
+**Physical Location**:
+A validated physical address whose Region, Province / Prefecture, City, and optional Neighborhood form one consistent hierarchy.
+_Avoid_: Service coverage, provider ownership, branch membership
+
+**Service Area**:
+A geographic scope in which a future Professional or Company offers service. It may target a Region, Province / Prefecture, City, or Neighborhood and is independent from every Physical Location.
+_Avoid_: Fake address, delivery location, inferred radius around a Physical Location
+
+**Profession**:
+The canonical answer to what kind of healthcare professional a person is, independently of the domains in which they specialize.
+_Avoid_: Specialty, service, localized duplicate profession
+
+**Specialty**:
+The canonical domain of expertise in which a Professional may specialize. A Specialty may apply to more than one Profession and is not itself a service offered to a user.
+_Avoid_: Profession title, Service, provider-specific claim
+
+**Service**:
+A canonical action or form of help that a future Professional or Company may offer to a user. Similar wording does not make it interchangeable with a Profession or Specialty.
+_Avoid_: Profession, Specialty, provider assignment
+
+**Service Category**:
+A canonical grouping of related Services used for discovery and administration.
+_Avoid_: Provider type, automatically indexable landing page
+
+**Company Category**:
+The canonical answer to what type of healthcare organization or company an entity is.
+_Avoid_: Individual service, equipment inventory, company record
+
+**Equipment Category**:
+A broad canonical family used to group related medical Equipment Types.
+_Avoid_: Company capability, product inventory, Equipment Type
+
+**Equipment Type**:
+A canonical kind of medical equipment. It describes what the equipment is, not how a particular Company sells, rents, delivers, installs, or maintains it.
+_Avoid_: Product SKU, offer, price, availability
+
 **Verification Status**:
 The public trust state of a profile: `unverified`, `identity_verified`, and a type-specific verified state (`professional_verified` or `company_verified`). Only that type-specific verified state may show a public “Vérifié” badge.
 _Avoid_: Premium equals verified, sponsored equals verified, public verification documents
 
 **Public Guide Article**:
-A published, localized editorial resource owned by one Country Application. Its Canonical URL is `/{locale}/guides/{slug}` and its Public Slug remains stable when the title changes. Only published articles are publicly resolvable.
+A published, localized editorial resource owned by one Country Application. Its Canonical URL is `/{locale}/guides/{slug}` and its Public Slug remains stable when the title changes. Only published articles with an approved translation for that locale are publicly resolvable. UI chrome may exist in a locale before editorial translation does.
 _Avoid_: Category-prefixed article URL, automatically translated article, unpublished public preview
 
 **Public Author Profile**:

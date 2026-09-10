@@ -1,0 +1,9 @@
+.env.local
+.agents/
+.claude/
+skills-lock.json
+convex/_generated/ai/
+*.test.ts
+*.test.tsx
+convex/test.setup.ts
+vitest.config.mts

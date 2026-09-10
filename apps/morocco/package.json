@@ -11,7 +11,8 @@
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start",
-    "test": "node --experimental-strip-types --test routing/routes.test.ts i18n/locales.test.ts i18n/format.test.ts seo/hreflang.test.ts config/navigation.test.ts config/professionals.test.ts config/professional-directory.test.ts config/companies.test.ts config/company-directory.test.ts config/equipment-directory.test.ts config/home-care-directory.test.ts config/city-directory.test.ts config/editorial.test.ts domain/directory-view.test.ts",
+    "test": "node --experimental-strip-types --test routing/routes.test.ts routing/pathnames.test.ts i18n/locales.test.ts i18n/format.test.ts i18n/messages.test.ts seo/hreflang.test.ts seo/english.test.ts config/navigation.test.ts config/professionals.test.ts config/professional-directory.test.ts config/companies.test.ts config/company-directory.test.ts config/equipment-directory.test.ts config/home-care-directory.test.ts config/city-directory.test.ts config/editorial.test.ts domain/directory-view.test.ts domain/workspace.test.ts",
+    "test:backend": "vitest run --config vitest.config.mts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -20,6 +21,8 @@
     "@annuaire-sante/seo": "workspace:*",
     "@annuaire-sante/tailwind-config": "workspace:*",
     "@annuaire-sante/ui": "workspace:*",
+    "@auth/core": "0.41.1",
+    "@convex-dev/auth": "^0.0.95",
     "@fontsource-variable/figtree": "catalog:",
     "@fontsource-variable/noto-sans": "catalog:",
     "@radix-ui/react-select": "catalog:",
@@ -35,11 +38,15 @@
   "devDependencies": {
     "@annuaire-sante/eslint-config": "workspace:*",
     "@annuaire-sante/typescript-config": "workspace:*",
+    "@edge-runtime/vm": "^5.0.0",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "convex-test": "^0.0.56",
     "eslint": "catalog:",
     "eslint-config-next": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "^8.2.2",
+    "vitest": "^5.0.0"
   }
 }

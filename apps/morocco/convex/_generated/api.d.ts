@@ -1,0 +1,125 @@
+/* eslint-disable */
+/**
+ * Generated `api` utility.
+ *
+ * THIS CODE IS AUTOMATICALLY GENERATED.
+ *
+ * To regenerate, run `npx convex dev`.
+ * @module
+ */
+
+import type * as auth from "../auth.js";
+import type * as authorization_admin from "../authorization/admin.js";
+import type * as authorization_catalog from "../authorization/catalog.js";
+import type * as authorization_helpers from "../authorization/helpers.js";
+import type * as authorization_queries from "../authorization/queries.js";
+import type * as authorization_seed from "../authorization/seed.js";
+import type * as authorization_validators from "../authorization/validators.js";
+import type * as authorization_workspace from "../authorization/workspace.js";
+import type * as geography_data_reviewed from "../geography/data/reviewed.js";
+import type * as geography_helpers from "../geography/helpers.js";
+import type * as geography_mutations from "../geography/mutations.js";
+import type * as geography_queries from "../geography/queries.js";
+import type * as geography_seed from "../geography/seed.js";
+import type * as geography_validators from "../geography/validators.js";
+import type * as http from "../http.js";
+import type * as localization from "../localization.js";
+import type * as localizationAudit from "../localizationAudit.js";
+import type * as professionals_contacts from "../professionals/contacts.js";
+import type * as professionals_coverage from "../professionals/coverage.js";
+import type * as professionals_data_reviewed from "../professionals/data/reviewed.js";
+import type * as professionals_helpers from "../professionals/helpers.js";
+import type * as professionals_mutations from "../professionals/mutations.js";
+import type * as professionals_present from "../professionals/present.js";
+import type * as professionals_queries from "../professionals/queries.js";
+import type * as professionals_relations from "../professionals/relations.js";
+import type * as professionals_seed from "../professionals/seed.js";
+import type * as professionals_validators from "../professionals/validators.js";
+import type * as taxonomies_data_reviewed from "../taxonomies/data/reviewed.js";
+import type * as taxonomies_helpers from "../taxonomies/helpers.js";
+import type * as taxonomies_mutations from "../taxonomies/mutations.js";
+import type * as taxonomies_queries from "../taxonomies/queries.js";
+import type * as taxonomies_seed from "../taxonomies/seed.js";
+import type * as taxonomies_validators from "../taxonomies/validators.js";
+import type * as users_helpers from "../users/helpers.js";
+import type * as users_migrations from "../users/migrations.js";
+import type * as users_mutations from "../users/mutations.js";
+import type * as users_present from "../users/present.js";
+import type * as users_queries from "../users/queries.js";
+import type * as users_validators from "../users/validators.js";
+
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
+
+declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
+  "authorization/admin": typeof authorization_admin;
+  "authorization/catalog": typeof authorization_catalog;
+  "authorization/helpers": typeof authorization_helpers;
+  "authorization/queries": typeof authorization_queries;
+  "authorization/seed": typeof authorization_seed;
+  "authorization/validators": typeof authorization_validators;
+  "authorization/workspace": typeof authorization_workspace;
+  "geography/data/reviewed": typeof geography_data_reviewed;
+  "geography/helpers": typeof geography_helpers;
+  "geography/mutations": typeof geography_mutations;
+  "geography/queries": typeof geography_queries;
+  "geography/seed": typeof geography_seed;
+  "geography/validators": typeof geography_validators;
+  http: typeof http;
+  localization: typeof localization;
+  localizationAudit: typeof localizationAudit;
+  "professionals/contacts": typeof professionals_contacts;
+  "professionals/coverage": typeof professionals_coverage;
+  "professionals/data/reviewed": typeof professionals_data_reviewed;
+  "professionals/helpers": typeof professionals_helpers;
+  "professionals/mutations": typeof professionals_mutations;
+  "professionals/present": typeof professionals_present;
+  "professionals/queries": typeof professionals_queries;
+  "professionals/relations": typeof professionals_relations;
+  "professionals/seed": typeof professionals_seed;
+  "professionals/validators": typeof professionals_validators;
+  "taxonomies/data/reviewed": typeof taxonomies_data_reviewed;
+  "taxonomies/helpers": typeof taxonomies_helpers;
+  "taxonomies/mutations": typeof taxonomies_mutations;
+  "taxonomies/queries": typeof taxonomies_queries;
+  "taxonomies/seed": typeof taxonomies_seed;
+  "taxonomies/validators": typeof taxonomies_validators;
+  "users/helpers": typeof users_helpers;
+  "users/migrations": typeof users_migrations;
+  "users/mutations": typeof users_mutations;
+  "users/present": typeof users_present;
+  "users/queries": typeof users_queries;
+  "users/validators": typeof users_validators;
+}>;
+
+/**
+ * A utility for referencing Convex functions in your app's public API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
+export declare const api: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "public">
+>;
+
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
+export declare const internal: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "internal">
+>;
+
+export declare const components: {};
