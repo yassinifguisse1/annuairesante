@@ -21,6 +21,9 @@ export const delegableAdministrativePermissionKeyValidator = v.union(
   v.literal("professionals.manage"),
   v.literal("professionals.publish"),
   v.literal("professionals.members.manage"),
+  v.literal("companies.manage"),
+  v.literal("companies.publish"),
+  v.literal("companies.members.manage"),
 );
 
 export const administrativeInvitationStatusValidator = v.union(

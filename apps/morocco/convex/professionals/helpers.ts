@@ -3,10 +3,7 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import {
-  hasPermission,
-  requirePermission,
-} from "../authorization/helpers";
+import { hasPermission, requirePermission } from "../authorization/helpers";
 import {
   geographyError,
   requireCity,
@@ -20,6 +17,11 @@ import {
   validateCityHierarchy,
   validateLocationHierarchy,
 } from "../geography/helpers";
+import {
+  MAXIMUM_PROVIDER_CONTACT_VALUE_LENGTH,
+  sanitizeProviderContactValue,
+  sanitizeProviderWebsiteUrl,
+} from "../providers/contactValidation";
 import {
   requireProfession,
   requireService,
@@ -47,10 +49,8 @@ export const MAXIMUM_SPOKEN_LANGUAGES = 32;
 export const MAXIMUM_DISPLAY_NAME_LENGTH = 160;
 export const MAXIMUM_HEADLINE_LENGTH = 240;
 export const MAXIMUM_BIO_LENGTH = 8_000;
-export const MAXIMUM_CONTACT_VALUE_LENGTH = 320;
-
-const PHONE_PATTERN = /^\+[1-9]\d{6,14}$/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const MAXIMUM_CONTACT_VALUE_LENGTH =
+  MAXIMUM_PROVIDER_CONTACT_VALUE_LENGTH;
 
 export function professionalError(code: string, message: string): never {
   throw new ConvexError({ code, message });
@@ -119,59 +119,11 @@ export function sanitizeContactValue(
   type: ProfessionalContactType,
   value: string,
 ): string {
-  const trimmed = value.trim();
-  if (trimmed.length === 0 || trimmed.length > MAXIMUM_CONTACT_VALUE_LENGTH) {
-    professionalError(
-      "INVALID_CONTACT_VALUE",
-      `${type} must contain between 1 and ${MAXIMUM_CONTACT_VALUE_LENGTH} characters.`,
-    );
-  }
-
-  if (type === "phone" || type === "whatsapp") {
-    if (!PHONE_PATTERN.test(trimmed)) {
-      professionalError(
-        "INVALID_PHONE",
-        "Phone and WhatsApp numbers must use international E.164 format.",
-      );
-    }
-    return trimmed;
-  }
-
-  if (type === "email") {
-    if (!EMAIL_PATTERN.test(trimmed) || trimmed.includes(" ")) {
-      professionalError("INVALID_EMAIL", "Email address is not valid.");
-    }
-    return trimmed;
-  }
-
-  return sanitizeWebsiteUrl(trimmed);
+  return sanitizeProviderContactValue(type, value, professionalError);
 }
 
 export function sanitizeWebsiteUrl(value: string): string {
-  let parsed: URL;
-  try {
-    parsed = new URL(value);
-  } catch {
-    professionalError(
-      "INVALID_WEBSITE_URL",
-      "Website must be a valid HTTP or HTTPS URL.",
-    );
-  }
-
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    professionalError(
-      "UNSAFE_WEBSITE_URL",
-      "Website URLs must use http or https. Unsafe schemes are rejected.",
-    );
-  }
-  if (parsed.username !== "" || parsed.password !== "") {
-    professionalError(
-      "UNSAFE_WEBSITE_URL",
-      "Website URLs must not include credentials.",
-    );
-  }
-
-  return parsed.toString();
+  return sanitizeProviderWebsiteUrl(value, professionalError);
 }
 
 export async function requireProfessional(
@@ -254,7 +206,9 @@ export async function findMembership(
   return await ctx.db
     .query("professionalMembers")
     .withIndex("by_professional_and_user", (index) =>
-      index.eq("professionalId", professionalId).eq("countryUserId", countryUserId),
+      index
+        .eq("professionalId", professionalId)
+        .eq("countryUserId", countryUserId),
     )
     .unique();
 }
@@ -277,11 +231,7 @@ export async function requireProfessionalMember(
   professionalId: Id<"professionals">,
 ) {
   const countryUser = await requireActiveCountryUser(ctx);
-  const membership = await findMembership(
-    ctx,
-    professionalId,
-    countryUser._id,
-  );
+  const membership = await findMembership(ctx, professionalId, countryUser._id);
   if (membership === null || membership.status !== "active") {
     professionalError(
       "PROFESSIONAL_MEMBER_REQUIRED",
@@ -318,11 +268,7 @@ export async function requireProfessionalManageAccess(
     return { countryUser, via: "admin" as const, membership: null };
   }
 
-  const membership = await findMembership(
-    ctx,
-    professionalId,
-    countryUser._id,
-  );
+  const membership = await findMembership(ctx, professionalId, countryUser._id);
   if (
     membership !== null &&
     membership.status === "active" &&
@@ -357,7 +303,9 @@ export async function findProfessionAssignment(
   return await ctx.db
     .query("professionalProfessions")
     .withIndex("by_professional_and_profession", (index) =>
-      index.eq("professionalId", professionalId).eq("professionId", professionId),
+      index
+        .eq("professionalId", professionalId)
+        .eq("professionId", professionId),
     )
     .unique();
 }
@@ -460,7 +408,9 @@ export async function assertProfessionHasNoActiveSpecialties(
   const dependents = await ctx.db
     .query("professionalSpecialties")
     .withIndex("by_professional_and_profession", (index) =>
-      index.eq("professionalId", professionalId).eq("professionId", professionId),
+      index
+        .eq("professionalId", professionalId)
+        .eq("professionId", professionId),
     )
     .take(MAXIMUM_PROFESSIONAL_SPECIALTIES + 1);
   if (dependents.some((row) => row.status === "active")) {
@@ -673,9 +623,7 @@ export async function findDuplicateServiceArea(
     )
     .take(MAXIMUM_PROFESSIONAL_SERVICE_AREAS + 1);
   const target = serviceAreaIdentity(identity);
-  return (
-    existing.find((row) => serviceAreaIdentity(row) === target) ?? null
-  );
+  return existing.find((row) => serviceAreaIdentity(row) === target) ?? null;
 }
 
 export async function insertPhysicalLocation(
@@ -735,8 +683,7 @@ export async function assertNotRemovingLastOwner(
     membership.role === "owner" && membership.status === "active";
   if (!remainingOwner) return;
 
-  const demoting =
-    nextRole === "manager" || nextStatus === "archived";
+  const demoting = nextRole === "manager" || nextStatus === "archived";
   if (!demoting) return;
 
   if ((await countActiveOwners(ctx, professionalId)) <= 1) {

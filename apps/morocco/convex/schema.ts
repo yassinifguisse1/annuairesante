@@ -25,6 +25,17 @@ import {
   serviceFieldsValidator,
 } from "./taxonomies/validators";
 import {
+  branchContactMethodFieldsValidator,
+  companyBranchFieldsValidator,
+  companyCategoryLinkFieldsValidator,
+  companyContactMethodFieldsValidator,
+  companyEquipmentFieldsValidator,
+  companyFieldsValidator,
+  companyMemberFieldsValidator,
+  companyServiceAreaFieldsValidator,
+  companyServiceFieldsValidator,
+} from "./companies/validators";
+import {
   languageFieldsValidator,
   professionalContactMethodFieldsValidator,
   professionalFieldsValidator,
@@ -121,10 +132,7 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_invitation", ["invitationId"])
-    .index("by_invitation_and_permission", [
-      "invitationId",
-      "permissionId",
-    ])
+    .index("by_invitation_and_permission", ["invitationId", "permissionId"])
     .index("by_permission", ["permissionId"]),
 
   authorizationAuditEvents: defineTable({
@@ -205,15 +213,10 @@ export default defineSchema({
     .index("by_slug", ["slug"])
     .index("by_status", ["status"]),
 
-  professionSpecialties: defineTable(
-    professionSpecialtyFieldsValidator.fields,
-  )
+  professionSpecialties: defineTable(professionSpecialtyFieldsValidator.fields)
     .index("by_profession", ["professionId"])
     .index("by_specialty", ["specialtyId"])
-    .index("by_profession_and_specialty", [
-      "professionId",
-      "specialtyId",
-    ])
+    .index("by_profession_and_specialty", ["professionId", "specialtyId"])
     .index("by_profession_and_status", ["professionId", "status"])
     .index("by_specialty_and_status", ["specialtyId", "status"]),
 
@@ -266,10 +269,7 @@ export default defineSchema({
   )
     .index("by_professional", ["professionalId"])
     .index("by_profession", ["professionId"])
-    .index("by_professional_and_profession", [
-      "professionalId",
-      "professionId",
-    ])
+    .index("by_professional_and_profession", ["professionalId", "professionId"])
     .index("by_profession_and_status", ["professionId", "status"])
     .index("by_professional_and_status", ["professionalId", "status"]),
 
@@ -279,10 +279,7 @@ export default defineSchema({
     .index("by_professional", ["professionalId"])
     .index("by_specialty", ["specialtyId"])
     .index("by_profession", ["professionId"])
-    .index("by_professional_and_specialty", [
-      "professionalId",
-      "specialtyId",
-    ])
+    .index("by_professional_and_specialty", ["professionalId", "specialtyId"])
     .index("by_specialty_and_status", ["specialtyId", "status"])
     .index("by_professional_and_status", ["professionalId", "status"])
     .index("by_professional_and_profession", [
@@ -341,4 +338,99 @@ export default defineSchema({
     .index("by_professional", ["professionalId"])
     .index("by_professional_and_type", ["professionalId", "type"])
     .index("by_professional_and_status", ["professionalId", "status"]),
+
+  companies: defineTable(companyFieldsValidator.fields)
+    .index("by_slug", ["slug"])
+    .index("by_profile_status", ["profileStatus"])
+    .index("by_profile_status_and_updated", ["profileStatus", "updatedAt"]),
+
+  companyMembers: defineTable(companyMemberFieldsValidator.fields)
+    .index("by_user", ["countryUserId"])
+    .index("by_user_and_status", ["countryUserId", "status"])
+    .index("by_company", ["companyId"])
+    .index("by_company_and_user", ["companyId", "countryUserId"])
+    .index("by_company_and_role", ["companyId", "role"])
+    .index("by_company_and_status", ["companyId", "status"]),
+
+  companyCategoryLinks: defineTable(companyCategoryLinkFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_category", ["companyCategoryId"])
+    .index("by_company_and_category", ["companyId", "companyCategoryId"])
+    .index("by_category_and_status", ["companyCategoryId", "status"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_company_status_and_primary", [
+      "companyId",
+      "status",
+      "isPrimary",
+    ]),
+
+  companyServices: defineTable(companyServiceFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_service", ["serviceId"])
+    .index("by_company_and_service", ["companyId", "serviceId"])
+    .index("by_service_and_status", ["serviceId", "status"])
+    .index("by_company_and_status", ["companyId", "status"]),
+
+  companyEquipment: defineTable(companyEquipmentFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_equipment_type", ["equipmentTypeId"])
+    .index("by_company_and_equipment_type", ["companyId", "equipmentTypeId"])
+    .index("by_equipment_type_and_status", ["equipmentTypeId", "status"])
+    .index("by_company_and_status", ["companyId", "status"]),
+
+  companyBranches: defineTable(companyBranchFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_location", ["locationId"])
+    .index("by_company_and_location", ["companyId", "locationId"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_company_status_and_primary", [
+      "companyId",
+      "status",
+      "isPrimary",
+    ]),
+
+  companyServiceAreas: defineTable(companyServiceAreaFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_company_and_scope", [
+      "companyId",
+      "scopeLevel",
+      "regionId",
+      "provincePrefectureId",
+      "cityId",
+      "neighborhoodId",
+    ])
+    .index("by_region", ["regionId"])
+    .index("by_region_and_status", ["regionId", "status"])
+    .index("by_province_prefecture", ["provincePrefectureId"])
+    .index("by_province_prefecture_and_status", [
+      "provincePrefectureId",
+      "status",
+    ])
+    .index("by_city", ["cityId"])
+    .index("by_city_and_status", ["cityId", "status"])
+    .index("by_neighborhood", ["neighborhoodId"])
+    .index("by_neighborhood_and_status", ["neighborhoodId", "status"]),
+
+  companyContactMethods: defineTable(companyContactMethodFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_company_and_type", ["companyId", "type"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_company_type_status_and_primary", [
+      "companyId",
+      "type",
+      "status",
+      "isPrimary",
+    ]),
+
+  branchContactMethods: defineTable(branchContactMethodFieldsValidator.fields)
+    .index("by_branch", ["branchId"])
+    .index("by_branch_and_type", ["branchId", "type"])
+    .index("by_branch_and_status", ["branchId", "status"])
+    .index("by_branch_type_status_and_primary", [
+      "branchId",
+      "type",
+      "status",
+      "isPrimary",
+    ]),
 });

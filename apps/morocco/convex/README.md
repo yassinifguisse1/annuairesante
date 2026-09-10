@@ -140,6 +140,7 @@ Morocco Convex deployment:
    ```
 
    Omit `--prod` only when deliberately configuring a development deployment.
+
 5. Invoke the internal mutation with the same exact subject:
 
    ```sh
@@ -193,10 +194,10 @@ Province / Prefecture.
 
 `locations` stores physical addresses only. It validates the complete parent
 chain and must never be used to represent delivery or intervention coverage.
-Future Professional and Company service-area relationship tables should target
-an explicit region, province/prefecture, city, or neighborhood scope. Direct
-Professional service-area and location relationship tables now exist in the
-Professional domain; they still do not live on Geography records.
+Professional and Company service-area relationship tables target an explicit
+region, province/prefecture, city, or neighborhood scope. Their Physical
+Location links and service areas remain separate and do not live on Geography
+catalog records.
 
 Public geography queries expose active records only and use bounded indexed or
 paginated reads. Administrative geography mutations require
@@ -237,8 +238,8 @@ table records only reviewed compatibility between the two canonical catalogs.
 
 Equipment Categories are broad families and Equipment Types are specific kinds
 of equipment. Sale, rental, delivery, installation, maintenance, pricing, and
-availability belong to a future CompanyEquipment relationship, never to an
-Equipment Type. Professional taxonomy assignments are stored in the Professional
+availability belong to `companyEquipment`, never to an Equipment Type.
+Professional taxonomy assignments are stored in the Professional
 domain relationship tables, not on the taxonomy catalogs.
 
 Every canonical record has one immutable machine `key`, one immutable public
@@ -290,7 +291,7 @@ Author, or a CRM contact. Country User ↔ Professional is N:M through
 
 - `professionals` — slug, display identity, FR/AR/EN headline and bio,
   `profileStatus`, optional `publishedAt`, default `verificationStatus =
-  unverified`. Convex `_creationTime` is the creation timestamp.
+unverified`. Convex `_creationTime` is the creation timestamp.
 - `professionalMembers` — Country User membership (`owner` | `manager`).
 - `professionalProfessions` / `professionalSpecialties` / `professionalServices`
   — canonical taxonomy assignments. Specialties require an active assigned
@@ -354,6 +355,99 @@ pages remain static until reviewed real records exist.
 
 Future service-specific coverage, if needed, will use an explicit relationship
 table rather than nullable polymorphic fields on `professionalServiceAreas`.
+
+## Company and Branch domain
+
+A Company is a healthcare organization listing, not a Country User, Company
+Category, Service, Equipment Type, Branch, Professional, CRM account, or
+Verification record. Country User ↔ Company is N:M through `companyMembers`.
+An unclaimed Company with zero members and a Company with zero Branches are both
+valid. A Company membership role of `owner` is entity-scoped and never grants
+`platform_owner` or any platform permission.
+
+### Tables and lifecycle
+
+- `companies` — immutable locale-independent slug, canonical display name,
+  optional FR/AR/EN headline and description, profile lifecycle, unverified
+  projection, publication timestamp, and update timestamp.
+- `companyMembers` — active/archived `owner`, `manager`, `sales`, or `staff`
+  membership. Normal operations protect the last active owner once one exists.
+- `companyCategoryLinks` — canonical Company Category assignments with at most
+  one active primary.
+- `companyServices` — active canonical Services offered at Company level.
+- `companyEquipment` — canonical Equipment Type plus typed sale, rental,
+  delivery, installation, and maintenance flags. At least one flag is required.
+- `companyBranches` — optional physical establishments linked to validated
+  Geography `locations`; active/inactive/archived, public/private, with at most
+  one active primary. Branches have no public slug or standalone route.
+- `companyServiceAreas` — explicit validated region, province/prefecture, city,
+  or neighborhood coverage. It is independent from every Branch location.
+- `companyContactMethods` and `branchContactMethods` — separately scoped phone,
+  WhatsApp, email, and safe HTTP(S) website records.
+
+Company lifecycle is `draft` → `pending_review` → `published`, with
+`suspended` for temporary removal and `archived` for retained history. Only a
+`published` Company resolves through `getPublishedCompanyBySlug`. Archiving
+does not cascade or hard-delete relationships. The canonical URL remains
+`/{locale}/entreprise/{slug}`; display-name changes never regenerate the slug.
+
+FR, AR, and EN narrative fields coexist on the same Company record. Missing
+English content is not replaced with French. A proper business name remains
+one canonical `displayName` unless reviewed official localized names are
+introduced later.
+
+### Authorization and privacy
+
+Company creation and Branch location linking are administrator-controlled.
+Authorization uses `companies.manage`, `companies.publish`, and
+`companies.members.manage`, not scattered role-name checks. `country_admin`
+receives these delegable permissions; `platform_owner` receives the complete
+catalog. Bare `platform_admin` and `country_staff` receive none implicitly.
+
+Active Company owners and managers may edit ordinary Company content,
+Categories, Services, Equipment capabilities, Service Areas, Company contacts,
+and contacts for existing Branches belonging to that Company. Sales and staff
+receive no profile-management authority in this phase. Members cannot publish,
+verify, establish memberships, create or relink Branches, modify Geography, or
+act on another Company. Every Company, Branch, Service Area, and contact
+mutation verifies entity ownership server-side to prevent IDOR.
+
+Company and Branch primary contacts are unique per contact type. Website values
+accept only HTTP(S) URLs without embedded credentials. Account identity and
+Convex Auth email are never copied to a public contact. Public projections
+include only active public Company contacts, active/public Branches with active
+locations, and active/public Branch contacts. They omit memberships, Country
+User IDs, auth subjects, private contacts, internal lifecycle state, and raw
+verification state; only `company_verified` projects as `verified: true`.
+
+### Taxonomy, Geography, and performance boundaries
+
+Category, Service, and Equipment writes validate the referenced active
+canonical records and reject or safely update duplicate relationships. Service
+assignment also validates its active Service Category. Equipment capability is
+Company-level in V1 and contains no price, stock, SKU, availability, or Branch
+scope. Company Services and Service Areas are separate provider-level facts.
+
+Branches reference `locations`; they do not duplicate address hierarchy.
+Physical Location never creates a Service Area. Company Service Areas store
+explicit typed hierarchy IDs and reject cross-parent input. Growing admin lists
+are paginated, public resolution uses `companies.by_slug`, relationship loads
+are bounded and index-backed, and future discovery is supported by taxonomy and
+status indexes. No Redis or Search read model is introduced.
+
+### Fixture and future-domain policy
+
+The five existing frontend Company profiles are demo fixtures: they contain
+placeholder URLs/phones, invented addresses/capabilities, and unsupported
+verification claims. They are intentionally not imported into Convex. Existing
+Company pages remain static until reviewed real records with complete FR/AR/EN
+content can replace them without preserving fake ratings or verification data.
+
+Claims, Verification workflows/documents, Professional ↔ Company affiliations,
+Branch Services, Branch Equipment, Search documents, media ownership, reviews,
+booking, payments, inventory, and CRM remain separate future domains. A future
+reviewed import must be internal, additive, idempotent, relationship-validating,
+and must never overwrite administrator content silently.
 
 ## Future global control plane (not implemented here)
 

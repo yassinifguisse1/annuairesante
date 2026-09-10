@@ -84,10 +84,41 @@ _Avoid_: Fake address, inferred radius, nullable polymorphic scopeId
 A Professional-owned phone, WhatsApp, email, or website used for public or private contact. Account email and auth identity are never public contact methods. Public queries return only active public methods.
 _Avoid_: Exposing Convex Auth email, javascript: or data: website URLs
 
-
 **Company Profile**:
-The public page for one health company inside a Country Application. Its Canonical URL is `/{locale}/entreprise/{slug}` and does not include city or category.
-_Avoid_: City-scoped company URL, category-prefixed profile URL
+The source-of-truth listing for one healthcare organization inside a Country Application. Its Canonical URL is `/{locale}/entreprise/{slug}` and does not include city, category, Branch, or an internal ID. A Company is not a Country User, Company Category, Service, Equipment Type, Branch, Professional, CRM account, or Verification record. Creation is administrator-controlled; an unclaimed Company with zero members is valid.
+_Avoid_: City-scoped company URL, category-prefixed profile URL, authenticated user equals Company
+
+**Company Member**:
+An active, entity-scoped N:M relationship allowing one Country User to act as `owner`, `manager`, `sales`, or `staff` for one Company. Company owner is not Platform owner. Owners and managers may manage ordinary Company data; sales and staff receive no profile-management authority in this phase. Members cannot publish, verify, create Branches, or gain platform permissions through membership.
+_Avoid_: `countryUsers.companyId`, Country-level `company_owner` as entity ownership, self-assignment
+
+**Company Category Link**:
+The normalized assignment of a canonical Company Category to a Company. A Company may have several active categories and at most one active primary category.
+_Avoid_: Free-text category on Company, Company Category equals Service
+
+**Company Service**:
+The normalized assignment of a canonical Service to a Company. In V1 it is Company-level capability, independent from Service Areas and Branches.
+_Avoid_: Service label arrays, nullable branchId, Service-specific coverage
+
+**Company Equipment**:
+The normalized assignment of an Equipment Type to a Company together with typed sale, rental, delivery, installation, and maintenance capabilities. At least one capability is required. Equipment Type says what the equipment is; Company Equipment says how one Company offers it.
+_Avoid_: Price, stock, SKU, capabilities on Equipment Type, nullable branchId
+
+**Company Branch**:
+An optional physical Company establishment linked to one validated Physical Location. Branches can be active, inactive, or archived, may be public or private, and have at most one active primary per Company. A Company may have no Branches. There are no Branch profile routes or Branch slugs.
+_Avoid_: Address fields copied onto Branch, mandatory Branch, invented Branch route
+
+**Company Service Area**:
+The explicit Region, Province / Prefecture, City, or Neighborhood hierarchy in which a Company operates. It is Company-level in V1 and is never inferred from a Branch Physical Location.
+_Avoid_: `scopeId: string`, radius inferred from address, Service-specific coverage
+
+**Company Contact Method**:
+A Company-scoped phone, WhatsApp, email, or safe HTTP(S) website. Public projections include only active methods marked public and never copy a Country User or Convex Auth email.
+_Avoid_: Account email as Company email, unsafe URL scheme, nullable Branch scope
+
+**Branch Contact Method**:
+A phone, WhatsApp, email, or safe HTTP(S) website belonging to one Company Branch. It is modeled separately from Company Contact Methods and is public only when both the Branch and contact are active and public.
+_Avoid_: `companyContactMethods.branchId?`, private contact in public projection
 
 **Medical Equipment Page**:
 A public discovery page for one equipment type, optionally combined with a city, that lists companies offering that equipment. It is not an ecommerce product page.

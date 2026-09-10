@@ -1,5 +1,14 @@
 import { v } from "convex/values";
 
+import {
+  providerContactTypeValidator,
+  providerRelationshipStatusValidator,
+  providerServiceAreaScopeLevelValidator,
+  type ProviderContactType,
+  type ProviderRelationshipStatus,
+  type ProviderServiceAreaScopeLevel,
+} from "../providers/validators";
+
 export const professionalProfileStatusValidator = v.union(
   v.literal("draft"),
   v.literal("pending_review"),
@@ -19,24 +28,13 @@ export const professionalMemberRoleValidator = v.union(
   v.literal("manager"),
 );
 
-export const professionalRelationshipStatusValidator = v.union(
-  v.literal("active"),
-  v.literal("archived"),
-);
+export const professionalRelationshipStatusValidator =
+  providerRelationshipStatusValidator;
 
-export const professionalContactTypeValidator = v.union(
-  v.literal("phone"),
-  v.literal("whatsapp"),
-  v.literal("email"),
-  v.literal("website"),
-);
+export const professionalContactTypeValidator = providerContactTypeValidator;
 
-export const serviceAreaScopeLevelValidator = v.union(
-  v.literal("region"),
-  v.literal("province_prefecture"),
-  v.literal("city"),
-  v.literal("neighborhood"),
-);
+export const serviceAreaScopeLevelValidator =
+  providerServiceAreaScopeLevelValidator;
 
 export const professionalFieldsValidator = v.object({
   slug: v.string(),
@@ -136,17 +134,9 @@ export const professionalContactMethodFieldsValidator = v.object({
 });
 
 export type ProfessionalProfileStatus =
-  | "draft"
-  | "pending_review"
-  | "published"
-  | "suspended"
-  | "archived";
+  "draft" | "pending_review" | "published" | "suspended" | "archived";
 
 export type ProfessionalMemberRole = "owner" | "manager";
-export type ProfessionalRelationshipStatus = "active" | "archived";
-export type ProfessionalContactType = "phone" | "whatsapp" | "email" | "website";
-export type ServiceAreaScopeLevel =
-  | "region"
-  | "province_prefecture"
-  | "city"
-  | "neighborhood";
+export type ProfessionalRelationshipStatus = ProviderRelationshipStatus;
+export type ProfessionalContactType = ProviderContactType;
+export type ServiceAreaScopeLevel = ProviderServiceAreaScopeLevel;

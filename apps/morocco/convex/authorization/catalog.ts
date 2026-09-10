@@ -67,7 +67,8 @@ export const PERMISSIONS = [
   },
   {
     key: "professionals.manage",
-    description: "Create and manage Morocco Professional profiles as an administrator.",
+    description:
+      "Create and manage Morocco Professional profiles as an administrator.",
   },
   {
     key: "professionals.publish",
@@ -76,6 +77,19 @@ export const PERMISSIONS = [
   {
     key: "professionals.members.manage",
     description: "Assign and revoke Professional memberships.",
+  },
+  {
+    key: "companies.manage",
+    description:
+      "Create and manage Morocco Company profiles and Branches as an administrator.",
+  },
+  {
+    key: "companies.publish",
+    description: "Publish, suspend, or archive Morocco Company profiles.",
+  },
+  {
+    key: "companies.members.manage",
+    description: "Assign and revoke entity-scoped Company memberships.",
   },
 ] as const;
 
@@ -100,6 +114,9 @@ export const DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS = [
   "professionals.manage",
   "professionals.publish",
   "professionals.members.manage",
+  "companies.manage",
+  "companies.publish",
+  "companies.members.manage",
 ] as const satisfies readonly PermissionKey[];
 
 export const ADMIN_PORTAL_PERMISSION_KEYS = [
@@ -221,8 +238,7 @@ export const ADMINISTRATIVE_ROLE_KEYS = [
   "country_staff",
 ] as const satisfies readonly RoleKey[];
 
-export type AdministrativeRoleKey =
-  (typeof ADMINISTRATIVE_ROLE_KEYS)[number];
+export type AdministrativeRoleKey = (typeof ADMINISTRATIVE_ROLE_KEYS)[number];
 
 export type DelegableAdministrativeRoleKey = Exclude<
   AdministrativeRoleKey,
