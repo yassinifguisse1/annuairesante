@@ -328,9 +328,11 @@ publish, verify, manage members, access other Professionals, or become platform
 admins. The last active Professional owner cannot be removed or demoted through
 the normal member flow.
 
-Physical location create/link is admin-only in this step so members are not
-granted `geography.manage` and cannot patch shared Location records. Members may
-manage service areas that reference catalog geography IDs.
+Physical location create/link of an **existing** Location remains admin-only
+so members are not granted `geography.manage` and cannot attach guessed
+Location IDs. Authenticated owners and managers may create a **new** Physical
+Location through `professionals/selfService:createMyProfessionalLocation`.
+Members may manage service areas that reference catalog geography IDs.
 
 Public projections omit memberships, Country User IDs, auth identity, private
 contacts, and verification mutation. Public contacts require `isPublic` and
@@ -398,7 +400,10 @@ introduced later.
 
 ### Authorization and privacy
 
-Company creation and Branch location linking are administrator-controlled.
+Company creation and Branch location linking of an **existing** Location are
+administrator-controlled. Authenticated Company owners and managers may create
+their own draft Company plus owner membership, and may create a Branch together
+with a **new** Physical Location, without receiving `geography.manage`.
 Authorization uses `companies.manage`, `companies.publish`, and
 `companies.members.manage`, not scattered role-name checks. `country_admin`
 receives these delegable permissions; `platform_owner` receives the complete
@@ -408,9 +413,10 @@ Active Company owners and managers may edit ordinary Company content,
 Categories, Services, Equipment capabilities, Service Areas, Company contacts,
 and contacts for existing Branches belonging to that Company. Sales and staff
 receive no profile-management authority in this phase. Members cannot publish,
-verify, establish memberships, create or relink Branches, modify Geography, or
-act on another Company. Every Company, Branch, Service Area, and contact
-mutation verifies entity ownership server-side to prevent IDOR.
+verify, establish memberships, modify Geography catalogs, or act on another
+Company. They may submit a draft for review (`draft` → `pending_review`) and
+withdraw it. Every Company, Branch, Service Area, and contact mutation verifies
+entity ownership server-side to prevent IDOR.
 
 Company and Branch primary contacts are unique per contact type. Website values
 accept only HTTP(S) URLs without embedded credentials. Account identity and
@@ -448,6 +454,48 @@ Branch Services, Branch Equipment, Search documents, media ownership, reviews,
 booking, payments, inventory, and CRM remain separate future domains. A future
 reviewed import must be internal, additive, idempotent, relationship-validating,
 and must never overwrite administrator content silently.
+
+## Provider workspace (Step 5.5)
+
+Authenticated Morocco users manage listings in a Provider Workspace, not CRM.
+
+Normal signup creates only the Convex Auth user and active `countryUsers`
+record, then opens `/{locale}/espace`. An Authenticated Visitor with zero
+Professional and zero Company memberships is a valid long-term account state;
+it is not represented by a role or account-type field.
+
+- `/{locale}/espace` — activity hub from `getMyProviderActivities` (membership
+  union; no `providers` table).
+- `/{locale}/espace/onboarding` — choose Professional or Company, then public
+  name + slug. Onboarding is optional; “do it later” returns to `/espace` and
+  creates no entity, membership, or role.
+- `/{locale}/espace/professionnel/{slug}` and
+  `/{locale}/espace/entreprise/{slug}` — private management URLs. Public
+  canonicals remain `/{locale}/professionnel/{slug}` and
+  `/{locale}/entreprise/{slug}`.
+- Navbar “Ajouter mon activité”: signed-out users open
+  `/connexion?mode=register&returnTo=/{locale}/espace/onboarding`. Signed-in
+  users go to onboarding. `returnTo` accepts only internal `/{fr|ar|en}/…`
+  paths.
+- `createMyProfessionalProfile` / `createMyCompanyProfile` create a `draft` +
+  `unverified` record and an active `owner` membership atomically. They never
+  accept owner IDs, profileStatus, verificationStatus, or platform roles.
+- Owners and managers may submit `draft` → `pending_review` and withdraw back
+  to draft. `professionals.publish` / `companies.publish` remain administrator
+  permissions. Entity ownership never grants publication or verification.
+- Safe location operations create a **new** `locations` row. Members still do
+  not receive `geography.manage`. Address updates of possibly shared Locations
+  stay restricted; members archive their own link or Branch instead of
+  patching Geography catalogs.
+- Choosing Professional vs Company during onboarding does not set
+  `countryUsers.type` or a global role. Professional and Company are activities
+  represented only by entity-scoped memberships. One Country User may own or
+  manage several Professionals and Companies at once, independently of any
+  administrative permission.
+- Workspace routes are `noindex, nofollow` and are not sitemap/hreflang
+  landings. Public directory pages still use demo fixtures until a later
+  migration. Claims, CRM, verification workflows, and Professional ↔ Company
+  affiliation are not implemented here.
 
 ## Future global control plane (not implemented here)
 

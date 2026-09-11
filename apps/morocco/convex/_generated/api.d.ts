@@ -15,7 +15,6 @@ import type * as authorization_helpers from "../authorization/helpers.js";
 import type * as authorization_queries from "../authorization/queries.js";
 import type * as authorization_seed from "../authorization/seed.js";
 import type * as authorization_validators from "../authorization/validators.js";
-import type * as authorization_workspace from "../authorization/workspace.js";
 import type * as companies_branches from "../companies/branches.js";
 import type * as companies_contacts from "../companies/contacts.js";
 import type * as companies_coverage from "../companies/coverage.js";
@@ -25,6 +24,7 @@ import type * as companies_mutations from "../companies/mutations.js";
 import type * as companies_present from "../companies/present.js";
 import type * as companies_queries from "../companies/queries.js";
 import type * as companies_relations from "../companies/relations.js";
+import type * as companies_selfService from "../companies/selfService.js";
 import type * as companies_validators from "../companies/validators.js";
 import type * as geography_data_reviewed from "../geography/data/reviewed.js";
 import type * as geography_helpers from "../geography/helpers.js";
@@ -44,8 +44,10 @@ import type * as professionals_present from "../professionals/present.js";
 import type * as professionals_queries from "../professionals/queries.js";
 import type * as professionals_relations from "../professionals/relations.js";
 import type * as professionals_seed from "../professionals/seed.js";
+import type * as professionals_selfService from "../professionals/selfService.js";
 import type * as professionals_validators from "../professionals/validators.js";
 import type * as providers_contactValidation from "../providers/contactValidation.js";
+import type * as providers_slug from "../providers/slug.js";
 import type * as providers_validators from "../providers/validators.js";
 import type * as taxonomies_data_reviewed from "../taxonomies/data/reviewed.js";
 import type * as taxonomies_helpers from "../taxonomies/helpers.js";
@@ -59,6 +61,7 @@ import type * as users_mutations from "../users/mutations.js";
 import type * as users_present from "../users/present.js";
 import type * as users_queries from "../users/queries.js";
 import type * as users_validators from "../users/validators.js";
+import type * as workspace_queries from "../workspace/queries.js";
 
 import type {
   ApiFromModules,
@@ -74,7 +77,6 @@ declare const fullApi: ApiFromModules<{
   "authorization/queries": typeof authorization_queries;
   "authorization/seed": typeof authorization_seed;
   "authorization/validators": typeof authorization_validators;
-  "authorization/workspace": typeof authorization_workspace;
   "companies/branches": typeof companies_branches;
   "companies/contacts": typeof companies_contacts;
   "companies/coverage": typeof companies_coverage;
@@ -84,6 +86,7 @@ declare const fullApi: ApiFromModules<{
   "companies/present": typeof companies_present;
   "companies/queries": typeof companies_queries;
   "companies/relations": typeof companies_relations;
+  "companies/selfService": typeof companies_selfService;
   "companies/validators": typeof companies_validators;
   "geography/data/reviewed": typeof geography_data_reviewed;
   "geography/helpers": typeof geography_helpers;
@@ -103,8 +106,10 @@ declare const fullApi: ApiFromModules<{
   "professionals/queries": typeof professionals_queries;
   "professionals/relations": typeof professionals_relations;
   "professionals/seed": typeof professionals_seed;
+  "professionals/selfService": typeof professionals_selfService;
   "professionals/validators": typeof professionals_validators;
   "providers/contactValidation": typeof providers_contactValidation;
+  "providers/slug": typeof providers_slug;
   "providers/validators": typeof providers_validators;
   "taxonomies/data/reviewed": typeof taxonomies_data_reviewed;
   "taxonomies/helpers": typeof taxonomies_helpers;
@@ -118,6 +123,7 @@ declare const fullApi: ApiFromModules<{
   "users/present": typeof users_present;
   "users/queries": typeof users_queries;
   "users/validators": typeof users_validators;
+  "workspace/queries": typeof workspace_queries;
 }>;
 
 /**

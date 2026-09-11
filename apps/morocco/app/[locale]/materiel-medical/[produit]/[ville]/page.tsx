@@ -17,6 +17,7 @@ import {
   type DirectorySearchParams,
 } from "@/routing/filters";
 import { findCombinationOverride } from "@/routing/fixtures";
+import type { AppLocale } from "@/i18n/locales";
 import { requireAppLocale } from "@/routing/resolve";
 import { buildEquipmentCityMetadata } from "@/seo/builders";
 import { buildEquipmentDirectoryJsonLd } from "@/seo/equipment-directory-json-ld";
@@ -37,7 +38,7 @@ function requireDirectoryContext(productSlug: string, citySlug: string) {
 }
 
 function getBaseResultCount(
-  locale: "fr" | "ar",
+  locale: AppLocale,
   productSlug: string,
   citySlug: string,
 ) {
@@ -52,7 +53,7 @@ function getBaseResultCount(
 }
 
 function resolveIndexability(
-  locale: "fr" | "ar",
+  locale: AppLocale,
   productSlug: string,
   citySlug: string,
 ) {

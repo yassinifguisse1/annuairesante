@@ -48,9 +48,21 @@ _Avoid_: Putting company names, professional bios, or Convex-managed fields into
 Dynamic records that later live in that Country Application’s Convex deployment, with per-locale fields on the same business record (`nameFr` / `nameAr` / `nameEn`, or `translations.fr` / `translations.ar` / `translations.en`). Morocco currently publishes French (`fr`, LTR), Arabic (`ar`, RTL), and English (`en`, LTR). Locales never create duplicate business records.
 _Avoid_: A shared cross-country translation table, one record per locale
 
+**Anonymous Visitor**:
+A person browsing public pages without an authenticated account or Country User record.
+_Avoid_: Provisioning on browse, stored visitor role
+
+**Authenticated Visitor**:
+An authenticated person with an active Country User record. They may permanently have zero Professional memberships, zero Company memberships, and zero administrative privileges while still using the normal account space.
+_Avoid_: Visitor role assignment, forced Provider Onboarding, provider account type
+
+**Provider Member**:
+An active Country User with one or more entity-scoped Professional Member or Company Member relationships. A Provider Member may manage Professionals and Companies simultaneously and may independently have administrative permissions.
+_Avoid_: Global professional/company user role, exclusive provider type, inferred admin access
+
 **Professional Profile**:
-The public page and source-of-truth record for one healthcare professional inside a Country Application. Its Canonical URL is `/{locale}/professionnel/{slug}` and does not include city or specialty. A Professional is not a Country User, Profession, Specialty, Service, Company, Author, or CRM contact. Creation is administrator-controlled; unclaimed profiles with zero members are valid.
-_Avoid_: City-scoped profile URL, specialty-prefixed profile URL, authenticated user equals Professional
+The public page and source-of-truth record for one healthcare professional inside a Country Application. Its Canonical URL is `/{locale}/professionnel/{slug}` and does not include city or specialty. A Professional is not a Country User, Profession, Specialty, Service, Company, Author, or CRM contact. An authenticated Country User may create their own draft Professional and owner membership atomically; administrator create remains available for operators. Unclaimed profiles with zero members stay valid.
+_Avoid_: City-scoped profile URL, specialty-prefixed profile URL, authenticated user equals Professional, countryUsers.type = professional
 
 **Professional Member**:
 An authenticated Country User allowed to manage one Professional profile (`owner` or `manager`). Membership is N:M and entity-scoped. A Professional owner is not a platform owner. Members cannot publish or verify themselves.
@@ -73,7 +85,7 @@ A canonical language a Professional can speak. It is independent from website lo
 _Avoid_: professional.language = Locale, generated world language database
 
 **Professional Location**:
-A Professional’s optional physical address, linked to a Geography Physical Location. It is not a Service Area. Direct location create/link is administrator-controlled so Geography catalog permission is not granted to Professional members.
+A Professional’s optional physical address, linked to a Geography Physical Location. It is not a Service Area. Provider members create a **new** Physical Location through a domain-scoped operation; they cannot attach an arbitrary existing Location ID or receive `geography.manage`. Administrator location linking remains available.
 _Avoid_: Duplicating address fields on Professional, geography.manage for providers
 
 **Professional Service Area**:
@@ -85,11 +97,11 @@ A Professional-owned phone, WhatsApp, email, or website used for public or priva
 _Avoid_: Exposing Convex Auth email, javascript: or data: website URLs
 
 **Company Profile**:
-The source-of-truth listing for one healthcare organization inside a Country Application. Its Canonical URL is `/{locale}/entreprise/{slug}` and does not include city, category, Branch, or an internal ID. A Company is not a Country User, Company Category, Service, Equipment Type, Branch, Professional, CRM account, or Verification record. Creation is administrator-controlled; an unclaimed Company with zero members is valid.
-_Avoid_: City-scoped company URL, category-prefixed profile URL, authenticated user equals Company
+The source-of-truth listing for one healthcare organization inside a Country Application. Its Canonical URL is `/{locale}/entreprise/{slug}` and does not include city, category, Branch, or an internal ID. A Company is not a Country User, Company Category, Service, Equipment Type, Branch, Professional, CRM account, or Verification record. An authenticated Country User may create their own draft Company and owner membership atomically; administrator create remains available for operators. An unclaimed Company with zero members is valid.
+_Avoid_: City-scoped company URL, category-prefixed profile URL, authenticated user equals Company, countryUsers.type = company
 
 **Company Member**:
-An active, entity-scoped N:M relationship allowing one Country User to act as `owner`, `manager`, `sales`, or `staff` for one Company. Company owner is not Platform owner. Owners and managers may manage ordinary Company data; sales and staff receive no profile-management authority in this phase. Members cannot publish, verify, create Branches, or gain platform permissions through membership.
+An active, entity-scoped N:M relationship allowing one Country User to act as `owner`, `manager`, `sales`, or `staff` for one Company. Company owner is not Platform owner. Owners and managers may manage ordinary Company data; sales and staff receive no profile-management authority in this phase. Members cannot publish, verify, grant platform permissions, or act on another Company. They may create a new Branch plus a new Physical Location through a domain-scoped operation without receiving `geography.manage`.
 _Avoid_: `countryUsers.companyId`, Country-level `company_owner` as entity ownership, self-assignment
 
 **Company Category Link**:
@@ -105,7 +117,7 @@ The normalized assignment of an Equipment Type to a Company together with typed 
 _Avoid_: Price, stock, SKU, capabilities on Equipment Type, nullable branchId
 
 **Company Branch**:
-An optional physical Company establishment linked to one validated Physical Location. Branches can be active, inactive, or archived, may be public or private, and have at most one active primary per Company. A Company may have no Branches. There are no Branch profile routes or Branch slugs.
+An optional physical Company establishment linked to one validated Physical Location. Branches can be active, inactive, or archived, may be public or private, and have at most one active primary per Company. A Company may have no Branches. There are no Branch profile routes or Branch slugs. Provider members create a new Location with the Branch; they cannot submit an arbitrary existing Location ID.
 _Avoid_: Address fields copied onto Branch, mandatory Branch, invented Branch route
 
 **Company Service Area**:
@@ -191,6 +203,22 @@ _Avoid_: Premium equals verified, sponsored equals verified, public verification
 **Public Guide Article**:
 A published, localized editorial resource owned by one Country Application. Its Canonical URL is `/{locale}/guides/{slug}` and its Public Slug remains stable when the title changes. Only published articles with an approved translation for that locale are publicly resolvable. UI chrome may exist in a locale before editorial translation does.
 _Avoid_: Category-prefixed article URL, automatically translated article, unpublished public preview
+
+**Provider Workspace**:
+The authenticated Morocco area under `/{locale}/espace` where every active Country User has an account home and may manage the Professional and Company memberships they already have. Zero memberships is a valid long-term Authenticated Visitor state. It is not CRM, not an exclusive account type, and not the public directory. Private routes are `noindex, nofollow`.
+_Avoid_: SaaS admin template, countryUsers.type, merging Professional and Company into one providers table
+
+**Provider Onboarding**:
+The optional short self-service flow at `/{locale}/espace/onboarding` that asks which activity to add, then only a public name and slug, then creates a draft entity plus owner membership atomically. Choosing Professional or Company does not change a global account role, and leaving onboarding creates nothing.
+_Avoid_: 10-step wizard, signup role picker, claim of an existing listing
+
+**Self-created Professional / Company**:
+A draft, unverified listing created by the authenticated Country User together with an active `owner` membership. The browser cannot send profileStatus, verificationStatus, owner IDs, or platform roles. Publication remains an administrator permission.
+_Avoid_: Self-publish, self-verify, platform_owner from onboarding
+
+**Provider Location / Branch self-service**:
+A Professional or Company member may create a **new** Physical Location through a domain-scoped operation (`createMyProfessionalLocation`, `createMyCompanyBranch`) that also writes the membership-owned relation. Members do not receive `geography.manage` and cannot attach or patch an arbitrary existing Location.
+_Avoid_: Sharing geography.manage with providers, linking guessed locationId values
 
 **Public Author Profile**:
 The editorial identity credited on published guide articles inside one Country Application. Its Canonical URL is `/{locale}/auteurs/{slug}`. It may explicitly reference a Professional Profile or Company Profile, but it remains a separate entity and route.

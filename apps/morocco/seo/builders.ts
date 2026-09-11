@@ -459,6 +459,7 @@ export function buildGuideMetadata(options: {
   categoryName: string;
   slug: string;
   indexability?: IndexabilityStatus;
+  hreflangLocales?: readonly string[];
 }): SeoDocument {
   const routes = createRoutes(options.locale);
   const seo = getSeoCopy(options.locale);
@@ -476,6 +477,9 @@ export function buildGuideMetadata(options: {
     entityType: "guide",
     openGraphType: "article",
     indexability: options.indexability ?? "indexable",
+    ...(options.hreflangLocales
+      ? { hreflangLocales: options.hreflangLocales }
+      : {}),
   });
 }
 
@@ -485,6 +489,7 @@ export function buildAuthorMetadata(options: {
   description?: string;
   slug: string;
   indexability?: IndexabilityStatus;
+  hreflangLocales?: readonly string[];
 }): SeoDocument {
   const routes = createRoutes(options.locale);
   const seo = getSeoCopy(options.locale);
@@ -503,6 +508,9 @@ export function buildAuthorMetadata(options: {
     entityType: "author",
     openGraphType: "profile",
     indexability: options.indexability ?? "indexable",
+    ...(options.hreflangLocales
+      ? { hreflangLocales: options.hreflangLocales }
+      : {}),
   });
 }
 

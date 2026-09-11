@@ -11,6 +11,7 @@ import {
   queryEquipmentDirectory,
 } from "@/config/equipment-directory";
 import { EMPTY_EQUIPMENT_DIRECTORY_FILTERS } from "@/domain/equipment-directory";
+import type { AppLocale } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
 import {
   parseEquipmentDirectoryParams,
@@ -43,7 +44,7 @@ function requireProduct(slug: string) {
   return product;
 }
 
-function getBaseResultCount(locale: "fr" | "ar", productSlug: string) {
+function getBaseResultCount(locale: AppLocale, productSlug: string) {
   return queryEquipmentDirectory({
     locale,
     productSlug,

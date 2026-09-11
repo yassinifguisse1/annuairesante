@@ -17,6 +17,7 @@ import {
   type DirectorySearchParams,
 } from "@/routing/filters";
 import { findCombinationOverride } from "@/routing/fixtures";
+import type { AppLocale } from "@/i18n/locales";
 import {
   redirectHomeCareServiceIfNeeded,
   requireAppLocale,
@@ -41,7 +42,7 @@ function requireDirectoryContext(serviceSlug: string, citySlug: string) {
 }
 
 function getBaseResultCount(
-  locale: "fr" | "ar",
+  locale: AppLocale,
   serviceSlug: string,
   citySlug: string,
 ) {
@@ -56,7 +57,7 @@ function getBaseResultCount(
 }
 
 function resolveIndexability(
-  locale: "fr" | "ar",
+  locale: AppLocale,
   serviceSlug: string,
   citySlug: string,
 ) {

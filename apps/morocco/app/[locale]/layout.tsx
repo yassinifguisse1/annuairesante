@@ -9,7 +9,9 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { Footer } from "@/components/footer/footer";
+import { PublicFooter } from "@/components/footer/public-footer";
 import { Navbar } from "@/components/navigation/navbar";
+import { ConvexClientProvider } from "@/components/providers/convex-client-provider";
 import { getSiteOrigin } from "@/routing/site";
 import { getLocaleDirection, isSupportedLocale } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
@@ -69,9 +71,13 @@ export default async function LocaleLayout({
     >
       <body className="min-h-full min-w-[320px] overflow-x-clip bg-[radial-gradient(circle_at_8%_4%,rgba(8,127,120,0.055),transparent_22rem)] font-['Noto_Sans_Variable','Noto_Naskh_Arabic','Geeza_Pro','Tahoma','Avenir_Next',sans-serif] text-[#142d32] antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <Navbar />
-          {children}
-          <Footer />
+          <ConvexClientProvider>
+            <Navbar />
+            {children}
+            <PublicFooter>
+              <Footer />
+            </PublicFooter>
+          </ConvexClientProvider>
         </NextIntlClientProvider>
       </body>
     </html>

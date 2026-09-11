@@ -13,7 +13,105 @@
     "addActivity": "أضف نشاطي",
     "skipToContent": "الانتقال إلى المحتوى الرئيسي",
     "mainNav": "التنقل الرئيسي",
-    "openMenu": "فتح القائمة الرئيسية"
+    "openMenu": "فتح القائمة الرئيسية",
+    "myWorkspace": "مساحتي"
+  },
+  "auth": {
+    "metaTitle": "تسجيل الدخول | دليل الصحة المغرب",
+    "metaDescription": "سجّلوا الدخول أو أنشئوا حسابكم في دليل الصحة المغرب.",
+    "eyebrow": "مساحة الحساب",
+    "title": "ادخلوا إلى حسابكم",
+    "description": "سجّلوا الدخول لإدارة تفضيلاتكم. تبقى الملفات العامة والأدلة متاحة دون حساب.",
+    "trust": "تبقى بيانات الدخول محمية. دليل الصحة لا يُغني عن رأي طبي ولا يخزّن ملفاً سريرياً هنا.",
+    "backHome": "العودة إلى الرئيسية",
+    "flowLabel": "اختيار إجراء",
+    "signInHeading": "مرحباً بعودتكم",
+    "signInLead": "أدخلوا بريدكم الإلكتروني وكلمة المرور للمتابعة.",
+    "signUpHeading": "إنشاء حساب",
+    "signUpLead": "بعض المعلومات كافية للبدء في دليل الصحة المغرب.",
+    "email": "البريد الإلكتروني",
+    "emailPlaceholder": "vous@exemple.ma",
+    "password": "كلمة المرور",
+    "passwordPlaceholder": "12 حرفاً على الأقل",
+    "passwordHint": "استخدموا 12 حرفاً على الأقل. تجنّبوا إعادة استخدام كلمة مرور موجودة.",
+    "displayName": "الاسم المعروض",
+    "preferredLocale": "اللغة المفضلة",
+    "localeFr": "Français",
+    "localeAr": "العربية",
+    "localeEn": "English",
+    "signIn": "تسجيل الدخول",
+    "signUp": "إنشاء حساب",
+    "signOut": "تسجيل الخروج",
+    "submitting": "يرجى الانتظار…",
+    "needAccount": "ليس لديكم حساب؟",
+    "haveAccount": "لديكم حساب؟",
+    "switchToSignUp": "إنشاء حساب",
+    "switchToSignIn": "تسجيل الدخول",
+    "accountEyebrow": "حساب متصل",
+    "preferencesHeading": "تفضيلاتكم",
+    "preferencesLead": "تبقى هذه المعلومات محلية لتطبيق المغرب.",
+    "loading": "جارٍ التحميل…",
+    "provisioning": "جارٍ إعداد حسابكم في تطبيق المغرب…",
+    "savePreferences": "حفظ",
+    "preferencesSaved": "تم حفظ التفضيلات.",
+    "preferencesError": "تعذر حفظ هذه التفضيلات.",
+    "authError": "تعذر تسجيل الدخول. تحققوا من معلوماتكم ثم حاولوا مجدداً.",
+    "notConfigured": "لم يتم ربط Convex Auth بعد ببيئة تطوير محلية. اضبطوا NEXT_PUBLIC_CONVEX_URL لاستخدام تسجيل الدخول.",
+    "accountTitle": "حسابكم",
+    "accountDescription": "حدّث تفضيلاتك ثم افتح مساحتك لإدارة أنشطتك.",
+    "goToWorkspace": "فتح مساحتي",
+    "redirecting": "جارٍ التحويل إلى مساحتك…"
+  },
+  "workspace": {
+    "loading": "جارٍ فتح مساحتكم…",
+    "notConfigured": "لم يتم ربط Convex بعد ببيئة تطوير محلية. اضبطوا NEXT_PUBLIC_CONVEX_URL لفتح مساحة الحساب.",
+    "signedInAs": "متصلون باسم {name} ({email}).",
+    "backToAccount": "العودة إلى الحساب",
+    "visitor": {
+      "eyebrow": "زائر",
+      "title": "مساحة الزائر",
+      "description": "لا يدير هذا الحساب بعد أي ملف مهني أو مؤسسة، ولا يملك صلاحية إدارية. يمكنكم متابعة استخدام الدليل وإدارة تفضيلاتكم.",
+      "metaTitle": "مساحة الزائر | دليل الصحة المغرب"
+    },
+    "professional": {
+      "eyebrow": "مهني",
+      "title": "مساحة المهني",
+      "description": "ستستقبل هذه المساحة قريباً متابعة ملفكم المهني. تبقى الصفحات العامة منفصلة عن هذه المساحة المتصلة.",
+      "metaTitle": "مساحة المهني | دليل الصحة المغرب"
+    },
+    "company": {
+      "eyebrow": "مؤسسة",
+      "title": "مساحة المؤسسة",
+      "description": "تتيح هذه المساحة متابعة نشاط مؤسستكم. تبقى الصفحات العامة للمؤسسات منفصلة عن هذه المساحة المتصلة.",
+      "metaTitle": "مساحة المؤسسة | دليل الصحة المغرب"
+    },
+    "admin": {
+      "eyebrow": "إدارة",
+      "title": "إدارة دليل الصحة",
+      "description": "هذه المساحة مخصصة لإدارة تطبيق المغرب: الوصول والمراجعة ومسارات العمل الداخلية.",
+      "metaTitle": "الإدارة | دليل الصحة المغرب",
+      "authenticatedAs": "متصل باسم",
+      "accessLabel": "الصلاحية",
+      "accessPlatformOwner": "مالك المنصة",
+      "accessAdminWorker": "متعاون إداري",
+      "navigationTitle": "مساحات الإدارة",
+      "navigationDescription": "سيتم تفعيل الوحدات التشغيلية في المراحل المقبلة. لا يتم إنشاء أي مسار عمل هنا.",
+      "comingSoon": "قريباً",
+      "returnToAccount": "العودة إلى الحساب",
+      "deniedEyebrow": "تم رفض الوصول",
+      "deniedTitle": "ليست لديكم صلاحية الوصول إلى الإدارة",
+      "deniedDescription": "تم توثيق هذا الحساب، لكن لم تُمنح له أي صلاحية إدارية نشطة.",
+      "sections": {
+        "overview": "نظرة عامة",
+        "professionals": "المهنيون",
+        "companies": "المؤسسات",
+        "verification": "التحقق",
+        "crm": "إدارة علاقات العملاء",
+        "content": "المحتوى",
+        "teamAccess": "الفريق والصلاحيات",
+        "audit": "التدقيق"
+      }
+    }
   },
   "directoryView": {
     "groupLabel": "وضع العرض",
@@ -66,22 +164,46 @@
     "description": "مهنيو صحة وخدمات منزلية وتجهيزات طبية في جميع أنحاء المغرب.",
     "viewAll": "عرض كل الفئات",
     "items": {
-      "medecins": { "name": "الأطباء", "label": "استشارات" },
-      "infirmiers": { "name": "الممرضون", "label": "رعاية" },
+      "medecins": {
+        "name": "الأطباء",
+        "label": "استشارات"
+      },
+      "infirmiers": {
+        "name": "الممرضون",
+        "label": "رعاية"
+      },
       "kinesitherapeutes": {
         "name": "أخصائيو العلاج الطبيعي",
         "label": "إعادة تأهيل"
       },
-      "cliniques-centres": { "name": "المصحات والمراكز", "label": "مؤسسات" },
-      "materiel-medical": { "name": "التجهيزات الطبية", "label": "شراء" },
-      "location-materiel": { "name": "تأجير التجهيزات", "label": "قصير الأمد" },
+      "cliniques-centres": {
+        "name": "المصحات والمراكز",
+        "label": "مؤسسات"
+      },
+      "materiel-medical": {
+        "name": "التجهيزات الطبية",
+        "label": "شراء"
+      },
+      "location-materiel": {
+        "name": "تأجير التجهيزات",
+        "label": "قصير الأمد"
+      },
       "oxygene-respiration": {
         "name": "الأكسجين والتنفس",
         "label": "في المنزل"
       },
-      "soins-domicile": { "name": "الرعاية المنزلية", "label": "خدمات" },
-      "aide-personnes-agees": { "name": "مساعدة كبار السن", "label": "مرافقة" },
-      "ambulance-transport": { "name": "الإسعاف والنقل", "label": "طوارئ" }
+      "soins-domicile": {
+        "name": "الرعاية المنزلية",
+        "label": "خدمات"
+      },
+      "aide-personnes-agees": {
+        "name": "مساعدة كبار السن",
+        "label": "مرافقة"
+      },
+      "ambulance-transport": {
+        "name": "الإسعاف والنقل",
+        "label": "طوارئ"
+      }
     }
   },
   "companies": {
@@ -787,7 +909,8 @@
     "french": "Français",
     "arabic": "العربية",
     "localeFr": "FR",
-    "localeAr": "العربية"
+    "localeAr": "العربية",
+    "localeEn": "EN"
   },
   "errors": {
     "generic": "حدث خطأ. يرجى المحاولة من جديد.",
@@ -886,5 +1009,203 @@
       "breadcrumb": "بحث"
     },
     "homeCrumb": "الرئيسية"
+  },
+  "provider": {
+    "metaTitle": "مساحتي | دليل الصحة المغرب",
+    "metaDescription": "أدِر حسابك في دليل الصحة وأنشطتك المهنية أو مؤسساتك في المغرب إن وجدت.",
+    "loading": "جارٍ فتح مساحتك…",
+    "provisioning": "جارٍ إعداد حساب المغرب…",
+    "notConfigured": "لم يُربَط Convex بعد بنشر محلي. اضبط NEXT_PUBLIC_CONVEX_URL لفتح مساحة الحساب.",
+    "signOut": "تسجيل الخروج",
+    "backToHub": "أنشطتي",
+    "back": "رجوع",
+    "openSections": "فتح الأقسام",
+    "dashboardNav": "تنقل المساحة",
+    "accessDenied": "تم رفض الوصول",
+    "accessDeniedDescription": "هذا الملف غير متاح في مساحتك، أو ليست لديك صلاحية إدارته.",
+    "hubEyebrow": "مساحة الحساب",
+    "hubGreeting": "مرحبًا {name}",
+    "hubTitle": "مساحتك في دليل الصحة",
+    "hubLead": "هذه الأنشطة التي تديرها على دليل الصحة.",
+    "emptyLead": "لم تُضف أي نشاط بعد.",
+    "emptyTitle": "أضف نشاطًا عندما تكون مستعدًا",
+    "emptyDescription": "أضف نشاطك عندما ترغب في إنشاء وإدارة ملف مهني صحي أو مؤسسة على دليل الصحة.",
+    "iAmProfessional": "أنا مهني صحي",
+    "iRepresentCompany": "أمثّل مؤسسة",
+    "addProfessionalProfile": "إضافة ملفي المهني",
+    "addCompany": "إضافة مؤسستي",
+    "myActivities": "أنشطتي",
+    "professionalProfiles": "الملفات المهنية",
+    "companyProfiles": "ملفات المؤسسات",
+    "typeProfessional": "مهني صحي",
+    "typeCompany": "مؤسسة",
+    "manage": "إدارة",
+    "onboardingEyebrow": "إضافة نشاط",
+    "onboardingTitle": "أي نشاط تريد إضافته؟",
+    "onboardingLead": "اختر نوع الملف. يمكنك إكمال التفاصيل لاحقًا.",
+    "professionalCardTitle": "مهني صحي",
+    "professionalCardBody": "طبيب، ممرض، أخصائي علاج طبيعي، مساعد حياة…",
+    "companyCardTitle": "مؤسسة",
+    "companyCardBody": "تجهيز طبي، رعاية منزلية، سيارة إسعاف، مصحة…",
+    "continue": "متابعة",
+    "doLater": "سأقوم بذلك لاحقًا",
+    "claimNote": "هل نشاطك موجود أصلًا في الدليل؟ ستكون ميزة المطالبة متاحة بشكل منفصل.",
+    "createProfessionalTitle": "إنشاء ملفك المهني",
+    "createCompanyTitle": "إنشاء ملف مؤسستك",
+    "createLead": "يكفي الاسم العلني وعنوان الرابط لإنشاء مسودة.",
+    "created": "تم إنشاء ملفك.",
+    "createdNext": "أكمل المعلومات الأساسية ثم أرسل الملف للتحقق.",
+    "publicName": "الاسم العلني",
+    "slug": "عنوان الرابط",
+    "slugHint": "مثال: /{locale}/professionnel/ahmed-benali. لا يمكن تغيير العنوان بعد الإنشاء.",
+    "slugSuggestion": "اقتراح متاح: {slug}",
+    "create": "إنشاء المسودة",
+    "hello": "مرحبًا {name}",
+    "completion": "اكتمال الملف",
+    "continueProfile": "متابعة الملف",
+    "continueSetup": "متابعة الإعداد",
+    "submitForReview": "إرسال للتحقق",
+    "withdrawReview": "سحب من التحقق",
+    "submitted": "أُرسل ملفك للتحقق.",
+    "withdrawn": "عاد ملفك إلى المسودة.",
+    "membershipRole": "دورك",
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ…",
+    "saved": "تم الحفظ",
+    "saveError": "تعذّر الحفظ. تحقق من المعلومات ثم أعد المحاولة.",
+    "languageTabs": "لغة المحتوى",
+    "untranslatedHint": "المحتوى غير المترجم يبقى فارغًا. لا يُنسخ من لغة أخرى.",
+    "headline": "عبارة تعريفية",
+    "biography": "نبذة",
+    "description": "الوصف",
+    "remove": "إزالة",
+    "addProfession": "إضافة المهنة",
+    "addSpecialty": "إضافة التخصص",
+    "addService": "إضافة الخدمة",
+    "addLanguage": "إضافة اللغة",
+    "addLocation": "إضافة مكان",
+    "addServiceArea": "إضافة منطقة",
+    "addContact": "إضافة جهة اتصال",
+    "addCategory": "إضافة الفئة",
+    "addEquipment": "إضافة التجهيز",
+    "addBranch": "إضافة فرع",
+    "selectPlaceholder": "اختيار…",
+    "selectSpecialty": "اختر تخصصًا متوافقًا",
+    "serviceCategory": "فئة الخدمة",
+    "equipmentCategory": "فئة التجهيز",
+    "equipmentType": "نوع التجهيز",
+    "isPrimary": "رئيسي",
+    "isPublic": "علني",
+    "isPrivate": "خاص",
+    "contactType": "النوع",
+    "contactValue": "القيمة",
+    "contactPrivacyHint": "لا يُقترح بريد الحساب أبدًا كجهة اتصال علنية.",
+    "coverageScope": "المنطقة المخدومة",
+    "region": "الجهة",
+    "province": "العمالة / الإقليم",
+    "city": "المدينة",
+    "neighborhood": "الحي",
+    "optional": "(اختياري)",
+    "addressLine1": "العنوان",
+    "branchLabel": "اسم الفرع (اختياري)",
+    "branchContacts": "جهات اتصال الفرع",
+    "professionalLocationsHelp": "الأماكن: حيث تستقبل أو تعمل حضوريًا.",
+    "professionalServiceAreasHelp": "المناطق المخدومة: حيث يمكنك التنقل أو التدخل.",
+    "companyLocationsHelp": "الفروع: مواقعك أو مكاتبك الفعلية.",
+    "companyServiceAreasHelp": "المناطق المخدومة: حيث تسلّم أو تتدخل.",
+    "companyContactsHelp": "جهات اتصال المؤسسة، وهي منفصلة عن جهات اتصال الفرع.",
+    "emptyServices": "لم تُضف أي خدمة بعد.",
+    "emptyLanguages": "لم تُضف أي لغة محكية.",
+    "emptyLocations": "لم يُضف أي مكان فعلي.",
+    "emptyServiceAreas": "لم تُضف أي منطقة مخدومة.",
+    "emptyContacts": "لم تُضف أي جهة اتصال بعد.",
+    "emptyCategories": "لم تُضف أي فئة.",
+    "emptyEquipment": "لم يُضف أي تجهيز بعد.",
+    "emptyBranches": "لم يُضف أي فرع.",
+    "locale": {
+      "fr": "Français",
+      "ar": "العربية",
+      "en": "English"
+    },
+    "nav": {
+      "overview": "نظرة عامة",
+      "profile": "الملف",
+      "profession": "المهنة والتخصصات",
+      "services": "الخدمات",
+      "languages": "اللغات",
+      "locations": "الأماكن",
+      "coverage": "المناطق المخدومة",
+      "contacts": "جهات الاتصال",
+      "companyProfile": "ملف المؤسسة",
+      "categories": "الفئات",
+      "equipment": "التجهيزات",
+      "branches": "الفروع"
+    },
+    "status": {
+      "draft": "مسودة",
+      "pending_review": "قيد التحقق",
+      "published": "منشور",
+      "suspended": "موقوف",
+      "archived": "مؤرشف"
+    },
+    "statusHelp": {
+      "draft": "أكمل ملفك ثم أرسله للتحقق.",
+      "pending_review": "ملفّك قيد المراجعة من فريق دليل الصحة.",
+      "published": "ملفّك منشور.",
+      "suspended": "ملفّك موقوف مؤقتًا.",
+      "archived": "هذا الملف لم يعد نشطًا."
+    },
+    "role": {
+      "owner": "مالك",
+      "manager": "مدير",
+      "sales": "مبيعات",
+      "staff": "فريق"
+    },
+    "professionalChecklist": {
+      "profile": "معلومات الملف",
+      "profession": "المهنة",
+      "specialty": "التخصص",
+      "services": "الخدمات",
+      "contact": "جهة اتصال",
+      "place": "مكان أو منطقة مخدومة"
+    },
+    "companyChecklist": {
+      "profile": "معلومات المؤسسة",
+      "category": "الفئة",
+      "offer": "خدمات أو تجهيزات",
+      "contact": "جهة اتصال علنية",
+      "place": "فرع أو منطقة مخدومة"
+    },
+    "contactTypes": {
+      "phone": "هاتف",
+      "whatsapp": "واتساب",
+      "email": "بريد إلكتروني",
+      "website": "موقع"
+    },
+    "scope": {
+      "region": "جهة",
+      "province_prefecture": "عمالة / إقليم",
+      "city": "مدينة",
+      "neighborhood": "حي"
+    },
+    "capability": {
+      "offersSale": "بيع",
+      "offersRental": "كراء",
+      "offersDelivery": "توصيل",
+      "offersInstallation": "تركيب",
+      "offersMaintenance": "صيانة"
+    },
+    "errors": {
+      "generic": "تعذّر إكمال هذا الإجراء. أعد المحاولة.",
+      "duplicateSlug": "عنوان الرابط هذا مستخدم أصلًا.",
+      "duplicateCategory": "هذه الفئة مضافة أصلًا.",
+      "duplicateProfession": "هذه المهنة مضافة أصلًا.",
+      "duplicateService": "هذه الخدمة مضافة أصلًا.",
+      "duplicateServiceArea": "هذه المنطقة مضافة أصلًا.",
+      "incompatibleSpecialty": "هذا التخصص غير متوافق مع المهنة المختارة.",
+      "invalidSlug": "يجب أن يكون عنوان الرابط بأحرف لاتينية صغيرة ومفصولًا بشرطات.",
+      "invalidName": "الاسم العلني قصير جدًا أو طويل جدًا.",
+      "forbidden": "ليست لديك صلاحية تنفيذ هذا الإجراء."
+    }
   }
 }

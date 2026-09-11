@@ -1,0 +1,1211 @@
+{
+  "_meta": {
+    "contentReview": "English static UI copy was reviewed for the Morocco healthcare directory."
+  },
+  "navigation": {
+    "home": "Home",
+    "professionals": "Healthcare Professionals",
+    "companies": "Companies",
+    "medicalEquipment": "Medical Equipment",
+    "homeCare": "Home Care Services",
+    "guides": "Guides & Advice",
+    "login": "Sign In",
+    "addActivity": "Add an activity",
+    "skipToContent": "Skip to Main Content",
+    "mainNav": "Main Navigation",
+    "openMenu": "Open Main Menu",
+    "myWorkspace": "My workspace"
+  },
+  "auth": {
+    "metaTitle": "Sign In | Annuaire Santé Morocco",
+    "metaDescription": "Sign in or create your Annuaire Santé Morocco account.",
+    "eyebrow": "Account",
+    "title": "Access Your Account",
+    "description": "Sign in to manage your preferences. Public profiles and directories remain available without an account.",
+    "trust": "Your credentials remain protected. Annuaire Santé does not replace medical advice and does not store clinical records here.",
+    "backHome": "Back to Home",
+    "flowLabel": "Choose an Action",
+    "signInHeading": "Welcome Back",
+    "signInLead": "Enter your email address and password to continue.",
+    "signUpHeading": "Create an Account",
+    "signUpLead": "A few details are all you need to get started with Annuaire Santé Morocco.",
+    "email": "Email Address",
+    "emailPlaceholder": "you@example.ma",
+    "password": "Password",
+    "passwordPlaceholder": "At least 12 characters",
+    "passwordHint": "Use at least 12 characters. Avoid reusing an existing password.",
+    "displayName": "Display Name",
+    "preferredLocale": "Preferred Language",
+    "localeFr": "Français",
+    "localeAr": "العربية",
+    "localeEn": "English",
+    "signIn": "Sign In",
+    "signUp": "Create Account",
+    "signOut": "Sign Out",
+    "submitting": "Please Wait…",
+    "needAccount": "Don’t Have an Account Yet?",
+    "haveAccount": "Already Have an Account?",
+    "switchToSignUp": "Create Account",
+    "switchToSignIn": "Sign In",
+    "accountEyebrow": "Signed-in Account",
+    "preferencesHeading": "Your Preferences",
+    "preferencesLead": "This information remains local to the Morocco application.",
+    "loading": "Loading…",
+    "provisioning": "Preparing Your Morocco Account…",
+    "savePreferences": "Save",
+    "preferencesSaved": "Preferences Saved.",
+    "preferencesError": "We Couldn’t Save These Preferences.",
+    "authError": "Sign-in Failed. Check Your Details and Try Again.",
+    "notConfigured": "Convex Auth is not connected to a local deployment yet. Configure NEXT_PUBLIC_CONVEX_URL to use sign-in.",
+    "accountTitle": "Your Account",
+    "accountDescription": "Update your preferences, then open your workspace to manage your activities.",
+    "goToWorkspace": "Open my workspace",
+    "redirecting": "Redirecting to your workspace…"
+  },
+  "workspace": {
+    "loading": "Opening Your Workspace…",
+    "notConfigured": "Convex is not connected to a local deployment yet. Configure NEXT_PUBLIC_CONVEX_URL to open an account workspace.",
+    "signedInAs": "Signed in as {name} ({email}).",
+    "backToAccount": "Back to Account",
+    "visitor": {
+      "eyebrow": "Visitor",
+      "title": "Visitor Workspace",
+      "description": "This account does not manage a professional profile or company yet and has no administrative access. You can continue using the directory and managing your preferences.",
+      "metaTitle": "Visitor Workspace | Annuaire Santé Morocco"
+    },
+    "professional": {
+      "eyebrow": "Professional",
+      "title": "Professional Workspace",
+      "description": "This area will soon support management of your professional profile. Public listings remain separate from this signed-in workspace.",
+      "metaTitle": "Professional Workspace | Annuaire Santé Morocco"
+    },
+    "company": {
+      "eyebrow": "Company",
+      "title": "Company Workspace",
+      "description": "This area supports management of your company activity. Public company pages remain separate from this signed-in workspace.",
+      "metaTitle": "Company Workspace | Annuaire Santé Morocco"
+    },
+    "admin": {
+      "eyebrow": "Administration",
+      "title": "Annuaire Santé Administration",
+      "description": "This area is reserved for administration of the Morocco application: access, review, and internal workflows.",
+      "metaTitle": "Administration | Annuaire Santé Morocco",
+      "authenticatedAs": "Signed In As",
+      "accessLabel": "Access",
+      "accessPlatformOwner": "Platform Owner",
+      "accessAdminWorker": "Administrative Team Member",
+      "navigationTitle": "Administration Areas",
+      "navigationDescription": "Business modules will be enabled in later steps. No workflow is created here.",
+      "comingSoon": "Coming Soon",
+      "returnToAccount": "Back to Account",
+      "deniedEyebrow": "Access Denied",
+      "deniedTitle": "You Don’t Have Access to Administration",
+      "deniedDescription": "This account is authenticated, but it has not been granted any active administrative permission.",
+      "sections": {
+        "overview": "Overview",
+        "professionals": "Professionals",
+        "companies": "Companies",
+        "verification": "Verification",
+        "crm": "CRM",
+        "content": "Content",
+        "teamAccess": "Team & Access",
+        "audit": "Audit"
+      }
+    }
+  },
+  "directoryView": {
+    "groupLabel": "Display Mode",
+    "list": "List",
+    "grid": "Grid",
+    "showList": "Show as List",
+    "showGrid": "Show as Grid"
+  },
+  "hero": {
+    "badge": "Morocco’s #1 Local Health Guide",
+    "title": "Find <highlight>healthcare professionals</highlight>, services, and equipment near you",
+    "journeyTitle": "Your Entire Healthcare Journey",
+    "journeySubtitle": "in One Directory",
+    "description": "Search for healthcare professionals, companies, and specialist services throughout Morocco.",
+    "explore": "Explore the Directory",
+    "addActivity": "List My Activity",
+    "verifiedLine": "Verified profiles and companies across Morocco",
+    "imageAlt": "A Moroccan doctor holding a tablet",
+    "trustTitle": "Trust & Local Care",
+    "trustText": "Verified healthcare providers",
+    "searchLabel": "Search Annuaire Santé",
+    "whatLabel": "What Are You Looking For?",
+    "whatPlaceholder": "Professional, service, or equipment",
+    "whereLabel": "Where?",
+    "wherePlaceholder": "City or neighborhood",
+    "typeLabel": "Type",
+    "typeAriaLabel": "Result Type",
+    "typePlaceholder": "Choose a Type",
+    "typeAll": "All Results",
+    "typeProfessionals": "Healthcare Professionals",
+    "typeCompanies": "Companies",
+    "typeEquipment": "Equipment & Services",
+    "search": "Search",
+    "popularLabel": "Popular Searches",
+    "suggestions": {
+      "generalPractitioner": "General Practitioner",
+      "cardiologist": "Cardiologist",
+      "homeNurse": "Home Nurse",
+      "physiotherapist": "Physiotherapist",
+      "hospitalBed": "Hospital Bed",
+      "wheelchair": "Wheelchair",
+      "oxygenConcentrator": "Oxygen Concentrator",
+      "ambulance": "Ambulance",
+      "oxygen": "Oxygen"
+    }
+  },
+  "categories": {
+    "eyebrow": "Explore by Category",
+    "title": "Quickly Find the Service You Need",
+    "description": "Healthcare professionals, home care services, and medical equipment throughout Morocco.",
+    "viewAll": "View All Categories",
+    "items": {
+      "medecins": {
+        "name": "Doctors",
+        "label": "Consultations"
+      },
+      "infirmiers": {
+        "name": "Nurses",
+        "label": "Care"
+      },
+      "kinesitherapeutes": {
+        "name": "Physiotherapists",
+        "label": "Rehabilitation"
+      },
+      "cliniques-centres": {
+        "name": "Clinics & Centers",
+        "label": "Facilities"
+      },
+      "materiel-medical": {
+        "name": "Medical Equipment",
+        "label": "Purchase"
+      },
+      "location-materiel": {
+        "name": "Equipment Rental",
+        "label": "Short Term"
+      },
+      "oxygene-respiration": {
+        "name": "Oxygen & Respiratory",
+        "label": "At Home"
+      },
+      "soins-domicile": {
+        "name": "Home Care",
+        "label": "Services"
+      },
+      "aide-personnes-agees": {
+        "name": "Elderly Care",
+        "label": "Support"
+      },
+      "ambulance-transport": {
+        "name": "Ambulance & Transport",
+        "label": "Urgent Care"
+      }
+    }
+  },
+  "companies": {
+    "eyebrow": "Trusted Companies",
+    "title": "Verified Companies Near You",
+    "description": "Discover companies specializing in medical equipment, care, assistance, and healthcare services in Morocco.",
+    "viewAll": "View All Companies",
+    "verified": "Verified",
+    "viewProfile": "View Profile",
+    "call": "Call {name}",
+    "capabilities": {
+      "delivery": "Delivery Available",
+      "home-visit": "Home Visits",
+      "rental": "Rental Available"
+    }
+  },
+  "professionals": {
+    "eyebrow": "Trusted Professionals",
+    "title": "Verified Healthcare Professionals",
+    "description": "Find qualified professionals near you for consultations, care, and home visits.",
+    "viewAll": "View All Professionals",
+    "verified": "Verified",
+    "viewProfile": "View Profile",
+    "availability": {
+      "home-visit": "Home Visits",
+      "this-week": "Available This Week",
+      "clinic": "In-clinic Consultation"
+    }
+  },
+  "professionalDirectory": {
+    "eyebrow": "Professional Directory",
+    "hubTitle": "Healthcare Professionals in Morocco",
+    "hubIntro": "Choose a specialty and city to compare profiles, services, and consultation options.",
+    "specialtyTitle": "{specialty} in Morocco",
+    "specialtyCityTitle": "{specialty} in {city}",
+    "localSupport": "Results show profiles whose primary city is {city}. Each profile lists its service areas.",
+    "search": {
+      "title": "Start Your Search",
+      "specialtyLabel": "Specialty",
+      "specialtyPlaceholder": "Choose a Specialty",
+      "cityLabel": "City",
+      "allCities": "All of Morocco",
+      "submit": "Show Professionals"
+    },
+    "popularSpecialties": "Popular Specialties",
+    "popularCities": "Popular Cities",
+    "filters": {
+      "title": "Refine Results",
+      "open": "Filters",
+      "close": "Close Filters",
+      "activeCount": "{count, plural, =0 {No active filters} one {# active filter} other {# active filters}}",
+      "verified": "Verified Profiles",
+      "homeVisit": "Home Visits",
+      "cabinet": "In-clinic Consultation",
+      "available": "Available Soon",
+      "language": "Spoken Language",
+      "allLanguages": "All Languages",
+      "languages": {
+        "fr": "French",
+        "ar": "Arabic",
+        "en": "English"
+      },
+      "zone": "Area or Neighborhood",
+      "zonePlaceholder": "e.g. Maarif, Gueliz…",
+      "apply": "Apply Filters",
+      "reset": "Clear Filters"
+    },
+    "results": {
+      "count": "{count, plural, =0 {No professionals} one {# professional} other {# professionals}}",
+      "sortLabel": "Sort By",
+      "sortApply": "Apply",
+      "sorts": {
+        "relevance": "Relevance",
+        "verified": "Verified First",
+        "availability": "Availability"
+      },
+      "verified": "Verified",
+      "homeVisit": "At Home",
+      "cabinet": "In Clinic",
+      "languages": "Languages",
+      "availability": {
+        "home-visit": "Home Visits",
+        "this-week": "Available This Week",
+        "clinic": "In-clinic Consultations"
+      },
+      "viewProfile": "View Profile",
+      "emptyTitle": "No Professionals Found for This Search",
+      "emptyDescription": "Try clearing a filter, changing the city, or exploring a related specialty.",
+      "removeFilters": "Clear Filters",
+      "changeCity": "Change City",
+      "exploreSpecialties": "Explore Specialties"
+    },
+    "related": {
+      "cities": "Search in Another City",
+      "specialties": "Explore Other Specialties"
+    },
+    "context": {
+      "hubTitle": "Find the Right Healthcare Professional",
+      "hubBody": "Compare available services, service areas, and spoken languages before opening a profile. Public contact details are grouped on each listing.",
+      "specialtyTitle": "Prepare Your Search",
+      "specialtyBody": "Review declared services and consultation options. In an emergency, contact the appropriate emergency services instead of waiting for a response through the directory.",
+      "cityTitle": "Clear Local Information",
+      "cityBody": "A primary city does not guarantee service in every neighborhood. Check the covered area and arrangements directly on the professional’s profile."
+    },
+    "pagination": {
+      "label": "Professional Pagination",
+      "previous": "Previous Page",
+      "next": "Next Page"
+    }
+  },
+  "companyDirectory": {
+    "eyebrow": "Company Directory",
+    "title": "Healthcare Companies in Morocco",
+    "intro": "Discover companies specializing in healthcare equipment, services, and solutions throughout Morocco.",
+    "support": "Compare activities, services, and coverage areas before opening a company profile.",
+    "search": {
+      "title": "Search for a Company",
+      "activityLabel": "Activity / Category",
+      "allActivities": "All Activities",
+      "cityLabel": "City",
+      "allCities": "All of Morocco",
+      "submit": "Show Companies"
+    },
+    "filters": {
+      "title": "Refine Results",
+      "open": "Filters",
+      "close": "Close Filters",
+      "activeCount": "{count, plural, =0 {No active filters} one {# active filter} other {# active filters}}",
+      "trust": "Trust",
+      "verified": "Verified Companies",
+      "activity": "Activity",
+      "allActivities": "All Activities",
+      "capabilities": "Available Services",
+      "sale": "Sales",
+      "rental": "Rental",
+      "delivery": "Delivery Available",
+      "installation": "Installation",
+      "maintenance": "Maintenance / After-sales Service",
+      "homeIntervention": "Home Visits",
+      "city": "City",
+      "allCities": "All Cities",
+      "zone": "Area or Neighborhood",
+      "zonePlaceholder": "e.g. Maarif, Agdal…",
+      "apply": "Apply Filters",
+      "reset": "Clear Filters"
+    },
+    "results": {
+      "count": "{count, plural, =0 {No companies} one {# company} other {# companies}}",
+      "countCity": "{count, plural, =0 {No companies in {city}} one {# company in {city}} other {# companies in {city}}}",
+      "countActivity": "{count, plural, =0 {No {activity} companies} one {# {activity} company} other {# {activity} companies}}",
+      "countActivityCity": "{count, plural, =0 {No {activity} companies in {city}} one {# {activity} company in {city}} other {# {activity} companies in {city}}}",
+      "sortLabel": "Sort By",
+      "sortApply": "Apply",
+      "sorts": {
+        "relevance": "Relevance",
+        "newest": "Newest",
+        "name": "Name A–Z"
+      },
+      "verified": "Verified",
+      "viewProfile": "View Profile",
+      "call": "Call {name}",
+      "capabilitiesLabel": "Available Services",
+      "capabilities": {
+        "sale": "Sales",
+        "rental": "Rental",
+        "delivery": "Delivery",
+        "installation": "Installation",
+        "maintenance": "Maintenance / After-sales Service",
+        "homeIntervention": "Home Visits"
+      },
+      "emptyTitle": "No Companies Match Your Search",
+      "emptyDescription": "Try clearing a filter, changing the city, or exploring another activity.",
+      "removeFilters": "Clear Filters",
+      "changeSearch": "Change Search"
+    },
+    "pagination": {
+      "label": "Company Pagination",
+      "previous": "Previous Page",
+      "next": "Next Page"
+    },
+    "contextTitle": "Compare Services Before Making Contact",
+    "contextBody": "Review declared services and the available delivery, rental, installation, or home visit options. Public contact details are available on each company profile."
+  },
+  "equipmentDirectory": {
+    "eyebrow": "Healthcare Equipment",
+    "hubTitle": "Medical Equipment in Morocco",
+    "hubIntro": "Discover companies specializing in the sale, rental, delivery, and installation of medical equipment in Morocco.",
+    "productTitle": "{product} in Morocco",
+    "productCityTitle": "{product} in {city}",
+    "localSupport": "Results show companies whose primary city is {city}. Each profile lists its delivery and service areas.",
+    "search": {
+      "title": "Search for Medical Equipment",
+      "productLabel": "Equipment",
+      "productPlaceholder": "Choose Equipment",
+      "cityLabel": "City",
+      "allCities": "All of Morocco",
+      "submit": "Show Companies"
+    },
+    "groups": {
+      "mobility": "Mobility",
+      "rest": "Bed Care & Comfort",
+      "respiratory": "Oxygen & Respiratory",
+      "facility": "Clinic & Rehabilitation"
+    },
+    "categoriesEyebrow": "Explore Equipment",
+    "categoriesTitle": "Medical Equipment Categories",
+    "categoriesDescription": "Browse the main equipment categories to find specialist companies near you.",
+    "popularEquipment": "Popular Equipment",
+    "popularCities": "Popular Cities",
+    "featuredTitle": "Specialist Companies",
+    "guidesTitle": "Compare with Confidence",
+    "guideLit": "How Do You Choose a Hospital Bed?",
+    "filters": {
+      "title": "Refine Results",
+      "open": "Filters",
+      "close": "Close Filters",
+      "activeCount": "{count, plural, =0 {No active filters} one {# active filter} other {# active filters}}",
+      "trust": "Trust",
+      "verified": "Verified Companies",
+      "capabilities": "Available Services",
+      "sale": "Sales",
+      "rental": "Rental",
+      "delivery": "Delivery Available",
+      "installation": "Installation",
+      "maintenance": "Maintenance / After-sales Service",
+      "apply": "Apply Filters",
+      "reset": "Clear Filters"
+    },
+    "results": {
+      "count": "{count, plural, =0 {No companies} one {# company} other {# companies}}",
+      "countProduct": "{count, plural, =0 {No companies for {product}} one {# company for {product}} other {# companies for {product}}}",
+      "countProductCity": "{count, plural, =0 {No companies for {product} in {city}} one {# company for {product} in {city}} other {# companies for {product} in {city}}}",
+      "sortLabel": "Sort By",
+      "sortApply": "Apply",
+      "sorts": {
+        "relevance": "Relevance",
+        "newest": "Newest",
+        "name": "Name A–Z"
+      },
+      "verified": "Verified",
+      "viewProfile": "View Profile",
+      "call": "Call {name}",
+      "capabilitiesLabel": "Available Services",
+      "capabilities": {
+        "sale": "Sales",
+        "rental": "Rental",
+        "delivery": "Delivery",
+        "installation": "Installation",
+        "maintenance": "Maintenance / After-sales Service",
+        "homeIntervention": "Home Visits"
+      },
+      "emptyTitle": "No Company Offering This Equipment Was Found in This City.",
+      "emptyDescription": "Change the city, remove a filter, or view providers across Morocco.",
+      "emptyHubTitle": "No Companies Match Your Search",
+      "emptyHubDescription": "Try clearing a filter or exploring different equipment.",
+      "removeFilters": "Clear Filters",
+      "changeCity": "Change City",
+      "viewMorocco": "View Providers in Morocco",
+      "exploreEquipment": "Explore Medical Equipment"
+    },
+    "related": {
+      "equipment": "Related Equipment",
+      "cities": "Search in Another City"
+    },
+    "context": {
+      "hubTitle": "Compare Before You Contact",
+      "hubBody": "Annuaire Santé lists companies and their services. It is not an online shop: availability, delivery, and installation must be confirmed directly with each provider.",
+      "productTitle": "Useful Information Without Medical Advice",
+      "productBody": "Medical equipment pages help you identify providers. They do not replace medical advice and do not show prices, stock, or online ordering.",
+      "cityTitle": "Clear Local Search Information",
+      "cityBody": "A primary city does not guarantee delivery to every neighborhood. Check the covered area and services—sales, rental, installation, and maintenance—on the company profile."
+    },
+    "pagination": {
+      "label": "Medical Equipment Pagination",
+      "previous": "Previous Page",
+      "next": "Next Page"
+    }
+  },
+  "homeCareDirectory": {
+    "eyebrow": "Home Healthcare Services",
+    "hubTitle": "Home Care Services in Morocco",
+    "hubIntro": "Find professionals and organizations providing care, assistance, and support at home throughout Morocco. Compare profiles and contact the provider directly.",
+    "localSupport": "Results show providers whose primary city is {city}. Confirm the service area on each profile.",
+    "search": {
+      "title": "Search for a Home Care Service",
+      "serviceLabel": "Service",
+      "servicePlaceholder": "Choose a Service",
+      "cityLabel": "City",
+      "allCities": "All of Morocco",
+      "submit": "Show Results"
+    },
+    "groups": {
+      "care": "Care",
+      "rehab": "Rehabilitation",
+      "assistance": "Assistance",
+      "accompaniment": "Support",
+      "transport": "Transport"
+    },
+    "categoriesEyebrow": "Explore Services",
+    "categoriesTitle": "Home Care Services by Need",
+    "categoriesDescription": "Browse care, assistance, support, and transport services to find a provider near you.",
+    "popularServices": "Popular Services",
+    "popularCities": "Popular Cities",
+    "filters": {
+      "title": "Refine Results",
+      "open": "Filters",
+      "close": "Close Filters",
+      "activeCount": "{count, plural, =0 {No active filters} one {# active filter} other {# active filters}}",
+      "trust": "Trust",
+      "verified": "Verified Profiles",
+      "professionals": "Professionals",
+      "companies": "Companies",
+      "homeVisit": "Home Visits",
+      "available": "Available Soon",
+      "homeIntervention": "Home Visits",
+      "language": "Spoken Language",
+      "allLanguages": "All Languages",
+      "languages": {
+        "fr": "French",
+        "ar": "Arabic",
+        "en": "English"
+      },
+      "zone": "Area / Neighborhood",
+      "zonePlaceholder": "Maarif, Agdal…",
+      "apply": "Apply Filters",
+      "reset": "Clear Filters"
+    },
+    "providerType": {
+      "label": "Provider Type",
+      "all": "All",
+      "professional": "Professionals",
+      "company": "Companies"
+    },
+    "results": {
+      "count": "{count, plural, =0 {No results} one {# result} other {# results}}",
+      "countCity": "{count, plural, =0 {No results in {city}} one {# result in {city}} other {# results in {city}}}",
+      "countServiceCity": "{count, plural, =0 {No results for {service} in {city}} one {# result for {service} in {city}} other {# results for {service} in {city}}}",
+      "countProfessionals": "{count, plural, =0 {No professionals} one {# professional} other {# professionals}}",
+      "countProfessionalsCity": "{count, plural, =0 {No professionals in {city}} one {# professional in {city}} other {# professionals in {city}}}",
+      "countCompanies": "{count, plural, =0 {No companies} one {# company} other {# companies}}",
+      "countCompaniesCity": "{count, plural, =0 {No companies in {city}} one {# company in {city}} other {# companies in {city}}}",
+      "sortLabel": "Sort By",
+      "sortApply": "Apply",
+      "sorts": {
+        "relevance": "Relevance",
+        "newest": "Newest",
+        "name": "Name A–Z"
+      },
+      "verified": "Verified",
+      "viewProfile": "View Profile",
+      "emptyTitle": "No Provider Offering This Service Was Found in This City.",
+      "emptyDescription": "Change the city, remove a filter, or view providers across Morocco.",
+      "emptyHubTitle": "No Providers Match Your Search",
+      "emptyHubDescription": "Try clearing a filter or exploring a related service.",
+      "removeFilters": "Clear Filters",
+      "changeCity": "Change City",
+      "viewMorocco": "View All of Morocco",
+      "exploreRelated": "Explore a Related Service",
+      "exploreServices": "Explore Home Care Services"
+    },
+    "related": {
+      "services": "Related Services",
+      "cities": "Search in Another City"
+    },
+    "context": {
+      "hubTitle": "Professionals and Organizations for the Same Need",
+      "hubBody": "Home care services may be provided by an independent professional or an organization. Annuaire Santé helps identify providers. It is not a booking platform and provides no medical advice.",
+      "serviceTitle": "A Clearly Defined Home Care Need",
+      "serviceBody": "This page groups providers who state that they offer this service at home. It does not replace medical advice or confirm immediate availability.",
+      "cityTitle": "Clear Local Search Information",
+      "cityBody": "A primary city does not guarantee service in every neighborhood. Check the covered area and service arrangements on each profile."
+    },
+    "pagination": {
+      "label": "Home Care Pagination",
+      "previous": "Previous Page",
+      "next": "Next Page"
+    }
+  },
+  "profile": {
+    "about": "About",
+    "services": "Services Offered",
+    "locations": "Service Area",
+    "mainCity": "Primary City",
+    "interventionZones": "Service Areas",
+    "homeVisit": "Home Visit",
+    "cabinet": "In-clinic Consultation",
+    "available": "Available",
+    "notAvailable": "Not Offered",
+    "noPrivateAddress": "The personal address is not displayed.",
+    "qualifications": "Qualifications & Information",
+    "experience": "Experience",
+    "availability": "Availability",
+    "contact": "Contact",
+    "call": "Call",
+    "callName": "Call {name}",
+    "contactTitle": "Get in Touch",
+    "contactDescription": "Contact {name} to request information. Annuaire Santé does not provide appointment booking.",
+    "lastUpdated": "Updated {date}",
+    "languages": "Languages",
+    "verified": "Verified",
+    "verifiedAria": "Verified Professional",
+    "indicativePrice": "Indicative Fee",
+    "website": "Website",
+    "phone": "Phone",
+    "visitWebsite": "Visit {name}’s Website"
+  },
+  "companyProfile": {
+    "about": "About the Company",
+    "services": "Services Offered",
+    "products": "Products & Equipment",
+    "capabilities": "Commercial Availability",
+    "coverage": "Coverage Areas",
+    "location": "Address & Contact",
+    "gallery": "Gallery",
+    "brands": "Available Brands",
+    "sale": "Sales",
+    "rental": "Rental",
+    "delivery": "Delivery",
+    "installation": "Installation",
+    "maintenance": "Maintenance / After-sales Service",
+    "homeIntervention": "Home Visits",
+    "available": "Available",
+    "notAvailable": "Not Offered",
+    "mainCity": "Primary City",
+    "interventionZones": "Service Areas",
+    "deliveryZones": "Delivery Areas",
+    "address": "Business Address",
+    "openingHours": "Opening Hours",
+    "hoursUnavailable": "Opening Hours Not Provided",
+    "mapPlaceholder": "Map Coming Soon",
+    "mapUnavailable": "The interactive map is not available yet.",
+    "contact": "Contact",
+    "call": "Call",
+    "callName": "Call {name}",
+    "viewSite": "View Website",
+    "visitWebsite": "Visit {name}’s Website",
+    "website": "Website",
+    "phone": "Phone",
+    "contactTitle": "Contact the Company",
+    "contactDescription": "Contact {name} to request information. Annuaire Santé does not provide online ordering or appointment booking.",
+    "finalCtaTitle": "Need a Product or Service?",
+    "finalCtaDescription": "Write to or call {name} to explain what you need. No payment is processed through Annuaire Santé.",
+    "finalCta": "Contact the Company",
+    "lastUpdated": "Updated {date}",
+    "verified": "Verified",
+    "verifiedAria": "Verified Company"
+  },
+  "cities": {
+    "eyebrow": "Explore Morocco",
+    "title": "Popular Cities",
+    "description": "Find healthcare professionals, companies, and services in Morocco’s main cities.",
+    "viewAll": "View All Cities",
+    "context": {
+      "professionalsAndCompanies": "Professionals & Companies",
+      "nearbyHealth": "Healthcare Services Near You"
+    }
+  },
+  "citiesDirectory": {
+    "hub": {
+      "eyebrow": "Explore Morocco",
+      "title": "Find Healthcare Services in Your City",
+      "intro": "Explore healthcare professionals, companies, home care services, and medical equipment listed in cities across Morocco. Each city opens existing canonical pages without duplicating their results.",
+      "searchLabel": "Search for a City",
+      "cityLabel": "City",
+      "cityPlaceholder": "Choose a City",
+      "submit": "Open City Page",
+      "gridLabel": "Available Cities"
+    },
+    "search": {
+      "title": "What Are You Looking For?",
+      "intentLabel": "Need",
+      "intentPlaceholder": "Cardiologist, home nurse, hospital bed…",
+      "cityLabel": "City",
+      "submit": "View Results",
+      "equipmentHub": "Medical Equipment"
+    },
+    "professionals": {
+      "title": "Healthcare Professionals in {city}",
+      "cta": "View Professionals in {city}",
+      "empty": "No professional is listed in this city yet. Use the specialties below to open local pages."
+    },
+    "companies": {
+      "title": "Healthcare Companies in {city}",
+      "cta": "View Companies",
+      "empty": "No company is listed in this city yet. You can open the company directory."
+    },
+    "specialties": {
+      "title": "Popular Specialties in {city}",
+      "label": "Specialties in {city}"
+    },
+    "equipment": {
+      "title": "Medical Equipment in {city}",
+      "label": "Equipment in {city}"
+    },
+    "homeCare": {
+      "title": "Home Care Services in {city}",
+      "label": "Home Care Services in {city}"
+    },
+    "guides": {
+      "title": "Guides & Advice",
+      "readGuide": "Read Guide"
+    },
+    "related": {
+      "title": "Explore Other Cities"
+    },
+    "linkWithCity": "{label} in {city}"
+  },
+  "howItWorks": {
+    "eyebrow": "Simple & Quick",
+    "title": "How Does It Work?",
+    "description": "Find the healthcare professional, company, or service suited to your needs in a few steps.",
+    "steps": {
+      "recherchez": {
+        "number": "01",
+        "title": "Search for What You Need",
+        "description": "A healthcare professional, home care service, or medical equipment."
+      },
+      "localisez": {
+        "number": "02",
+        "title": "Choose Your City",
+        "description": "Find healthcare providers available near you."
+      },
+      "comparez": {
+        "number": "03",
+        "title": "Compare Profiles",
+        "description": "Review services, information, and verification statuses."
+      },
+      "contactez": {
+        "number": "04",
+        "title": "Make Direct Contact",
+        "description": "Call or send a request to the professional or company."
+      }
+    }
+  },
+  "guides": {
+    "eyebrow": "Guides & Advice",
+    "title": "Guidance to Help You Make Informed Choices",
+    "description": "Discover practical guides about healthcare professionals, home care, and medical equipment.",
+    "viewAll": "View All Guides",
+    "readGuide": "Read Guide"
+  },
+  "editorial": {
+    "hub": {
+      "eyebrow": "Guides & Advice",
+      "title": "Information and Advice to Guide Your Search",
+      "description": "Practical information about healthcare professionals, medical equipment, home care, elderly assistance, mobility, respiratory care, and rehabilitation in Morocco.",
+      "featured": "Featured",
+      "latest": "Latest Guides",
+      "latestDescription": "Practical pointers to prepare your search and ask the right questions.",
+      "allCategories": "All Guides",
+      "categoryNavigation": "Guide Categories",
+      "searchLabel": "Search Guides",
+      "searchPlaceholder": "e.g. hospital bed…",
+      "searchAction": "Search",
+      "clearFilters": "View All Guides",
+      "resultCount": "{count, plural, =0 {No guides} one {# guide} other {# guides}}",
+      "emptyTitle": "No English Guides Available Yet",
+      "emptyDescription": "Approved English editorial translations will appear here when they are ready.",
+      "readGuide": "Read Guide",
+      "readingTime": "{count} min read",
+      "pagination": {
+        "navigation": "Guide Pagination",
+        "previous": "Previous",
+        "next": "Next"
+      }
+    },
+    "article": {
+      "published": "Published",
+      "updated": "Updated",
+      "readingTime": "{count} min read",
+      "by": "By",
+      "tableOfContents": "In This Guide",
+      "sources": "Sources & References",
+      "authorTitle": "About the Author",
+      "viewAuthor": "View Author",
+      "related": "Related Reading",
+      "readGuide": "Read Guide",
+      "discoveryTitle": "Continue Your Search",
+      "discoveryDescription": "Open a limited selection of Annuaire Santé pages directly related to this guide.",
+      "disclaimerTitle": "Editorial Information",
+      "disclaimer": "This content provides general information and is not a diagnosis or a personalized treatment recommendation. In an emergency, contact the appropriate services."
+    },
+    "author": {
+      "eyebrow": "Author",
+      "expertise": "Areas of Expertise",
+      "articlesTitle": "Published Guides",
+      "articlesDescription": "Find guides and articles published by this author on Annuaire Santé.",
+      "viewProfessional": "View Professional Profile",
+      "readGuide": "Read Guide",
+      "readingTime": "{count} min read"
+    }
+  },
+  "providerCTA": {
+    "eyebrow": "Professionals & Companies",
+    "title": "Are You a Healthcare Professional or Company?",
+    "description": "Join Annuaire Santé to present your activity, increase your visibility, and help patients and families find you more easily.",
+    "primaryCta": "List My Activity for Free",
+    "trustText": "Free Registration • Profiles Subject to Review",
+    "playLabel": "Introduction Video for Professionals — Coming Soon",
+    "benefitsLabel": "Benefits for Professionals and Companies",
+    "benefits": {
+      "create-listing": {
+        "title": "Create Your Listing for Free",
+        "text": "Present your activity, specialties, services, and service areas."
+      },
+      "grow-visibility": {
+        "title": "Increase Your Visibility",
+        "text": "Be discovered by people searching for healthcare services and professionals in Morocco."
+      },
+      "qualified-requests": {
+        "title": "Receive Relevant Enquiries",
+        "text": "Let visitors contact you directly about their needs."
+      }
+    },
+    "media": {
+      "clinic": "Doctor in a white coat in a bright clinic",
+      "homeCare": "Healthcare professional taking a patient’s blood pressure at home",
+      "clinicSpace": "Clinical space and medical equipment overlooking Casablanca",
+      "oxygen": "Organized oxygen and care equipment in a healthcare service facility"
+    }
+  },
+  "trust": {
+    "eyebrow": "Trust & Safety",
+    "title": "More Reliable Information to Guide Your Search",
+    "description": "Annuaire Santé uses moderation and verification processes to help people identify healthcare professionals and companies more easily.",
+    "note": "Annuaire Santé is a listing and contact platform. It does not replace medical advice or emergency services.",
+    "items": {
+      "verified": {
+        "title": "Verified Profiles",
+        "description": "Information and supporting documents may be reviewed before verified status is awarded."
+      },
+      "moderated": {
+        "title": "Moderated Profiles",
+        "description": "Listings and content may be reviewed, corrected, or suspended when necessary."
+      },
+      "privacy": {
+        "title": "Protected Data",
+        "description": "Verification documents and confidential information are not displayed publicly."
+      },
+      "transparency": {
+        "title": "Transparency",
+        "description": "Premium or sponsored placement does not mean that a profile is medically verified."
+      }
+    }
+  },
+  "footer": {
+    "description": "The guide to finding healthcare professionals, companies, services, and equipment in Morocco.",
+    "trustLine": "Local Search • Moderated Profiles • Useful Information",
+    "disclaimer": "Annuaire Santé is a listing and contact platform. It does not provide medical diagnoses and does not replace emergency services.",
+    "copyright": "© Annuaire Santé",
+    "languageLabel": "Choose Language",
+    "landmarkLabel": "Footer",
+    "legalNavLabel": "Legal Information",
+    "legal": {
+      "legalNotice": "Legal Notice",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Use",
+      "cookies": "Cookie Settings"
+    },
+    "groups": {
+      "professionals": {
+        "title": "Healthcare Professionals",
+        "doctors": "Doctors",
+        "nurses": "Nurses",
+        "physiotherapists": "Physiotherapists",
+        "physicalTherapists": "Physical Therapists",
+        "homeProfessionals": "Home Care Professionals",
+        "viewAll": "View All Professionals"
+      },
+      "services": {
+        "title": "Services & Companies",
+        "medicalEquipment": "Medical Equipment",
+        "equipmentRental": "Equipment Rental",
+        "oxygen": "Oxygen & Respiratory",
+        "homeCare": "Home Care",
+        "elderlyCare": "Elderly Care",
+        "ambulance": "Ambulance & Transport",
+        "viewAll": "View All Companies"
+      },
+      "cities": {
+        "title": "Cities",
+        "viewAll": "View All Cities"
+      },
+      "directory": {
+        "title": "Annuaire Santé",
+        "about": "About",
+        "guides": "Guides & Advice",
+        "addActivity": "List My Activity",
+        "login": "Sign In",
+        "verification": "How Does Verification Work?",
+        "contact": "Contact Us"
+      }
+    }
+  },
+  "common": {
+    "brandHome": "Annuaire Santé, Home",
+    "breadcrumb": "Breadcrumb",
+    "language": "Choose Language",
+    "currentLanguage": "Current Language: {language}",
+    "switchTo": "Display the Site in {language}",
+    "loading": "Loading…",
+    "empty": "No Results Yet.",
+    "french": "Français",
+    "arabic": "العربية",
+    "localeFr": "FR",
+    "localeAr": "العربية",
+    "localeEn": "EN"
+  },
+  "errors": {
+    "generic": "Something Went Wrong. Please Try Again.",
+    "notFound": {
+      "title": "Page Not Found",
+      "description": "This page does not exist or is no longer available."
+    }
+  },
+  "forms": {
+    "required": "This Field Is Required.",
+    "invalidEmail": "Enter a Valid Email Address.",
+    "invalidPhone": "Enter a Valid Phone Number."
+  },
+  "seo": {
+    "home": {
+      "title": "Annuaire Santé Morocco — Find Healthcare Services Near You",
+      "description": "Find healthcare professionals, companies, medical equipment, and home care services throughout Morocco."
+    },
+    "professionalsHub": {
+      "title": "Healthcare Professionals in Morocco | Annuaire Santé",
+      "description": "Explore healthcare professionals listed in Morocco by specialty and city.",
+      "breadcrumb": "Healthcare Professionals"
+    },
+    "specialty": {
+      "title": "{name} in Morocco | Annuaire Santé",
+      "description": "Find {name} listed on Annuaire Santé Morocco."
+    },
+    "specialtyCity": {
+      "title": "{specialty} in {city} | Annuaire Santé",
+      "description": "{specialty} professionals in {city} on Annuaire Santé Morocco."
+    },
+    "professional": {
+      "title": "{name}, {profession} in {city} | Annuaire Santé",
+      "description": "{name}, {profession} in {city}. View services, service areas, and contact information on Annuaire Santé Morocco."
+    },
+    "companiesHub": {
+      "title": "Healthcare Companies in Morocco | Annuaire Santé",
+      "description": "Discover companies, clinics, and healthcare services listed in Morocco.",
+      "breadcrumb": "Companies"
+    },
+    "company": {
+      "title": "{name} in {city} | {category} | Annuaire Santé",
+      "description": "{name} in {city} — {category}. View services, products, and contact information on Annuaire Santé Morocco."
+    },
+    "equipmentHub": {
+      "title": "Medical Equipment in Morocco | Annuaire Santé",
+      "description": "Explore medical equipment offered by companies listed in Morocco.",
+      "breadcrumb": "Medical Equipment"
+    },
+    "equipment": {
+      "title": "{name} in Morocco | Annuaire Santé",
+      "description": "Find {name} from companies listed in Morocco."
+    },
+    "equipmentCity": {
+      "title": "{product} in {city} | Annuaire Santé",
+      "description": "{product} in {city} on Annuaire Santé Morocco."
+    },
+    "homeCareHub": {
+      "title": "Home Care Services in Morocco | Annuaire Santé",
+      "description": "Find home healthcare and support services throughout Morocco.",
+      "breadcrumb": "Home Care Services"
+    },
+    "service": {
+      "title": "{name} in Morocco | Annuaire Santé",
+      "description": "Find {name} on Annuaire Santé Morocco."
+    },
+    "serviceCity": {
+      "title": "{service} in {city} | Annuaire Santé",
+      "description": "{service} in {city} on Annuaire Santé Morocco."
+    },
+    "citiesHub": {
+      "title": "Cities Covered in Morocco | Annuaire Santé",
+      "description": "Browse Annuaire Santé by city to find nearby professionals and services.",
+      "breadcrumb": "Cities"
+    },
+    "city": {
+      "title": "Healthcare in {name} | Annuaire Santé Morocco",
+      "description": "Discover healthcare professionals, companies, and services in {name}."
+    },
+    "guidesHub": {
+      "title": "Health Guides & Practical Advice | Annuaire Santé",
+      "description": "Practical guidance for choosing a healthcare professional, home care service, or medical equipment in Morocco.",
+      "breadcrumb": "Guides & Advice"
+    },
+    "guide": {
+      "title": "{name} | Annuaire Santé Morocco",
+      "description": "{name}"
+    },
+    "author": {
+      "title": "Articles by {name} | Annuaire Santé",
+      "description": "Articles written by {name}."
+    },
+    "search": {
+      "title": "Search | Annuaire Santé Morocco",
+      "description": "Search results on Annuaire Santé Morocco.",
+      "breadcrumb": "Search"
+    },
+    "homeCrumb": "Home"
+  },
+  "provider": {
+    "metaTitle": "My workspace | Annuaire Santé Morocco",
+    "metaDescription": "Manage your Annuaire Santé account and any professional or company activities in Morocco.",
+    "loading": "Opening your workspace…",
+    "provisioning": "Preparing your Morocco account…",
+    "notConfigured": "Convex is not connected to a local deployment yet. Set NEXT_PUBLIC_CONVEX_URL to open a workspace.",
+    "signOut": "Sign out",
+    "backToHub": "My activities",
+    "back": "Back",
+    "openSections": "Open sections",
+    "dashboardNav": "Workspace navigation",
+    "accessDenied": "Access denied",
+    "accessDeniedDescription": "This profile is not available in your workspace, or you are not allowed to manage it.",
+    "hubEyebrow": "Account space",
+    "hubGreeting": "Hello {name}",
+    "hubTitle": "Your Annuaire Santé space",
+    "hubLead": "These are the activities you manage on Annuaire Santé.",
+    "emptyLead": "You haven’t added an activity yet.",
+    "emptyTitle": "Add an activity whenever you’re ready",
+    "emptyDescription": "Add your activity when you want to create and manage a healthcare professional profile or company on Annuaire Santé.",
+    "iAmProfessional": "I am a healthcare professional",
+    "iRepresentCompany": "I represent a company",
+    "addProfessionalProfile": "Add my profile",
+    "addCompany": "Add my company",
+    "myActivities": "My activities",
+    "professionalProfiles": "Professional profiles",
+    "companyProfiles": "Company profiles",
+    "typeProfessional": "Healthcare professional",
+    "typeCompany": "Company",
+    "manage": "Manage",
+    "onboardingEyebrow": "Add an activity",
+    "onboardingTitle": "Which activity would you like to add?",
+    "onboardingLead": "Choose the listing type. You can complete the details afterwards.",
+    "professionalCardTitle": "Healthcare professional",
+    "professionalCardBody": "Doctor, nurse, physiotherapist, home-care assistant…",
+    "companyCardTitle": "Company",
+    "companyCardBody": "Medical equipment, home care, ambulance, clinic…",
+    "continue": "Continue",
+    "doLater": "I’ll do it later",
+    "claimNote": "Is your activity already listed? Claiming will be available separately.",
+    "createProfessionalTitle": "Create your professional profile",
+    "createCompanyTitle": "Create your company listing",
+    "createLead": "A public name and URL are enough to create a draft.",
+    "created": "Your profile has been created.",
+    "createdNext": "Complete the essential information, then send the profile for review.",
+    "publicName": "Public name",
+    "slug": "Public URL",
+    "slugHint": "Example: /{locale}/professionnel/ahmed-benali. The URL cannot be changed after creation.",
+    "slugSuggestion": "Available suggestion: {slug}",
+    "create": "Create draft",
+    "hello": "Hello {name}",
+    "completion": "Profile completion",
+    "continueProfile": "Continue profile",
+    "continueSetup": "Continue setup",
+    "submitForReview": "Submit for review",
+    "withdrawReview": "Withdraw from review",
+    "submitted": "Your profile was submitted for review.",
+    "withdrawn": "Your profile is a draft again.",
+    "membershipRole": "Your role",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "saveError": "Could not save. Check the information and try again.",
+    "languageTabs": "Content language",
+    "untranslatedHint": "Untranslated content stays empty. It is not copied from another language.",
+    "headline": "Headline",
+    "biography": "Biography",
+    "description": "Description",
+    "remove": "Remove",
+    "addProfession": "Add profession",
+    "addSpecialty": "Add specialty",
+    "addService": "Add service",
+    "addLanguage": "Add language",
+    "addLocation": "Add a location",
+    "addServiceArea": "Add a service area",
+    "addContact": "Add a contact",
+    "addCategory": "Add category",
+    "addEquipment": "Add equipment",
+    "addBranch": "Add a branch",
+    "selectPlaceholder": "Choose…",
+    "selectSpecialty": "Choose a compatible specialty",
+    "serviceCategory": "Service category",
+    "equipmentCategory": "Equipment category",
+    "equipmentType": "Equipment type",
+    "isPrimary": "Primary",
+    "isPublic": "Public",
+    "isPrivate": "Private",
+    "contactType": "Type",
+    "contactValue": "Value",
+    "contactPrivacyHint": "Your account email is never suggested as a public contact.",
+    "coverageScope": "Service area",
+    "region": "Region",
+    "province": "Province / prefecture",
+    "city": "City",
+    "neighborhood": "Neighborhood",
+    "optional": "(optional)",
+    "addressLine1": "Address",
+    "branchLabel": "Branch name (optional)",
+    "branchContacts": "Branch contacts",
+    "professionalLocationsHelp": "Locations: where you receive patients or work in person.",
+    "professionalServiceAreasHelp": "Service areas: where you can travel or provide care.",
+    "companyLocationsHelp": "Branches: your physical sites or offices.",
+    "companyServiceAreasHelp": "Service areas: where you deliver or operate.",
+    "companyContactsHelp": "Company-wide contacts, separate from branch contacts.",
+    "emptyServices": "No services added yet.",
+    "emptyLanguages": "No spoken languages added yet.",
+    "emptyLocations": "No physical locations added yet.",
+    "emptyServiceAreas": "No service areas added yet.",
+    "emptyContacts": "No contacts added yet.",
+    "emptyCategories": "No categories added yet.",
+    "emptyEquipment": "No equipment added yet.",
+    "emptyBranches": "No branches added yet.",
+    "locale": {
+      "fr": "Français",
+      "ar": "العربية",
+      "en": "English"
+    },
+    "nav": {
+      "overview": "Overview",
+      "profile": "Profile",
+      "profession": "Profession & specialties",
+      "services": "Services",
+      "languages": "Languages",
+      "locations": "Locations",
+      "coverage": "Service areas",
+      "contacts": "Contacts",
+      "companyProfile": "Company profile",
+      "categories": "Categories",
+      "equipment": "Equipment",
+      "branches": "Branches"
+    },
+    "status": {
+      "draft": "Draft",
+      "pending_review": "Under review",
+      "published": "Published",
+      "suspended": "Suspended",
+      "archived": "Archived"
+    },
+    "statusHelp": {
+      "draft": "Complete your profile, then send it for review.",
+      "pending_review": "Annuaire Santé is reviewing your profile.",
+      "published": "Your profile is published.",
+      "suspended": "Your profile is temporarily suspended.",
+      "archived": "This profile is no longer active."
+    },
+    "role": {
+      "owner": "Owner",
+      "manager": "Manager",
+      "sales": "Sales",
+      "staff": "Staff"
+    },
+    "professionalChecklist": {
+      "profile": "Profile information",
+      "profession": "Profession",
+      "specialty": "Specialty",
+      "services": "Services",
+      "contact": "Contact",
+      "place": "Location or service area"
+    },
+    "companyChecklist": {
+      "profile": "Company information",
+      "category": "Category",
+      "offer": "Services or equipment",
+      "contact": "Public contact",
+      "place": "Branch or service area"
+    },
+    "contactTypes": {
+      "phone": "Phone",
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "website": "Website"
+    },
+    "scope": {
+      "region": "Region",
+      "province_prefecture": "Province / prefecture",
+      "city": "City",
+      "neighborhood": "Neighborhood"
+    },
+    "capability": {
+      "offersSale": "Sale",
+      "offersRental": "Rental",
+      "offersDelivery": "Delivery",
+      "offersInstallation": "Installation",
+      "offersMaintenance": "Maintenance"
+    },
+    "errors": {
+      "generic": "This action could not be completed. Try again.",
+      "duplicateSlug": "This public URL is already in use.",
+      "duplicateCategory": "This category is already added.",
+      "duplicateProfession": "This profession is already added.",
+      "duplicateService": "This service is already added.",
+      "duplicateServiceArea": "This service area is already added.",
+      "incompatibleSpecialty": "This specialty is not compatible with the selected profession.",
+      "invalidSlug": "The public URL must be lowercase, Latin, and hyphen-separated.",
+      "invalidName": "The public name is too short or too long.",
+      "forbidden": "You are not allowed to perform this action."
+    }
+  }
+}

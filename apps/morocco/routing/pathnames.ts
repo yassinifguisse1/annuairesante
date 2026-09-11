@@ -22,5 +22,23 @@ export const pathnames = {
   guidesHub: "/guides",
   guide: (slug: string) => `/guides/${slug}`,
   author: (slug: string) => `/auteurs/${slug}`,
-  search: "/recherche",
+    search: "/recherche",
+    signIn: "/connexion",
+    workspaceHome: "/espace",
+    workspaceOnboarding: "/espace/onboarding",
+    workspaceProfessional: (slug: string) => `/espace/professionnel/${slug}`,
+    workspaceCompany: (slug: string) => `/espace/entreprise/${slug}`,
+    workspace: {
+      visitor: "/espace",
+      professional: "/espace",
+      company: "/espace",
+      admin: "/espace/admin",
+    },
 } as const;
+
+export function isWorkspacePathname(pathname: string) {
+  return (
+    pathname === pathnames.workspaceHome ||
+    pathname.startsWith(`${pathnames.workspaceHome}/`)
+  );
+}

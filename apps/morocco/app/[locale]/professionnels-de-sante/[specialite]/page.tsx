@@ -11,6 +11,7 @@ import {
   queryProfessionalDirectory,
 } from "@/config/professional-directory";
 import { EMPTY_PROFESSIONAL_DIRECTORY_FILTERS } from "@/domain/professional-directory";
+import type { AppLocale } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
 import {
   parseProfessionalDirectoryParams,
@@ -43,7 +44,7 @@ function requireSpecialty(slug: string) {
   return specialty;
 }
 
-function getBaseResultCount(locale: "fr" | "ar", specialtySlug: string) {
+function getBaseResultCount(locale: AppLocale, specialtySlug: string) {
   return queryProfessionalDirectory({
     locale,
     specialtySlug,

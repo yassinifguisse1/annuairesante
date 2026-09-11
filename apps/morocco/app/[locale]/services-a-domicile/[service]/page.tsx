@@ -11,6 +11,7 @@ import {
   queryHomeCareDirectory,
 } from "@/config/home-care-directory";
 import { EMPTY_HOME_CARE_DIRECTORY_FILTERS } from "@/domain/home-care-directory";
+import type { AppLocale } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
 import {
   parseHomeCareDirectoryParams,
@@ -46,7 +47,7 @@ function requireService(slug: string) {
   return service;
 }
 
-function getBaseResultCount(locale: "fr" | "ar", serviceSlug: string) {
+function getBaseResultCount(locale: AppLocale, serviceSlug: string) {
   return queryHomeCareDirectory({
     locale,
     serviceSlug,

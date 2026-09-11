@@ -5,7 +5,7 @@ import {
   publishedLocales,
   toBcp47Locale,
   toOpenGraphLocale,
-} from "../i18n/locales";
+} from "../i18n/locales.ts";
 
 export function swapLocalePrefix(
   path: `/${string}`,
@@ -21,8 +21,11 @@ export function localeFromPath(path: string): string {
   return maybeLocale ?? defaultLocale;
 }
 
-export function buildHreflang(path: `/${string}`): readonly AlternateLocale[] {
-  return publishedLocales.map((locale) => ({
+export function buildHreflang(
+  path: `/${string}`,
+  locales: readonly string[] = publishedLocales,
+): readonly AlternateLocale[] {
+  return locales.map((locale) => ({
     locale: toBcp47Locale(locale),
     path: swapLocalePrefix(path, locale),
   }));

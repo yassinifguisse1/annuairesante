@@ -43,7 +43,7 @@ export type LocalizedMediaAlt = Record<AppLocale, string>;
 
 /**
  * Locale-specific company fields. These later map to Convex
- * `translations.fr` / `translations.ar` on Country Data records.
+ * `translations.fr` / `translations.ar` / `translations.en` on Country Data records.
  */
 export type LocalizedCompanyCopy = {
   shortDescription: string;

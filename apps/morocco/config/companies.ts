@@ -31,13 +31,15 @@ const COMPANY_PROFILES = [
       alt: {
         fr: "Logo Atlas Médical",
         ar: "شعار أطلس ميديكال",
+        en: "Atlas Médical logo",
       },
     },
     coverImage: {
       src: "/images/companies/atlas-medical-cover.jpg",
-      alt: {
+        alt: {
         fr: "Showroom Atlas Médical à Casablanca, lits médicalisés et fauteuils roulants",
         ar: "معرض أطلس ميديكال في الدار البيضاء، أسرّة طبية وكراسي متحركة",
+        en: "Atlas Médical showroom in Casablanca, hospital beds and wheelchairs",
       },
     },
     verificationStatus: "company_verified",
@@ -69,6 +71,7 @@ const COMPANY_PROFILES = [
         alt: {
           fr: "Espace d’exposition Atlas Médical à Casablanca",
           ar: "فضاء عرض أطلس ميديكال في الدار البيضاء",
+          en: "Atlas Médical exhibition space in Casablanca",
         },
       },
     ],
@@ -196,6 +199,68 @@ const COMPANY_PROFILES = [
         seoDescription:
           "أطلس ميديكال في الدار البيضاء: أسرّة طبية وكراسي متحركة ومستلزمات، مع توصيل وتركيب.",
       },
+      en: {
+        shortDescription:
+          "Sale and delivery of medical equipment for families and facilities in Casablanca.",
+        description:
+          "Atlas Médical supports families, caregivers, and healthcare facilities in Casablanca with the purchase of hospital beds, wheelchairs, and consumables. The team advises on suitable equipment, organizes delivery, and can provide installation and maintenance.",
+        primaryCategory: "Medical equipment",
+        categories: ["Medical equipment", "Delivery", "Installation"],
+        city: "Casablanca",
+        address: "12 Boulevard d’Anfa, Casablanca",
+        interventionZones: ["Casablanca", "Aïn Chock", "Maarif", "Bouskoura"],
+        deliveryZones: ["Casablanca", "Mohammedia", "Bouskoura"],
+        services: [
+          {
+            id: "conseil-materiel",
+            name: "Equipment advice",
+            description:
+              "Guidance toward equipment suited to the need at home or in a facility.",
+          },
+          {
+            id: "livraison",
+            name: "Delivery",
+            description:
+              "Delivery of medical equipment in Greater Casablanca.",
+          },
+          {
+            id: "installation",
+            name: "Installation",
+            description: "Setup of beds and mobility aids.",
+          },
+        ],
+        products: [
+          {
+            id: "lit-medicalise",
+            name: "Hospital beds",
+            description:
+              "Electric and manual beds for remaining at home.",
+            href: pathnames.equipment("lit-medicalise"),
+          },
+          {
+            id: "fauteuil-roulant",
+            name: "Wheelchairs",
+            description:
+              "Manual and attendant wheelchairs for everyday mobility.",
+            href: pathnames.equipment("fauteuil-roulant"),
+          },
+          {
+            id: "consommables",
+            name: "Consumables",
+            description: "Protective pads, sheets, and everyday care accessories.",
+          },
+        ],
+        brands: [
+          { id: "invacare", name: "Invacare" },
+          { id: "drive", name: "Drive DeVilbiss" },
+        ],
+        openingHours: [
+          { id: "week", days: "Monday – Friday", hours: "9:00 – 18:00" },
+          { id: "saturday", days: "Saturday", hours: "9:00 – 13:00" },
+        ],
+        seoDescription:
+          "Atlas Médical in Casablanca: hospital beds, wheelchairs, and consumables, with delivery and installation.",
+      },
     },
   },
   {
@@ -210,13 +275,15 @@ const COMPANY_PROFILES = [
       alt: {
         fr: "Logo OxyCare Maroc",
         ar: "شعار أوكسي كير المغرب",
+        en: "OxyCare Maroc logo",
       },
     },
     coverImage: {
       src: "/images/companies/oxycare-maroc-cover.jpg",
-      alt: {
+        alt: {
         fr: "Équipements d’oxygène et de respiration chez OxyCare Maroc à Rabat",
         ar: "تجهيزات الأكسجين والتنفس لدى أوكسي كير المغرب في الرباط",
+        en: "Oxygen and respiratory equipment at OxyCare Maroc in Rabat",
       },
     },
     verificationStatus: "company_verified",
@@ -248,6 +315,7 @@ const COMPANY_PROFILES = [
         alt: {
           fr: "Concentrateurs et matériel respiratoire chez OxyCare Maroc",
           ar: "مكثّفات ومعدات تنفسية لدى أوكسي كير المغرب",
+          en: "Concentrators and respiratory equipment at OxyCare Maroc",
         },
       },
     ],
@@ -369,6 +437,65 @@ const COMPANY_PROFILES = [
         seoDescription:
           "أوكسي كير المغرب في الرباط: مكثّفات وقوارير أكسجين وأجهزة استنشاق، للبيع أو التأجير، مع توصيل.",
       },
+      en: {
+        shortDescription:
+          "Medical oxygen, concentrators, and nebulizers for home use in Rabat.",
+        description:
+          "OxyCare Maroc supplies oxygen and respiratory solutions in Rabat: sale and rental of concentrators, cylinders, and nebulizers. The team handles delivery, installation, and technical follow-up, without offering a medical diagnosis.",
+        primaryCategory: "Oxygen & respiration",
+        categories: ["Oxygen & respiration", "Rental", "Delivery"],
+        city: "Rabat",
+        address: "8 Avenue Hassan II, Agdal, Rabat",
+        interventionZones: ["Rabat", "Agdal", "Hay Riad"],
+        deliveryZones: ["Rabat", "Salé", "Temara", "Kenitra"],
+        services: [
+          {
+            id: "oxygene-domicile",
+            name: "Home oxygen",
+            description:
+              "Provision of concentrators and cylinders.",
+          },
+          {
+            id: "location",
+            name: "Rental",
+            description: "Short- or medium-term rental depending on need.",
+          },
+          {
+            id: "maintenance",
+            name: "Maintenance",
+            description:
+              "Servicing and technical support for respiratory equipment.",
+          },
+        ],
+        products: [
+          {
+            id: "concentrateur",
+            name: "Oxygen concentrators",
+            description: "Devices for home oxygen.",
+            href: pathnames.equipment("concentrateur-oxygene"),
+          },
+          {
+            id: "bouteilles",
+            name: "Oxygen cylinders",
+            description: "Cylinders for travel and backup.",
+          },
+          {
+            id: "aerosols",
+            name: "Nebulizers",
+            description:
+              "Nebulization devices for respiratory follow-up.",
+          },
+        ],
+        brands: [
+          { id: "philips", name: "Philips Respironics" },
+          { id: "yuwell", name: "Yuwell" },
+        ],
+        openingHours: [
+          { id: "week", days: "Monday – Friday", hours: "8:30 – 17:30" },
+        ],
+        seoDescription:
+          "OxyCare Maroc in Rabat: concentrators, oxygen cylinders, and nebulizers, for sale or rental, with delivery.",
+      },
     },
   },
   {
@@ -383,13 +510,15 @@ const COMPANY_PROFILES = [
       alt: {
         fr: "Logo Santé Confort",
         ar: "شعار سانتي كونفور",
+        en: "Santé Confort logo",
       },
     },
     coverImage: {
       src: "/images/companies/sante-confort-cover.jpg",
-      alt: {
+        alt: {
         fr: "Matériel médical en location dans un intérieur à Marrakech",
         ar: "تجهيزات طبية للتأجير في منزل بمراكش",
+        en: "Medical equipment for rental in a home interior in Marrakech",
       },
     },
     verificationStatus: "identity_verified",
@@ -417,6 +546,7 @@ const COMPANY_PROFILES = [
         alt: {
           fr: "Lit d’hôpital et aides à la mobilité proposés par Santé Confort",
           ar: "سرير مستشفى ووسائل مساعدة على الحركة من سانتي كونفور",
+          en: "Hospital bed and mobility aids offered by Santé Confort",
         },
       },
     ],
@@ -529,6 +659,60 @@ const COMPANY_PROFILES = [
         seoDescription:
           "سانتي كونفور في مراكش: تأجير أسرّة مستشفى وفرش مضادة للتقرحات ودعامات مشي، مع توصيل.",
       },
+      en: {
+        shortDescription:
+          "Rental of beds, mattresses, and mobility aids in Marrakech.",
+        description:
+          "Santé Confort offers medical equipment rental in Marrakech: hospital beds, pressure-relief mattresses, and walking frames. The company delivers and installs the equipment for a defined period. Identity has been confirmed; company verified status has not yet been granted.",
+        primaryCategory: "Equipment rental",
+        categories: ["Equipment rental", "Mobility"],
+        city: "Marrakech",
+        address: "22 Avenue Mohammed V, Gueliz, Marrakech",
+        interventionZones: ["Marrakech", "Gueliz", "Hivernage"],
+        deliveryZones: ["Marrakech", "Gueliz", "Targa"],
+        services: [
+          {
+            id: "location-lits",
+            name: "Bed rental",
+            description: "Hospital beds for a temporary stay at home.",
+          },
+          {
+            id: "matelas",
+            name: "Pressure-relief mattresses",
+            description:
+              "Prevention of pressure points during bed rest.",
+          },
+          {
+            id: "mobilite",
+            name: "Mobility aids",
+            description: "Walking frames and mobility accessories.",
+          },
+        ],
+        products: [
+          {
+            id: "lit-hopital",
+            name: "Hospital beds",
+            description: "Beds for rental to remain at home.",
+            href: pathnames.equipment("lit-medicalise"),
+          },
+          {
+            id: "matelas-anti-escarres",
+            name: "Pressure-relief mattresses",
+            description: "Prevention mattresses for bedridden patients.",
+          },
+          {
+            id: "deambulateurs",
+            name: "Walking frames",
+            description: "Walking aids for everyday use.",
+          },
+        ],
+        brands: [{ id: "invacare", name: "Invacare" }],
+        openingHours: [
+          { id: "week", days: "Monday – Saturday", hours: "9:00 – 17:00" },
+        ],
+        seoDescription:
+          "Santé Confort in Marrakech: rental of hospital beds, pressure-relief mattresses, and walking frames, with delivery.",
+      },
     },
   },
   {
@@ -543,13 +727,15 @@ const COMPANY_PROFILES = [
       alt: {
         fr: "Logo Assistance Médicale Agadir",
         ar: "شعار المساعدة الطبية أكادير",
+        en: "Assistance Médicale Agadir logo",
       },
     },
     coverImage: {
       src: "/images/companies/assistance-medicale-agadir-cover.jpg",
-      alt: {
+        alt: {
         fr: "Infirmière à domicile se rendant chez un patient à Agadir",
         ar: "ممرضة منزلية في طريقها إلى مريض في أكادير",
+        en: "Home nurse on the way to a patient in Agadir",
       },
     },
     verificationStatus: "company_verified",
@@ -576,6 +762,7 @@ const COMPANY_PROFILES = [
         alt: {
           fr: "Intervention de soins à domicile à Agadir",
           ar: "تدخل رعاية منزلية في أكادير",
+          en: "Home care visit in Agadir",
         },
       },
     ],
@@ -654,6 +841,42 @@ const COMPANY_PROFILES = [
         seoDescription:
           "المساعدة الطبية أكادير: رعاية تمريضية ومساعدة للأشخاص ومتابعة بعد العمليات في المنزل.",
       },
+      en: {
+        shortDescription:
+          "Nursing care, personal support, and post-operative follow-up at home in Agadir.",
+        description:
+          "Assistance Médicale Agadir organizes home visits: nursing care, support for older adults, and follow-up after a hospital stay. Caregivers travel within the Agadir area. The company does not sell equipment and does not offer online appointment booking.",
+        primaryCategory: "Home care",
+        categories: ["Home care", "Personal support"],
+        city: "Agadir",
+        address: "Reception office, 5 Avenue Hassan II, Agadir",
+        interventionZones: ["Agadir", "Talborjt", "Hay Mohammadi"],
+        deliveryZones: [],
+        services: [
+          {
+            id: "infirmiers",
+            name: "Home nurses",
+            description: "Nursing care at the patient’s home.",
+            href: pathnames.homeCareService("infirmier-a-domicile"),
+          },
+          {
+            id: "aide-personne",
+            name: "Personal support",
+            description: "Support with everyday tasks.",
+            href: pathnames.homeCareService("aide-personnes-agees"),
+          },
+          {
+            id: "post-op",
+            name: "Post-operative follow-up",
+            description: "Care and monitoring after a procedure.",
+          },
+        ],
+        products: [],
+        brands: [],
+        openingHours: [],
+        seoDescription:
+          "Assistance Médicale Agadir: nursing care, personal support, and post-operative follow-up at home.",
+      },
     },
   },
   {
@@ -668,13 +891,15 @@ const COMPANY_PROFILES = [
       alt: {
         fr: "Logo Ambulances Casa Urgence",
         ar: "شعار سيارات إسعاف كازا أورجونس",
+        en: "Ambulances Casa Urgence logo",
       },
     },
     coverImage: {
       src: "/images/companies/atlas-medical-cover.jpg",
-      alt: {
+        alt: {
         fr: "Ambulance privée prête au départ à Casablanca",
         ar: "سيارة إسعاف خاصة جاهزة للمغادرة في الدار البيضاء",
+        en: "Private ambulance ready to leave in Casablanca",
       },
     },
     verificationStatus: "company_verified",
@@ -696,6 +921,7 @@ const COMPANY_PROFILES = [
         alt: {
           fr: "Transport sanitaire organisé à Casablanca",
           ar: "نقل صحي منظّم في الدار البيضاء",
+          en: "Organized medical transport in Casablanca",
         },
       },
     ],
@@ -767,6 +993,39 @@ const COMPANY_PROFILES = [
         ],
         seoDescription:
           "سيارات إسعاف كازا أورجونس في الدار البيضاء: سيارة إسعاف خاصة ونقل المرضى. تواصلوا مع المؤسسة لتأكيد التكفل.",
+      },
+      en: {
+        shortDescription:
+          "Private ambulance and patient transport in Casablanca, on direct request.",
+        description:
+          "Ambulances Casa Urgence organizes medical transport and patient transfers in Casablanca. The service is confirmed directly with the company. Annuaire Santé does not handle emergencies or online booking.",
+        primaryCategory: "Ambulance & transport",
+        categories: ["Private ambulance", "Patient transport"],
+        city: "Casablanca",
+        address: "Depot, Sidi Bernoussi industrial zone, Casablanca",
+        interventionZones: ["Casablanca", "Mohammedia", "Aïn Sebaâ"],
+        deliveryZones: [],
+        services: [
+          {
+            id: "ambulance",
+            name: "Private ambulance",
+            description: "Medical transport by private ambulance.",
+            href: pathnames.homeCareService("ambulance-privee"),
+          },
+          {
+            id: "transport",
+            name: "Patient transport",
+            description: "Patient transfers to a healthcare facility.",
+            href: pathnames.homeCareService("transport-patients"),
+          },
+        ],
+        products: [],
+        brands: [],
+        openingHours: [
+          { id: "all", days: "Every day", hours: "On request" },
+        ],
+        seoDescription:
+          "Ambulances Casa Urgence in Casablanca: private ambulance and patient transport. Contact the company to confirm a transfer.",
       },
     },
   },

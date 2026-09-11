@@ -537,4 +537,55 @@ export async function assertLocationCanBeArchived(
       "Location cannot be archived while an active Professional location depends on it.",
     );
   }
+
+  const branches = await ctx.db
+    .query("companyBranches")
+    .withIndex("by_location", (query) => query.eq("locationId", locationId))
+    .take(32);
+  if (branches.some((branch) => branch.status !== "archived")) {
+    geographyError(
+      "ACTIVE_COMPANY_BRANCH_LOCATION",
+      "Location cannot be archived while an active or inactive Company Branch depends on it.",
+    );
+  }
+}
+
+export async function insertPhysicalLocation(
+  ctx: MutationCtx,
+  args: {
+    regionId: Id<"regions">;
+    provincePrefectureId: Id<"provincesPrefectures">;
+    cityId: Id<"cities">;
+    neighborhoodId?: Id<"neighborhoods">;
+    addressLine1: string;
+    addressLine2?: string;
+    postalCode?: string;
+    latitude?: number;
+    longitude?: number;
+  },
+) {
+  await validateLocationHierarchy(ctx, { ...args, status: "active" });
+  const addressLine2 =
+    args.addressLine2 === undefined
+      ? undefined
+      : sanitizeAddressLine(args.addressLine2, "addressLine2");
+  const postalCode = sanitizePostalCode(args.postalCode);
+  const latitude = sanitizeLatitude(args.latitude);
+  const longitude = sanitizeLongitude(args.longitude);
+
+  return await ctx.db.insert("locations", {
+    regionId: args.regionId,
+    provincePrefectureId: args.provincePrefectureId,
+    cityId: args.cityId,
+    ...(args.neighborhoodId === undefined
+      ? {}
+      : { neighborhoodId: args.neighborhoodId }),
+    addressLine1: sanitizeAddressLine(args.addressLine1, "addressLine1"),
+    ...(addressLine2 === undefined ? {} : { addressLine2 }),
+    ...(postalCode === undefined ? {} : { postalCode }),
+    ...(latitude === undefined ? {} : { latitude }),
+    ...(longitude === undefined ? {} : { longitude }),
+    status: "active",
+    updatedAt: Date.now(),
+  });
 }

@@ -10,10 +10,6 @@ import {
   requireNeighborhood,
   requireProvincePrefecture,
   requireRegion,
-  sanitizeAddressLine,
-  sanitizeLatitude,
-  sanitizeLongitude,
-  sanitizePostalCode,
   validateCityHierarchy,
   validateLocationHierarchy,
 } from "../geography/helpers";
@@ -626,45 +622,7 @@ export async function findDuplicateServiceArea(
   return existing.find((row) => serviceAreaIdentity(row) === target) ?? null;
 }
 
-export async function insertPhysicalLocation(
-  ctx: MutationCtx,
-  args: {
-    regionId: Id<"regions">;
-    provincePrefectureId: Id<"provincesPrefectures">;
-    cityId: Id<"cities">;
-    neighborhoodId?: Id<"neighborhoods">;
-    addressLine1: string;
-    addressLine2?: string;
-    postalCode?: string;
-    latitude?: number;
-    longitude?: number;
-  },
-) {
-  await validateLocationHierarchy(ctx, { ...args, status: "active" });
-  const addressLine2 =
-    args.addressLine2 === undefined
-      ? undefined
-      : sanitizeAddressLine(args.addressLine2, "addressLine2");
-  const postalCode = sanitizePostalCode(args.postalCode);
-  const latitude = sanitizeLatitude(args.latitude);
-  const longitude = sanitizeLongitude(args.longitude);
-
-  return await ctx.db.insert("locations", {
-    regionId: args.regionId,
-    provincePrefectureId: args.provincePrefectureId,
-    cityId: args.cityId,
-    ...(args.neighborhoodId === undefined
-      ? {}
-      : { neighborhoodId: args.neighborhoodId }),
-    addressLine1: sanitizeAddressLine(args.addressLine1, "addressLine1"),
-    ...(addressLine2 === undefined ? {} : { addressLine2 }),
-    ...(postalCode === undefined ? {} : { postalCode }),
-    ...(latitude === undefined ? {} : { latitude }),
-    ...(longitude === undefined ? {} : { longitude }),
-    status: "active",
-    updatedAt: Date.now(),
-  });
-}
+export { insertPhysicalLocation } from "../geography/helpers";
 
 export function assertMemberRole(role: ProfessionalMemberRole) {
   if (role !== "owner" && role !== "manager") {
