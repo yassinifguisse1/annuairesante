@@ -67,7 +67,7 @@ export async function Navbar() {
               <Suspense>
                 <LanguageSelector />
               </Suspense>
-              <AuthAccountControl />
+              <AuthAccountControl layout="stack" />
               <AddActivityLink className="col-span-full" fullWidth />
             </div>
           </div>

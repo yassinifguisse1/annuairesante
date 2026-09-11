@@ -47,6 +47,14 @@ import {
   professionalServiceFieldsValidator,
   professionalSpecialtyFieldsValidator,
 } from "./professionals/validators";
+import {
+  professionalAffiliationBranchFieldsValidator,
+  professionalCompanyAffiliationFieldsValidator,
+} from "./affiliations/validators";
+import {
+  companyClaimFieldsValidator,
+  professionalClaimFieldsValidator,
+} from "./claims/validators";
 
 export default defineSchema({
   ...authTables,
@@ -388,6 +396,36 @@ export default defineSchema({
       "status",
       "isPrimary",
     ]),
+
+  professionalCompanyAffiliations: defineTable(
+    professionalCompanyAffiliationFieldsValidator.fields,
+  )
+    .index("by_professional_and_company", ["professionalId", "companyId"])
+    .index("by_professional_and_status", ["professionalId", "status"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_status", ["status"]),
+
+  professionalAffiliationBranches: defineTable(
+    professionalAffiliationBranchFieldsValidator.fields,
+  )
+    .index("by_affiliation_and_branch", ["affiliationId", "branchId"])
+    .index("by_affiliation_and_status", ["affiliationId", "status"])
+    .index("by_branch_and_status", ["branchId", "status"]),
+
+  professionalClaims: defineTable(professionalClaimFieldsValidator.fields)
+    .index("by_claimant_and_target", [
+      "claimantCountryUserId",
+      "professionalId",
+    ])
+    .index("by_claimant_and_status", ["claimantCountryUserId", "status"])
+    .index("by_target_and_status", ["professionalId", "status"])
+    .index("by_status", ["status"]),
+
+  companyClaims: defineTable(companyClaimFieldsValidator.fields)
+    .index("by_claimant_and_target", ["claimantCountryUserId", "companyId"])
+    .index("by_claimant_and_status", ["claimantCountryUserId", "status"])
+    .index("by_target_and_status", ["companyId", "status"])
+    .index("by_status", ["status"]),
 
   companyServiceAreas: defineTable(companyServiceAreaFieldsValidator.fields)
     .index("by_company", ["companyId"])

@@ -449,8 +449,8 @@ verification claims. They are intentionally not imported into Convex. Existing
 Company pages remain static until reviewed real records with complete FR/AR/EN
 content can replace them without preserving fake ratings or verification data.
 
-Claims, Verification workflows/documents, Professional ↔ Company affiliations,
-Branch Services, Branch Equipment, Search documents, media ownership, reviews,
+Claims, Verification workflows/documents, Branch Services, Branch Equipment,
+Search documents, media ownership, reviews,
 booking, payments, inventory, and CRM remain separate future domains. A future
 reviewed import must be internal, additive, idempotent, relationship-validating,
 and must never overwrite administrator content silently.
@@ -494,8 +494,105 @@ it is not represented by a role or account-type field.
   administrative permission.
 - Workspace routes are `noindex, nofollow` and are not sitemap/hreflang
   landings. Public directory pages still use demo fixtures until a later
-  migration. Claims, CRM, verification workflows, and Professional ↔ Company
-  affiliation are not implemented here.
+  migration. CRM and verification workflows are not implemented here.
+
+### Account context and default authenticated destination
+
+`workspace/queries:getMyAccountContext` is the narrow browser-facing account
+projection. It derives provider flags and `providerActivityCount` from the same
+bounded active membership reads used by `getMyProviderActivities`. It derives
+`hasAdminAccess` by intersecting effective permissions with
+`ADMIN_PORTAL_PERMISSION_KEYS`, the same capability set required by the Admin
+home. It exposes no role or permission catalog.
+
+The projection is not authorization. Admin routes continue to call their
+server-side permission guards. A bare `platform_admin` or `country_staff` role
+therefore does not reveal an Admin entry point or allow Admin access, while a
+`country_admin`, `platform_owner`, or explicitly delegated worker can qualify
+through effective permissions.
+
+The login UI uses one deterministic rule when no valid localized `returnTo`
+exists: Admin access plus zero provider activities opens
+`/{locale}/espace/admin`; all other combinations open `/{locale}/espace`.
+Manual navigation to `/espace` remains valid and renders the Administration
+card before the existing provider/onboarding section. No `accountType` or
+exclusive Admin mode is stored.
+
+## Professional ↔ Company affiliations (Step 6)
+
+`professionalCompanyAffiliations` is the canonical one-row-per-pair relation.
+Its states are `pending_professional`, `pending_company`, `active`, `declined`,
+`cancelled`, and `ended`. The receiver alone accepts/declines, the initiator
+alone cancels, either legitimate side may end an active relationship, and only
+dedicated re-request operations reuse terminal rows. Private actor IDs and
+lifecycle timestamps support auditing but never appear in public projections.
+
+`professionalAffiliationBranches` normalizes optional Branch relationships
+under an active parent affiliation. It uses the same lifecycle, validates that
+the Branch belongs to the affiliation Company, supports multiple Branches, and
+never cascades or changes the Company-level relation. Public projection requires
+an active link plus an active/public Branch.
+
+Provider authority comes from active owner/manager memberships. A caller with
+both-side authority receives immediate activation; external targets must be
+published and have an active owner/manager able to respond. Unclaimed targets
+are rejected rather than creating unusable requests. `affiliations.manage` is a
+delegable administrative override and is seeded for `country_admin`; it does
+not grant entity membership.
+
+Dashboard reads are bounded and use entity/status indexes. Candidate lookup is
+same-account membership plus exact published slug, not a Search read model.
+Public slug queries expose only active relationships between published entities
+and omit actors, contacts, memberships, pending/history states, and timestamps.
+No affiliation rows are seeded. Notifications, Search, Verification,
+employment/HR, CRM, and public fixture migration remain deferred.
+
+## Claims (Step 7)
+
+`professionalClaims` and `companyClaims` are separate private workflow tables.
+Each stores the session-resolved Claimant, target, evidence, lifecycle status,
+review data, and timestamps. Open states are `pending_review` and
+`needs_more_information`; terminal states are `approved`, `rejected`,
+`withdrawn`, and `superseded`. Indexed Claimant/target/status paths keep all
+reads bounded. Exact-slug candidate queries expose only the minimum published
+listing projection and never expose Claim or membership records publicly.
+
+A listing is claimable only when it is published and has no active membership
+of any role. Duplicate open Claims by the same Claimant and target return the
+existing Claim. Competing Claimants are allowed, with a hard bounded review set.
+Professional submissions require self-attestation; Company submissions require
+an owner, manager, or authorized-representative relationship.
+
+Approval requires `claims.manage` and runs atomically. It rechecks target state,
+all active memberships, and Claimant activity; creates or reactivates the owner
+membership; approves the selected Claim; and supersedes competing open Claims.
+It never changes `profileStatus`, `verificationStatus`, or listing content.
+Approval writes `updatedAt` on the target Professional or Company only as an
+optimistic-concurrency lock so two competing approvals cannot both grant
+ownership. If any active membership appeared before review, the mutation
+supersedes open Claims without creating ownership.
+
+Claim evidence is visible only to the Claimant and callers with
+`claims.manage`. File evidence is intentionally deferred: no upload is accepted
+until private storage authorization, retention, and deletion controls exist.
+There are no public Claim APIs, public Claim CTAs, email side effects, or seeded
+fake Claim rows.
+
+Deployment/runbook:
+
+```sh
+pnpm --filter @annuaire-sante/morocco convex:dev -- --once
+pnpm --filter @annuaire-sante/morocco exec convex codegen
+pnpm --filter @annuaire-sante/morocco exec convex run authorization/seed:seedAuthorization
+pnpm --filter @annuaire-sante/morocco exec convex run authorization/seed:seedAuthorization
+```
+
+The second authorization seed run must report zero inserted and zero updated
+catalog/grant records. Manual QA should cover Professional and Company Claims,
+duplicate and competing Claimants, information requests and response,
+withdrawal/rejection, successful approval, an already-managed approval race,
+inactive Claimants, unauthorized review, direct-ID access attempts, and the
+French/Arabic/English mobile and desktop layouts.
 
 ## Future global control plane (not implemented here)
 

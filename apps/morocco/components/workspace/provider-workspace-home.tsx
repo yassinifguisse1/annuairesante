@@ -14,7 +14,10 @@ import {
   secondaryButtonClassName,
 } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
-import { deriveAccountActivityContext } from "@/domain/account-activity";
+import {
+  deriveAccountActivityContext,
+  deriveWorkspaceVisibility,
+} from "@/domain/account-activity";
 import { Link } from "@/i18n/navigation";
 import { pathnames } from "@/routing/pathnames";
 
@@ -30,17 +33,32 @@ function WorkspaceHomeContent() {
   const t = useTranslations("provider");
   const { signOut } = useAuthActions();
   const currentUser = useQuery(api.users.queries.getCurrentUser, {});
-  const activities = useQuery(api.workspace.queries.getMyProviderActivities, {});
+  const activities = useQuery(
+    api.workspace.queries.getMyProviderActivities,
+    {},
+  );
+  const accountContext = useQuery(
+    api.workspace.queries.getMyAccountContext,
+    {},
+  );
 
-  if (currentUser === undefined || currentUser === null || activities === undefined) {
+  if (
+    currentUser === undefined ||
+    currentUser === null ||
+    activities === undefined ||
+    accountContext === undefined
+  ) {
     return null;
   }
 
   const professionals = activities.filter(
     (activity) => activity.type === "professional",
   );
-  const companies = activities.filter((activity) => activity.type === "company");
+  const companies = activities.filter(
+    (activity) => activity.type === "company",
+  );
   const accountActivity = deriveAccountActivityContext(activities);
+  const visibility = deriveWorkspaceVisibility(accountContext);
 
   return (
     <div className="mx-auto grid w-full max-w-[56rem] gap-6">
@@ -53,20 +71,58 @@ function WorkspaceHomeContent() {
             {t("hubTitle")}
           </h1>
           <p className="mt-2 max-w-[38rem] text-[1.02rem] leading-7 text-[#29464b]">
-            {accountActivity.state === "none" ? t("emptyLead") : t("hubLead")}
+            {accountActivity.state === "none"
+              ? accountContext.hasAdminAccess
+                ? t("adminEmptyLead")
+                : t("emptyLead")
+              : t("hubLead")}
           </p>
         </div>
-        <button
-          className={secondaryButtonClassName}
-          onClick={() => void signOut()}
-          type="button"
-        >
-          <LogOut aria-hidden="true" size={16} />
-          {t("signOut")}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            className={secondaryButtonClassName}
+            href={pathnames.workspaceClaims}
+          >
+            {t("claimExisting")}
+          </Link>
+          <button
+            className={secondaryButtonClassName}
+            onClick={() => void signOut()}
+            type="button"
+          >
+            <LogOut aria-hidden="true" size={16} />
+            {t("signOut")}
+          </button>
+        </div>
       </header>
 
-      {accountActivity.state === "none" ? (
+      {visibility.showAdministration ? (
+        <section
+          aria-labelledby="workspace-administration"
+          className={`${cardClassName} border-[#087f7830] bg-[#f4fbf9]`}
+        >
+          <p className="text-[0.72rem] font-[740] tracking-[0.14em] text-[#087f78] uppercase">
+            {t("administrationEyebrow")}
+          </p>
+          <h2
+            className="mt-2 font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.4rem] font-medium text-[#171d1f]"
+            id="workspace-administration"
+          >
+            {t("administrationTitle")}
+          </h2>
+          <p className="mt-2 max-w-[44rem] text-sm leading-6 text-[#567176]">
+            {t("administrationDescription")}
+          </p>
+          <Link
+            className={`${primaryButtonClassName} mt-5 w-fit`}
+            href={pathnames.workspace.admin}
+          >
+            {t("openAdministration")}
+          </Link>
+        </section>
+      ) : null}
+
+      {visibility.showProviderOnboarding ? (
         <section aria-labelledby="available-activities" className="grid gap-4">
           <div className={cardClassName}>
             <h2
@@ -109,8 +165,19 @@ function WorkspaceHomeContent() {
               </Link>
             </article>
           </div>
+          <div className={`${cardClassName} text-center`}>
+            <p className="text-sm leading-6 text-[#567176]">
+              {t("claimExistingHelp")}
+            </p>
+            <Link
+              className={`${secondaryButtonClassName} mt-4`}
+              href={pathnames.workspaceClaims}
+            >
+              {t("claimExisting")}
+            </Link>
+          </div>
         </section>
-      ) : (
+      ) : visibility.showProviderActivities ? (
         <div className="grid gap-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-[740] text-[#171d1f]">
@@ -126,7 +193,10 @@ function WorkspaceHomeContent() {
               </h3>
               <div className="grid gap-3">
                 {professionals.map((activity) => (
-                  <article className={cardClassName} key={activity.membershipId}>
+                  <article
+                    className={cardClassName}
+                    key={activity.membershipId}
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <p className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-medium text-[#171d1f]">
@@ -157,7 +227,10 @@ function WorkspaceHomeContent() {
               </h3>
               <div className="grid gap-3">
                 {companies.map((activity) => (
-                  <article className={cardClassName} key={activity.membershipId}>
+                  <article
+                    className={cardClassName}
+                    key={activity.membershipId}
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <p className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-medium text-[#171d1f]">
@@ -181,7 +254,7 @@ function WorkspaceHomeContent() {
             </section>
           ) : null}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

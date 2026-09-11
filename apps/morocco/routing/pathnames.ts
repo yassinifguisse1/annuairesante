@@ -22,18 +22,22 @@ export const pathnames = {
   guidesHub: "/guides",
   guide: (slug: string) => `/guides/${slug}`,
   author: (slug: string) => `/auteurs/${slug}`,
-    search: "/recherche",
-    signIn: "/connexion",
-    workspaceHome: "/espace",
-    workspaceOnboarding: "/espace/onboarding",
-    workspaceProfessional: (slug: string) => `/espace/professionnel/${slug}`,
-    workspaceCompany: (slug: string) => `/espace/entreprise/${slug}`,
-    workspace: {
-      visitor: "/espace",
-      professional: "/espace",
-      company: "/espace",
-      admin: "/espace/admin",
-    },
+  search: "/recherche",
+  signIn: "/connexion",
+  workspaceHome: "/espace",
+  workspaceOnboarding: "/espace/onboarding",
+  workspaceClaims: "/espace/revendications",
+  workspaceAdminClaims: "/espace/admin/revendications",
+  workspaceProfessional: (slug: string) => `/espace/professionnel/${slug}`,
+  workspaceCompany: (slug: string) => `/espace/entreprise/${slug}`,
+  workspace: {
+    visitor: "/espace",
+    professional: "/espace",
+    company: "/espace",
+    admin: "/espace/admin",
+    claims: "/espace/revendications",
+    adminClaims: "/espace/admin/revendications",
+  },
 } as const;
 
 export function isWorkspacePathname(pathname: string) {
@@ -41,4 +45,13 @@ export function isWorkspacePathname(pathname: string) {
     pathname === pathnames.workspaceHome ||
     pathname.startsWith(`${pathnames.workspaceHome}/`)
   );
+}
+
+export function pathnameWithoutLocalePrefix(pathname: string) {
+  return pathname.replace(/^\/(fr|ar|en)(?=\/|$)/, "") || "/";
+}
+
+export function shouldOmitPublicAlternateLinks(pathname: string) {
+  const path = pathnameWithoutLocalePrefix(pathname);
+  return path === pathnames.signIn || isWorkspacePathname(path);
 }

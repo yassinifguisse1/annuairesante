@@ -23,6 +23,7 @@ const ADMIN_SECTION_KEYS = [
   "content",
   "teamAccess",
   "audit",
+  "claims",
 ] as const;
 
 export async function generateMetadata({
@@ -52,11 +53,16 @@ export default async function AdminWorkspacePage({
     redirect(`/${locale}${pathnames.signIn}` as Route);
   }
 
-  const adminAccess = await fetchQuery(
-    api.authorization.queries.getMyAdminAccess,
-    {},
-    { token },
-  ).catch(() => null);
+  const [adminAccess, authorization] = await Promise.all([
+    fetchQuery(api.authorization.queries.getMyAdminAccess, {}, { token }).catch(
+      () => null,
+    ),
+    fetchQuery(
+      api.authorization.queries.getMyAuthorization,
+      {},
+      { token },
+    ).catch(() => null),
+  ]);
   const t = await getTranslations({ locale, namespace: "workspace" });
 
   if (adminAccess === null) {
@@ -125,7 +131,11 @@ export default async function AdminWorkspacePage({
           {t("admin.navigationDescription")}
         </p>
         <ul className="mt-5 grid gap-3 min-[560px]:grid-cols-2">
-          {ADMIN_SECTION_KEYS.map((section) => (
+          {ADMIN_SECTION_KEYS.filter(
+            (section) =>
+              section !== "claims" ||
+              authorization?.permissionKeys.includes("claims.manage"),
+          ).map((section) => (
             <li
               className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-[#142d3212] bg-[#fcfcfa] px-4 py-3"
               key={section}
@@ -133,9 +143,18 @@ export default async function AdminWorkspacePage({
               <span className="text-sm font-bold text-[#29464b]">
                 {t(`admin.sections.${section}`)}
               </span>
-              <span className="shrink-0 text-[0.68rem] font-bold tracking-[0.08em] text-[#6b8185] uppercase">
-                {t("admin.comingSoon")}
-              </span>
+              {section === "claims" ? (
+                <Link
+                  className="shrink-0 text-[0.68rem] font-bold tracking-[0.08em] text-[#09645f] uppercase underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
+                  href={pathnames.workspaceAdminClaims}
+                >
+                  {t("admin.open")}
+                </Link>
+              ) : (
+                <span className="shrink-0 text-[0.68rem] font-bold tracking-[0.08em] text-[#6b8185] uppercase">
+                  {t("admin.comingSoon")}
+                </span>
+              )}
             </li>
           ))}
         </ul>

@@ -1,6 +1,7 @@
 import { RotateCcw } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
+import { AppPageLink } from "@/components/routing/app-page-link";
 import type {
   HomeCareDirectoryFilters,
   HomeCareDirectorySort,
@@ -157,13 +158,13 @@ export async function HomeCareFiltersForm({
         >
           {t("apply")}
         </button>
-        <a
+        <AppPageLink
           className="inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-full px-4 text-sm font-bold text-[#567176] underline-offset-4 hover:text-[#09645f] hover:underline focus-visible:outline-3 focus-visible:outline-[#087f7875]"
           href={action}
         >
           <RotateCcw aria-hidden="true" size={16} />
           {t("reset")}
-        </a>
+        </AppPageLink>
       </div>
     </form>
   );

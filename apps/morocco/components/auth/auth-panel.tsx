@@ -5,7 +5,14 @@ import { useMutation, useQuery } from "convex/react";
 import { LoaderCircle, LogOut } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { type FormEvent, type ReactNode, Suspense, useEffect, useId, useState } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
@@ -13,7 +20,11 @@ import { api } from "@/convex/_generated/api";
 import { Link, useRouter } from "@/i18n/navigation";
 import { isSupportedLocale } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
-import { sanitizeReturnTo, toLocaleRelativePath } from "@/lib/safe-return-to";
+import {
+  resolveAppLocaleFromPath,
+  resolveAuthenticatedDestination,
+  toLocaleRelativePath,
+} from "@/lib/safe-return-to";
 import { pathnames } from "@/routing/pathnames";
 
 type AuthFlow = "signIn" | "signUp";
@@ -77,13 +88,16 @@ function ConfiguredAuthPanel() {
   const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
   const searchParams = useSearchParams();
   const requestedReturnTo = searchParams.get("returnTo");
-  const destination = sanitizeReturnTo(requestedReturnTo, locale);
   const startOnRegister = searchParams.get("mode") === "register";
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { signIn, signOut } = useAuthActions();
   const currentUser = useQuery(
     api.users.queries.getCurrentUser,
     isAuthenticated ? {} : "skip",
+  );
+  const accountContext = useQuery(
+    api.workspace.queries.getMyAccountContext,
+    isAuthenticated && currentUser ? {} : "skip",
   );
   const updateMyPreferences = useMutation(
     api.users.mutations.updateMyPreferences,
@@ -103,12 +117,22 @@ function ConfiguredAuthPanel() {
 
   useEffect(() => {
     if (currentUser === undefined || currentUser === null) return;
+    if (accountContext === undefined) return;
     if (justAuthenticated || requestedReturnTo) {
-      router.replace(toLocaleRelativePath(destination, locale));
+      const destination = resolveAuthenticatedDestination({
+        locale,
+        requestedReturnTo,
+        hasAdminAccess: accountContext.hasAdminAccess,
+        providerActivityCount: accountContext.providerActivityCount,
+      });
+      const destinationLocale = resolveAppLocaleFromPath(destination);
+      router.replace(toLocaleRelativePath(destination, destinationLocale), {
+        locale: destinationLocale,
+      });
     }
   }, [
+    accountContext,
     currentUser,
-    destination,
     justAuthenticated,
     locale,
     requestedReturnTo,
@@ -260,7 +284,11 @@ function ConfiguredAuthPanel() {
     );
   }
 
-  if (currentUser === undefined || currentUser === null) {
+  if (
+    currentUser === undefined ||
+    currentUser === null ||
+    accountContext === undefined
+  ) {
     return <AuthLoadingState label={t("provisioning")} />;
   }
 
@@ -357,10 +385,7 @@ function ConfiguredAuthPanel() {
         </button>
       </form>
 
-      <Link
-        className={secondaryButtonClassName}
-        href={pathnames.workspaceHome}
-      >
+      <Link className={secondaryButtonClassName} href={pathnames.workspaceHome}>
         {t("goToWorkspace")}
       </Link>
       <button

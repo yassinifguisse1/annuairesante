@@ -168,6 +168,20 @@ export async function listEffectivePermissionKeys(
   );
 }
 
+export async function hasAnyPermission(
+  ctx: DatabaseCtx,
+  countryUserId: Id<"countryUsers">,
+  permissionKeys: readonly PermissionKey[],
+): Promise<boolean> {
+  const effectivePermissionKeys = new Set(
+    await listEffectivePermissionKeys(ctx, countryUserId),
+  );
+
+  return permissionKeys.some((permissionKey) =>
+    effectivePermissionKeys.has(permissionKey),
+  );
+}
+
 export async function requirePermission(
   ctx: DatabaseCtx,
   permissionKey: PermissionKey,
@@ -190,10 +204,8 @@ export async function requireAnyPermission(
 ): Promise<Doc<"countryUsers">> {
   const countryUser = await requireActiveCountryUser(ctx);
 
-  for (const permissionKey of permissionKeys) {
-    if (await hasPermission(ctx, countryUser._id, permissionKey)) {
-      return countryUser;
-    }
+  if (await hasAnyPermission(ctx, countryUser._id, permissionKeys)) {
+    return countryUser;
   }
 
   throw new ConvexError({

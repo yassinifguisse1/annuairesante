@@ -19,7 +19,27 @@ export function deriveAccountActivityContext(
           : ("multiple" as const),
     professionalCount,
     companyCount,
+    providerActivityCount: activities.length,
     hasProfessionalActivities: professionalCount > 0,
     hasCompanyActivities: companyCount > 0,
+  };
+}
+
+export function deriveWorkspaceVisibility(options: {
+  hasAdminAccess: boolean;
+  providerActivityCount: number;
+}) {
+  return {
+    showAdministration: options.hasAdminAccess,
+    showProviderOnboarding: options.providerActivityCount === 0,
+    showProviderActivities: options.providerActivityCount > 0,
+  };
+}
+
+export function deriveAccountNavigationVisibility(hasAdminAccess: boolean) {
+  return {
+    showWorkspace: true,
+    showAdministration: hasAdminAccess,
+    showSignOut: true,
   };
 }

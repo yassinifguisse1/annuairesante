@@ -91,6 +91,14 @@ export const PERMISSIONS = [
     key: "companies.members.manage",
     description: "Assign and revoke entity-scoped Company memberships.",
   },
+  {
+    key: "affiliations.manage",
+    description: "Support and moderate Professional–Company affiliations.",
+  },
+  {
+    key: "claims.manage",
+    description: "Review Professional and Company listing claims.",
+  },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
@@ -117,6 +125,8 @@ export const DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS = [
   "companies.manage",
   "companies.publish",
   "companies.members.manage",
+  "affiliations.manage",
+  "claims.manage",
 ] as const satisfies readonly PermissionKey[];
 
 export const ADMIN_PORTAL_PERMISSION_KEYS = [

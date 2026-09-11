@@ -1,15 +1,17 @@
 import { v } from "convex/values";
 
+import type { Doc } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
+import { ADMIN_PORTAL_PERMISSION_KEYS } from "../authorization/catalog";
+import { hasAnyPermission } from "../authorization/helpers";
 import { MAXIMUM_COMPANY_MEMBERS } from "../companies/helpers";
 import {
   companyMemberRoleValidator,
   companyProfileStatusValidator,
   companyRelationshipStatusValidator,
 } from "../companies/validators";
-import {
-  MAXIMUM_PROFESSIONAL_MEMBERS,
-} from "../professionals/helpers";
+import { MAXIMUM_PROFESSIONAL_MEMBERS } from "../professionals/helpers";
 import {
   professionalMemberRoleValidator,
   professionalProfileStatusValidator,
@@ -39,6 +41,56 @@ const companyActivityValidator = v.object({
   status: companyRelationshipStatusValidator,
 });
 
+const accountContextValidator = v.object({
+  hasAdminAccess: v.boolean(),
+  hasProfessionalActivities: v.boolean(),
+  hasCompanyActivities: v.boolean(),
+  providerActivityCount: v.number(),
+});
+
+async function listActiveProviderMemberships(
+  ctx: QueryCtx,
+  countryUserId: Doc<"countryUsers">["_id"],
+) {
+  const [professionalMemberships, companyMemberships] = await Promise.all([
+    ctx.db
+      .query("professionalMembers")
+      .withIndex("by_user_and_status", (index) =>
+        index.eq("countryUserId", countryUserId).eq("status", "active"),
+      )
+      .take(MAXIMUM_PROFESSIONAL_MEMBERS),
+    ctx.db
+      .query("companyMembers")
+      .withIndex("by_user_and_status", (index) =>
+        index.eq("countryUserId", countryUserId).eq("status", "active"),
+      )
+      .take(MAXIMUM_COMPANY_MEMBERS),
+  ]);
+
+  return { professionalMemberships, companyMemberships };
+}
+
+export const getMyAccountContext = query({
+  args: {},
+  returns: accountContextValidator,
+  handler: async (ctx) => {
+    const countryUser = await requireActiveCountryUser(ctx);
+    const [memberships, hasAdminAccess] = await Promise.all([
+      listActiveProviderMemberships(ctx, countryUser._id),
+      hasAnyPermission(ctx, countryUser._id, ADMIN_PORTAL_PERMISSION_KEYS),
+    ]);
+    const professionalCount = memberships.professionalMemberships.length;
+    const companyCount = memberships.companyMemberships.length;
+
+    return {
+      hasAdminAccess,
+      hasProfessionalActivities: professionalCount > 0,
+      hasCompanyActivities: companyCount > 0,
+      providerActivityCount: professionalCount + companyCount,
+    };
+  },
+});
+
 export const getMyProviderActivities = query({
   args: {},
   returns: v.array(
@@ -46,20 +98,8 @@ export const getMyProviderActivities = query({
   ),
   handler: async (ctx) => {
     const countryUser = await requireActiveCountryUser(ctx);
-    const [professionalMemberships, companyMemberships] = await Promise.all([
-      ctx.db
-        .query("professionalMembers")
-        .withIndex("by_user_and_status", (index) =>
-          index.eq("countryUserId", countryUser._id).eq("status", "active"),
-        )
-        .take(MAXIMUM_PROFESSIONAL_MEMBERS),
-      ctx.db
-        .query("companyMembers")
-        .withIndex("by_user_and_status", (index) =>
-          index.eq("countryUserId", countryUser._id).eq("status", "active"),
-        )
-        .take(MAXIMUM_COMPANY_MEMBERS),
-    ]);
+    const { professionalMemberships, companyMemberships } =
+      await listActiveProviderMemberships(ctx, countryUser._id);
 
     const professionals = (
       await Promise.all(

@@ -208,9 +208,45 @@ _Avoid_: Category-prefixed article URL, automatically translated article, unpubl
 The authenticated Morocco area under `/{locale}/espace` where every active Country User has an account home and may manage the Professional and Company memberships they already have. Zero memberships is a valid long-term Authenticated Visitor state. It is not CRM, not an exclusive account type, and not the public directory. Private routes are `noindex, nofollow`.
 _Avoid_: SaaS admin template, countryUsers.type, merging Professional and Company into one providers table
 
+**Account Workspace**:
+The universal authenticated account hub at `/{locale}/espace`. It composes independent capabilities: an authorized Country User sees an Administration entry point, while Professional and Company activities continue to come only from active entity memberships. Manually opening it is always valid, including for an administrator with no provider activity.
+_Avoid_: Admin account type, forced Admin redirect from `/espace`, hiding provider onboarding from administrators
+
+**Administrative Workspace**:
+The separately protected Morocco administration area at `/{locale}/espace/admin`. Visibility in the Account Workspace is derived from effective administrative permissions, but every Administrative Workspace route still enforces authorization server-side.
+_Avoid_: Client-side role checks, navbar visibility as authorization, platform_owner-only detection
+
+**Default Authenticated Destination**:
+The capability-aware destination used only after a normal login without a valid explicit `returnTo`. An account with administrative access and zero provider activities opens `/{locale}/espace/admin`; every other account opens `/{locale}/espace`. A safe localized explicit `returnTo` always takes precedence.
+_Avoid_: Persisted account mode, redirect loop from `/espace`, external return URL
+
 **Provider Onboarding**:
 The optional short self-service flow at `/{locale}/espace/onboarding` that asks which activity to add, then only a public name and slug, then creates a draft entity plus owner membership atomically. Choosing Professional or Company does not change a global account role, and leaving onboarding creates nothing.
 _Avoid_: 10-step wizard, signup role picker, claim of an existing listing
+
+**Claim**:
+A private, reviewable request by an authenticated Country User to become the owner of one existing published and currently unclaimed Professional or Company listing. Submission creates only the Claim record. Membership is created only by Claim Approval. A Claim is distinct from verification, listing creation, affiliation, and platform authorization.
+_Avoid_: Public ownership badge, automatic verification, new listing creation, administrative role grant, membership-before-approval
+
+**Professional Claim**:
+A Claim for an existing Professional Profile in which the Claimant explicitly attests that they are the person represented by that profile.
+_Avoid_: Claim by an employer, professional verification, identity document published on the profile
+
+**Company Claim**:
+A Claim for an existing Company Profile in which the Claimant states an explicit relationship: owner, manager, or authorized representative.
+_Avoid_: Professional–Company Affiliation, automatic company verification, generic free-text relationship
+
+**Claimant**:
+The active authenticated Country User resolved server-side from the session who submits and may withdraw or answer a Claim. A browser-supplied user ID is never authoritative.
+_Avoid_: Anonymous claimant, email address as identity, administrator-selected claimant ID
+
+**Claimable Listing**:
+An existing published Professional or Company with zero active memberships of any role at decision time. Draft, suspended, or already managed listings are not claimable.
+_Avoid_: `claimed` boolean, owner-only membership check, public search exposing private claim state
+
+**Claim Approval**:
+The administrator-only atomic decision that rechecks claimability and Claimant activity, creates or reactivates the entity-scoped owner membership, approves the selected Claim, and supersedes competing open Claims. It never changes publication or Verification Status.
+_Avoid_: Client-side multi-step approval, self-approval, verification side effect, platform role grant
 
 **Self-created Professional / Company**:
 A draft, unverified listing created by the authenticated Country User together with an active `owner` membership. The browser cannot send profileStatus, verificationStatus, owner IDs, or platform roles. Publication remains an administrator permission.
@@ -219,6 +255,18 @@ _Avoid_: Self-publish, self-verify, platform_owner from onboarding
 **Provider Location / Branch self-service**:
 A Professional or Company member may create a **new** Physical Location through a domain-scoped operation (`createMyProfessionalLocation`, `createMyCompanyBranch`) that also writes the membership-owned relation. Members do not receive `geography.manage` and cannot attach or patch an arbitrary existing Location.
 _Avoid_: Sharing geography.manage with providers, linking guessed locationId values
+
+**Professional–Company Affiliation**:
+A mutually confirmed directory relationship between one Professional and one Company. It has an explicit pending/active/terminal lifecycle and is managed by entity owners/managers or the delegable `affiliations.manage` support permission. It never grants account access, proves employment, or changes verification. One canonical row is retained per Professional–Company pair.
+_Avoid_: Company membership, employment record, verification evidence, duplicate request rows
+
+**Professional Affiliation Branch**:
+An optional normalized relationship connecting an active Professional–Company Affiliation to one Branch belonging to that Company. It has its own mutual-confirmation lifecycle; multiple Branch links are allowed. Public visibility additionally requires the Branch to be active and public.
+_Avoid_: `branchId` on the Company-level affiliation, branch ID arrays, implied affiliation with every Branch
+
+**Affiliation Request**:
+The pending phase of a Professional–Company Affiliation or Professional Affiliation Branch. A Professional-originated request waits for the Company; a Company-originated request waits for the Professional. The receiving side accepts or declines, the initiating side cancels, and a caller proven to manage both sides may activate immediately. It creates no membership, dashboard access, administrative permission, employment claim, or verification evidence.
+_Avoid_: Self-acceptance across separate accounts, generic status patch, automatic ownership grant
 
 **Public Author Profile**:
 The editorial identity credited on published guide articles inside one Country Application. Its Canonical URL is `/{locale}/auteurs/{slug}`. It may explicitly reference a Professional Profile or Company Profile, but it remains a separate entity and route.

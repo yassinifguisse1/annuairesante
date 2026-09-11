@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { catalogLabel } from "@/components/workspace/catalog-label";
+import { AffiliationsPanel } from "@/components/workspace/affiliations-panel";
 import { ContactMethodForm } from "@/components/workspace/contact-method-form";
 import { DashboardSection } from "@/components/workspace/dashboard-section";
 import { DashboardShell } from "@/components/workspace/dashboard-shell";
@@ -46,7 +47,8 @@ type SectionId =
   | "equipment"
   | "branches"
   | "coverage"
-  | "contacts";
+  | "contacts"
+  | "affiliations";
 
 export function CompanyDashboard({ slug }: { slug: string }) {
   return (
@@ -93,6 +95,7 @@ function CompanyDashboardContent({ slug }: { slug: string }) {
     { id: "branches", label: t("nav.branches") },
     { id: "coverage", label: t("nav.coverage") },
     { id: "contacts", label: t("nav.contacts") },
+    { id: "affiliations", label: t("nav.affiliations") },
   ] satisfies { id: SectionId; label: string }[];
 
   const checklist = companyCompleteness({
@@ -126,6 +129,7 @@ function CompanyDashboardContent({ slug }: { slug: string }) {
       {section === "branches" ? <BranchesForm locale={locale} workspace={data} /> : null}
       {section === "coverage" ? <CoverageForm workspace={data} /> : null}
       {section === "contacts" ? <ContactsForm workspace={data} /> : null}
+      {section === "affiliations" ? <AffiliationsPanel side="company" companyId={data.managed._id} /> : null}
     </DashboardShell>
   );
 }

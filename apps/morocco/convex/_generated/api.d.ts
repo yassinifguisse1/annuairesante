@@ -8,6 +8,10 @@
  * @module
  */
 
+import type * as affiliations_helpers from "../affiliations/helpers.js";
+import type * as affiliations_mutations from "../affiliations/mutations.js";
+import type * as affiliations_queries from "../affiliations/queries.js";
+import type * as affiliations_validators from "../affiliations/validators.js";
 import type * as auth from "../auth.js";
 import type * as authorization_admin from "../authorization/admin.js";
 import type * as authorization_catalog from "../authorization/catalog.js";
@@ -15,6 +19,10 @@ import type * as authorization_helpers from "../authorization/helpers.js";
 import type * as authorization_queries from "../authorization/queries.js";
 import type * as authorization_seed from "../authorization/seed.js";
 import type * as authorization_validators from "../authorization/validators.js";
+import type * as claims_helpers from "../claims/helpers.js";
+import type * as claims_mutations from "../claims/mutations.js";
+import type * as claims_queries from "../claims/queries.js";
+import type * as claims_validators from "../claims/validators.js";
 import type * as companies_branches from "../companies/branches.js";
 import type * as companies_contacts from "../companies/contacts.js";
 import type * as companies_coverage from "../companies/coverage.js";
@@ -70,6 +78,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "affiliations/helpers": typeof affiliations_helpers;
+  "affiliations/mutations": typeof affiliations_mutations;
+  "affiliations/queries": typeof affiliations_queries;
+  "affiliations/validators": typeof affiliations_validators;
   auth: typeof auth;
   "authorization/admin": typeof authorization_admin;
   "authorization/catalog": typeof authorization_catalog;
@@ -77,6 +89,10 @@ declare const fullApi: ApiFromModules<{
   "authorization/queries": typeof authorization_queries;
   "authorization/seed": typeof authorization_seed;
   "authorization/validators": typeof authorization_validators;
+  "claims/helpers": typeof claims_helpers;
+  "claims/mutations": typeof claims_mutations;
+  "claims/queries": typeof claims_queries;
+  "claims/validators": typeof claims_validators;
   "companies/branches": typeof companies_branches;
   "companies/contacts": typeof companies_contacts;
   "companies/coverage": typeof companies_coverage;

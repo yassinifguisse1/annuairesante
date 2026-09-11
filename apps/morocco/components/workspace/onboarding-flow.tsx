@@ -92,17 +92,20 @@ function OnboardingContent() {
         >
           {t("doLater")}
         </Link>
-        <p className="text-sm leading-6 text-[#6b8185]">{t("claimNote")}</p>
+        <div className={`${cardClassName} text-center`}>
+          <p className="text-sm leading-6 text-[#567176]">{t("claimNote")}</p>
+          <Link
+            className={`${secondaryButtonClassName} mt-4`}
+            href={pathnames.workspaceClaims}
+          >
+            {t("claimExisting")}
+          </Link>
+        </div>
       </div>
     );
   }
 
-  return (
-    <CreateActivityForm
-      kind={kind}
-      onBack={() => setKind(null)}
-    />
-  );
+  return <CreateActivityForm kind={kind} onBack={() => setKind(null)} />;
 }
 
 function CreateActivityForm({
@@ -217,14 +220,23 @@ function CreateActivityForm({
             </span>
           </label>
           {error ? (
-            <p className="rounded-xl bg-[#fff5f5] px-3 py-3 text-sm font-semibold text-[#9b2c2c]" role="alert">
+            <p
+              className="rounded-xl bg-[#fff5f5] px-3 py-3 text-sm font-semibold text-[#9b2c2c]"
+              role="alert"
+            >
               {error}
-              {suggestion ? ` ${t("slugSuggestion", { slug: suggestion })}` : ""}
+              {suggestion
+                ? ` ${t("slugSuggestion", { slug: suggestion })}`
+                : ""}
             </p>
           ) : null}
           <button
             className={primaryButtonClassName}
-            disabled={submitting || displayName.trim().length === 0 || slugValue.length === 0}
+            disabled={
+              submitting ||
+              displayName.trim().length === 0 ||
+              slugValue.length === 0
+            }
             type="submit"
           >
             {submitting ? t("saving") : t("create")}

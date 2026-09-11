@@ -29,6 +29,10 @@ const PROVIDER_ERROR_MESSAGE_KEYS = {
   INVALID_DISPLAY_NAME: "errors.invalidName",
   INVALID_COMPANY_DISPLAY_NAME: "errors.invalidName",
   FORBIDDEN: "errors.forbidden",
+  AFFILIATION_ALREADY_EXISTS: "errors.affiliationExists",
+  BRANCH_AFFILIATION_ALREADY_EXISTS: "errors.affiliationExists",
+  AFFILIATION_TARGET_UNCLAIMED: "errors.affiliationUnclaimed",
+  AFFILIATION_TARGET_UNAVAILABLE: "errors.affiliationUnavailable",
 } as const;
 
 export type ProviderErrorMessageKey =
