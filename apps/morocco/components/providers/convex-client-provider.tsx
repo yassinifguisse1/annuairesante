@@ -11,6 +11,7 @@ import {
   useRef,
 } from "react";
 
+import { AuthTransitionProvider } from "@/components/auth/auth-transition";
 import { api } from "@/convex/_generated/api";
 
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
@@ -56,7 +57,7 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
     <ConvexConfiguredContext.Provider value>
       <ConvexAuthNextjsProvider client={convex}>
         <CountryUserProvisioner />
-        {children}
+        <AuthTransitionProvider>{children}</AuthTransitionProvider>
       </ConvexAuthNextjsProvider>
     </ConvexConfiguredContext.Provider>
   );

@@ -64,7 +64,12 @@
     "accountTitle": "Votre compte",
     "accountDescription": "Mettez à jour vos préférences, puis ouvrez votre espace pour gérer vos activités.",
     "goToWorkspace": "Ouvrir mon espace",
-    "redirecting": "Redirection vers votre espace…"
+    "redirecting": "Redirection vers votre espace…",
+    "signingIn": "Connexion en cours…",
+    "creatingAccount": "Création de votre compte…",
+    "preparingWorkspace": "Préparation de votre espace…",
+    "signingOut": "Déconnexion en cours…",
+    "checkingAccess": "Vérification de votre accès…"
   },
   "workspace": {
     "loading": "Ouverture de votre espace…",

@@ -18,6 +18,7 @@ import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-aut
 import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
 import { api } from "@/convex/_generated/api";
+import { authSubmitLabelKey } from "@/lib/auth-transition";
 import { Link, useRouter } from "@/i18n/navigation";
 import { isSupportedLocale } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
@@ -69,11 +70,13 @@ function AuthLoadingState({ label }: { label: string }) {
   return (
     <div
       aria-busy="true"
+      aria-live="polite"
       className="flex min-h-[14rem] flex-col items-center justify-center gap-3 text-center"
+      role="status"
     >
       <LoaderCircle
         aria-hidden="true"
-        className="animate-spin text-[#087f78]"
+        className="animate-spin text-[#087f78] motion-reduce:animate-none"
         size={28}
         strokeWidth={1.8}
       />
@@ -91,7 +94,7 @@ function ConfiguredAuthPanel() {
   const startOnRegister = searchParams.get("mode") === "register";
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { signIn } = useAuthActions();
-  const signOut = useSignOutWithoutReturnTo();
+  const { signOut, isSigningOut } = useSignOutWithoutReturnTo();
   const currentUser = useQuery(
     api.users.queries.getCurrentUser,
     isAuthenticated ? {} : "skip",
@@ -157,10 +160,12 @@ function ConfiguredAuthPanel() {
 
       try {
         await signIn("password", formData);
+        // Keep the loading state through the transition: the authenticated
+        // branch takes over rendering, so we never flash the idle form after a
+        // successful sign-in.
         setJustAuthenticated(true);
       } catch {
         setError(t("authError"));
-      } finally {
         setSubmitting(false);
       }
     }
@@ -178,11 +183,12 @@ function ConfiguredAuthPanel() {
               <button
                 aria-selected={active}
                 className={cn(
-                  "min-h-11 rounded-full px-3 text-sm font-[700] transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]",
+                  "min-h-11 rounded-full px-3 text-sm font-[700] transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] disabled:cursor-not-allowed disabled:opacity-60",
                   active
                     ? "bg-white text-[#09645f] shadow-[0_8px_18px_rgba(35,65,67,0.08)]"
                     : "text-[#567176] hover:text-[#29464b]",
                 )}
+                disabled={submitting}
                 key={value}
                 onClick={() => {
                   setError(null);
@@ -206,73 +212,75 @@ function ConfiguredAuthPanel() {
           </p>
         </div>
 
-        <form className="grid gap-4" onSubmit={handleAuth}>
-          <AuthField id={emailId} label={t("email")}>
-            <input
-              autoComplete="email"
-              className={fieldClassName}
-              id={emailId}
-              name="email"
-              placeholder={t("emailPlaceholder")}
-              required
-              type="email"
-            />
-          </AuthField>
-
-          <AuthField
-            id={passwordId}
-            label={t("password")}
-            {...(flow === "signUp" ? { hint: t("passwordHint") } : {})}
-          >
-            <input
-              autoComplete={
-                flow === "signIn" ? "current-password" : "new-password"
-              }
-              className={fieldClassName}
-              id={passwordId}
-              maxLength={128}
-              minLength={12}
-              name="password"
-              placeholder={t("passwordPlaceholder")}
-              required
-              type="password"
-            />
-          </AuthField>
-
-          {error ? (
-            <p
-              className="rounded-xl border border-[#c5303026] bg-[#fff5f5] px-3.5 py-3 text-sm font-semibold text-[#9b2c2c]"
-              role="alert"
-            >
-              {error}
-            </p>
-          ) : null}
-
-          <button
-            className={primaryButtonClassName}
+        <form aria-busy={submitting || undefined} className="grid gap-4" onSubmit={handleAuth}>
+          <fieldset
+            className="m-0 grid min-w-0 gap-4 border-0 p-0 disabled:opacity-100"
             disabled={submitting}
-            type="submit"
           >
-            {submitting ? (
-              <LoaderCircle
-                aria-hidden="true"
-                className="animate-spin"
-                size={18}
-                strokeWidth={2}
+            <AuthField id={emailId} label={t("email")}>
+              <input
+                autoComplete="email"
+                className={fieldClassName}
+                id={emailId}
+                name="email"
+                placeholder={t("emailPlaceholder")}
+                required
+                type="email"
               />
+            </AuthField>
+
+            <AuthField
+              id={passwordId}
+              label={t("password")}
+              {...(flow === "signUp" ? { hint: t("passwordHint") } : {})}
+            >
+              <input
+                autoComplete={
+                  flow === "signIn" ? "current-password" : "new-password"
+                }
+                className={fieldClassName}
+                id={passwordId}
+                maxLength={128}
+                minLength={12}
+                name="password"
+                placeholder={t("passwordPlaceholder")}
+                required
+                type="password"
+              />
+            </AuthField>
+
+            {error ? (
+              <p
+                className="rounded-xl border border-[#c5303026] bg-[#fff5f5] px-3.5 py-3 text-sm font-semibold text-[#9b2c2c]"
+                role="alert"
+              >
+                {error}
+              </p>
             ) : null}
-            {submitting
-              ? t("submitting")
-              : flow === "signIn"
-                ? t("signIn")
-                : t("signUp")}
-          </button>
+
+            <button className={primaryButtonClassName} type="submit">
+              {submitting ? (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="animate-spin motion-reduce:animate-none"
+                  size={18}
+                  strokeWidth={2}
+                />
+              ) : null}
+              {t(authSubmitLabelKey(flow, submitting))}
+            </button>
+          </fieldset>
+
+          <p aria-live="assertive" className="sr-only" role="status">
+            {submitting ? t(authSubmitLabelKey(flow, true)) : ""}
+          </p>
         </form>
 
         <p className="text-center text-sm leading-6 text-[#567176]">
           {flow === "signIn" ? t("needAccount") : t("haveAccount")}{" "}
           <button
-            className="font-bold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
+            className="font-bold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
+            disabled={submitting}
             onClick={() => {
               setError(null);
               setFlow((current) =>
@@ -288,12 +296,14 @@ function ConfiguredAuthPanel() {
     );
   }
 
-  if (
-    currentUser === undefined ||
-    currentUser === null ||
-    (shouldResolveDestination && destinationResult === undefined)
-  ) {
+  if (currentUser === undefined || currentUser === null) {
     return <AuthLoadingState label={t("provisioning")} />;
+  }
+
+  if (shouldResolveDestination && destinationResult === undefined) {
+    // Credentials accepted; hold a clear transitional state while the
+    // authorized destination is resolved instead of flashing the account form.
+    return <AuthLoadingState label={t("preparingWorkspace")} />;
   }
 
   async function handlePreferences(event: FormEvent<HTMLFormElement>) {
@@ -393,12 +403,23 @@ function ConfiguredAuthPanel() {
         {t("goToWorkspace")}
       </Link>
       <button
+        aria-busy={isSigningOut || undefined}
         className={secondaryButtonClassName}
+        disabled={isSigningOut}
         onClick={() => void signOut()}
         type="button"
       >
-        <LogOut aria-hidden="true" size={16} strokeWidth={2} />
-        {t("signOut")}
+        {isSigningOut ? (
+          <LoaderCircle
+            aria-hidden="true"
+            className="animate-spin motion-reduce:animate-none"
+            size={16}
+            strokeWidth={2}
+          />
+        ) : (
+          <LogOut aria-hidden="true" size={16} strokeWidth={2} />
+        )}
+        {isSigningOut ? t("signingOut") : t("signOut")}
       </button>
     </div>
   );

@@ -64,7 +64,12 @@
     "accountTitle": "حسابكم",
     "accountDescription": "حدّث تفضيلاتك ثم افتح مساحتك لإدارة أنشطتك.",
     "goToWorkspace": "فتح مساحتي",
-    "redirecting": "جارٍ التحويل إلى مساحتك…"
+    "redirecting": "جارٍ التحويل إلى مساحتك…",
+    "signingIn": "جارٍ تسجيل الدخول…",
+    "creatingAccount": "جارٍ إنشاء حسابكم…",
+    "preparingWorkspace": "جارٍ تجهيز مساحتكم…",
+    "signingOut": "جارٍ تسجيل الخروج…",
+    "checkingAccess": "جارٍ التحقق من صلاحيات الوصول…"
   },
   "workspace": {
     "loading": "جارٍ فتح مساحتكم…",

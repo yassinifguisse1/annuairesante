@@ -64,7 +64,12 @@
     "accountTitle": "Your Account",
     "accountDescription": "Update your preferences, then open your workspace to manage your activities.",
     "goToWorkspace": "Open my workspace",
-    "redirecting": "Redirecting to your workspace…"
+    "redirecting": "Redirecting to your workspace…",
+    "signingIn": "Signing in…",
+    "creatingAccount": "Creating your account…",
+    "preparingWorkspace": "Preparing your workspace…",
+    "signingOut": "Signing out…",
+    "checkingAccess": "Checking your access…"
   },
   "workspace": {
     "loading": "Opening Your Workspace…",

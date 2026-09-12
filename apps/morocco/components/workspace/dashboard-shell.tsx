@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Menu } from "lucide-react";
+import { LoaderCircle, LogOut, Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
@@ -31,7 +31,8 @@ export function DashboardShell({
   children: ReactNode;
 }) {
   const t = useTranslations("provider");
-  const signOut = useSignOutWithoutReturnTo();
+  const auth = useTranslations("auth");
+  const { signOut, isSigningOut } = useSignOutWithoutReturnTo();
   const [open, setOpen] = useState(false);
 
   const nav = (
@@ -76,12 +77,22 @@ export function DashboardShell({
               {t("backToHub")}
             </Link>
             <button
+              aria-busy={isSigningOut || undefined}
               className={secondaryButtonClassName}
+              disabled={isSigningOut}
               onClick={() => void signOut()}
               type="button"
             >
-              <LogOut aria-hidden="true" size={16} />
-              {t("signOut")}
+              {isSigningOut ? (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="animate-spin motion-reduce:animate-none"
+                  size={16}
+                />
+              ) : (
+                <LogOut aria-hidden="true" size={16} />
+              )}
+              {isSigningOut ? auth("signingOut") : t("signOut")}
             </button>
           </div>
         </div>

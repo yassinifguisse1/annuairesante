@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { LogOut } from "lucide-react";
+import { LoaderCircle, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
@@ -31,7 +31,8 @@ export function ProviderWorkspaceHome() {
 
 function WorkspaceHomeContent() {
   const t = useTranslations("provider");
-  const signOut = useSignOutWithoutReturnTo();
+  const auth = useTranslations("auth");
+  const { signOut, isSigningOut } = useSignOutWithoutReturnTo();
   const currentUser = useQuery(api.users.queries.getCurrentUser, {});
   const activities = useQuery(
     api.workspace.queries.getMyProviderActivities,
@@ -86,12 +87,22 @@ function WorkspaceHomeContent() {
             {t("claimExisting")}
           </Link>
           <button
+            aria-busy={isSigningOut || undefined}
             className={secondaryButtonClassName}
+            disabled={isSigningOut}
             onClick={() => void signOut()}
             type="button"
           >
-            <LogOut aria-hidden="true" size={16} />
-            {t("signOut")}
+            {isSigningOut ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="animate-spin motion-reduce:animate-none"
+                size={16}
+              />
+            ) : (
+              <LogOut aria-hidden="true" size={16} />
+            )}
+            {isSigningOut ? auth("signingOut") : t("signOut")}
           </button>
         </div>
       </header>
