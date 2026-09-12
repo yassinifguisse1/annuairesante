@@ -1,10 +1,10 @@
 "use client";
 
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
 import { LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
 import { AddActivityLink } from "@/components/workspace/add-activity-link";
 import { ProviderStatusBadge } from "@/components/workspace/provider-status-badge";
 import { RequireAuth } from "@/components/workspace/require-auth";
@@ -31,7 +31,7 @@ export function ProviderWorkspaceHome() {
 
 function WorkspaceHomeContent() {
   const t = useTranslations("provider");
-  const { signOut } = useAuthActions();
+  const signOut = useSignOutWithoutReturnTo();
   const currentUser = useQuery(api.users.queries.getCurrentUser, {});
   const activities = useQuery(
     api.workspace.queries.getMyProviderActivities,

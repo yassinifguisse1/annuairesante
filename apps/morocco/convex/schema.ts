@@ -55,6 +55,14 @@ import {
   companyClaimFieldsValidator,
   professionalClaimFieldsValidator,
 } from "./claims/validators";
+import {
+  companyVerificationEvidenceFieldsValidator,
+  companyVerificationEventFieldsValidator,
+  companyVerificationRequestFieldsValidator,
+  professionalVerificationEvidenceFieldsValidator,
+  professionalVerificationEventFieldsValidator,
+  professionalVerificationRequestFieldsValidator,
+} from "./verification/validators";
 
 export default defineSchema({
   ...authTables,
@@ -426,6 +434,46 @@ export default defineSchema({
     .index("by_claimant_and_status", ["claimantCountryUserId", "status"])
     .index("by_target_and_status", ["companyId", "status"])
     .index("by_status", ["status"]),
+
+  professionalVerificationRequests: defineTable(
+    professionalVerificationRequestFieldsValidator.fields,
+  )
+    .index("by_professional", ["professionalId"])
+    .index("by_professional_and_status", ["professionalId", "status"])
+    .index("by_submitter_and_status", ["submittedByCountryUserId", "status"])
+    .index("by_status", ["status"]),
+
+  companyVerificationRequests: defineTable(
+    companyVerificationRequestFieldsValidator.fields,
+  )
+    .index("by_company", ["companyId"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_submitter_and_status", ["submittedByCountryUserId", "status"])
+    .index("by_status", ["status"]),
+
+  professionalVerificationEvidence: defineTable(
+    professionalVerificationEvidenceFieldsValidator.fields,
+  )
+    .index("by_request", ["requestId"])
+    .index("by_storage", ["storageId"]),
+
+  companyVerificationEvidence: defineTable(
+    companyVerificationEvidenceFieldsValidator.fields,
+  )
+    .index("by_request", ["requestId"])
+    .index("by_storage", ["storageId"]),
+
+  professionalVerificationEvents: defineTable(
+    professionalVerificationEventFieldsValidator.fields,
+  )
+    .index("by_professional", ["professionalId"])
+    .index("by_professional_and_eventType", ["professionalId", "eventType"]),
+
+  companyVerificationEvents: defineTable(
+    companyVerificationEventFieldsValidator.fields,
+  )
+    .index("by_company", ["companyId"])
+    .index("by_company_and_eventType", ["companyId", "eventType"]),
 
   companyServiceAreas: defineTable(companyServiceAreaFieldsValidator.fields)
     .index("by_company", ["companyId"])

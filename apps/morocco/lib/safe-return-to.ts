@@ -1,49 +1,18 @@
-import {
-  defaultLocale,
-  isSupportedLocale,
-  type AppLocale,
-} from "../i18n/locales.ts";
+import { defaultLocale, isSupportedLocale, type AppLocale } from "../i18n/locales.ts";
 import { pathnames } from "../routing/pathnames.ts";
+import {
+  classifyPostLoginReturnTo,
+  resolveDefaultAuthenticatedDestination as resolveCapabilityDestination,
+  sanitizeExplicitReturnTo,
+  shouldCaptureAutomaticReturnTo,
+  workspaceFallback,
+} from "../convex/workspace/postLoginDestination.ts";
 
-const UNSAFE_SCHEME = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
-
-function workspaceFallback(locale: AppLocale): string {
-  return `/${locale}${pathnames.workspaceHome}`;
-}
-
-function sanitizeExplicitReturnTo(
-  value: string | null | undefined,
-): string | null {
-  if (value === null || value === undefined) return null;
-
-  let candidate = value.trim();
-  try {
-    candidate = decodeURIComponent(candidate);
-  } catch {
-    return null;
-  }
-
-  if (candidate.length === 0 || candidate.length > 512) return null;
-  if (candidate.includes("\\") || candidate.includes("\0")) return null;
-  if (candidate.includes("..") || /\s/.test(candidate)) return null;
-  if (UNSAFE_SCHEME.test(candidate)) return null;
-  if (!candidate.startsWith("/") || candidate.startsWith("//")) return null;
-  if (
-    candidate.includes("://") ||
-    candidate.toLowerCase().includes("javascript:")
-  ) {
-    return null;
-  }
-
-  const [pathname = ""] = candidate.split(/[?#]/);
-  if (!pathname.startsWith("/") || pathname.startsWith("//")) return null;
-  if (/%(?:2e|2f|5c)/i.test(pathname)) return null;
-
-  const localeMatch = pathname.match(/^\/(fr|ar|en)(?:\/|$)/);
-  if (localeMatch === null) return null;
-
-  return candidate;
-}
+export {
+  classifyPostLoginReturnTo,
+  sanitizeExplicitReturnTo,
+  shouldCaptureAutomaticReturnTo,
+};
 
 export function resolveAppLocaleFromPath(pathname: string): AppLocale {
   const first = pathname.split("/").filter(Boolean)[0] ?? "";
@@ -62,12 +31,7 @@ export function resolveDefaultAuthenticatedDestination(options: {
   hasAdminAccess: boolean;
   providerActivityCount: number;
 }): string {
-  const pathname =
-    options.hasAdminAccess && options.providerActivityCount === 0
-      ? pathnames.workspace.admin
-      : pathnames.workspaceHome;
-
-  return buildLocalizedPath(options.locale, pathname);
+  return resolveCapabilityDestination(options);
 }
 
 export function resolveAuthenticatedDestination(options: {
@@ -76,10 +40,18 @@ export function resolveAuthenticatedDestination(options: {
   hasAdminAccess: boolean;
   providerActivityCount: number;
 }): string {
-  return (
-    sanitizeExplicitReturnTo(options.requestedReturnTo) ??
-    resolveDefaultAuthenticatedDestination(options)
-  );
+  const classified = classifyPostLoginReturnTo(options.requestedReturnTo);
+  if (
+    classified.kind === "public" ||
+    classified.kind === "workspace" ||
+    classified.kind === "professional" ||
+    classified.kind === "company" ||
+    classified.kind === "admin"
+  ) {
+    return classified.path;
+  }
+
+  return resolveCapabilityDestination(options);
 }
 
 export function toLocaleRelativePath(

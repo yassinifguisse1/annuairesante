@@ -69,6 +69,13 @@ import type * as users_mutations from "../users/mutations.js";
 import type * as users_present from "../users/present.js";
 import type * as users_queries from "../users/queries.js";
 import type * as users_validators from "../users/validators.js";
+import type * as verification_actions from "../verification/actions.js";
+import type * as verification_helpers from "../verification/helpers.js";
+import type * as verification_internal from "../verification/internal.js";
+import type * as verification_mutations from "../verification/mutations.js";
+import type * as verification_queries from "../verification/queries.js";
+import type * as verification_validators from "../verification/validators.js";
+import type * as workspace_postLoginDestination from "../workspace/postLoginDestination.js";
 import type * as workspace_queries from "../workspace/queries.js";
 
 import type {
@@ -139,6 +146,13 @@ declare const fullApi: ApiFromModules<{
   "users/present": typeof users_present;
   "users/queries": typeof users_queries;
   "users/validators": typeof users_validators;
+  "verification/actions": typeof verification_actions;
+  "verification/helpers": typeof verification_helpers;
+  "verification/internal": typeof verification_internal;
+  "verification/mutations": typeof verification_mutations;
+  "verification/queries": typeof verification_queries;
+  "verification/validators": typeof verification_validators;
+  "workspace/postLoginDestination": typeof workspace_postLoginDestination;
   "workspace/queries": typeof workspace_queries;
 }>;
 

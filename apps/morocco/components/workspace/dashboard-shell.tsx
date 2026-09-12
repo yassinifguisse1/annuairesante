@@ -1,10 +1,10 @@
 "use client";
 
-import { useAuthActions } from "@convex-dev/auth/react";
 import { LogOut, Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
+import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { pathnames } from "@/routing/pathnames";
@@ -31,7 +31,7 @@ export function DashboardShell({
   children: ReactNode;
 }) {
   const t = useTranslations("provider");
-  const { signOut } = useAuthActions();
+  const signOut = useSignOutWithoutReturnTo();
   const [open, setOpen] = useState(false);
 
   const nav = (

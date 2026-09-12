@@ -1,11 +1,11 @@
 "use client";
 
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
 import { ChevronDown, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
+import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
 import { api } from "@/convex/_generated/api";
 import { deriveAccountNavigationVisibility } from "@/domain/account-activity";
@@ -25,7 +25,7 @@ function ConfiguredAuthAccountControl({
   const nav = useTranslations("navigation");
   const hydrated = useHydrated();
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
-  const { signOut } = useAuthActions();
+  const signOut = useSignOutWithoutReturnTo();
   const currentUser = useQuery(
     api.users.queries.getCurrentUser,
     isAuthenticated ? {} : "skip",

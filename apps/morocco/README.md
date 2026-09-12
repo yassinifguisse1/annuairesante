@@ -111,13 +111,30 @@ publication or verification. If another membership already became active, all
 open Claims are superseded without granting ownership.
 
 Claim evidence stays private to the Claimant and authorized reviewers. File
-uploads are deferred until private object storage, authorization, retention,
-and deletion policies are available. No fake Claim records are seeded.
+uploads remain deferred on Claims. No fake Claim records are seeded.
+
+## Professional and Company verification (Step 8)
+
+The listing owner can start a private Verification Request from the Professional
+or Company dashboard. Request states are `draft`, `pending_review`,
+`needs_more_information`, `approved`, `rejected`, and `withdrawn`. Evidence is
+stored as Convex Storage IDs, never as public URLs. Downloads go through an
+authenticated action that re-checks owner or `admin.verification.review` access
+every time.
+
+Approval changes only `verificationStatus` in the same mutation. It does not
+publish the listing, create membership, approve a Claim, or create an
+Affiliation. `identity_verified` never shows the public “Vérifié” badge;
+only `professional_verified` / `company_verified` do. Reviewers use
+`/{locale}/espace/admin/verification`. Providers cannot patch verification
+themselves. An administrator with `admin.verification.review` may revoke the
+current listing status back to `unverified` without changing the historical
+approved request. The admin queue shows that current status once per listing.
+No fake verification rows are seeded.
 
 ## Not in this step
 
 - CRM
-- Verification workflows
 - Search/read models
 - Migrating public directory fixtures to Convex (provider data is real Convex; public pages still use demo fixtures)
 

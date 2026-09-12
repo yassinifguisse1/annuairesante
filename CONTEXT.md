@@ -197,8 +197,20 @@ A canonical kind of medical equipment. It describes what the equipment is, not h
 _Avoid_: Product SKU, offer, price, availability
 
 **Verification Status**:
-The public trust state of a profile: `unverified`, `identity_verified`, and a type-specific verified state (`professional_verified` or `company_verified`). Only that type-specific verified state may show a public “Vérifié” badge.
-_Avoid_: Premium equals verified, sponsored equals verified, public verification documents
+The public trust state of a profile: `unverified`, `identity_verified`, and a type-specific verified state (`professional_verified` or `company_verified`). Only that type-specific verified state may show a public “Vérifié” badge. Providers cannot change it.
+_Avoid_: Premium equals verified, sponsored equals verified, public verification documents, self-verification
+
+**Verification Request**:
+A private, reviewable request by the active owner of one Professional or Company to change that listing’s Verification Status. It is distinct from Claim, Affiliation, Ownership, publication, and platform authorization. Submission creates only the request and its private evidence. Approval updates Verification Status in the same transaction and creates no membership.
+_Avoid_: Claim approval side effect, public evidence, provider-written verificationStatus
+
+**Verification Evidence**:
+A private file attached to one Verification Request. Only the listing owner and callers with `admin.verification.review` may upload or download it. Storage IDs are persisted; download URLs are never stored. Access is re-authorized on every download.
+_Avoid_: Public document URLs, storing getUrl results, manager access to identity documents
+
+**Verification Revocation**:
+An administrator-only change of the current listing Verification Status back to `unverified`. It is not rejection and is not an action on each historical approved Verification Request. The approved request, its evidence, and reviewer history remain.
+_Avoid_: Rejecting an approved request, deleting verification history, provider self-revocation, generic status patch, one revoke button per historical approval
 
 **Public Guide Article**:
 A published, localized editorial resource owned by one Country Application. Its Canonical URL is `/{locale}/guides/{slug}` and its Public Slug remains stable when the title changes. Only published articles with an approved translation for that locale are publicly resolvable. UI chrome may exist in a locale before editorial translation does.

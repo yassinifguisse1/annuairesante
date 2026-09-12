@@ -7,5 +7,8 @@ export const primaryButtonClassName =
 export const secondaryButtonClassName =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#142d3220] bg-white px-5 text-sm font-bold text-[#29464b] transition-colors hover:border-[#087f7859] hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] disabled:cursor-not-allowed disabled:opacity-60";
 
+export const dangerButtonClassName =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-[#7a1f1f] bg-white px-5 text-sm font-bold text-[#7a1f1f] transition-colors hover:bg-[#fdecec] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#7a1f1f75] disabled:cursor-not-allowed disabled:opacity-60";
+
 export const cardClassName =
   "rounded-[1.35rem] border border-[#142d3214] bg-white p-5 shadow-[0_10px_30px_rgba(35,65,67,0.06)] min-[640px]:p-6";

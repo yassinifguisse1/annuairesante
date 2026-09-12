@@ -10,7 +10,10 @@ import { useIsConvexConfigured } from "@/components/providers/convex-client-prov
 import { api } from "@/convex/_generated/api";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { isSupportedLocale } from "@/i18n/locales";
-import { buildSignInHref } from "@/lib/safe-return-to";
+import {
+  buildSignInHref,
+  shouldCaptureAutomaticReturnTo,
+} from "@/lib/safe-return-to";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const t = useTranslations("provider");
@@ -28,10 +31,13 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isConfigured || isLoading) return;
     if (!isAuthenticated) {
+      const localizedPath = `/${locale}${pathname}`;
       router.replace(
         buildSignInHref({
           locale,
-          returnTo: `/${locale}${pathname}`,
+          ...(shouldCaptureAutomaticReturnTo(localizedPath)
+            ? { returnTo: localizedPath }
+            : {}),
         }),
       );
     }

@@ -131,11 +131,17 @@ export default async function AdminWorkspacePage({
           {t("admin.navigationDescription")}
         </p>
         <ul className="mt-5 grid gap-3 min-[560px]:grid-cols-2">
-          {ADMIN_SECTION_KEYS.filter(
-            (section) =>
-              section !== "claims" ||
-              authorization?.permissionKeys.includes("claims.manage"),
-          ).map((section) => (
+          {ADMIN_SECTION_KEYS.filter((section) => {
+            if (section === "claims") {
+              return authorization?.permissionKeys.includes("claims.manage");
+            }
+            if (section === "verification") {
+              return authorization?.permissionKeys.includes(
+                "admin.verification.review",
+              );
+            }
+            return true;
+          }).map((section) => (
             <li
               className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-[#142d3212] bg-[#fcfcfa] px-4 py-3"
               key={section}
@@ -147,6 +153,13 @@ export default async function AdminWorkspacePage({
                 <Link
                   className="shrink-0 text-[0.68rem] font-bold tracking-[0.08em] text-[#09645f] uppercase underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
                   href={pathnames.workspaceAdminClaims}
+                >
+                  {t("admin.open")}
+                </Link>
+              ) : section === "verification" ? (
+                <Link
+                  className="shrink-0 text-[0.68rem] font-bold tracking-[0.08em] text-[#09645f] uppercase underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
+                  href={pathnames.workspaceAdminVerification}
                 >
                   {t("admin.open")}
                 </Link>

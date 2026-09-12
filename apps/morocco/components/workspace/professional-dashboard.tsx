@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { catalogLabel } from "@/components/workspace/catalog-label";
 import { AffiliationsPanel } from "@/components/workspace/affiliations-panel";
+import { ProfessionalVerificationPanel } from "@/components/workspace/verification-panel";
 import { ContactMethodForm } from "@/components/workspace/contact-method-form";
 import { DashboardSection } from "@/components/workspace/dashboard-section";
 import { DashboardShell } from "@/components/workspace/dashboard-shell";
@@ -41,7 +42,8 @@ type SectionId =
   | "locations"
   | "coverage"
   | "contacts"
-  | "affiliations";
+  | "affiliations"
+  | "verification";
 
 export function ProfessionalDashboard({ slug }: { slug: string }) {
   return (
@@ -90,6 +92,7 @@ function ProfessionalDashboardContent({ slug }: { slug: string }) {
     { id: "coverage", label: t("nav.coverage") },
     { id: "contacts", label: t("nav.contacts") },
     { id: "affiliations", label: t("nav.affiliations") },
+    { id: "verification", label: t("nav.verification") },
   ] satisfies { id: SectionId; label: string }[];
 
   const checklist = professionalCompleteness({
@@ -138,6 +141,13 @@ function ProfessionalDashboardContent({ slug }: { slug: string }) {
       {section === "coverage" ? <CoverageForm workspace={data} /> : null}
       {section === "contacts" ? <ContactsForm workspace={data} /> : null}
       {section === "affiliations" ? <AffiliationsPanel side="professional" professionalId={data.managed._id} /> : null}
+      {section === "verification" ? (
+        <ProfessionalVerificationPanel
+          membershipRole={data.membershipRole}
+          professionalId={data.managed._id}
+          verificationStatus={data.managed.verificationStatus}
+        />
+      ) : null}
     </DashboardShell>
   );
 }

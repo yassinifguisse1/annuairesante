@@ -338,9 +338,9 @@ Public projections omit memberships, Country User IDs, auth identity, private
 contacts, and verification mutation. Public contacts require `isPublic` and
 `status = active`. Account email is never copied onto the Professional.
 
-Verification, Claims, Company affiliation, Search read models, Reviews, Booking,
-CRM, and payments are out of scope. `verificationStatus` exists as an
-unverified projection only; no mutation can promote it here.
+Claims, Search read models, Reviews, Booking, CRM, and payments are out of
+scope here. Provider self-service still cannot write `verificationStatus`.
+Verification promotion is a separate Step 8 workflow.
 
 ### Spoken languages
 
@@ -494,7 +494,7 @@ it is not represented by a role or account-type field.
   administrative permission.
 - Workspace routes are `noindex, nofollow` and are not sitemap/hreflang
   landings. Public directory pages still use demo fixtures until a later
-  migration. CRM and verification workflows are not implemented here.
+  migration. CRM workflows are not implemented here.
 
 ### Account context and default authenticated destination
 
@@ -544,8 +544,8 @@ Dashboard reads are bounded and use entity/status indexes. Candidate lookup is
 same-account membership plus exact published slug, not a Search read model.
 Public slug queries expose only active relationships between published entities
 and omit actors, contacts, memberships, pending/history states, and timestamps.
-No affiliation rows are seeded. Notifications, Search, Verification,
-employment/HR, CRM, and public fixture migration remain deferred.
+No affiliation rows are seeded. Notifications, Search, employment/HR, CRM, and
+public fixture migration remain deferred.
 
 ## Claims (Step 7)
 
@@ -577,6 +577,42 @@ Claim evidence is visible only to the Claimant and callers with
 until private storage authorization, retention, and deletion controls exist.
 There are no public Claim APIs, public Claim CTAs, email side effects, or seeded
 fake Claim rows.
+
+## Verification (Step 8)
+
+`professionalVerificationRequests` / `companyVerificationRequests` and their
+evidence tables are private workflow records. Request states are `draft`,
+`pending_review`, `needs_more_information`, `approved`, `rejected`, and
+`withdrawn`. Only the active entity owner can create, attach evidence, submit,
+respond, or withdraw. `admin.verification.review` is required to request more
+information, reject, approve, or download as a reviewer. Managers see status
+only.
+
+Evidence stores `Id<'_storage'>`, content type, size, and a sanitized file
+name. Allowed types are PDF, JPEG, PNG, and WebP, at most 5 MiB and 6 files.
+`generateUploadUrl` is issued only for a mutable request owned by the caller.
+Downloads never persist or return `getUrl` results. An authenticated action
+re-authorizes the caller, reads the blob, and returns bytes for the Next.js
+`/api/verification-evidence/:kind/:evidenceId` proxy (`Cache-Control: private,
+no-store`). Drafts are hidden from the admin queue. Approval updates the
+request and the listing `verificationStatus` in one transaction and never
+touches publication, membership, Claims, or Affiliations. It never downgrades
+status. `identity_verified` is not a public badge.
+
+Revocation is a separate administrator mutation
+(`revokeProfessionalVerification` / `revokeCompanyVerification`). It requires
+`admin.verification.review`, a bounded reason, and a current status other than
+`unverified`. It writes `verificationStatus = unverified` and a durable
+revocation event. It does not patch the approved request, evidence, membership,
+Claims, Affiliations, or publication. Admin review shows one current-listing
+revoke control per Professional or Company, not a revoke action on every
+historical approved request.
+
+Residual storage notes: Convex upload URLs are short-lived capability URLs.
+File bytes exist in memory only during an authorized download. There is no
+malware scanning in this step. If a future Convex change made `storage.get`
+publicly reachable without re-authorization, stop and replace the download
+path before accepting new evidence.
 
 Deployment/runbook:
 
