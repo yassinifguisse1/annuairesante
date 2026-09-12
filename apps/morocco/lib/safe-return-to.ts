@@ -19,6 +19,25 @@ export function resolveAppLocaleFromPath(pathname: string): AppLocale {
   return isSupportedLocale(first) ? first : defaultLocale;
 }
 
+/** Distinguish a fresh login from a manual visit, and never redirect during sign-out. */
+export function resolveAuthRouteIntent(options: {
+  justAuthenticated: boolean;
+  requestedReturnTo: string | null;
+  isSigningOut: boolean;
+}): { kind: "wait" | "workspace" } | { kind: "resolve"; requestedReturnTo: string | null } {
+  if (options.isSigningOut) return { kind: "wait" };
+  if (!options.justAuthenticated && !options.requestedReturnTo) {
+    return { kind: "workspace" };
+  }
+  const safePath = sanitizeExplicitReturnTo(options.requestedReturnTo);
+  // Authentication cannot be a post-auth destination (including nested returnTo).
+  const isAuthRoute = safePath !== null && /^\/(fr|ar|en)\/connexion(?:[/?#]|$)/.test(safePath);
+  return {
+    kind: "resolve",
+    requestedReturnTo: isAuthRoute ? null : options.requestedReturnTo,
+  };
+}
+
 export function sanitizeReturnTo(
   value: string | null | undefined,
   locale: AppLocale,

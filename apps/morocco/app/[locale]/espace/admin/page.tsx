@@ -79,7 +79,7 @@ export default async function AdminWorkspacePage({
         </p>
         <Link
           className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full border border-[#142d3220] bg-white px-5 text-sm font-bold text-[#29464b] no-underline transition-colors hover:border-[#087f7859] hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
-          href={pathnames.signIn}
+          href={pathnames.workspaceHome}
         >
           {t("admin.returnToAccount")}
         </Link>
@@ -175,7 +175,7 @@ export default async function AdminWorkspacePage({
 
       <Link
         className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full border border-[#142d3220] bg-white px-5 text-sm font-bold text-[#29464b] no-underline transition-colors hover:border-[#087f7859] hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
-        href={pathnames.signIn}
+        href={pathnames.workspaceHome}
       >
         {t("admin.returnToAccount")}
       </Link>

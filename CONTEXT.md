@@ -221,12 +221,16 @@ The authenticated Morocco area under `/{locale}/espace` where every active Count
 _Avoid_: SaaS admin template, countryUsers.type, merging Professional and Company into one providers table
 
 **Account Workspace**:
-The universal authenticated account hub at `/{locale}/espace`. It composes independent capabilities: an authorized Country User sees an Administration entry point, while Professional and Company activities continue to come only from active entity memberships. Manually opening it is always valid, including for an administrator with no provider activity.
-_Avoid_: Admin account type, forced Admin redirect from `/espace`, hiding provider onboarding from administrators
+The universal authenticated account hub at `/{locale}/espace`. It renders one personal dashboard for every authenticated account and always shows a personal account section (name, account email, account settings). It composes independent capabilities: an authorized Country User sees an Administration entry point, while Professional and Company activities continue to come only from active entity memberships. An Authenticated Visitor with 0 Professional memberships, 0 Company memberships, and 0 admin permissions is a complete, permanent account state that sees an account-ready dashboard, not an "empty" or incomplete one; adding a Provider activity stays optional and Claim remains a separate entry point. Manually opening it is always valid, including for an administrator with no provider activity.
+_Avoid_: Admin account type, forced Admin redirect from `/espace`, forcing a Professional/Company choice at registration, empty-account framing for visitors, hiding provider onboarding from administrators
 
 **Administrative Workspace**:
 The separately protected Morocco administration area at `/{locale}/espace/admin`. Visibility in the Account Workspace is derived from effective administrative permissions, but every Administrative Workspace route still enforces authorization server-side.
 _Avoid_: Client-side role checks, navbar visibility as authorization, platform_owner-only detection
+
+**Personal Account Settings**:
+The private preferences area at `/{locale}/espace/compte` for the current Country User’s display name and preferred language. It belongs to the personal account regardless of any optional provider membership or administrative permission; `/connexion` is reserved for authentication.
+_Avoid_: Settings on the authentication page, another profile identity, provider membership required for preferences
 
 **Default Authenticated Destination**:
 The capability-aware destination used only after a normal login without a valid explicit `returnTo`. An account with administrative access and zero provider activities opens `/{locale}/espace/admin`; every other account opens `/{locale}/espace`. A safe localized explicit `returnTo` always takes precedence.

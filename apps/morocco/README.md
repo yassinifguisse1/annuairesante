@@ -9,6 +9,7 @@ Authenticated users manage listings in a **Provider Workspace**, not CRM.
 | Route                                   | Purpose                                                  |
 | --------------------------------------- | -------------------------------------------------------- |
 | `/{locale}/espace`                      | Activity hub (`getMyProviderActivities`)                 |
+| `/{locale}/espace/compte`               | Personal account settings and preferences               |
 | `/{locale}/espace/onboarding`           | Choose Professional or Company, then name + slug         |
 | `/{locale}/espace/revendications`       | Submit and follow private Claims for existing listings   |
 | `/{locale}/espace/professionnel/{slug}` | Private Professional dashboard                           |
@@ -20,7 +21,67 @@ Public canonical URLs stay `/{locale}/professionnel/{slug}` and `/{locale}/entre
 
 Locales: `fr` (LTR), `ar` (RTL), `en` (LTR). Every workspace string exists in all three catalogs.
 
+## Universal account dashboard
+
+`/{locale}/espace` is the single personal dashboard for every authenticated
+account. It renders the same composition for an Authenticated Visitor, a
+Provider member, an administrator, or any combination.
+
+**Authenticated Visitor / Client is a complete, permanent account state.** A
+`countryUser` may permanently have **0 Professional memberships, 0 Company
+memberships, and 0 admin permissions** and still have a fully useful account —
+this represents the demand/client side of the platform (patient, family member,
+equipment buyer/renter, home-care seeker, ordinary logged-in user). It is not an
+incomplete account and it is never forced through Provider onboarding.
+
+Registration creates only a Convex Auth identity plus a `countryUser`, then opens
+`/espace`. It never asks the user to choose "Professional" or "Company" and never
+creates a Professional, Company, membership, or role. **Professional and Company
+are entities/memberships, never account types** — there is no `accountType`,
+`userType`, `providerType`, `isAdmin`, or visitor/client role.
+
+The dashboard is composed as: header → personal account (name, account email,
+account settings) → Administration (only when `hasAdminAccess`) → My activities
+(active memberships from `getMyProviderActivities`, or an optional-activity
+empty state) → optional Add Professional / Add Company → a clearly separate
+Claim entry point. Future client modules (saved listings, requests, messages,
+appointments, reviews, notifications) are added as new sections once real
+backends exist — no placeholder counters or "coming soon" cards are shipped
+before then. Beyond the personal sections, `/espace` also offers a Quick access
+row linking to the public discovery hubs (professionals, companies, medical
+equipment, home care), so a customer account is useful without any Provider
+activity.
+
+The authenticated area shares one dashboard shell, `account-workspace-shell.tsx`
+(a persistent account sidebar on desktop, an accessible drawer on mobile with
+Escape-to-close and close-on-select), wrapping `/espace`, `/espace/compte`, and
+`/espace/revendications`. The sidebar navigation model is the pure
+`buildAccountNavigation` in `domain/account-navigation.ts` (Personal · Discover ·
+My activities · Administration-when-authorized), with `isAccountNavItemActive`
+driving `aria-current` against next-intl's locale-stripped pathname. The shell is
+navigation only — every route keeps its own server-side authorization. The
+component split is `provider-workspace-home.tsx` (shell + overview connector) →
+`account-dashboard.tsx` (presentation, prop-driven); presentation flags come from
+`deriveAccountDashboard` in `domain/account-activity.ts`. Provider entity
+dashboards (`/espace/professionnel/[slug]`, `/espace/entreprise/[slug]`) keep
+their own entity-specific navigation.
+
 ## Onboarding
+
+`/{locale}/connexion` is authentication only. An already authenticated user
+opening it manually goes to `/{locale}/espace`. A fresh login still uses the
+existing capability destination; explicit private `returnTo` paths are checked
+server-side before navigation. Sign-out keeps its loading overlay and returns
+to `/connexion` without a stale private destination.
+
+Account settings live at `/{locale}/espace/compte`, protected by the existing
+authentication gate. The form reuses `getCurrentUser` and
+`updateMyPreferences`: display name and preferred language are editable, and
+the session account email is read-only. Saving confirms in place; the language
+selector controls the current page language. No second identity or provider
+membership is required. The dashboard and desktop/mobile account menus link
+to this one route. It inherits `noindex, nofollow` and has no public sitemap
+or hreflang entry.
 
 1. Normal **Créer un compte** registration creates only Convex Auth + an active
    `countryUser`. Zero provider memberships is a valid permanent Authenticated
@@ -54,7 +115,7 @@ fallback. Manually opening `/espace` never triggers an administrator redirect.
 
 The account hub shows an Administration card only when `hasAdminAccess` is
 true, followed by the existing provider activities or onboarding state. The
-compact authenticated account menu always offers **My workspace** and **Sign
+compact authenticated account menu always offers **My workspace**, **Account settings**, and **Sign
 out**, and adds **Administration** only for authorized users. These links are
 discovery aids: `/espace/admin` and its children retain their server-side
 permission checks. Bare `platform_admin` and `country_staff` role labels do not

@@ -57,6 +57,7 @@ function ConfiguredAuthAccountControl({
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.currentTarget.open = false;
+          event.currentTarget.querySelector("summary")?.focus();
         }
       }}
     >
@@ -90,6 +91,12 @@ function ConfiguredAuthAccountControl({
           href={pathnames.workspaceHome}
         >
           {nav("myWorkspace")}
+        </Link>
+        <Link
+          className="min-h-10 rounded-xl px-3 py-2.5 text-sm font-bold text-[#29464b] no-underline transition-colors hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
+          href={pathnames.workspaceAccount}
+        >
+          {nav("accountSettings")}
         </Link>
         {visibility.showAdministration ? (
           <Link

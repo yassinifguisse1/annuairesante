@@ -25,6 +25,7 @@ export const pathnames = {
   search: "/recherche",
   signIn: "/connexion",
   workspaceHome: "/espace",
+  workspaceAccount: "/espace/compte",
   workspaceOnboarding: "/espace/onboarding",
   workspaceClaims: "/espace/revendications",
   workspaceAdminClaims: "/espace/admin/revendications",

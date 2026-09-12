@@ -1,8 +1,8 @@
 "use client";
 
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useMutation, useQuery } from "convex/react";
-import { LoaderCircle, LogOut } from "lucide-react";
+import { useQuery } from "convex/react";
+import { LoaderCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import {
@@ -19,11 +19,12 @@ import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-withou
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
 import { api } from "@/convex/_generated/api";
 import { authSubmitLabelKey } from "@/lib/auth-transition";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { isSupportedLocale } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
 import {
   resolveAppLocaleFromPath,
+  resolveAuthRouteIntent,
   toLocaleRelativePath,
 } from "@/lib/safe-return-to";
 import { pathnames } from "@/routing/pathnames";
@@ -35,9 +36,6 @@ const fieldClassName =
 
 const primaryButtonClassName =
   "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#087f78] px-5 text-sm font-bold text-white shadow-[0_12px_28px_rgba(8,127,120,0.18)] transition-[background-color,transform,box-shadow] hover:-translate-y-px hover:bg-[#09645f] hover:shadow-[0_16px_32px_rgba(8,127,120,0.22)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transform-none motion-reduce:transition-none";
-
-const secondaryButtonClassName =
-  "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#142d3220] bg-white px-5 text-sm font-bold text-[#29464b] transition-colors hover:border-[#087f7859] hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]";
 
 function AuthField({
   id,
@@ -94,13 +92,10 @@ function ConfiguredAuthPanel() {
   const startOnRegister = searchParams.get("mode") === "register";
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { signIn } = useAuthActions();
-  const { signOut, isSigningOut } = useSignOutWithoutReturnTo();
+  const { isSigningOut } = useSignOutWithoutReturnTo();
   const currentUser = useQuery(
     api.users.queries.getCurrentUser,
     isAuthenticated ? {} : "skip",
-  );
-  const updateMyPreferences = useMutation(
-    api.users.mutations.updateMyPreferences,
   );
   const router = useRouter();
   const [flow, setFlow] = useState<AuthFlow>(
@@ -112,39 +107,46 @@ function ConfiguredAuthPanel() {
   const formId = useId();
   const emailId = `${formId}-email`;
   const passwordId = `${formId}-password`;
-  const displayNameId = `${formId}-displayName`;
-  const localeId = `${formId}-preferredLocale`;
-  const shouldResolveDestination = Boolean(
-    justAuthenticated || requestedReturnTo,
-  );
+  const authRouteIntent = resolveAuthRouteIntent({
+    justAuthenticated,
+    requestedReturnTo,
+    isSigningOut,
+  });
+  const shouldResolveDestination = authRouteIntent.kind === "resolve";
   const destinationResult = useQuery(
     api.workspace.queries.resolveAuthorizedPostLoginDestination,
     isAuthenticated && currentUser && shouldResolveDestination
       ? {
           locale,
-          requestedReturnTo,
+          requestedReturnTo: authRouteIntent.requestedReturnTo,
         }
       : "skip",
   );
 
   useEffect(() => {
-    if (currentUser === undefined || currentUser === null) return;
-    if (destinationResult === undefined) return;
-    if (justAuthenticated || requestedReturnTo) {
-      const destination = destinationResult.destination;
-      const destinationLocale = resolveAppLocaleFromPath(destination);
-      router.replace(toLocaleRelativePath(destination, destinationLocale), {
-        locale: destinationLocale,
-      });
+    if (isSigningOut || !isAuthenticated || !currentUser) return;
+    if (!shouldResolveDestination) {
+      router.replace(pathnames.workspaceHome);
+      return;
     }
+    if (destinationResult === undefined) return;
+    const destination = destinationResult.destination;
+    const destinationLocale = resolveAppLocaleFromPath(destination);
+    router.replace(toLocaleRelativePath(destination, destinationLocale), {
+      locale: destinationLocale,
+    });
   }, [
     currentUser,
     destinationResult,
-    justAuthenticated,
-    locale,
-    requestedReturnTo,
+    isAuthenticated,
+    isSigningOut,
+    shouldResolveDestination,
     router,
   ]);
+
+  if (isSigningOut) {
+    return <AuthLoadingState label={t("signingOut")} />;
+  }
 
   if (isLoading) {
     return <AuthLoadingState label={t("loading")} />;
@@ -300,129 +302,7 @@ function ConfiguredAuthPanel() {
     return <AuthLoadingState label={t("provisioning")} />;
   }
 
-  if (shouldResolveDestination && destinationResult === undefined) {
-    // Credentials accepted; hold a clear transitional state while the
-    // authorized destination is resolved instead of flashing the account form.
-    return <AuthLoadingState label={t("preparingWorkspace")} />;
-  }
-
-  async function handlePreferences(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    const formData = new FormData(event.currentTarget);
-    const requestedLocale = String(formData.get("preferredLocale"));
-    const preferredLocale = isSupportedLocale(requestedLocale)
-      ? requestedLocale
-      : "fr";
-
-    try {
-      const updated = await updateMyPreferences({
-        displayName: String(formData.get("displayName")),
-        preferredLocale,
-      });
-      router.push(pathnames.workspaceHome, {
-        locale: updated.preferredLocale,
-      });
-    } catch {
-      setError(t("preferencesError"));
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <div className="grid gap-6 ">
-      <div className="rounded-2xl border border-[#087f7818] bg-[#f4fbf9] px-4 py-4">
-        <p className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.2rem] font-medium tracking-[-0.03em] text-[#171d1f]">
-          {currentUser.displayName}
-        </p>
-        <p className="mt-1 text-sm text-[#567176]">{currentUser.email}</p>
-      </div>
-
-      <div className="grid gap-1">
-        <h2 className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.35rem] font-medium tracking-[-0.035em] text-[#171d1f]">
-          {t("preferencesHeading")}
-        </h2>
-        <p className="text-sm leading-6 text-[#567176]">
-          {t("preferencesLead")}
-        </p>
-      </div>
-
-      <form className="grid gap-4" onSubmit={handlePreferences}>
-        <AuthField id={displayNameId} label={t("displayName")}>
-          <input
-            className={fieldClassName}
-            defaultValue={currentUser.displayName}
-            id={displayNameId}
-            maxLength={100}
-            name="displayName"
-            required
-          />
-        </AuthField>
-
-        <AuthField id={localeId} label={t("preferredLocale")}>
-          <select
-            className={fieldClassName}
-            defaultValue={currentUser.preferredLocale}
-            id={localeId}
-            name="preferredLocale"
-          >
-            <option value="fr">{t("localeFr")}</option>
-            <option value="ar">{t("localeAr")}</option>
-            <option value="en">{t("localeEn")}</option>
-          </select>
-        </AuthField>
-
-        {error ? (
-          <p
-            className="rounded-xl border border-[#c5303026] bg-[#fff5f5] px-3.5 py-3 text-sm font-semibold text-[#9b2c2c]"
-            role="alert"
-          >
-            {error}
-          </p>
-        ) : null}
-
-        <button
-          className={primaryButtonClassName}
-          disabled={submitting}
-          type="submit"
-        >
-          {submitting ? (
-            <LoaderCircle
-              aria-hidden="true"
-              className="animate-spin"
-              size={18}
-              strokeWidth={2}
-            />
-          ) : null}
-          {submitting ? t("submitting") : t("savePreferences")}
-        </button>
-      </form>
-
-      <Link className={secondaryButtonClassName} href={pathnames.workspaceHome}>
-        {t("goToWorkspace")}
-      </Link>
-      <button
-        aria-busy={isSigningOut || undefined}
-        className={secondaryButtonClassName}
-        disabled={isSigningOut}
-        onClick={() => void signOut()}
-        type="button"
-      >
-        {isSigningOut ? (
-          <LoaderCircle
-            aria-hidden="true"
-            className="animate-spin motion-reduce:animate-none"
-            size={16}
-            strokeWidth={2}
-          />
-        ) : (
-          <LogOut aria-hidden="true" size={16} strokeWidth={2} />
-        )}
-        {isSigningOut ? t("signingOut") : t("signOut")}
-      </button>
-    </div>
-  );
+  return <AuthLoadingState label={t("preparingWorkspace")} />;
 }
 
 export function AuthPanel() {
