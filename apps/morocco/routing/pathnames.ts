@@ -30,6 +30,7 @@ export const pathnames = {
   workspaceClaims: "/espace/revendications",
   workspaceAdminClaims: "/espace/admin/revendications",
   workspaceAdminVerification: "/espace/admin/verification",
+  workspaceAdminProfessionals: "/espace/admin/professionnels",
   workspaceProfessional: (slug: string) => `/espace/professionnel/${slug}`,
   workspaceCompany: (slug: string) => `/espace/entreprise/${slug}`,
   workspace: {
@@ -40,6 +41,7 @@ export const pathnames = {
     claims: "/espace/revendications",
     adminClaims: "/espace/admin/revendications",
     adminVerification: "/espace/admin/verification",
+    adminProfessionals: "/espace/admin/professionnels",
   },
 } as const;
 

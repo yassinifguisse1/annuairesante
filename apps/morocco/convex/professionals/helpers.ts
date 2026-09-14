@@ -260,10 +260,6 @@ export async function requireProfessionalManageAccess(
 ) {
   await requireProfessional(ctx, professionalId);
   const countryUser = await requireActiveCountryUser(ctx);
-  if (await hasPermission(ctx, countryUser._id, "professionals.manage")) {
-    return { countryUser, via: "admin" as const, membership: null };
-  }
-
   const membership = await findMembership(ctx, professionalId, countryUser._id);
   if (
     membership !== null &&
@@ -271,6 +267,10 @@ export async function requireProfessionalManageAccess(
     (membership.role === "owner" || membership.role === "manager")
   ) {
     return { countryUser, via: "member" as const, membership };
+  }
+
+  if (await hasPermission(ctx, countryUser._id, "professionals.manage")) {
+    return { countryUser, via: "admin" as const, membership: null };
   }
 
   professionalError(

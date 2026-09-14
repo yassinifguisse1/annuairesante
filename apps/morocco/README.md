@@ -15,6 +15,7 @@ Authenticated users manage listings in a **Provider Workspace**, not CRM.
 | `/{locale}/espace/professionnel/{slug}` | Private Professional dashboard                           |
 | `/{locale}/espace/entreprise/{slug}`    | Private Company dashboard                                |
 | `/{locale}/espace/admin`                | Platform administration (moderation remains admin-owned) |
+| `/{locale}/espace/admin/professionnels` | Professional publication queue (`professionals.publish`) |
 | `/{locale}/espace/admin/revendications` | Review Claims with `claims.manage`                       |
 
 Public canonical URLs stay `/{locale}/professionnel/{slug}` and `/{locale}/entreprise/{slug}`. Workspace routes are `noindex, nofollow` and are not sitemap or hreflang landings.
@@ -121,7 +122,7 @@ discovery aids: `/espace/admin` and its children retain their server-side
 permission checks. Bare `platform_admin` and `country_staff` role labels do not
 qualify without an effective administrative permission.
 
-Admin remains responsible for publication, suspension, moderation, and exceptional support. Existing admin create/publish mutations stay available as operator capabilities and are not the normal UI.
+Admin remains responsible for publication, suspension, moderation, and exceptional support. Professional publication has a minimal Admin moderation queue at `/{locale}/espace/admin/professionnels` for users with `professionals.publish`. Other admin create/publish mutations remain available as operator capabilities where no UI exists yet.
 
 ## Self-creation security
 
@@ -193,13 +194,62 @@ current listing status back to `unverified` without changing the historical
 approved request. The admin queue shows that current status once per listing.
 No fake verification rows are seeded.
 
-## Not in this step
+## Public directory and SEO (Step 9)
+
+All public Professional and Company surfaces now read from the Morocco Convex
+deployment through validator-backed public projections. This includes canonical
+profiles, directory hubs, specialty and specialty/city discovery, medical
+equipment, home-care service, city pages, and the homepage provider sections.
+Only `profileStatus = published` records resolve publicly. Draft, pending,
+suspended, and archived records behave as not found on profile routes and never
+enter lists or the sitemap.
+
+The browser never receives raw entity documents. Public projections omit
+memberships, Country User/Auth identifiers, Claim and Verification Request
+records, lifecycle/reviewer fields, private contacts, storage identifiers, and
+internal timestamps. A public “Verified” badge is derived only from
+`professional_verified` or `company_verified`; `identity_verified` remains
+private trust state. Public website contacts are revalidated as credential-free
+HTTP(S) URLs at the read boundary, including for legacy records.
+
+Directories use bounded, paginated, index-backed Convex queries. Filters map to
+canonical Profession, Specialty, Service, Company Category, Equipment Type,
+spoken-language, Physical Location city, and explicit Service Area city
+relationships. Physical Location and Service Area remain visibly distinct.
+City and service-area filters prefer indexed candidate anchors; remaining
+secondary filters refill from bounded candidate batches so pages are not left
+sparse. Home-care and city discovery pages paginate professionals and companies
+with independent `proCursor` / `companyCursor` params. Search and faceted
+query-string URLs are functional but `noindex`; they are never canonical
+sitemap landings.
+
+Canonical profile URLs remain `/{locale}/professionnel/{slug}` and
+`/{locale}/entreprise/{slug}` in FR, AR, and EN. JSON-LD is built from the same
+safe projection and escaped before insertion into a script element. Sitemap
+entries come from paginated published records and active catalog relationships:
+provider profiles are included directly, while city combinations require real
+relationships and the configured minimum count. Empty/thin routes remain
+resolvable where useful but stay out of the sitemap and are `noindex`.
+
+Legacy provider fixtures and their old presentation components remain isolated
+as design/regression-test artifacts only. No production App Router page imports
+them, and they must not be used for runtime identity, verification, contact,
+metadata, JSON-LD, or sitemap data. Do not seed fake providers; create QA
+listings through legitimate onboarding/admin publication workflows.
+
+For Morocco **development** only, `convex/devQaStep9.ts` can create four
+deterministic Step 9 QA listings when
+`QA_DEV_MUTATIONS_ENABLED=true` on the development Convex deployment. It never
+runs in production seeds and never invents taxonomy/geography.
+
+## Not in Step 9
 
 - CRM
-- Search/read models
-- Migrating public directory fixtures to Convex (provider data is real Convex; public pages still use demo fixtures)
+- Step 10 domains such as booking, reviews, messaging, subscriptions, payments,
+  inventory, analytics, or a separate search-document pipeline
 
-Do not seed fake providers. Create test listings only through the onboarding UI.
+Do not seed fake providers. Create test listings only through legitimate UI and
+administrative workflows.
 
 ## Commands
 

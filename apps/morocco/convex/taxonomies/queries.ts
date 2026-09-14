@@ -194,6 +194,18 @@ export const getServiceBySlug = query({
   },
 });
 
+export const listActiveServices = query({
+  args: {},
+  returns: v.array(serviceDocumentValidator),
+  handler: async (ctx) =>
+    sortCatalog(
+      await ctx.db
+        .query("services")
+        .withIndex("by_status", (index) => index.eq("status", "active"))
+        .take(MAXIMUM_PUBLIC_CATALOG_ITEMS),
+    ),
+});
+
 export const listActiveCompanyCategories = query({
   args: {},
   returns: v.array(companyCategoryDocumentValidator),
@@ -288,4 +300,16 @@ export const getEquipmentTypeBySlug = query({
     );
     return category?.status === "active" ? equipmentType : null;
   },
+});
+
+export const listActiveEquipmentTypes = query({
+  args: {},
+  returns: v.array(equipmentTypeDocumentValidator),
+  handler: async (ctx) =>
+    sortCatalog(
+      await ctx.db
+        .query("equipmentTypes")
+        .withIndex("by_status", (index) => index.eq("status", "active"))
+        .take(MAXIMUM_PUBLIC_CATALOG_ITEMS),
+    ),
 });

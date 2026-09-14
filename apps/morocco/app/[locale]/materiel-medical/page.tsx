@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
+import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { EquipmentDirectoryPage } from "@/components/equipment/equipment-directory-page";
-import { queryEquipmentDirectory } from "@/config/equipment-directory";
-import {
-  parseEquipmentDirectoryParams,
-  type DirectorySearchParams,
-} from "@/routing/filters";
+import { PublicCatalogHub } from "@/components/public-directory/public-discovery-pages";
+import { getPublicDirectoryCatalogs } from "@/lib/public-directory";
+import type { DirectorySearchParams } from "@/routing/filters";
+import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
 import { buildEquipmentHubMetadata } from "@/seo/builders";
 import { buildEquipmentDirectoryJsonLd } from "@/seo/equipment-directory-json-ld";
@@ -16,6 +15,8 @@ type EquipmentHubPageProps = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<DirectorySearchParams>;
 };
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -27,20 +28,14 @@ export async function generateMetadata({
 
 export default async function EquipmentHubPage({
   params,
-  searchParams,
 }: EquipmentHubPageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
-  const query = parseEquipmentDirectoryParams(await searchParams);
-  const result = queryEquipmentDirectory({
-    locale,
-    filters: query.filters,
-    sort: query.sort,
-    ...(query.cursor ? { cursor: query.cursor } : {}),
-    limit: 3,
-  });
+  const [catalogs, t] = await Promise.all([
+    getPublicDirectoryCatalogs(locale),
+    getTranslations("equipmentDirectory"),
+  ]);
   const document = buildEquipmentHubMetadata(locale);
-  const t = await getTranslations("equipmentDirectory");
   const jsonLd = buildEquipmentDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
@@ -48,19 +43,15 @@ export default async function EquipmentHubPage({
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <EquipmentDirectoryPage
+      <PublicCatalogHub
         breadcrumbs={document.breadcrumbs}
-        canonicalPath={document.canonicalPath}
-        context="hub"
-        filters={query.filters}
-        guideSlug="comment-choisir-lit-medicalise"
+        eyebrow={t("eyebrow")}
+        hrefFor={pathnames.equipment}
         intro={t("hubIntro")}
-        locale={locale}
-        result={result}
-        sort={query.sort}
+        options={catalogs.equipmentTypes}
         title={t("hubTitle")}
       />
     </>

@@ -40,6 +40,10 @@ _Avoid_: Filtered URL, search-result URL, city-scoped profile URL
 A functional filtered or query URL that helps visitors search. It is not a canonical landing page.
 _Avoid_: SEO landing page, indexable filter combination
 
+**Public Directory Read Model**:
+The explicit, validator-backed projection used by a Country Application to expose published Professional and Company facts. It contains only public identity, approved localized narrative, canonical taxonomy relationships, explicit Physical Locations and Service Areas, safe public contacts, public affiliations, and the derived public verification badge. It is distinct from stored domain records and from private workspace/admin projections.
+_Avoid_: Returning raw Convex documents, exposing lifecycle or actor IDs, using frontend fixtures as runtime providers
+
 **Static UI copy**:
 User-facing chrome owned by a Country Application and stored in next-intl message files (`navigation`, `hero`, `seo`, and other UI namespaces).
 _Avoid_: Putting company names, professional bios, or Convex-managed fields into message files
@@ -143,6 +147,10 @@ _Avoid_: Occupation directory, appointment booking, automatically indexed servic
 **City Hub Page**:
 A public discovery page for one city inside a Country Application. Its Canonical URL is `/{locale}/villes/{citySlug}`. It links to existing specialty, equipment, and home-care city pages and must not replace those intents or invent nested city URLs. A resolvable city route is not automatically indexable.
 _Avoid_: Nested city specialty URL, city product URL, automatically indexed thin city page
+
+**Public Directory Fixture**:
+A design/test artifact that may model layout or filtering behavior but is never a production provider source. Production public routes, homepage provider sections, metadata, structured data, and sitemap eligibility use only published Morocco Convex records.
+_Avoid_: Demo provider displayed as real, fixture-derived verification, fixture-generated sitemap URL
 
 **Region**:
 The highest administrative geography level represented inside one Country Application. A Region contains Provinces / Prefectures and Cities but does not imply service availability.

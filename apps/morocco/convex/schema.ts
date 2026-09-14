@@ -270,7 +270,11 @@ export default defineSchema({
   professionals: defineTable(professionalFieldsValidator.fields)
     .index("by_slug", ["slug"])
     .index("by_profile_status", ["profileStatus"])
-    .index("by_profile_status_and_updated", ["profileStatus", "updatedAt"]),
+    .index("by_profile_status_and_updated", ["profileStatus", "updatedAt"])
+    .searchIndex("search_display_name", {
+      searchField: "displayName",
+      filterFields: ["profileStatus"],
+    }),
 
   professionalMembers: defineTable(professionalMemberFieldsValidator.fields)
     .index("by_user", ["countryUserId"])
@@ -358,7 +362,11 @@ export default defineSchema({
   companies: defineTable(companyFieldsValidator.fields)
     .index("by_slug", ["slug"])
     .index("by_profile_status", ["profileStatus"])
-    .index("by_profile_status_and_updated", ["profileStatus", "updatedAt"]),
+    .index("by_profile_status_and_updated", ["profileStatus", "updatedAt"])
+    .searchIndex("search_display_name", {
+      searchField: "displayName",
+      filterFields: ["profileStatus"],
+    }),
 
   companyMembers: defineTable(companyMemberFieldsValidator.fields)
     .index("by_user", ["countryUserId"])

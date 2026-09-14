@@ -273,10 +273,9 @@ after the authorization seed:
 pnpm --filter @annuaire-sante/morocco exec convex run taxonomies/seed:seedTaxonomies
 ```
 
-Taxonomy existence does not imply a public SEO page is indexable. Existing
-static frontend catalogs and routes remain authoritative for rendering until a
-separate migration can preserve complete FR/AR coverage, static generation,
-canonical URLs, and indexability rules.
+Taxonomy existence does not imply a public SEO page is indexable. Public
+catalogs are read from Convex, while sitemap/indexability requires real
+published provider relationships and the Step 9 minimum-count rules.
 
 ## Professional domain
 
@@ -338,8 +337,9 @@ Public projections omit memberships, Country User IDs, auth identity, private
 contacts, and verification mutation. Public contacts require `isPublic` and
 `status = active`. Account email is never copied onto the Professional.
 
-Claims, Search read models, Reviews, Booking, CRM, and payments are out of
-scope here. Provider self-service still cannot write `verificationStatus`.
+Claims, a duplicated search-document pipeline, Reviews, Booking, CRM, and
+payments are outside the Professional domain step. Provider self-service still
+cannot write `verificationStatus`.
 Verification promotion is a separate Step 8 workflow.
 
 ### Spoken languages
@@ -352,8 +352,8 @@ pnpm --filter @annuaire-sante/morocco exec convex run professionals/seed:seedLan
 ```
 
 Run twice. The second run should report only skipped records. Do not seed demo
-Professional fixtures as production providers. Existing public Professional
-pages remain static until reviewed real records exist.
+Professional fixtures as production providers. Public Professional routes read
+only reviewed, published records through the Step 9 public projection.
 
 Future service-specific coverage, if needed, will use an explicit relationship
 table rather than nullable polymorphic fields on `professionalServiceAreas`.
@@ -438,16 +438,17 @@ Branches reference `locations`; they do not duplicate address hierarchy.
 Physical Location never creates a Service Area. Company Service Areas store
 explicit typed hierarchy IDs and reject cross-parent input. Growing admin lists
 are paginated, public resolution uses `companies.by_slug`, relationship loads
-are bounded and index-backed, and future discovery is supported by taxonomy and
-status indexes. No Redis or Search read model is introduced.
+are bounded and index-backed, and public discovery uses taxonomy, location,
+service-area, verification, status, and search indexes. No Redis or duplicated
+search-document store is introduced.
 
 ### Fixture and future-domain policy
 
-The five existing frontend Company profiles are demo fixtures: they contain
-placeholder URLs/phones, invented addresses/capabilities, and unsupported
-verification claims. They are intentionally not imported into Convex. Existing
-Company pages remain static until reviewed real records with complete FR/AR/EN
-content can replace them without preserving fake ratings or verification data.
+The legacy frontend Company and Professional fixtures contain placeholder
+URLs/phones, invented addresses/capabilities, and unsupported verification
+claims. They are intentionally not imported into Convex and are retained only
+as isolated design/regression-test artifacts. No production App Router route,
+homepage section, metadata builder, JSON-LD builder, or sitemap reads them.
 
 Claims, Verification workflows/documents, Branch Services, Branch Equipment,
 Search documents, media ownership, reviews,
@@ -483,6 +484,10 @@ it is not represented by a role or account-type field.
 - Owners and managers may submit `draft` → `pending_review` and withdraw back
   to draft. `professionals.publish` / `companies.publish` remain administrator
   permissions. Entity ownership never grants publication or verification.
+  Morocco exposes a minimal Professional publication / moderation queue at
+  `/{locale}/espace/admin/professionnels` for users with `professionals.publish`
+  (pending_review → published via `publishProfessional`). This is not a full
+  Professional admin-management suite.
 - Safe location operations create a **new** `locations` row. Members still do
   not receive `geography.manage`. Address updates of possibly shared Locations
   stay restricted; members archive their own link or Branch instead of
@@ -493,8 +498,8 @@ it is not represented by a role or account-type field.
   manage several Professionals and Companies at once, independently of any
   administrative permission.
 - Workspace routes are `noindex, nofollow` and are not sitemap/hreflang
-  landings. Public directory pages still use demo fixtures until a later
-  migration. CRM workflows are not implemented here.
+  landings. Public directory pages use only published Convex projections. CRM
+  workflows are not implemented here.
 
 ### Account context and default authenticated destination
 
@@ -544,8 +549,60 @@ Dashboard reads are bounded and use entity/status indexes. Candidate lookup is
 same-account membership plus exact published slug, not a Search read model.
 Public slug queries expose only active relationships between published entities
 and omit actors, contacts, memberships, pending/history states, and timestamps.
-No affiliation rows are seeded. Notifications, Search, employment/HR, CRM, and
-public fixture migration remain deferred.
+No affiliation rows are seeded. Notifications, employment/HR, CRM, and a
+separate search-document pipeline remain deferred.
+
+## Safe public directory read models and SEO (Step 9)
+
+`publicDirectory/validators.ts` defines the only browser-facing Professional
+and Company profile/card contracts. `publicDirectory/present.ts` constructs
+them from canonical records and active relationships; it never returns raw
+documents. Public reads expose only published identities, locale-specific
+narrative without English-to-French fallback, active taxonomy links, active
+Physical Locations, explicit Service Areas, safe active/public contacts, and
+active affiliations whose counterpart is also published. Private Branches,
+contacts, members, Country Users/Auth subjects, Claims, Verification Requests,
+storage IDs, reviewer/actor data, lifecycle status, and internal timestamps are
+excluded.
+
+The public trust projection is boolean and intentionally narrow:
+`professional_verified` and `company_verified` render the public badge;
+`identity_verified` and raw `verificationStatus` never cross the boundary.
+HTTP(S), E.164, and email contact validation is repeated at presentation time so
+unsafe legacy values cannot become `href` or JSON-LD data.
+
+`publicDirectory/queries.ts` provides paginated profile cards, filter read
+models, and compact paginated sitemap projections. Growing provider reads use
+publication/search/taxonomy/city index anchors and bounded relationship
+loads—no table-wide `.collect()` or cross-product generation. When secondary
+filters (verified, multi-dimension intersections) drop candidates after an
+indexed page, the query rescans a bounded number of candidate batches so public
+pages are not left sparse while more matches remain. Equipment capabilities
+come only from `companyEquipment`; city filtering keeps Branch/Professional
+Physical Location separate from explicit Service Area. Discovery hubs for
+home-care and cities paginate professionals and companies independently through
+`proCursor` / `companyCursor` search-result params (always `noindex`).
+
+The sitemap consumes those compact projections once, aggregates only observed
+active relationships, and emits canonical FR/AR/EN provider pages plus eligible
+specialty, service, equipment, and city landings. Search, faceted, cursor,
+workspace, admin, draft, pending, suspended, archived, empty, and thin URLs are
+excluded. Profile pages remain canonical by locale-independent Public Slug.
+
+## Development-only Step 9 QA listings
+
+`devQaStep9.ts` is a guarded DEVELOPMENT-ONLY helper (same
+`QA_DEV_MUTATIONS_ENABLED=true` gate as `devQa.ts`). It idempotently creates
+four deterministic listings for public-directory manual QA:
+
+- `dr-qa-public-step-9` (published Professional)
+- `dr-qa-draft-step-9` (draft Professional)
+- `qa-medical-public-step-9` (published Company)
+- `qa-medical-draft-step-9` (draft Company)
+
+It resolves existing active taxonomy/geography by key/slug, creates no
+memberships, and never inserts catalog rows. Cleanup deletes only those four
+slugs and their owned relationships/locations.
 
 ## Claims (Step 7)
 

@@ -1,54 +1,64 @@
 import type { BreadcrumbItem } from "@annuaire-sante/seo/contracts";
 
-import type { CompanyProfile } from "@/domain/company";
-import type { LocalizedCompanyCopy } from "@/domain/company";
+import type { PublicCompanyProfile } from "@/convex/publicDirectory/validators";
 import { canonicalAbsolute } from "@/seo/document";
 
+function areaName(area: PublicCompanyProfile["serviceAreas"][number]) {
+  return (
+    area.neighborhood?.name ??
+    area.city?.name ??
+    area.provincePrefecture?.name ??
+    area.region.name
+  );
+}
+
 export function buildCompanyJsonLd(options: {
-  company: CompanyProfile;
-  copy: LocalizedCompanyCopy;
+  company: PublicCompanyProfile;
   canonicalPath: `/${string}`;
   breadcrumbs: readonly BreadcrumbItem[];
 }) {
   const canonical = canonicalAbsolute(options.canonicalPath);
-  const image = new URL(
-    options.company.coverImage.src,
-    canonicalAbsolute("/"),
-  ).toString();
-  const sameAs = [
-    ...(options.company.website ? [options.company.website] : []),
-    ...options.company.socialLinks
-      .map((link) => link.url)
-      .filter((url) => url !== options.company.website),
+  const primaryBranch =
+    options.company.branches.find((item) => item.isPrimary) ??
+    options.company.branches[0];
+  const allContacts = [
+    ...options.company.contactMethods,
+    ...(primaryBranch?.contactMethods ?? []),
   ];
+  const phone = allContacts.find((item) => item.type === "phone")?.value;
+  const website = allContacts.find((item) => item.type === "website")?.value;
+  const areas = options.company.serviceAreas.flatMap((area) => {
+    const name = areaName(area);
+    return name ? [{ "@type": "Place", name }] : [];
+  });
 
   return [
     {
       "@context": "https://schema.org",
-      "@type": options.company.schemaType,
-      name: options.company.name,
-      description: options.copy.shortDescription,
-      image,
+      "@type": "Organization",
+      name: options.company.displayName,
       url: canonical,
-      ...(options.company.phone ? { telephone: options.company.phone } : {}),
-      ...(sameAs.length > 0 ? { sameAs } : {}),
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: options.copy.address,
-        addressLocality: options.copy.city,
-        addressCountry: "MA",
-      },
-      areaServed: options.copy.interventionZones.map((zone) => ({
-        "@type": "Place",
-        name: zone,
-      })),
-      ...(options.copy.openingHours.length > 0
+      ...(options.company.description
+        ? { description: options.company.description }
+        : {}),
+      ...(phone ? { telephone: phone } : {}),
+      ...(website ? { sameAs: [website] } : {}),
+      ...(primaryBranch
         ? {
-            openingHours: options.copy.openingHours.map(
-              (slot) => `${slot.days} ${slot.hours}`,
-            ),
+            address: {
+              "@type": "PostalAddress",
+              streetAddress: primaryBranch.location.addressLine1,
+              ...(primaryBranch.location.postalCode
+                ? { postalCode: primaryBranch.location.postalCode }
+                : {}),
+              ...(primaryBranch.location.city.name
+                ? { addressLocality: primaryBranch.location.city.name }
+                : {}),
+              addressCountry: "MA",
+            },
           }
         : {}),
+      ...(areas.length > 0 ? { areaServed: areas } : {}),
     },
     {
       "@context": "https://schema.org",

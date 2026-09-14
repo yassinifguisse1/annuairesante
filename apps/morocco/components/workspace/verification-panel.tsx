@@ -135,7 +135,7 @@ function VerificationPanel({
       request.status === "pending_review" ||
       request.status === "needs_more_information",
   );
-  const canSubmit = membershipRole === "owner";
+  const canSubmit = data?.isOwner === true;
 
   return (
     <DashboardSection

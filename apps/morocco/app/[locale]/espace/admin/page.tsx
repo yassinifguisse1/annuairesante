@@ -163,6 +163,16 @@ export default async function AdminWorkspacePage({
                 >
                   {t("admin.open")}
                 </Link>
+              ) : section === "professionals" &&
+                authorization?.permissionKeys.includes(
+                  "professionals.publish",
+                ) ? (
+                <Link
+                  className="shrink-0 text-[0.68rem] font-bold tracking-[0.08em] text-[#09645f] uppercase underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
+                  href={pathnames.workspaceAdminProfessionals}
+                >
+                  {t("admin.open")}
+                </Link>
               ) : (
                 <span className="shrink-0 text-[0.68rem] font-bold tracking-[0.08em] text-[#6b8185] uppercase">
                   {t("admin.comingSoon")}

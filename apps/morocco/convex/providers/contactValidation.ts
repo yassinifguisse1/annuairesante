@@ -7,6 +7,35 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type ValidationFailure = (code: string, message: string) => never;
 
+export function isSafeProviderContactValue(
+  type: ProviderContactType,
+  value: string,
+): boolean {
+  const trimmed = value.trim();
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > MAXIMUM_PROVIDER_CONTACT_VALUE_LENGTH
+  ) {
+    return false;
+  }
+  if (type === "phone" || type === "whatsapp") {
+    return PHONE_PATTERN.test(trimmed);
+  }
+  if (type === "email") {
+    return EMAIL_PATTERN.test(trimmed) && !trimmed.includes(" ");
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      parsed.username === "" &&
+      parsed.password === ""
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function sanitizeProviderWebsiteUrl(
   value: string,
   fail: ValidationFailure,

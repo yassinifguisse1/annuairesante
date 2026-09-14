@@ -15,6 +15,7 @@ import {
 } from "./validators";
 
 const MAXIMUM_PUBLIC_REGIONS = 64;
+const MAXIMUM_PUBLIC_CITIES = 512;
 const MAXIMUM_CITY_SEARCH_RESULTS = 20;
 
 export const CITY_BY_SLUG_INDEX = "by_slug" as const;
@@ -116,6 +117,23 @@ export const getCityBySlug = query({
       .withIndex(CITY_BY_SLUG_INDEX, (index) => index.eq("slug", slug))
       .unique();
     return city?.status === "active" ? city : null;
+  },
+});
+
+export const listActiveCities = query({
+  args: {},
+  returns: v.array(cityDocumentValidator),
+  handler: async (ctx) => {
+    const cities = await ctx.db
+      .query("cities")
+      .withIndex("by_status", (index) => index.eq("status", "active"))
+      .take(MAXIMUM_PUBLIC_CITIES);
+    return [...cities].sort(
+      (left, right) =>
+        (left.sortOrder ?? Number.MAX_SAFE_INTEGER) -
+          (right.sortOrder ?? Number.MAX_SAFE_INTEGER) ||
+        left.nameFr.localeCompare(right.nameFr, "fr"),
+    );
   },
 });
 

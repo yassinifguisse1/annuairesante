@@ -7,15 +7,26 @@ import { v } from "convex/values";
 
 import { query } from "../_generated/server";
 import { requirePermission } from "../authorization/helpers";
+import { appLocaleValidator } from "../localization";
+import {
+  loadPublicProfessionalCard,
+  loadPublicProfessionalProfile,
+} from "../publicDirectory/present";
+import {
+  publicProfessionalCardValidator,
+  publicProfessionalProfileValidator,
+} from "../publicDirectory/validators";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   MAXIMUM_PROFESSIONAL_CONTACTS,
   MAXIMUM_PROFESSIONAL_MEMBERS,
   requireProfessional,
   requireProfessionalManageAccess,
+  requireProfessionalPublisher,
 } from "./helpers";
 import {
   listActiveLanguages,
+  loadProfessionalPublicationReview,
   loadPublicProfessional,
   presentManagedProfessional,
 } from "./present";
@@ -128,6 +139,37 @@ const adminListItemValidator = v.object({
   publishedAt: v.optional(v.number()),
 });
 
+const publicationReviewLocationValidator = v.object({
+  isPrimary: v.boolean(),
+  city: catalogNameValidator,
+  region: catalogNameValidator,
+  provincePrefecture: catalogNameValidator,
+});
+
+const publicationReviewServiceAreaValidator = v.object({
+  scopeLevel: serviceAreaScopeLevelValidator,
+  region: catalogNameValidator,
+  provincePrefecture: v.optional(catalogNameValidator),
+  city: v.optional(catalogNameValidator),
+});
+
+const publicationReviewItemValidator = v.object({
+  professionalId: v.id("professionals"),
+  slug: v.string(),
+  displayName: v.string(),
+  headlineFr: v.optional(v.string()),
+  headlineAr: v.optional(v.string()),
+  headlineEn: v.optional(v.string()),
+  profileStatus: professionalProfileStatusValidator,
+  verified: v.boolean(),
+  updatedAt: v.number(),
+  professions: v.array(publicProfessionValidator),
+  specialties: v.array(publicSpecialtyValidator),
+  services: v.array(publicServiceValidator),
+  locations: v.array(publicationReviewLocationValidator),
+  serviceAreas: v.array(publicationReviewServiceAreaValidator),
+});
+
 const membershipSummaryValidator = v.object({
   membershipId: v.id("professionalMembers"),
   professionalId: v.id("professionals"),
@@ -165,8 +207,8 @@ function normalizePublicSlug(value: string) {
 }
 
 export const getPublishedProfessionalBySlug = query({
-  args: { slug: v.string() },
-  returns: v.union(publicProfessionalValidator, v.null()),
+  args: { slug: v.string(), locale: appLocaleValidator },
+  returns: v.union(publicProfessionalProfileValidator, v.null()),
   handler: async (ctx, args) => {
     const slug = normalizePublicSlug(args.slug);
     if (slug === null) return null;
@@ -179,7 +221,26 @@ export const getPublishedProfessionalBySlug = query({
       return null;
     }
 
-    return await loadPublicProfessional(ctx, professional);
+    return await loadPublicProfessionalProfile(ctx, professional, args.locale);
+  },
+});
+
+export const getPublishedProfessionalCardBySlug = query({
+  args: { slug: v.string(), locale: appLocaleValidator },
+  returns: v.union(publicProfessionalCardValidator, v.null()),
+  handler: async (ctx, args) => {
+    const slug = normalizePublicSlug(args.slug);
+    if (slug === null) return null;
+
+    const professional = await ctx.db
+      .query("professionals")
+      .withIndex("by_slug", (index) => index.eq("slug", slug))
+      .unique();
+    if (professional === null || professional.profileStatus !== "published") {
+      return null;
+    }
+
+    return await loadPublicProfessionalCard(ctx, professional, args.locale);
   },
 });
 
@@ -347,4 +408,39 @@ export const listSpokenLanguages = query({
   args: {},
   returns: v.array(languageDocumentValidator),
   handler: async (ctx) => await listActiveLanguages(ctx),
+});
+
+export const getMyProfessionalPublishAdminAccess = query({
+  args: {},
+  returns: v.object({ displayName: v.string() }),
+  handler: async (ctx) => {
+    const user = await requireProfessionalPublisher(ctx);
+    return { displayName: user.displayName };
+  },
+});
+
+export const listProfessionalsPendingReviewAdmin = query({
+  args: {
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: paginationResultValidator(publicationReviewItemValidator),
+  handler: async (ctx, args) => {
+    await requireProfessionalPublisher(ctx);
+    const result = await ctx.db
+      .query("professionals")
+      .withIndex("by_profile_status_and_updated", (index) =>
+        index.eq("profileStatus", "pending_review"),
+      )
+      .order("desc")
+      .paginate(args.paginationOpts);
+
+    return {
+      ...result,
+      page: await Promise.all(
+        result.page.map((professional) =>
+          loadProfessionalPublicationReview(ctx, professional),
+        ),
+      ),
+    };
+  },
 });

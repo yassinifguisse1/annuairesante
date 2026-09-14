@@ -208,6 +208,52 @@ export async function loadPublicProfessional(
   };
 }
 
+/**
+ * Safe Admin publication-review projection: taxonomy, place, and lifecycle
+ * status only. Omits contacts, bios, memberships, Claims, and Verification
+ * evidence.
+ */
+export async function loadProfessionalPublicationReview(
+  ctx: DatabaseCtx,
+  professional: Doc<"professionals">,
+) {
+  const publicProfile = await loadPublicProfessional(ctx, professional);
+  return {
+    professionalId: professional._id,
+    slug: publicProfile.slug,
+    displayName: publicProfile.displayName,
+    ...(publicProfile.headlineFr === undefined
+      ? {}
+      : { headlineFr: publicProfile.headlineFr }),
+    ...(publicProfile.headlineAr === undefined
+      ? {}
+      : { headlineAr: publicProfile.headlineAr }),
+    ...(publicProfile.headlineEn === undefined
+      ? {}
+      : { headlineEn: publicProfile.headlineEn }),
+    profileStatus: professional.profileStatus,
+    verified: professional.verificationStatus === "professional_verified",
+    updatedAt: professional.updatedAt,
+    professions: publicProfile.professions,
+    specialties: publicProfile.specialties,
+    services: publicProfile.services,
+    locations: publicProfile.locations.map((location) => ({
+      isPrimary: location.isPrimary,
+      city: location.city,
+      region: location.region,
+      provincePrefecture: location.provincePrefecture,
+    })),
+    serviceAreas: publicProfile.serviceAreas.map((area) => ({
+      scopeLevel: area.scopeLevel,
+      region: area.region,
+      ...(area.provincePrefecture === undefined
+        ? {}
+        : { provincePrefecture: area.provincePrefecture }),
+      ...(area.city === undefined ? {} : { city: area.city }),
+    })),
+  };
+}
+
 async function presentPublicLocation(
   ctx: DatabaseCtx,
   row: Doc<"professionalLocations">,

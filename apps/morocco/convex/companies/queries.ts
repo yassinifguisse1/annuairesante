@@ -7,6 +7,15 @@ import { v } from "convex/values";
 
 import { query } from "../_generated/server";
 import { requirePermission } from "../authorization/helpers";
+import { appLocaleValidator } from "../localization";
+import {
+  loadPublicCompanyCard,
+  loadPublicCompanyProfile,
+} from "../publicDirectory/present";
+import {
+  publicCompanyCardValidator,
+  publicCompanyProfileValidator,
+} from "../publicDirectory/validators";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   MAXIMUM_BRANCH_CONTACTS,
@@ -172,8 +181,8 @@ function normalizePublicSlug(value: string) {
 }
 
 export const getPublishedCompanyBySlug = query({
-  args: { slug: v.string() },
-  returns: v.union(publicCompanyValidator, v.null()),
+  args: { slug: v.string(), locale: appLocaleValidator },
+  returns: v.union(publicCompanyProfileValidator, v.null()),
   handler: async (ctx, args) => {
     const slug = normalizePublicSlug(args.slug);
     if (slug === null) return null;
@@ -182,7 +191,22 @@ export const getPublishedCompanyBySlug = query({
       .withIndex("by_slug", (index) => index.eq("slug", slug))
       .unique();
     if (company === null || company.profileStatus !== "published") return null;
-    return await loadPublicCompany(ctx, company);
+    return await loadPublicCompanyProfile(ctx, company, args.locale);
+  },
+});
+
+export const getPublishedCompanyCardBySlug = query({
+  args: { slug: v.string(), locale: appLocaleValidator },
+  returns: v.union(publicCompanyCardValidator, v.null()),
+  handler: async (ctx, args) => {
+    const slug = normalizePublicSlug(args.slug);
+    if (slug === null) return null;
+    const company = await ctx.db
+      .query("companies")
+      .withIndex("by_slug", (index) => index.eq("slug", slug))
+      .unique();
+    if (company === null || company.profileStatus !== "published") return null;
+    return await loadPublicCompanyCard(ctx, company, args.locale);
   },
 });
 
