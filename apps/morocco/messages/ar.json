@@ -1076,7 +1076,14 @@
     },
     "professional": {
       "title": "{name}، {profession} في {city} | دليل الصحة",
-      "description": "{name}، {profession} في {city}. اطّلع على الخدمات ومنطقة التدخل ومعلومات التواصل على دليل الصحة المغرب."
+      "description": "{name}، {profession} في {city}. {details}",
+      "descriptionDetails": {
+        "withFeatures": "اطّلع على {features} على دليل الصحة المغرب.",
+        "withoutFeatures": "اطّلع على ملف مهني الصحة على دليل الصحة المغرب.",
+        "services": "الخدمات",
+        "serviceAreas": "منطقة التدخل",
+        "contactInformation": "معلومات التواصل"
+      }
     },
     "companiesHub": {
       "title": "مؤسسات صحية في المغرب | دليل الصحة",
@@ -1085,7 +1092,14 @@
     },
     "company": {
       "title": "{name} في {city} | {category} | دليل الصحة",
-      "description": "{name} في {city} — {category}. اطّلع على الخدمات والمنتجات ومعلومات التواصل على دليل الصحة المغرب."
+      "description": "{name} في {city} — {category}. {details}",
+      "descriptionDetails": {
+        "withFeatures": "اطّلع على {features} على دليل الصحة المغرب.",
+        "withoutFeatures": "اطّلع على ملف المؤسسة الصحية على دليل الصحة المغرب.",
+        "services": "الخدمات",
+        "medicalEquipment": "التجهيزات الطبية",
+        "contactInformation": "معلومات التواصل"
+      }
     },
     "equipmentHub": {
       "title": "التجهيزات الطبية في المغرب | دليل الصحة",

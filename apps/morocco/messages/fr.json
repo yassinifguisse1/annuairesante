@@ -1076,7 +1076,14 @@
     },
     "professional": {
       "title": "{name}, {profession} à {city} | Annuaire Santé",
-      "description": "{name}, {profession} à {city}. Consultez les services, la zone d’intervention et les informations de contact sur Annuaire Santé Maroc."
+      "description": "{name}, {profession} à {city}. {details}",
+      "descriptionDetails": {
+        "withFeatures": "Consultez {features} sur Annuaire Santé Maroc.",
+        "withoutFeatures": "Consultez le profil de ce professionnel de santé sur Annuaire Santé Maroc.",
+        "services": "les services",
+        "serviceAreas": "la zone d’intervention",
+        "contactInformation": "les informations de contact"
+      }
     },
     "companiesHub": {
       "title": "Entreprises de santé au Maroc | Annuaire Santé",
@@ -1085,7 +1092,14 @@
     },
     "company": {
       "title": "{name} à {city} | {category} | Annuaire Santé",
-      "description": "{name} à {city} — {category}. Consultez les services, les produits et les informations de contact sur Annuaire Santé Maroc."
+      "description": "{name} à {city} — {category}. {details}",
+      "descriptionDetails": {
+        "withFeatures": "Consultez {features} sur Annuaire Santé Maroc.",
+        "withoutFeatures": "Consultez le profil de cette entreprise de santé sur Annuaire Santé Maroc.",
+        "services": "les services",
+        "medicalEquipment": "le matériel médical",
+        "contactInformation": "les informations de contact"
+      }
     },
     "equipmentHub": {
       "title": "Matériel médical au Maroc | Annuaire Santé",

@@ -1,7 +1,13 @@
 import type { BreadcrumbItem } from "@annuaire-sante/seo/contracts";
 
-import type { PublicProfessionalProfile } from "@/convex/publicDirectory/validators";
-import { canonicalAbsolute } from "@/seo/document";
+import { buildCanonicalUrl } from "@annuaire-sante/seo/canonical";
+
+import type { PublicProfessionalProfile } from "../convex/publicDirectory/validators.ts";
+import { getSiteOrigin } from "../routing/site.ts";
+import {
+  buildProfileBreadcrumbListItems,
+  buildPublicPostalAddress,
+} from "./json-ld.ts";
 
 function areaName(
   area: PublicProfessionalProfile["serviceAreas"][number],
@@ -19,7 +25,9 @@ export function buildProfessionalJsonLd(options: {
   canonicalPath: `/${string}`;
   breadcrumbs: readonly BreadcrumbItem[];
 }) {
-  const canonical = canonicalAbsolute(options.canonicalPath);
+  const absoluteUrl = (path: `/${string}`) =>
+    buildCanonicalUrl({ origin: getSiteOrigin(), path });
+  const canonical = absoluteUrl(options.canonicalPath);
   const primaryProfession =
     options.professional.professions.find((item) => item.isPrimary)?.name ??
     options.professional.professions.find((item) => item.name)?.name;
@@ -51,17 +59,7 @@ export function buildProfessionalJsonLd(options: {
       ...(website ? { sameAs: [website] } : {}),
       ...(primaryLocation
         ? {
-            address: {
-              "@type": "PostalAddress",
-              streetAddress: primaryLocation.addressLine1,
-              ...(primaryLocation.postalCode
-                ? { postalCode: primaryLocation.postalCode }
-                : {}),
-              ...(primaryLocation.city.name
-                ? { addressLocality: primaryLocation.city.name }
-                : {}),
-              addressCountry: "MA",
-            },
+            address: buildPublicPostalAddress(primaryLocation),
           }
         : {}),
       ...(areas.length > 0 ? { areaServed: areas } : {}),
@@ -70,12 +68,11 @@ export function buildProfessionalJsonLd(options: {
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-      itemListElement: options.breadcrumbs.map((item, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        name: item.name,
-        item: canonicalAbsolute(item.path),
-      })),
+      itemListElement: buildProfileBreadcrumbListItems({
+        breadcrumbs: options.breadcrumbs,
+        unsupportedClassificationName: primaryProfession ?? undefined,
+        absoluteUrl,
+      }),
     },
   ];
 }

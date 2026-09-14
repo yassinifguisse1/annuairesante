@@ -1076,7 +1076,14 @@
     },
     "professional": {
       "title": "{name}, {profession} in {city} | Annuaire Santé",
-      "description": "{name}, {profession} in {city}. View services, service areas, and contact information on Annuaire Santé Morocco."
+      "description": "{name}, {profession} in {city}. {details}",
+      "descriptionDetails": {
+        "withFeatures": "View {features} on Annuaire Santé Morocco.",
+        "withoutFeatures": "View this healthcare professional profile on Annuaire Santé Morocco.",
+        "services": "services",
+        "serviceAreas": "service areas",
+        "contactInformation": "contact information"
+      }
     },
     "companiesHub": {
       "title": "Healthcare Companies in Morocco | Annuaire Santé",
@@ -1085,7 +1092,14 @@
     },
     "company": {
       "title": "{name} in {city} | {category} | Annuaire Santé",
-      "description": "{name} in {city} — {category}. View services, products, and contact information on Annuaire Santé Morocco."
+      "description": "{name} in {city} — {category}. {details}",
+      "descriptionDetails": {
+        "withFeatures": "View {features} on Annuaire Santé Morocco.",
+        "withoutFeatures": "View this healthcare company profile on Annuaire Santé Morocco.",
+        "services": "services",
+        "medicalEquipment": "medical equipment",
+        "contactInformation": "contact information"
+      }
     },
     "equipmentHub": {
       "title": "Medical Equipment in Morocco | Annuaire Santé",

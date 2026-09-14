@@ -12,6 +12,7 @@ import {
 } from "@/routing/resolve";
 import { buildProfessionalMetadata } from "@/seo/builders";
 import { buildProfessionalJsonLd } from "@/seo/professional-json-ld";
+import { hasProfessionalPublicContact } from "@/seo/profile-description";
 import { toNextMetadata } from "@/seo/to-next-metadata";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +54,9 @@ async function professionalDocument(locale: string, slug: string) {
       slug: result.professional.slug,
       profession,
       city,
+      hasServices: result.professional.services.length > 0,
+      hasServiceAreas: result.professional.serviceAreas.length > 0,
+      hasPublicContact: hasProfessionalPublicContact(result.professional),
       ...(specialtySlug ? { specialtySlug } : {}),
       ...(result.professional.bio
         ? { description: result.professional.bio }

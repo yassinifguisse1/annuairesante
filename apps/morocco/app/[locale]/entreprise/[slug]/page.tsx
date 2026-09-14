@@ -9,6 +9,7 @@ import { getPublishedCompany } from "@/lib/public-directory";
 import { redirectCompanyIfNeeded, requireAppLocale } from "@/routing/resolve";
 import { buildCompanyMetadata } from "@/seo/builders";
 import { buildCompanyJsonLd } from "@/seo/company-json-ld";
+import { hasCompanyPublicContact } from "@/seo/profile-description";
 import { toNextMetadata } from "@/seo/to-next-metadata";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,9 @@ async function companyDocument(locale: string, slug: string) {
       slug: company.slug,
       city,
       category,
+      hasServices: company.services.length > 0,
+      hasEquipment: company.equipment.length > 0,
+      hasPublicContact: hasCompanyPublicContact(company),
       ...(company.description ? { description: company.description } : {}),
       indexability: "indexable",
     }),

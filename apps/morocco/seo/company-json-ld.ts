@@ -1,7 +1,13 @@
 import type { BreadcrumbItem } from "@annuaire-sante/seo/contracts";
 
-import type { PublicCompanyProfile } from "@/convex/publicDirectory/validators";
-import { canonicalAbsolute } from "@/seo/document";
+import { buildCanonicalUrl } from "@annuaire-sante/seo/canonical";
+
+import type { PublicCompanyProfile } from "../convex/publicDirectory/validators.ts";
+import { getSiteOrigin } from "../routing/site.ts";
+import {
+  buildProfileBreadcrumbListItems,
+  buildPublicPostalAddress,
+} from "./json-ld.ts";
 
 function areaName(area: PublicCompanyProfile["serviceAreas"][number]) {
   return (
@@ -17,7 +23,12 @@ export function buildCompanyJsonLd(options: {
   canonicalPath: `/${string}`;
   breadcrumbs: readonly BreadcrumbItem[];
 }) {
-  const canonical = canonicalAbsolute(options.canonicalPath);
+  const absoluteUrl = (path: `/${string}`) =>
+    buildCanonicalUrl({ origin: getSiteOrigin(), path });
+  const canonical = absoluteUrl(options.canonicalPath);
+  const primaryCategory =
+    options.company.categories.find((item) => item.isPrimary)?.name ??
+    options.company.categories.find((item) => item.name)?.name;
   const primaryBranch =
     options.company.branches.find((item) => item.isPrimary) ??
     options.company.branches[0];
@@ -45,17 +56,7 @@ export function buildCompanyJsonLd(options: {
       ...(website ? { sameAs: [website] } : {}),
       ...(primaryBranch
         ? {
-            address: {
-              "@type": "PostalAddress",
-              streetAddress: primaryBranch.location.addressLine1,
-              ...(primaryBranch.location.postalCode
-                ? { postalCode: primaryBranch.location.postalCode }
-                : {}),
-              ...(primaryBranch.location.city.name
-                ? { addressLocality: primaryBranch.location.city.name }
-                : {}),
-              addressCountry: "MA",
-            },
+            address: buildPublicPostalAddress(primaryBranch.location),
           }
         : {}),
       ...(areas.length > 0 ? { areaServed: areas } : {}),
@@ -63,12 +64,11 @@ export function buildCompanyJsonLd(options: {
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-      itemListElement: options.breadcrumbs.map((item, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        name: item.name,
-        item: canonicalAbsolute(item.path),
-      })),
+      itemListElement: buildProfileBreadcrumbListItems({
+        breadcrumbs: options.breadcrumbs,
+        unsupportedClassificationName: primaryCategory ?? undefined,
+        absoluteUrl,
+      }),
     },
   ];
 }

@@ -7,6 +7,8 @@ import type {
 import { createRoutes } from "@/routing/routes";
 import { createSeoDocument, homeCrumbs } from "@/seo/document";
 import { getSeoCopy, interpolate } from "@/seo/messages";
+import { buildDataAwareProfileDescription } from "@/seo/profile-description";
+export { withFilterRobots } from "./filter-robots.ts";
 
 function crumbs(
   locale: string,
@@ -130,6 +132,9 @@ export function buildProfessionalMetadata(options: {
   city: string;
   specialtySlug?: string;
   description?: string;
+  hasServices: boolean;
+  hasServiceAreas: boolean;
+  hasPublicContact: boolean;
   indexability?: IndexabilityStatus;
 }): SeoDocument {
   const routes = createRoutes(options.locale);
@@ -147,10 +152,29 @@ export function buildProfessionalMetadata(options: {
     }),
     description:
       options.description ??
-      interpolate(seo.professional.description, {
-        name: options.name,
-        profession: options.profession,
-        city: options.city,
+      buildDataAwareProfileDescription({
+        locale: options.locale,
+        template: seo.professional.description,
+        values: {
+          name: options.name,
+          profession: options.profession,
+          city: options.city,
+        },
+        details: seo.professional.descriptionDetails,
+        features: [
+          {
+            available: options.hasServices,
+            label: seo.professional.descriptionDetails.services,
+          },
+          {
+            available: options.hasServiceAreas,
+            label: seo.professional.descriptionDetails.serviceAreas,
+          },
+          {
+            available: options.hasPublicContact,
+            label: seo.professional.descriptionDetails.contactInformation,
+          },
+        ],
       }),
     path: routes.professional(options.slug),
     breadcrumbs: crumbs(options.locale, [
@@ -192,6 +216,9 @@ export function buildCompanyMetadata(options: {
   category: string;
   categoryPath?: `/${string}`;
   description?: string;
+  hasServices: boolean;
+  hasEquipment: boolean;
+  hasPublicContact: boolean;
   indexability?: IndexabilityStatus;
 }): SeoDocument {
   const routes = createRoutes(options.locale);
@@ -207,10 +234,29 @@ export function buildCompanyMetadata(options: {
     }),
     description:
       options.description ??
-      interpolate(seo.company.description, {
-        name: options.name,
-        city: options.city,
-        category: options.category,
+      buildDataAwareProfileDescription({
+        locale: options.locale,
+        template: seo.company.description,
+        values: {
+          name: options.name,
+          city: options.city,
+          category: options.category,
+        },
+        details: seo.company.descriptionDetails,
+        features: [
+          {
+            available: options.hasServices,
+            label: seo.company.descriptionDetails.services,
+          },
+          {
+            available: options.hasEquipment,
+            label: seo.company.descriptionDetails.medicalEquipment,
+          },
+          {
+            available: options.hasPublicContact,
+            label: seo.company.descriptionDetails.contactInformation,
+          },
+        ],
       }),
     path: routes.company(options.slug),
     breadcrumbs: crumbs(options.locale, [
@@ -529,14 +575,4 @@ export function buildSearchMetadata(locale: string): SeoDocument {
     entityType: "search",
     treatAsSearch: true,
   });
-}
-
-export function withFilterRobots(document: SeoDocument): SeoDocument {
-  return {
-    ...document,
-    robots: {
-      index: false,
-      follow: true,
-    },
-  };
 }
