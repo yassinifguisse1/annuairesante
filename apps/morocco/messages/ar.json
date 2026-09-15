@@ -1164,7 +1164,10 @@
     "claimListing": "المطالبة بملف",
     "lookupHelp": "أدخل الجزء الأخير من العنوان العام للملف كما هو تمامًا. هذا البحث لا يستعرض الدليل.",
     "listingType": "نوع الملف",
-    "type": { "professional": "مهني صحي", "company": "مؤسسة" },
+    "type": {
+      "professional": "مهني صحي",
+      "company": "مؤسسة"
+    },
     "slug": "معرّف العنوان العام",
     "slugPlaceholder": "مثال: ahmed-benali…",
     "findListing": "العثور على الملف",
@@ -1241,7 +1244,10 @@
       "lead": "{name}، تحقق من الهوية أو الصفة المخوّلة قبل منح الوصول إلى ملف موجود.",
       "filters": "مرشحات قائمة المطالبات",
       "typeFilter": "نوع الملف",
-      "type": { "professional": "المهنيون", "company": "المؤسسات" },
+      "type": {
+        "professional": "المهنيون",
+        "company": "المؤسسات"
+      },
       "statusFilter": "الحالة",
       "status": {
         "all": "كل الحالات",
@@ -1384,7 +1390,10 @@
       "lead": "{name}، راجع الوثائق الخاصة قبل تغيير حالة التحقق.",
       "filters": "مرشحات قائمة التحقق",
       "typeFilter": "نوع الملف",
-      "type": { "professional": "المهنيون", "company": "المؤسسات" },
+      "type": {
+        "professional": "المهنيون",
+        "company": "المؤسسات"
+      },
       "statusFilter": "الحالة",
       "status": {
         "all": "كل الحالات المُرسلة",
@@ -1619,7 +1628,8 @@
       "equipment": "التجهيزات",
       "branches": "الفروع",
       "affiliations": "المؤسسات والارتباطات المهنية",
-      "verification": "التحقق"
+      "verification": "التحقق",
+      "leads": "الطلبات"
     },
     "status": {
       "draft": "مسودة",
@@ -1735,6 +1745,85 @@
       "affiliationExists": "هذه العلاقة موجودة بالفعل. استخدم الإجراء المتاح عليها.",
       "affiliationUnclaimed": "لا يوجد حالياً حساب قادر على الرد نيابة عن هذا الملف.",
       "affiliationUnavailable": "لا يمكن لهذا الملف استقبال طلبات الارتباط."
+    }
+  },
+  "leadForm": {
+    "ctaProfessional": "التواصل مع هذا المهني",
+    "ctaCompany": "التواصل مع هذه الشركة",
+    "intro": "أرسل طلبًا عبر دليل الصحة. تصل رسالتك إلى صاحب حساب هذه البطاقة.",
+    "name": "اسمك",
+    "email": "البريد الإلكتروني",
+    "phone": "الهاتف",
+    "contactHint": "يرجى إدخال بريد إلكتروني أو رقم هاتف على الأقل.",
+    "message": "رسالتك",
+    "privacyNote": "يرجى عدم تضمين معلومات طبية حساسة في هذه الرسالة.",
+    "emergencyNote": "في حالة الطوارئ الطبية، اتصل بخدمات الطوارئ المحلية. هذا النموذج غير مخصص للطوارئ.",
+    "honeypotLabel": "اترك هذا الحقل فارغًا",
+    "submit": "إرسال الطلب",
+    "submitting": "جارٍ الإرسال…",
+    "success": "تم إرسال طلبك.",
+    "errors": {
+      "contactRequired": "يرجى إدخال بريد إلكتروني أو رقم هاتف على الأقل.",
+      "invalidEmail": "أدخل عنوان بريد إلكتروني صالحًا.",
+      "invalidPhone": "أدخل رقم هاتف دوليًا صالحًا (مثل +2126…).",
+      "invalidName": "أدخل اسمك.",
+      "invalidMessage": "أدخل رسالة.",
+      "rateLimited": "طلبات كثيرة في الوقت الحالي. يرجى المحاولة لاحقًا.",
+      "unavailable": "هذه البطاقة غير متاحة.",
+      "generic": "تعذر إرسال طلبك. يرجى المحاولة مرة أخرى."
+    }
+  },
+  "leadsInbox": {
+    "title": "الطلبات",
+    "heading": "الطلبات",
+    "subtitle": "طلبات وردت عبر ملفك على دليل الصحة.",
+    "back": "العودة إلى المساحة",
+    "backToLeads": "العودة إلى الطلبات",
+    "filterLabel": "التصفية حسب الحالة",
+    "filterAll": "الكل",
+    "contact": "جهة الاتصال",
+    "email": "البريد الإلكتروني",
+    "phone": "الهاتف",
+    "request": "الطلب",
+    "lead": "بيانات الطلب",
+    "sourceLabel": "المصدر",
+    "source": {
+      "professional_profile": "ملف المهني",
+      "company_profile": "ملف الشركة",
+      "professional_directory": "دليل المهنيين",
+      "company_directory": "دليل الشركات",
+      "home_care_service": "خدمة منزلية",
+      "medical_equipment": "المعدات الطبية",
+      "city": "صفحة المدينة",
+      "other": "أخرى"
+    },
+    "received": "وردت في",
+    "attribution": "سياق الطلب",
+    "service": "الخدمة",
+    "equipment": "المعدات",
+    "city": "المدينة",
+    "emptyTitle": "لا توجد طلبات بعد",
+    "emptyDescription": "ستظهر هنا الطلبات الجديدة الواردة عبر ملفك على دليل الصحة.",
+    "loading": "جارٍ تحميل الطلبات…",
+    "loadMore": "تحميل المزيد",
+    "loadingMore": "جارٍ تحميل المزيد…",
+    "errorTitle": "الطلبات غير متاحة",
+    "error": "تعذر تحميل هذه الطلبات. يرجى المحاولة مرة أخرى.",
+    "accessDenied": "تم رفض الوصول",
+    "accessDeniedDescription": "لا يمكنك الاطلاع على طلبات هذه البطاقة.",
+    "notFound": "الطلب غير موجود",
+    "notFoundDescription": "هذا الطلب غير متاح.",
+    "tryAgain": "إعادة المحاولة",
+    "metaTitle": "الطلبات | دليل الصحة المغرب",
+    "noContactValue": "—",
+    "openRequest": "فتح الطلب",
+    "status": {
+      "new": "جديد",
+      "contacted": "تم التواصل",
+      "qualified": "مؤهَّل",
+      "in_progress": "قيد المعالجة",
+      "won": "ناجح",
+      "lost": "مفقود"
     }
   }
 }

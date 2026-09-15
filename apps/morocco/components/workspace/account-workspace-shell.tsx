@@ -12,6 +12,8 @@ import {
 } from "react";
 
 import { AccountSidebar } from "@/components/workspace/account-sidebar";
+import { useAuthTransition } from "@/components/auth/auth-transition";
+import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { RequireAuth } from "@/components/workspace/require-auth";
 import { api } from "@/convex/_generated/api";
 import type {
@@ -21,6 +23,7 @@ import type {
 } from "@/components/workspace/account-dashboard";
 import { buildAccountNavigation } from "@/domain/account-navigation";
 import { usePathname } from "@/i18n/navigation";
+import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 
 type AccountWorkspaceData = {
   currentUser: AccountDashboardUser;
@@ -81,12 +84,23 @@ function ShellLoading() {
 
 function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
   const provider = useTranslations("provider");
-  const currentUser = useQuery(api.users.queries.getCurrentUser, {});
+  const { isAuthenticated, isLoading } = useResolvedConvexAuth();
+  const { isSigningOut } = useAuthTransition();
+  const shouldLoadPrivateData = shouldSubscribeToPrivateQuery({
+    isAuthenticated,
+    isAuthLoading: isLoading,
+    isSigningOut,
+  });
+  const queryArgs = shouldLoadPrivateData ? {} : "skip";
+  const currentUser = useQuery(api.users.queries.getCurrentUser, queryArgs);
   const activities = useQuery(
     api.workspace.queries.getMyProviderActivities,
-    {},
+    queryArgs,
   );
-  const accountContext = useQuery(api.workspace.queries.getMyAccountContext, {});
+  const accountContext = useQuery(
+    api.workspace.queries.getMyAccountContext,
+    queryArgs,
+  );
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 

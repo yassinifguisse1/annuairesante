@@ -2,6 +2,56 @@
 
 Country Application for Morocco. Isolated Next.js app, Convex deployment, and Country Configuration. Do not import from other country apps.
 
+## Provider Lead Inbox (Step 10.3)
+
+Each Provider dashboard now links to a private, read-only Lead Inbox:
+
+- `/{locale}/espace/professionnel/{slug}/leads`
+- `/{locale}/espace/professionnel/{slug}/leads/{leadId}`
+- `/{locale}/espace/entreprise/{slug}/leads`
+- `/{locale}/espace/entreprise/{slug}/leads/{leadId}`
+
+Professional and Company owner/manager memberships may view only the Leads of
+that exact Provider. Company sales/staff and Admin users without the matching
+Provider membership remain denied. The inbox is newest-first, uses Convex-native
+pagination capped at 24, and offers an indexed, URL-backed read-only status
+filter without status counts. Detail pages display the private contact snapshot,
+plain-text request, source, localized received time, and bounded attribution
+labels. All routes inherit `noindex, nofollow`; Lead PII never enters URLs,
+metadata, JSON-LD, logs, sitemap, or public queries.
+
+Step 10.3 adds no status updates, notes, follow-ups, reminders, assignment,
+deletion, Admin oversight, Company sales/staff access, or notifications.
+
+## Public Lead submission (Step 10.2)
+
+Published Professional and Company profiles carry a **Contact this
+professional / company** form (`components/public-profile/lead-contact-form.tsx`)
+that calls the public `leads/mutations:submitPublicLead` mutation. Anonymous and
+authenticated Visitors both use it; the requester is resolved server-side (never
+client-supplied). Required: name, message, and email OR phone. Anti-abuse:
+honeypot (`hp_chk`, non-semantic to avoid autofill false positives) + client submission-token idempotency + fixed-window rate limits
+(account and per-target) in dedicated `leadRateLimits` / `leadSubmissionTokens`
+tables. The form is accessible (labels, `aria-busy`, `role="alert"`/`status`,
+loading/disabled, RTL) and localized EN/FR/AR. Submission returns only a minimal
+receipt; it never exposes or grants read access to private Lead data, and Step
+10.1 provider-scoped read authorization is unchanged. See `convex/README.md`
+for the full contract.
+
+## Leads / Provider CRM foundation (Step 10.1)
+
+`convex/leads` is the backend-only foundation for the future Provider CRM: a
+private `leads` table (a discriminated union guaranteeing exactly one
+Professional **or** Company target), stable status/source validators, an
+anonymous-or-authenticated requester model, a preserved contact snapshot,
+membership-only authorization helpers (`requireProfessionalLeadAccess` /
+`requireCompanyLeadAccess` — active owner/manager of that exact Provider, never
+Admin capability, not yet Company sales/staff), safe paginated read queries, and
+a narrow private DTO. Lead contact data is private and never crosses the public
+boundary. Public submission and the read-only Provider Lead Inbox now exist;
+Provider-created Lead mutations and later CRM workflows remain out of scope.
+See `convex/README.md` for the full contract.
+
 ## Provider workspace (Step 5.5)
 
 Authenticated users manage listings in a **Provider Workspace**, not CRM.
@@ -13,7 +63,9 @@ Authenticated users manage listings in a **Provider Workspace**, not CRM.
 | `/{locale}/espace/onboarding`           | Choose Professional or Company, then name + slug         |
 | `/{locale}/espace/revendications`       | Submit and follow private Claims for existing listings   |
 | `/{locale}/espace/professionnel/{slug}` | Private Professional dashboard                           |
+| `/{locale}/espace/professionnel/{slug}/leads` | Professional Lead Inbox                           |
 | `/{locale}/espace/entreprise/{slug}`    | Private Company dashboard                                |
+| `/{locale}/espace/entreprise/{slug}/leads` | Company Lead Inbox                                    |
 | `/{locale}/espace/admin`                | Platform administration (moderation remains admin-owned) |
 | `/{locale}/espace/admin/professionnels` | Professional publication queue (`professionals.publish`) |
 | `/{locale}/espace/admin/revendications` | Review Claims with `claims.manage`                       |

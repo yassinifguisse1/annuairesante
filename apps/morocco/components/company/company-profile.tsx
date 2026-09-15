@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { CompanyVerifiedBadge } from "@/components/company/company-verified-badge";
+import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
 import { PublicContactList } from "@/components/public-profile/public-contact-list";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
 import type { PublicCompanyProfile as PublicCompanyProfileModel } from "@/convex/publicDirectory/validators";
@@ -278,6 +279,7 @@ export async function CompanyProfile({
           </aside>
         ) : null}
       </div>
+      <LeadContactForm slug={company.slug} targetType="company" />
     </article>
   );
 }

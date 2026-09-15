@@ -2,6 +2,8 @@ import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { leadDocumentValidator } from "./leads/validators";
+
 import {
   countryUserStatusValidator,
   preferredLocaleValidator,
@@ -527,4 +529,39 @@ export default defineSchema({
       "status",
       "isPrimary",
     ]),
+
+  // Step 10.1 — private Provider CRM leads. Discriminated union on targetType
+  // guarantees exactly one Provider target. Provider-scoped indexes back the
+  // authenticated list reads; the requester index backs a future authenticated
+  // visitor history (Step 10.2+).
+  leads: defineTable(leadDocumentValidator)
+    .index("by_professional_and_created", ["professionalId", "createdAt"])
+    .index("by_professional_status_and_created", [
+      "professionalId",
+      "status",
+      "createdAt",
+    ])
+    .index("by_company_and_created", ["companyId", "createdAt"])
+    .index("by_company_status_and_created", [
+      "companyId",
+      "status",
+      "createdAt",
+    ])
+    .index("by_requester_and_created", ["requesterCountryUserId", "createdAt"]),
+
+  // Step 10.2 anti-abuse — kept separate from the canonical Lead record.
+  // Fixed-window counters keyed by a non-PII abuse key (account / target).
+  leadRateLimits: defineTable({
+    key: v.string(),
+    windowStart: v.number(),
+    count: v.number(),
+  }).index("by_key", ["key"]),
+
+  // Idempotency: a client-generated submission token dedups double-submits and
+  // network retries into a single Lead.
+  leadSubmissionTokens: defineTable({
+    token: v.string(),
+    leadId: v.id("leads"),
+    createdAt: v.number(),
+  }).index("by_token", ["token"]),
 });

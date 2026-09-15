@@ -30,6 +30,7 @@ import {
 } from "@/domain/provider-completeness";
 import { isSupportedLocale, type AppLocale } from "@/i18n/locales";
 import { providerErrorMessageKey } from "@/lib/provider-errors";
+import { pathnames } from "@/routing/pathnames";
 
 const PAGE = { numItems: 64, cursor: null as string | null };
 
@@ -83,17 +84,23 @@ function ProfessionalDashboardContent({ slug }: { slug: string }) {
   }
 
   const items = [
-    { id: "overview", label: t("nav.overview") },
-    { id: "profile", label: t("nav.profile") },
-    { id: "profession", label: t("nav.profession") },
-    { id: "services", label: t("nav.services") },
-    { id: "languages", label: t("nav.languages") },
-    { id: "locations", label: t("nav.locations") },
-    { id: "coverage", label: t("nav.coverage") },
-    { id: "contacts", label: t("nav.contacts") },
-    { id: "affiliations", label: t("nav.affiliations") },
-    { id: "verification", label: t("nav.verification") },
-  ] satisfies { id: SectionId; label: string }[];
+    { kind: "section", id: "overview", label: t("nav.overview") },
+    { kind: "section", id: "profile", label: t("nav.profile") },
+    { kind: "section", id: "profession", label: t("nav.profession") },
+    { kind: "section", id: "services", label: t("nav.services") },
+    { kind: "section", id: "languages", label: t("nav.languages") },
+    { kind: "section", id: "locations", label: t("nav.locations") },
+    { kind: "section", id: "coverage", label: t("nav.coverage") },
+    { kind: "section", id: "contacts", label: t("nav.contacts") },
+    { kind: "section", id: "affiliations", label: t("nav.affiliations") },
+    { kind: "section", id: "verification", label: t("nav.verification") },
+    {
+      kind: "link",
+      id: "leads",
+      label: t("nav.leads"),
+      href: pathnames.workspaceProfessionalLeads(data.managed.slug),
+    },
+  ] as const;
 
   const checklist = professionalCompleteness({
     hasProfile: Boolean(data.managed.headlineFr || data.managed.bioFr),

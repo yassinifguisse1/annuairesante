@@ -30,6 +30,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { companyCompleteness } from "@/domain/provider-completeness";
 import { isSupportedLocale, type AppLocale } from "@/i18n/locales";
 import { providerErrorMessageKey } from "@/lib/provider-errors";
+import { pathnames } from "@/routing/pathnames";
 
 const PAGE = { numItems: 64, cursor: null as string | null };
 const CAPABILITIES = [
@@ -89,17 +90,23 @@ function CompanyDashboardContent({ slug }: { slug: string }) {
   }
 
   const items = [
-    { id: "overview", label: t("nav.overview") },
-    { id: "profile", label: t("nav.companyProfile") },
-    { id: "categories", label: t("nav.categories") },
-    { id: "services", label: t("nav.services") },
-    { id: "equipment", label: t("nav.equipment") },
-    { id: "branches", label: t("nav.branches") },
-    { id: "coverage", label: t("nav.coverage") },
-    { id: "contacts", label: t("nav.contacts") },
-    { id: "affiliations", label: t("nav.affiliations") },
-    { id: "verification", label: t("nav.verification") },
-  ] satisfies { id: SectionId; label: string }[];
+    { kind: "section", id: "overview", label: t("nav.overview") },
+    { kind: "section", id: "profile", label: t("nav.companyProfile") },
+    { kind: "section", id: "categories", label: t("nav.categories") },
+    { kind: "section", id: "services", label: t("nav.services") },
+    { kind: "section", id: "equipment", label: t("nav.equipment") },
+    { kind: "section", id: "branches", label: t("nav.branches") },
+    { kind: "section", id: "coverage", label: t("nav.coverage") },
+    { kind: "section", id: "contacts", label: t("nav.contacts") },
+    { kind: "section", id: "affiliations", label: t("nav.affiliations") },
+    { kind: "section", id: "verification", label: t("nav.verification") },
+    {
+      kind: "link",
+      id: "leads",
+      label: t("nav.leads"),
+      href: pathnames.workspaceCompanyLeads(data.managed.slug),
+    },
+  ] as const;
 
   const checklist = companyCompleteness({
     hasProfile: Boolean(data.managed.headlineFr || data.managed.descriptionFr),

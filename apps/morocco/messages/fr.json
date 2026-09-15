@@ -1244,7 +1244,10 @@
       "lead": "{name}, vérifiez l’identité ou l’autorisation avant d’accorder l’accès à une fiche existante.",
       "filters": "Filtres de la file de revendications",
       "typeFilter": "Type de fiche",
-      "type": { "professional": "Professionnels", "company": "Entreprises" },
+      "type": {
+        "professional": "Professionnels",
+        "company": "Entreprises"
+      },
       "statusFilter": "Statut",
       "status": {
         "all": "Tous les statuts",
@@ -1387,7 +1390,10 @@
       "lead": "{name}, examinez les pièces privées avant de modifier le statut de vérification.",
       "filters": "Filtres de la file de vérification",
       "typeFilter": "Type de fiche",
-      "type": { "professional": "Professionnels", "company": "Entreprises" },
+      "type": {
+        "professional": "Professionnels",
+        "company": "Entreprises"
+      },
       "statusFilter": "Statut",
       "status": {
         "all": "Tous les statuts soumis",
@@ -1622,7 +1628,8 @@
       "equipment": "Équipements",
       "branches": "Agences",
       "affiliations": "Établissements & affiliations",
-      "verification": "Vérification"
+      "verification": "Vérification",
+      "leads": "Demandes"
     },
     "status": {
       "draft": "Brouillon",
@@ -1738,6 +1745,85 @@
       "affiliationExists": "Cette relation existe déjà. Utilisez l’action disponible sur celle-ci.",
       "affiliationUnclaimed": "Cette fiche ne dispose actuellement d’aucun compte capable de répondre.",
       "affiliationUnavailable": "Ce profil ne peut pas recevoir de demande d’affiliation."
+    }
+  },
+  "leadForm": {
+    "ctaProfessional": "Contacter ce professionnel",
+    "ctaCompany": "Contacter cette entreprise",
+    "intro": "Envoyez une demande via Annuaire Santé. Votre message est transmis au titulaire de cette fiche.",
+    "name": "Votre nom",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "contactHint": "Indiquez au moins une adresse e-mail ou un numéro de téléphone.",
+    "message": "Votre message",
+    "privacyNote": "Merci de ne pas inclure d’informations médicales sensibles dans ce message.",
+    "emergencyNote": "En cas d’urgence médicale, contactez les services d’urgence. Ce formulaire n’est pas destiné aux urgences.",
+    "honeypotLabel": "Laissez ce champ vide",
+    "submit": "Envoyer la demande",
+    "submitting": "Envoi en cours…",
+    "success": "Votre demande a été envoyée.",
+    "errors": {
+      "contactRequired": "Indiquez au moins une adresse e-mail ou un numéro de téléphone.",
+      "invalidEmail": "Saisissez une adresse e-mail valide.",
+      "invalidPhone": "Saisissez un numéro de téléphone international valide (ex. +2126…).",
+      "invalidName": "Saisissez votre nom.",
+      "invalidMessage": "Saisissez un message.",
+      "rateLimited": "Trop de demandes pour le moment. Veuillez réessayer plus tard.",
+      "unavailable": "Cette fiche n’est pas disponible.",
+      "generic": "Votre demande n’a pas pu être envoyée. Veuillez réessayer."
+    }
+  },
+  "leadsInbox": {
+    "title": "Demandes",
+    "heading": "Demandes",
+    "subtitle": "Demandes envoyées via votre profil Annuaire Santé.",
+    "back": "Retour à l’espace",
+    "backToLeads": "Retour aux demandes",
+    "filterLabel": "Filtrer par statut",
+    "filterAll": "Toutes",
+    "contact": "Contact",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "request": "Demande",
+    "lead": "Demande",
+    "sourceLabel": "Source",
+    "source": {
+      "professional_profile": "Profil du professionnel",
+      "company_profile": "Profil de l’entreprise",
+      "professional_directory": "Annuaire des professionnels",
+      "company_directory": "Annuaire des entreprises",
+      "home_care_service": "Service à domicile",
+      "medical_equipment": "Matériel médical",
+      "city": "Page ville",
+      "other": "Autre"
+    },
+    "received": "Reçue le",
+    "attribution": "Contexte de la demande",
+    "service": "Service",
+    "equipment": "Matériel",
+    "city": "Ville",
+    "emptyTitle": "Aucune demande pour l’instant",
+    "emptyDescription": "Les nouvelles demandes envoyées via votre profil Annuaire Santé apparaîtront ici.",
+    "loading": "Chargement des demandes…",
+    "loadMore": "Charger plus",
+    "loadingMore": "Chargement en cours…",
+    "errorTitle": "Demandes indisponibles",
+    "error": "Impossible de charger ces demandes. Veuillez réessayer.",
+    "accessDenied": "Accès refusé",
+    "accessDeniedDescription": "Vous ne pouvez pas consulter les demandes de cette fiche.",
+    "notFound": "Demande introuvable",
+    "notFoundDescription": "Cette demande n’est pas disponible.",
+    "tryAgain": "Réessayer",
+    "metaTitle": "Demandes | Annuaire Santé Maroc",
+    "noContactValue": "—",
+    "openRequest": "Ouvrir la demande",
+    "status": {
+      "new": "Nouveau",
+      "contacted": "Contacté",
+      "qualified": "Qualifié",
+      "in_progress": "En cours",
+      "won": "Gagné",
+      "lost": "Perdu"
     }
   }
 }

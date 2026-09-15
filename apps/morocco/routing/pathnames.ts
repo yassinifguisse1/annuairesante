@@ -32,7 +32,15 @@ export const pathnames = {
   workspaceAdminVerification: "/espace/admin/verification",
   workspaceAdminProfessionals: "/espace/admin/professionnels",
   workspaceProfessional: (slug: string) => `/espace/professionnel/${slug}`,
+  workspaceProfessionalLeads: (slug: string) =>
+    `/espace/professionnel/${slug}/leads`,
+  workspaceProfessionalLead: (slug: string, leadId: string) =>
+    `/espace/professionnel/${slug}/leads/${leadId}`,
   workspaceCompany: (slug: string) => `/espace/entreprise/${slug}`,
+  workspaceCompanyLeads: (slug: string) =>
+    `/espace/entreprise/${slug}/leads`,
+  workspaceCompanyLead: (slug: string, leadId: string) =>
+    `/espace/entreprise/${slug}/leads/${leadId}`,
   workspace: {
     visitor: "/espace",
     professional: "/espace",

@@ -2,8 +2,8 @@ import type { ProviderContactType } from "./validators";
 
 export const MAXIMUM_PROVIDER_CONTACT_VALUE_LENGTH = 320;
 
-const PHONE_PATTERN = /^\+[1-9]\d{6,14}$/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const PHONE_PATTERN = /^\+[1-9]\d{6,14}$/;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type ValidationFailure = (code: string, message: string) => never;
 

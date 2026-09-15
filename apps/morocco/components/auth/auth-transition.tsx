@@ -12,6 +12,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 
 import { useRouter } from "@/i18n/navigation";
 import {
@@ -47,7 +48,16 @@ export function AuthTransitionProvider({ children }: { children: ReactNode }) {
         setInFlight: (value) => {
           inFlight.current = value;
         },
-        setPhase,
+        setPhase: (nextPhase) => {
+          if (nextPhase === "signingOut") {
+            // Convex Auth clears the session before useConvexAuth necessarily
+            // publishes its next render. Commit this phase first so protected
+            // useQuery subscriptions switch to "skip" before signOut runs.
+            flushSync(() => setPhase(nextPhase));
+            return;
+          }
+          setPhase(nextPhase);
+        },
         navigateToSignIn: () => router.replace(pathnames.signIn),
         convexSignOut,
       }),

@@ -11,6 +11,7 @@ import { api } from "@/convex/_generated/api";
 import { deriveAccountNavigationVisibility } from "@/domain/account-activity";
 import { Link } from "@/i18n/navigation";
 import { useHydrated } from "@/lib/use-hydrated";
+import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 import { pathnames } from "@/routing/pathnames";
 
 const controlClassName =
@@ -26,13 +27,18 @@ function ConfiguredAuthAccountControl({
   const hydrated = useHydrated();
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { signOut, isSigningOut } = useSignOutWithoutReturnTo();
+  const shouldLoadPrivateAccountData = shouldSubscribeToPrivateQuery({
+    isAuthenticated,
+    isAuthLoading: isLoading,
+    isSigningOut,
+  });
   const currentUser = useQuery(
     api.users.queries.getCurrentUser,
-    isAuthenticated ? {} : "skip",
+    shouldLoadPrivateAccountData ? {} : "skip",
   );
   const accountContext = useQuery(
     api.workspace.queries.getMyAccountContext,
-    isAuthenticated && currentUser ? {} : "skip",
+    shouldLoadPrivateAccountData && currentUser ? {} : "skip",
   );
   const visibility = deriveAccountNavigationVisibility(
     accountContext?.hasAdminAccess ?? false,

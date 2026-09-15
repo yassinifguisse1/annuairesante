@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, type ReactNode } from "react";
 
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
+import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
 import { api } from "@/convex/_generated/api";
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -14,6 +15,7 @@ import {
   buildSignInHref,
   shouldCaptureAutomaticReturnTo,
 } from "@/lib/safe-return-to";
+import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const t = useTranslations("provider");
@@ -22,9 +24,15 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isConfigured = useIsConvexConfigured();
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
+  const { isSigningOut } = useAuthTransition();
+  const shouldLoadPrivateData = shouldSubscribeToPrivateQuery({
+    isAuthenticated,
+    isAuthLoading: isLoading,
+    isSigningOut,
+  });
   const currentUser = useQuery(
     api.users.queries.getCurrentUser,
-    isAuthenticated ? {} : "skip",
+    shouldLoadPrivateData ? {} : "skip",
   );
   const router = useRouter();
 
@@ -51,7 +59,12 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   }
 
-  if (isLoading || !isAuthenticated || currentUser === undefined) {
+  if (
+    isLoading ||
+    isSigningOut ||
+    !isAuthenticated ||
+    currentUser === undefined
+  ) {
     return (
       <div
         aria-busy="true"

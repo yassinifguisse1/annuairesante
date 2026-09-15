@@ -11,8 +11,14 @@ import { pathnames } from "@/routing/pathnames";
 import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 
 export type DashboardNavItem = {
+  kind: "section";
   id: string;
   label: string;
+} | {
+  kind: "link";
+  id: string;
+  label: string;
+  href: string;
 };
 
 export function DashboardShell({
@@ -25,7 +31,7 @@ export function DashboardShell({
 }: {
   title: string;
   eyebrow: string;
-  items: DashboardNavItem[];
+  items: readonly DashboardNavItem[];
   activeId: string;
   onNavigate: (id: string) => void;
   children: ReactNode;
@@ -38,22 +44,33 @@ export function DashboardShell({
   const nav = (
     <nav aria-label={t("dashboardNav")} className="grid gap-1">
       {items.map((item) => (
-        <button
-          className={cn(
-            "min-h-11 rounded-full px-4 text-start text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]",
-            activeId === item.id
-              ? "bg-[#eefaf7] text-[#09645f]"
-              : "text-[#29464b] hover:bg-[#f4f7f6]",
-          )}
-          key={item.id}
-          onClick={() => {
-            onNavigate(item.id);
-            setOpen(false);
-          }}
-          type="button"
-        >
-          {item.label}
-        </button>
+        item.kind === "link" ? (
+          <Link
+            className="flex min-h-11 items-center rounded-full px-4 text-start text-sm font-bold text-[#29464b] no-underline transition-colors hover:bg-[#f4f7f6] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
+            href={item.href}
+            key={item.id}
+            onClick={() => setOpen(false)}
+          >
+            {item.label}
+          </Link>
+        ) : (
+          <button
+            className={cn(
+              "min-h-11 rounded-full px-4 text-start text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]",
+              activeId === item.id
+                ? "bg-[#eefaf7] text-[#09645f]"
+                : "text-[#29464b] hover:bg-[#f4f7f6]",
+            )}
+            key={item.id}
+            onClick={() => {
+              onNavigate(item.id);
+              setOpen(false);
+            }}
+            type="button"
+          >
+            {item.label}
+          </button>
+        )
       ))}
     </nav>
   );

@@ -90,6 +90,23 @@ export function shouldShowAuthOverlay(phase: AuthTransitionPhase): boolean {
 }
 
 /**
+ * Whether a protected reactive query may remain subscribed for the current
+ * authentication state. The explicit sign-out phase closes the small window
+ * before Convex's authenticated state has propagated its next render.
+ */
+export function shouldSubscribeToPrivateQuery(options: {
+  isAuthenticated: boolean;
+  isAuthLoading: boolean;
+  isSigningOut: boolean;
+}): boolean {
+  return (
+    options.isAuthenticated &&
+    !options.isAuthLoading &&
+    !options.isSigningOut
+  );
+}
+
+/**
  * Guards against duplicate auth requests: a new transition may begin only when
  * no other transition is in flight.
  */

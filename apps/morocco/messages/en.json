@@ -1164,7 +1164,10 @@
     "claimListing": "Claim a listing",
     "lookupHelp": "Enter the exact final part of the listing’s public URL. This lookup does not search the directory.",
     "listingType": "Listing type",
-    "type": { "professional": "Healthcare professional", "company": "Company" },
+    "type": {
+      "professional": "Healthcare professional",
+      "company": "Company"
+    },
     "slug": "Public URL identifier",
     "slugPlaceholder": "Example: ahmed-benali…",
     "findListing": "Find listing",
@@ -1241,7 +1244,10 @@
       "lead": "{name}, verify identity or authority before granting access to an existing listing.",
       "filters": "Claim queue filters",
       "typeFilter": "Listing type",
-      "type": { "professional": "Professionals", "company": "Companies" },
+      "type": {
+        "professional": "Professionals",
+        "company": "Companies"
+      },
       "statusFilter": "Status",
       "status": {
         "all": "All statuses",
@@ -1384,7 +1390,10 @@
       "lead": "{name}, review the private documents before changing verification status.",
       "filters": "Verification queue filters",
       "typeFilter": "Listing type",
-      "type": { "professional": "Professionals", "company": "Companies" },
+      "type": {
+        "professional": "Professionals",
+        "company": "Companies"
+      },
       "statusFilter": "Status",
       "status": {
         "all": "All submitted statuses",
@@ -1619,7 +1628,8 @@
       "equipment": "Equipment",
       "branches": "Branches",
       "affiliations": "Organizations & affiliations",
-      "verification": "Verification"
+      "verification": "Verification",
+      "leads": "Leads"
     },
     "status": {
       "draft": "Draft",
@@ -1735,6 +1745,85 @@
       "affiliationExists": "This relationship already exists. Use its available action instead.",
       "affiliationUnclaimed": "This listing currently has no account able to respond.",
       "affiliationUnavailable": "This profile cannot receive affiliation requests."
+    }
+  },
+  "leadForm": {
+    "ctaProfessional": "Contact this professional",
+    "ctaCompany": "Contact this company",
+    "intro": "Send a request through Annuaire Santé. Your message goes to this listing’s account holder.",
+    "name": "Your name",
+    "email": "Email",
+    "phone": "Phone",
+    "contactHint": "Provide at least an email address or a phone number.",
+    "message": "Your message",
+    "privacyNote": "Please do not include sensitive medical information in this message.",
+    "emergencyNote": "For a medical emergency, contact your local emergency services. This form is not for emergencies.",
+    "honeypotLabel": "Leave this field empty",
+    "submit": "Send request",
+    "submitting": "Sending…",
+    "success": "Your request has been sent.",
+    "errors": {
+      "contactRequired": "Provide at least an email address or a phone number.",
+      "invalidEmail": "Enter a valid email address.",
+      "invalidPhone": "Enter a valid international phone number (e.g. +2126…).",
+      "invalidName": "Enter your name.",
+      "invalidMessage": "Enter a message.",
+      "rateLimited": "Too many requests right now. Please try again later.",
+      "unavailable": "This listing is not available.",
+      "generic": "Your request could not be sent. Please try again."
+    }
+  },
+  "leadsInbox": {
+    "title": "Leads",
+    "heading": "Leads",
+    "subtitle": "Requests sent through your Annuaire Santé profile.",
+    "back": "Back to workspace",
+    "backToLeads": "Back to Leads",
+    "filterLabel": "Filter by status",
+    "filterAll": "All",
+    "contact": "Contact",
+    "email": "Email",
+    "phone": "Phone",
+    "request": "Request",
+    "lead": "Lead",
+    "sourceLabel": "Source",
+    "source": {
+      "professional_profile": "Professional profile",
+      "company_profile": "Company profile",
+      "professional_directory": "Professionals directory",
+      "company_directory": "Companies directory",
+      "home_care_service": "Home care service",
+      "medical_equipment": "Medical equipment",
+      "city": "City page",
+      "other": "Other"
+    },
+    "received": "Received",
+    "attribution": "Request context",
+    "service": "Service",
+    "equipment": "Equipment",
+    "city": "City",
+    "emptyTitle": "No requests yet",
+    "emptyDescription": "New requests sent through your Annuaire Santé profile will appear here.",
+    "loading": "Loading requests…",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more…",
+    "errorTitle": "Requests unavailable",
+    "error": "These requests could not be loaded. Please try again.",
+    "accessDenied": "Access denied",
+    "accessDeniedDescription": "You cannot view requests for this listing.",
+    "notFound": "Request not found",
+    "notFoundDescription": "This request is not available.",
+    "tryAgain": "Try again",
+    "metaTitle": "Leads | Annuaire Santé Morocco",
+    "noContactValue": "—",
+    "openRequest": "Open request",
+    "status": {
+      "new": "New",
+      "contacted": "Contacted",
+      "qualified": "Qualified",
+      "in_progress": "In progress",
+      "won": "Won",
+      "lost": "Lost"
     }
   }
 }

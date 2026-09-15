@@ -726,3 +726,146 @@ changes. The seed is idempotent and additive; it never deletes custom mappings.
 Before production launch, connect verified email and password-reset delivery.
 Those authentication workflows and a global OIDC/control-plane deployment are
 outside this authorization task.
+
+## Leads / Provider CRM foundation (Step 10.1)
+
+`leads` is the private customer-request domain that later Step 10 substeps build
+on. Step 10.1 is backend-only: schema, validators, provider-scoped authorization
+helpers, safe read queries, and security tests. There is no public submission
+mutation, no Provider-created Lead mutation, and no UI yet.
+
+**Target invariant.** The stored document is a discriminated union on
+`targetType` (`professional` | `company`), so each Lead references exactly one
+`professionalId` **or** one `companyId`. Neither-target nor both-target
+documents are impossible to persist — the invariant is enforced by the schema,
+not the UI. No generic `providerId` string foreign key is used; Convex `Id`
+table types are preserved.
+
+**Requester model.** `requesterCountryUserId` is optional so both anonymous and
+authenticated future submissions are valid. Anonymous Leads never fabricate a
+`countryUsers` record, email is never treated as identity, and `authSubject` is
+never stored on the Lead.
+
+**Contact snapshot.** `contactName`, optional `contactEmail`, optional
+`contactPhone`, and `message` are preserved as submitted so historical Leads
+stay accurate when an account profile later changes. `contactEmailNormalized` is
+reserved (kept separate from the display value) for future dedup/spam work and
+is not written in 10.1.
+
+**Status.** Stable language-neutral keys `new`, `contacted`, `qualified`,
+`in_progress`, `won`, `lost`; new Leads default to `new`. Translations belong to
+UI message catalogs in later steps, never the database.
+
+**Source attribution.** Typed, bounded `source` enum aligned with the Step 9
+public routes (`professional_profile`, `company_profile`,
+`professional_directory`, `company_directory`, `home_care_service`,
+`medical_equipment`, `city`, `other`) plus an optional normalized `sourcePath`
+and optional typed context (`serviceId`, `equipmentTypeId`, `cityId`). Context is
+attribution only and never implies a Provider capability or inventory.
+
+**Authorization (membership is authoritative).** `requireProfessionalLeadAccess`
+and `requireCompanyLeadAccess` grant access only through an **active owner/manager
+membership of that exact Provider**. Global Admin capability never grants
+Provider CRM access (Admin oversight is a dedicated Step 10.7 concern), so a
+Professional/Company owner who is also an Admin is authorized by membership while
+an Admin without membership is denied. Company `sales`/`staff` are intentionally
+denied here; Step 10.6 will widen `isLeadManagerRole` in one place without
+weakening isolation. Cross-Provider isolation is total, and detail reads return a
+uniform `LEAD_NOT_FOUND` for missing, wrong-Provider, or wrong-target Leads so no
+existence oracle leaks.
+
+**Private DTO.** `presentLead` projects only operational data: `id`,
+`targetType`, provider `{ slug, displayName }` context, contact snapshot,
+`message`, `source`/`sourcePath`, resolved localized `context`,
+`requesterIsAuthenticated` (presence only — never the id), `status`, and
+timestamps. It omits `requesterCountryUserId`, `contactEmailNormalized`, auth
+identity, memberships, roles, permissions, claims, and verification.
+
+**Indexes / pagination.** `by_professional_and_created`,
+`by_professional_status_and_created`, `by_company_and_created`,
+`by_company_status_and_created` back the provider-scoped list reads (optionally
+status-filtered, newest-first); `by_requester_and_created` is reserved for a
+future authenticated-visitor history. All list reads are paginated with a bounded
+page size (≤ 24) — never an unbounded `.collect()`.
+
+**Deferred to later substeps.** Notes/follow-ups/activity/assignment (10.4–10.6)
+and Admin Lead oversight with its own capability + privacy policy (10.7). No
+hard-delete/retention automation exists yet. Step 10.1 adds **no new Admin
+permission** to the authorization catalog.
+
+### Public Lead submission (Step 10.2)
+
+`leads/mutations:submitPublicLead` is the public write path. Boundary choice: a
+**public Convex mutation** (the app calls Convex directly), which is
+server-authoritative, transactional, and serializable — so the hand-rolled
+anti-abuse counters are race-safe (a conflicting increment triggers an OCC
+retry). No Route Handler is used: without a persisted raw IP it would add no
+anti-abuse value while adding CSRF surface.
+
+- **Anonymous or authenticated.** The requester is resolved from trusted server
+  session via `ctx.auth.getUserIdentity()`; if an active CountryUser exists it is
+  stored as `requesterCountryUserId`, otherwise the Lead is anonymous. The client
+  never supplies a requester id, and `authSubject` is never stored.
+- **Target by slug, published-only.** `targetType` + `slug` are re-resolved to a
+  `published` Professional/Company; unpublished, unknown, or wrong-type targets
+  return a uniform `LEAD_TARGET_UNAVAILABLE` (no existence oracle). Page
+  visibility is never trusted.
+- **Server validation** (`leads/submission.ts`): `contactName` (1–160),
+  `message` (1–4000), optional `contactEmail` (≤254, stored as submitted +
+  a separate lowercased `contactEmailNormalized`), optional `contactPhone`
+  (E.164, not Morocco-only); at least one of email/phone is required; control
+  characters stripped; whitespace-only rejected. Status is always server-set to
+  `new`; the strict arg validator makes status/requester/timestamp mass
+  assignment impossible.
+- **Attribution.** `source` is the typed enum; `sourcePath` is sanitized with
+  the returnTo sanitizer (internal `/{fr|ar|en}/…` only — external/`javascript:`
+  paths are dropped); optional `serviceSlug`/`equipmentTypeSlug`/`citySlug` are
+  resolved to active records (invalid → `INVALID_LEAD_CONTEXT`) and stored as
+  context only, never a capability.
+- **Anti-abuse.** Honeypot (`hp_chk` / mutation arg `hpField` — intentionally
+  non-semantic to avoid browser autofill false positives; never `website`/
+  `url`/`email`/`phone`) rejects trivial bots; a client
+  `submissionToken` gives idempotency via `leadSubmissionTokens` (a repeat is a
+  no-op, so double-submit/retry creates one Lead); fixed-window rate limits in
+  `leadRateLimits` cap `account:{id}` (5 / 10 min for authenticated) and
+  `target:{type}:{id}` (30 / hour, which bounds anonymous flooding of one
+  Provider). Keys hold no PII. Per-anonymous-device (hashed-IP) limiting is a
+  documented future extension via the same key-agnostic table. Retention: these
+  are ephemeral abuse-control rows; a scheduled prune can be added later.
+- **Receipt & privacy.** Returns only `{ status: "received" }`. It grants no
+  Lead read/list capability — the Step 10.1 provider-scoped queries and their
+  membership authorization are unchanged. The message is stored as plain text
+  (never HTML) for safe text rendering by a future inbox.
+- **Lifecycle note.** Public *creation* requires a currently-published target;
+  existing Leads are history and are never mutated/deleted when a Provider later
+  becomes suspended/archived/unpublished.
+
+### Provider Lead Inbox (Step 10.3)
+
+The private workspace exposes separate Professional and Company Lead route
+families under `/{locale}/espace/{professionnel|entreprise}/{slug}/leads`, with a
+Lead-ID detail child. A narrow membership-protected slug resolver supplies only
+the Provider ID, slug, and display name needed by the route. The existing
+`listProfessionalLeads` / `getProfessionalLead` and `listCompanyLeads` /
+`getCompanyLead` queries remain authoritative and re-authorize every list and
+detail read independently.
+
+- Active Professional owner/manager: allowed for that Professional only.
+- Active Company owner/manager: allowed for that Company only.
+- Company sales/staff, inactive membership, unrelated Provider members, and
+  Admin without matching Provider membership: denied.
+- Lists use the existing Provider and Provider+status indexes, descending
+  cursor pagination, and the 24-row cap. Status filter changes reset the cursor;
+  no status-count scans or `.collect()` calls were added.
+- Each page resolves at most three optional attribution records per Lead by ID,
+  in parallel and within the bounded page. Stored enum values remain
+  language-neutral; labels and date/time are localized in EN/FR/AR.
+- The private DTO omits requester IDs, normalized email, memberships,
+  permissions, Claims, Verification evidence, anti-abuse records, submission
+  tokens, and rate-limit keys. User content renders as plain text.
+- The `/espace` layout supplies `noindex, nofollow`; the routes have no sitemap,
+  public hreflang, JSON-LD, canonical Provider metadata, or PII-bearing title.
+
+Step 10.3 is strictly read-only. Status mutations, notes, follow-ups, reminders,
+assignment, deletion/archive, Admin oversight, notifications, and Company
+sales/staff access are not implemented.
