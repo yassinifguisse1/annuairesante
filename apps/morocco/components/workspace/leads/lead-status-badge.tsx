@@ -17,7 +17,7 @@ export function LeadStatusBadge({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-flex min-h-7 items-center rounded-full border px-3 text-[0.72rem] font-[740] tracking-[0.04em]",
+        "inline-flex min-h-6 items-center whitespace-nowrap rounded-md border px-2 text-[0.68rem] font-[740] tracking-[0.03em]",
         STATUS_CLASS[status] ?? STATUS_CLASS.new,
       )}
     >

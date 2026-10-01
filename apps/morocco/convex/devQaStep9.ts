@@ -13,11 +13,11 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
   env,
-  internalMutation,
   internalQuery,
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
+import { internalMutation } from "./adminAnalytics/functions";
 import {
   MAXIMUM_COMPANY_BRANCHES,
   MAXIMUM_COMPANY_CATEGORIES,

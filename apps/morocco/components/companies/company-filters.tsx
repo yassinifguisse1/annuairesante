@@ -2,6 +2,7 @@ import { RotateCcw } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { AppPageLink } from "@/components/routing/app-page-link";
+import { SelectField } from "@/components/ui/select";
 import type { CompanyDirectorySelectOption } from "@/components/companies/companies-search-header";
 import type {
   CompanyDirectoryFilters,
@@ -69,19 +70,19 @@ export async function CompanyFiltersForm({
         >
           {t("activity")}
         </label>
-        <select
+        <SelectField
           className="min-h-11 w-full rounded-xl border border-[#142d3224] bg-white px-3 text-sm font-semibold text-[#142d32] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
           defaultValue={filters.activity ?? ""}
           id={`${idPrefix}-activity`}
           name="activity"
-        >
-          <option value="">{t("allActivities")}</option>
-          {activities.map((activity) => (
-            <option key={activity.slug} value={activity.slug}>
-              {activity.name}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: t("allActivities") },
+            ...activities.map((activity) => ({
+              value: activity.slug,
+              label: activity.name,
+            })),
+          ]}
+        />
       </div>
 
       <fieldset className="grid gap-1.5">
@@ -114,19 +115,19 @@ export async function CompanyFiltersForm({
         >
           {t("city")}
         </label>
-        <select
+        <SelectField
           className="min-h-11 w-full rounded-xl border border-[#142d3224] bg-white px-3 text-sm font-semibold text-[#142d32] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
           defaultValue={filters.city ?? ""}
           id={`${idPrefix}-city`}
           name="city"
-        >
-          <option value="">{t("allCities")}</option>
-          {cities.map((city) => (
-            <option key={city.slug} value={city.slug}>
-              {city.name}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: t("allCities") },
+            ...cities.map((city) => ({
+              value: city.slug,
+              label: city.name,
+            })),
+          ]}
+        />
       </div>
 
       <div>

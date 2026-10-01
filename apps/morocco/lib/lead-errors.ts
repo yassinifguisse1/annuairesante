@@ -21,3 +21,18 @@ export function leadErrorMessageKey(error: unknown): LeadErrorKey {
   }
   return "errors.generic";
 }
+
+/** A CRM status update rejected because the Lead changed underneath the caller. */
+export function isLeadStaleError(error: unknown): boolean {
+  return getConvexErrorCode(error) === "LEAD_STALE";
+}
+
+/** A Note or Follow-up write rejected because its independent version changed. */
+export function isCrmStaleError(error: unknown): boolean {
+  return getConvexErrorCode(error) === "CRM_STALE";
+}
+
+/** A Company Lead assignment changed after the manager loaded the control. */
+export function isAssignmentStaleError(error: unknown): boolean {
+  return getConvexErrorCode(error) === "ASSIGNMENT_STALE";
+}

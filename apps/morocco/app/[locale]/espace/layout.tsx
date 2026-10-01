@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { AccountWorkspaceShell } from "@/components/workspace/account-workspace-shell";
 import { requireAppLocale } from "@/routing/resolve";
 
 type WorkspaceLayoutProps = {
@@ -34,16 +35,5 @@ export default async function WorkspaceLayout({
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
 
-  return (
-    <main
-      className="relative isolate min-h-[calc(100dvh-4.65rem)] overflow-hidden px-[clamp(0.75rem,2vw,1.8rem)] pt-[clamp(1.5rem,3vw,2.5rem)] pb-[clamp(2rem,4vw,3.5rem)]"
-      id="contenu-principal"
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[22rem] bg-[radial-gradient(circle_at_12%_0%,rgba(8,127,120,0.1),transparent_34%),linear-gradient(180deg,#fff8f1_0%,#fcfcfa_62%)]"
-      />
-      {children}
-    </main>
-  );
+  return <AccountWorkspaceShell>{children}</AccountWorkspaceShell>;
 }

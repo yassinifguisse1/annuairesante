@@ -13,6 +13,7 @@ export function ApprovalDialog({
   description,
   cancelLabel,
   confirmLabel,
+  errorLabel,
   disabled = false,
   onConfirm,
 }: {
@@ -21,11 +22,13 @@ export function ApprovalDialog({
   description: string;
   cancelLabel: string;
   confirmLabel: string;
+  errorLabel?: string;
   disabled?: boolean;
   onConfirm: () => Promise<void>;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -34,7 +37,10 @@ export function ApprovalDialog({
       <button
         className={primaryButtonClassName}
         disabled={disabled}
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={() => {
+          setError(false);
+          dialogRef.current?.showModal();
+        }}
         type="button"
       >
         {triggerLabel}
@@ -63,6 +69,11 @@ export function ApprovalDialog({
           >
             {description}
           </p>
+          {error && errorLabel ? (
+            <p aria-live="polite" className="mt-3 text-sm font-semibold text-[#913838]">
+              {errorLabel}
+            </p>
+          ) : null}
           <div className="mt-7 flex flex-wrap justify-end gap-3">
             <button
               className={secondaryButtonClassName}
@@ -77,11 +88,12 @@ export function ApprovalDialog({
               disabled={busy}
               onClick={() => {
                 setBusy(true);
+                setError(false);
                 void onConfirm()
                   .then(() => {
                     dialogRef.current?.close();
                   })
-                  .catch(() => undefined)
+                  .catch(() => setError(true))
                   .finally(() => {
                     setBusy(false);
                   });

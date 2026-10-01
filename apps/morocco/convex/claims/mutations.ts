@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import { mutation } from "../adminAnalytics/functions";
 import {
   claimError,
   MAXIMUM_OPEN_CLAIMS_PER_TARGET,

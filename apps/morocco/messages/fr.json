@@ -119,18 +119,406 @@
       "open": "Ouvrir",
       "returnToAccount": "Revenir au compte",
       "deniedEyebrow": "Accès refusé",
-      "deniedTitle": "Vous n’avez pas accès à l’administration",
-      "deniedDescription": "Ce compte est authentifié, mais aucune permission administrative active ne lui a été accordée.",
+      "deniedTitle": "Analyses de la plateforme indisponibles",
+      "deniedDescription": "Vous n’avez pas l’autorisation de consulter les analyses de la plateforme.",
+      "overviewTitle": "Vue d’ensemble",
+      "overviewDescription": "Gérez les opérations disponibles d’Annuaire Santé Maroc.",
+      "openModule": "Ouvrir le module",
+      "noModulesTitle": "Aucun module de gestion disponible",
+      "noModulesDescription": "Votre compte dispose d’un accès administratif, mais aucun écran actuellement disponible ne correspond à vos permissions.",
+      "groups": {
+        "platform": "Plateforme",
+        "operations": "Opérations",
+        "configuration": "Configuration",
+        "security": "Sécurité"
+      },
+      "groupDescriptions": {
+        "platform": "Contrôlez les fiches publiées dans l’annuaire.",
+        "operations": "Traitez les parcours de confiance, de propriété et de supervision dans le respect de la confidentialité."
+      },
+      "dashboard": {
+        "rangeLabel": "Période d’analyse",
+        "ranges": {
+          "6_months": "6 derniers mois",
+          "12_months": "12 derniers mois"
+        },
+        "kpis": {
+          "professionals": "Professionnels",
+          "companies": "Entreprises",
+          "leads": "Demandes",
+          "pendingVerification": "Vérifications en attente"
+        },
+        "kpiCaptions": {
+          "professionals": "Total des fiches Professionnel",
+          "companies": "Total des fiches Entreprise",
+          "leads": "Total des demandes reçues",
+          "pendingVerification": "En attente d’une revue de confiance"
+        },
+        "providerGrowthTitle": "Croissance des prestataires",
+        "providerGrowthDescription": "Fiches Professionnel et Entreprise créées chaque mois.",
+        "totalProviders": "Total des prestataires",
+        "createdInPeriod": "{count} créés sur cette période",
+        "providerCompositionTitle": "Composition des prestataires",
+        "publishedProviders": "Prestataires publiés",
+        "verifiedProviders": "Prestataires vérifiés",
+        "leadActivityTitle": "Activité des demandes",
+        "leadActivityDescription": "Demandes reçues chaque mois sur la période sélectionnée.",
+        "providerHealthTitle": "État des prestataires",
+        "providerHealthDescription": "Part de toutes les fiches prestataire actuellement publiées.",
+        "publishedRate": "Prestataires publiés",
+        "publishedRatio": "{published} fiches sur {total}",
+        "pipelineTitle": "Pipeline des demandes",
+        "pipelineDescription": "Demandes actuelles regroupées selon leur statut de traitement.",
+        "lifecycle": {
+          "draft": "Brouillon",
+          "pendingReview": "En attente de revue",
+          "published": "Publié",
+          "suspended": "Suspendu",
+          "archived": "Archivé"
+        },
+        "verification": {
+          "unverified": "Non vérifié",
+          "identityVerified": "Identité vérifiée",
+          "fullyVerified": "Entièrement vérifié"
+        },
+        "attention": {
+          "claims": "Revendications en attente",
+          "verification": "Vérifications en attente",
+          "professionals": "Professionnels à examiner",
+          "companies": "Entreprises à examiner"
+        },
+        "pulseTitle": "État des opérations",
+        "pulseDescription": "Signaux en direct issus de lectures limitées. Ces états ne sont pas des totaux.",
+        "latestLead": "Dernière demande",
+        "noLeadActivity": "Aucune activité",
+        "attentionTitle": "À traiter",
+        "attentionDescription": "Ouvrez une file autorisée pour poursuivre la prochaine tâche opérationnelle.",
+        "queueState": {
+          "attention": "Revue requise",
+          "clear": "File à jour",
+          "unavailable": "Indisponible"
+        },
+        "queueDescription": {
+          "professionals": "Fiches professionnelles en attente d’une décision de publication.",
+          "claims": "Demandes de propriété en attente d’une revue administrative.",
+          "verification": "Demandes de vérification en attente d’une revue de confiance."
+        },
+        "scope": {
+          "professional": "Professionnels",
+          "company": "Entreprises"
+        },
+        "openQueue": "Ouvrir la file de revue",
+        "leadsTitle": "Demandes récentes",
+        "leadsDescription": "Les cinq demandes les plus récentes accessibles à ce compte avec des données limitées.",
+        "leadsPrivacy": "Les coordonnées, messages, notes, suivis et identités des responsables sont exclus.",
+        "leadsEmpty": "Aucune activité de demande n’est disponible.",
+        "leadsUnavailable": "L’activité des demandes n’a pas pu être chargée.",
+        "viewAllLeads": "Voir la supervision",
+        "columns": {
+          "provider": "Prestataire",
+          "type": "Type",
+          "status": "Statut",
+          "source": "Source",
+          "received": "Reçue"
+        },
+        "toolsTitle": "Outils de la plateforme",
+        "toolsDescription": "Seuls les modules autorisés par vos permissions effectives apparaissent ici."
+      },
+      "modules": {
+        "overview": {
+          "title": "Vue d’ensemble",
+          "description": "Consultez les opérations accessibles à votre compte."
+        },
+        "professionals": {
+          "title": "Professionnels",
+          "description": "Consultez l’inventaire des Professionnels, leur publication et leurs faits d’annuaire."
+        },
+        "companies": {
+          "title": "Entreprises",
+          "description": "Consultez l’inventaire des Entreprises, leur publication et leurs faits d’annuaire."
+        },
+        "claims": {
+          "title": "Revendications",
+          "description": "Examinez les demandes de gestion de fiches existantes."
+        },
+        "verification": {
+          "title": "Vérification",
+          "description": "Examinez les demandes de vérification d’identité et d’organisation."
+        },
+        "leads": {
+          "title": "Supervision des demandes",
+          "description": "Consultez les métadonnées opérationnelles limitées et respectueuses de la confidentialité."
+        },
+        "geography": {
+          "title": "Géographie",
+          "description": "Gérez la hiérarchie administrative vérifiée du Maroc."
+        },
+        "taxonomies": {
+          "title": "Taxonomies",
+          "description": "Gérez les professions, services, catégories et équipements canoniques."
+        },
+        "roles": {
+          "title": "Rôles et permissions",
+          "description": "Consultez les rôles système protégés et leurs permissions."
+        },
+        "audit": {
+          "title": "Journal d’audit",
+          "description": "Consultez l’activité d’autorisation administrative sans données sensibles."
+        }
+      },
       "sections": {
         "overview": "Vue d’ensemble",
         "professionals": "Professionnels",
         "companies": "Entreprises",
         "verification": "Vérification",
-        "crm": "CRM",
+        "leads": "Supervision des demandes",
         "content": "Contenu",
         "claims": "Revendications",
         "teamAccess": "Équipe et accès",
         "audit": "Audit"
+      }
+    }
+  },
+  "adminConfiguration": {
+    "common": {
+      "activeOnly": "Catalogue actif",
+      "activeOnlyHint": "Cette vue utilise le contrat sûr du catalogue actif. L’historique archivé n’est pas exposé.",
+      "add": "Ajouter une entrée",
+      "edit": "Modifier",
+      "archive": "Archiver",
+      "archiveTitle": "Archiver cette entrée ?",
+      "archiveDescription": "Elle quittera le catalogue actif. Le serveur refusera l’action tant que des dépendances actives subsistent.",
+      "cancel": "Annuler",
+      "confirmArchive": "Archiver l’entrée",
+      "save": "Enregistrer",
+      "create": "Créer l’entrée",
+      "saving": "Enregistrement…",
+      "empty": "Aucune entrée active dans cette section.",
+      "loadMore": "Charger plus",
+      "nameFr": "Nom français",
+      "nameAr": "Nom arabe",
+      "nameEn": "Nom anglais",
+      "slug": "Slug public stable",
+      "key": "Clé technique stable",
+      "code": "Code administratif",
+      "sortOrder": "Ordre d’affichage",
+      "status": "Statut",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "parent": "Parent",
+      "actions": "Actions",
+      "success": "Le catalogue a été mis à jour.",
+      "error": "La modification n’a pas pu être enregistrée. Vérifiez les dépendances puis réessayez.",
+      "required": "Obligatoire",
+      "selectParent": "Sélectionnez une entrée parente"
+    },
+    "geography": {
+      "metaTitle": "Géographie | Administration",
+      "eyebrow": "Configuration",
+      "title": "Géographie du Maroc",
+      "description": "Gérez la hiérarchie administrative vérifiée utilisée par les adresses et zones de service.",
+      "regions": "Régions",
+      "provinces": "Provinces et préfectures",
+      "cities": "Villes",
+      "neighborhoods": "Quartiers",
+      "province": "Province",
+      "prefecture": "Préfecture",
+      "type": "Type administratif",
+      "region": "Région",
+      "provincePrefecture": "Province ou préfecture",
+      "city": "Ville"
+    },
+    "taxonomies": {
+      "metaTitle": "Taxonomies | Administration",
+      "eyebrow": "Configuration",
+      "title": "Taxonomies canoniques",
+      "description": "Gérez les concepts vérifiés sans confondre professions, spécialités, services, organisations et équipements.",
+      "professions": "Professions",
+      "specialties": "Spécialités",
+      "professionSpecialties": "Correspondances profession–spécialité",
+      "serviceCategories": "Catégories de services",
+      "services": "Services",
+      "companyCategories": "Catégories d’entreprises",
+      "equipmentCategories": "Catégories d’équipements",
+      "equipmentTypes": "Types d’équipements",
+      "mappingHint": "Choisissez une profession pour consulter ses spécialités actives compatibles. Les nouveaux liens utilisent le contrat validé existant ; la dissociation attend un DTO sûr.",
+      "specialty": "Spécialité",
+      "link": "Associer la spécialité"
+    }
+  },
+  "adminSecurity": {
+    "common": {
+      "security": "Sécurité",
+      "readOnly": "Lecture seule"
+    },
+    "roles": {
+      "metaTitle": "Rôles et permissions | Administration",
+      "title": "Rôles et permissions",
+      "description": "Comprenez les rôles système du Maroc, leurs capacités et les protections non délégables du propriétaire.",
+      "summaryLabel": "Résumé des autorisations",
+      "viewLabel": "Vues des autorisations",
+      "roles": "Rôles",
+      "permissions": "Permissions",
+      "protectedPermissions": "Permissions protégées",
+      "role": "Rôle",
+      "permission": "Permission",
+      "descriptionLabel": "Description",
+      "protection": "Protection",
+      "action": "Action",
+      "open": "Ouvrir",
+      "protected": "Protégé",
+      "systemRole": "Rôle système",
+      "roleDetail": "Détail du rôle",
+      "assignedPermissions": "Permissions attribuées",
+      "permissionCount": "{count, plural, one {# permission} other {# permissions}}",
+      "noPermissions": "Aucune permission attribuée.",
+      "noRoles": "Aucun rôle système",
+      "readOnlyExplanation": "Les définitions de rôles sont des concepts système initialisés. Cette vue ne modifie pas les affectations des collaborateurs.",
+      "cannotDelegate": "Non délégable",
+      "ownerOnly": "Propriétaire uniquement",
+      "delegable": "Délégable",
+      "nonDelegable": "Non délégable",
+      "domain": "Domaine",
+      "assignedRoles": "Rôles attribués",
+      "domains": {
+        "administration": "Administration",
+        "providers": "Prestataires",
+        "claims": "Revendications",
+        "verification": "Vérification",
+        "crm": "CRM",
+        "configuration": "Configuration",
+        "security": "Sécurité"
+      },
+      "systemRoles": {
+        "platform_owner": {
+          "name": "Propriétaire de la plateforme",
+          "description": "Propriétaire de l’application Maroc avec une autorité complète et non délégable."
+        },
+        "platform_admin": {
+          "name": "Administrateur de plateforme",
+          "description": "Collaborateur de confiance dont les permissions sont accordées explicitement par un propriétaire."
+        },
+        "country_admin": {
+          "name": "Administrateur pays",
+          "description": "Administrateur des opérations prestataires et de contrôle au Maroc."
+        },
+        "country_staff": {
+          "name": "Équipe pays",
+          "description": "Collaborateur sans permission implicite ; chaque capacité est accordée explicitement."
+        },
+        "professional_owner": {
+          "name": "Propriétaire du Professionnel",
+          "description": "Propriétaire d’un espace Professionnel."
+        },
+        "professional_manager": {
+          "name": "Gestionnaire du Professionnel",
+          "description": "Gère un espace Professionnel."
+        },
+        "company_owner": {
+          "name": "Propriétaire de l’Entreprise",
+          "description": "Propriétaire d’un espace Entreprise."
+        },
+        "company_manager": {
+          "name": "Gestionnaire de l’Entreprise",
+          "description": "Gère un espace Entreprise."
+        },
+        "company_staff": {
+          "name": "Équipe de l’Entreprise",
+          "description": "Dispose d’un accès de lecture de base à un espace Entreprise."
+        },
+        "company_sales": {
+          "name": "Équipe commerciale",
+          "description": "Travaille avec les contacts et Prospects CRM de l’Entreprise."
+        }
+      },
+      "permissionDescriptions": {
+        "platform_admins_invite": "Inviter des collaborateurs administratifs dans l’application Maroc.",
+        "platform_admins_remove": "Suspendre, réactiver ou retirer un accès administratif.",
+        "platform_roles_manage": "Accorder et révoquer les rôles administratifs délégables.",
+        "platform_permissions_manage": "Accorder et révoquer les permissions administratives délégables.",
+        "platform_settings_manage": "Gérer les paramètres de plateforme lorsque ce domaine sera ajouté.",
+        "platform_audit_read": "Consulter les événements d’audit des autorisations administratives.",
+        "professional_profile_read": "Consulter un profil Professionnel dans un espace authentifié.",
+        "professional_profile_update": "Mettre à jour un profil Professionnel.",
+        "company_profile_read": "Consulter un profil Entreprise dans un espace authentifié.",
+        "company_profile_update": "Mettre à jour un profil Entreprise.",
+        "company_members_read": "Consulter les membres d’une Entreprise.",
+        "company_members_invite": "Inviter un membre dans une Entreprise.",
+        "crm_contacts_read": "Consulter les contacts CRM.",
+        "crm_contacts_create": "Créer des contacts CRM.",
+        "crm_leads_read": "Consulter les Prospects CRM.",
+        "crm_leads_assign": "Attribuer les Prospects CRM.",
+        "verification_submit": "Soumettre une demande de vérification Prestataire.",
+        "admin_providers_review": "Contrôler les Prestataires en tant qu’administrateur Maroc.",
+        "admin_verification_review": "Contrôler les demandes de vérification en tant qu’administrateur Maroc.",
+        "geography_manage": "Gérer le catalogue géographique et les Emplacements physiques du Maroc.",
+        "taxonomy_manage": "Gérer les catalogues de Taxonomie canoniques du Maroc.",
+        "professionals_manage": "Créer et gérer les profils Professionnels du Maroc en tant qu’administrateur.",
+        "professionals_publish": "Publier, suspendre ou archiver les profils Professionnels du Maroc.",
+        "professionals_members_manage": "Attribuer et révoquer les adhésions Professionnelles.",
+        "companies_manage": "Créer et gérer les profils Entreprises et Établissements du Maroc.",
+        "companies_publish": "Publier, suspendre ou archiver les profils Entreprises du Maroc.",
+        "companies_members_manage": "Attribuer et révoquer les adhésions liées à une Entreprise.",
+        "affiliations_manage": "Assister et modérer les Affiliations Professionnel–Entreprise.",
+        "claims_manage": "Contrôler les Revendications de fiches Professionnels et Entreprises.",
+        "admin_leads_review": "Consulter les métadonnées opérationnelles non sensibles des Prospects.",
+        "admin_analytics_read": "Consulter les statistiques agrégées non sensibles du Maroc."
+      }
+    },
+    "audit": {
+      "metaTitle": "Journal d’audit | Administration",
+      "title": "Journal d’audit",
+      "description": "Consultez l’historique immuable et respectueux de la confidentialité des autorisations administratives.",
+      "filtersLabel": "Filtres du journal d’audit",
+      "fromDate": "Date de début",
+      "toDate": "Date de fin",
+      "applyFilters": "Appliquer les filtres",
+      "clearFilters": "Effacer",
+      "filterHint": "Les dates utilisent l’index temporel des événements. Les autres filtres nécessitent encore des contrats sûrs et efficaces.",
+      "loading": "Chargement des événements d’audit…",
+      "events": "Événements d’audit",
+      "emptyTitle": "Aucun événement d’audit",
+      "emptyDescription": "Aucun événement d’autorisation ne correspond à la période sélectionnée.",
+      "timestamp": "Horodatage",
+      "actor": "Acteur",
+      "action": "Action",
+      "resourceType": "Type de ressource",
+      "resource": "Ressource",
+      "context": "Contexte",
+      "systemActor": "Système de confiance",
+      "unknownActor": "Acteur indisponible",
+      "unknownResource": "Ressource indisponible",
+      "administrativeInvitation": "Invitation administrative",
+      "target": "Cible : {target}",
+      "details": "Détails sûrs de l’événement",
+      "loadMore": "Afficher plus",
+      "loadingMore": "Chargement…",
+      "resourceTypes": {
+        "worker": "Collaborateur",
+        "invitation": "Invitation",
+        "role": "Rôle",
+        "permission": "Permission",
+        "ownership": "Propriété"
+      },
+      "sources": {
+        "trusted_bootstrap": "Initialisation sécurisée du propriétaire",
+        "owner_api": "Opération autorisée par un propriétaire",
+        "invitation_acceptance": "Acceptation d’une invitation"
+      },
+      "actions": {
+        "worker_invited": "Collaborateur invité",
+        "worker_activated": "Collaborateur activé",
+        "worker_suspended": "Collaborateur suspendu",
+        "worker_reactivated": "Collaborateur réactivé",
+        "country_access_granted": "Accès pays accordé",
+        "country_access_revoked": "Accès pays révoqué",
+        "invitation_revoked": "Invitation révoquée",
+        "role_granted": "Rôle accordé",
+        "role_revoked": "Rôle révoqué",
+        "permission_granted": "Permission accordée",
+        "permission_revoked": "Permission révoquée",
+        "ownership_granted": "Propriété accordée",
+        "ownership_revoked": "Propriété révoquée"
       }
     }
   },
@@ -1239,9 +1627,9 @@
       "metaTitle": "Revendications | Administration Annuaire Santé",
       "metaDescription": "File privée d’examen des revendications de fiches professionnelles et entreprises.",
       "backToAdmin": "Retour à l’administration",
-      "eyebrow": "Administration privée",
-      "title": "Examiner les revendications",
-      "lead": "{name}, vérifiez l’identité ou l’autorisation avant d’accorder l’accès à une fiche existante.",
+      "eyebrow": "Opérations",
+      "title": "Revendications",
+      "lead": "Examinez les demandes d’accès aux fiches de professionnels et d’entreprises existantes.",
       "filters": "Filtres de la file de revendications",
       "typeFilter": "Type de fiche",
       "type": {
@@ -1260,7 +1648,12 @@
       },
       "loading": "Chargement de la file…",
       "queueTitle": "File d’examen",
+      "queueHelp": "Demandes de propriété et d’accès, les plus récentes en premier.",
+      "reviewActions": "Actions d’examen",
+      "loadedCount": "{count, plural, one {# demande chargée} other {# demandes chargées}}",
       "empty": "Aucune revendication ne correspond à ces filtres.",
+      "emptyTitle": "Aucune revendication à examiner",
+      "emptyDescription": "Aucune demande de propriété ne correspond actuellement à ces filtres.",
       "loadMore": "Charger davantage",
       "loadingMore": "Chargement…",
       "claimant": "Demandeur",
@@ -1317,6 +1710,10 @@
     "statementHelp": "20 à 2 000 caractères. N’envoyez que des documents nécessaires à la vérification.",
     "uploadLabel": "Ajouter une pièce justificative",
     "uploadHelp": "PDF, JPEG, PNG ou WebP, 5 Mo maximum. Les fichiers ne sont jamais publiés.",
+    "dropFile": "Déposez votre document ici",
+    "browseFile": "ou cliquez pour parcourir vos fichiers",
+    "uploading": "Téléversement du document…",
+    "uploadComplete": "Téléversé",
     "submit": "Envoyer pour examen",
     "sendResponse": "Envoyer la réponse",
     "withdraw": "Retirer la demande",
@@ -1385,9 +1782,9 @@
       "metaTitle": "Vérification | Administration Annuaire Santé",
       "metaDescription": "File privée d’examen des demandes de vérification professionnelles et entreprises.",
       "backToAdmin": "Retour à l’administration",
-      "eyebrow": "Administration privée",
-      "title": "Examiner les vérifications",
-      "lead": "{name}, examinez les pièces privées avant de modifier le statut de vérification.",
+      "eyebrow": "Opérations",
+      "title": "Vérification",
+      "lead": "Examinez les demandes de vérification d’identité et d’organisation des prestataires.",
       "filters": "Filtres de la file de vérification",
       "typeFilter": "Type de fiche",
       "type": {
@@ -1405,7 +1802,11 @@
       },
       "loading": "Chargement de la file…",
       "queueTitle": "File d’examen",
+      "queueHelp": "Demandes de vérification soumises, les plus récentes en premier.",
+      "loadedCount": "{count, plural, one {# demande chargée} other {# demandes chargées}}",
       "empty": "Aucune demande ne correspond à ces filtres.",
+      "emptyTitle": "Aucune demande de vérification",
+      "emptyDescription": "Aucune demande de vérification ne correspond actuellement à ces filtres.",
       "loadMore": "Charger davantage",
       "loadingMore": "Chargement…",
       "submitter": "Demandeur",
@@ -1415,6 +1816,9 @@
       "submittedAt": "Envoyée le",
       "notSubmitted": "Non envoyée",
       "statement": "Déclaration",
+      "evidence": "Justificatifs",
+      "openEvidence": "Ouvrir le justificatif {name}",
+      "reviewActions": "Actions d’examen",
       "informationRequest": "Dernière demande d’informations",
       "applicantResponse": "Réponse du demandeur",
       "levels": {
@@ -1479,7 +1883,7 @@
     "administrationTitle": "Administration Annuaire Santé Maroc",
     "administrationDescription": "Gérez la modération, les revendications, les accès et les opérations internes.",
     "openAdministration": "Ouvrir l’administration",
-    "backToHub": "Mes activités",
+    "backToHub": "Mes espaces",
     "back": "Retour",
     "openSections": "Ouvrir les sections",
     "dashboardNav": "Navigation de l’espace",
@@ -1487,8 +1891,30 @@
     "accessDeniedDescription": "Ce profil n’est pas disponible dans votre espace, ou vous n’avez pas l’autorisation de le gérer.",
     "hubEyebrow": "Espace compte",
     "hubGreeting": "Bonjour {name}",
-    "hubTitle": "Votre espace Annuaire Santé",
-    "hubLead": "Voici les activités que vous gérez sur Annuaire Santé.",
+    "hubTitle": "Votre espace de travail",
+    "hubLead": "Gérez votre compte, vos espaces Prestataire et vos accès.",
+    "summaryLabel": "Résumé du compte et des accès",
+    "summaryAccount": "Compte",
+    "summaryWorkspaces": "Espaces",
+    "summaryClaims": "Revendications",
+    "summaryAdminAccess": "Accès administration",
+    "summaryLoading": "Chargement…",
+    "active": "Actif",
+    "activeClaims": "{count, plural, =0 {0 en examen} one {1 en examen} other {# en examen}}",
+    "adminAccessAvailable": "Disponible",
+    "noAdminAccess": "Aucun",
+    "workspaceSectionEyebrow": "Accès gérés",
+    "workspaceCount": "{count, plural, one {1 espace} other {# espaces}}",
+    "workspaceListLabel": "Espaces Prestataire gérés",
+    "accountTitle": "Compte",
+    "noActiveClaims": "Aucune revendication de propriété n’est actuellement en examen.",
+    "viewClaims": "Voir les revendications",
+    "secondaryAction": "Facultatif",
+    "addWorkspace": "Ajouter un espace",
+    "addWorkspaceLead": "Créez un espace Prestataire ou demandez l’accès à une fiche existante.",
+    "createProfessionalWorkspace": "Créer un profil professionnel",
+    "createCompanyWorkspace": "Créer un profil entreprise",
+    "openWorkspace": "Ouvrir l’espace",
     "emptyLead": "Vous n’avez pas encore ajouté d’activité.",
     "adminEmptyLead": "Vous avez accès à l’administration. Vous pouvez aussi ajouter une activité plus tard.",
     "accountSectionEyebrow": "Votre compte",
@@ -1513,6 +1939,56 @@
     "findHomeCare": "Services à domicile",
     "openDashboardMenu": "Ouvrir le menu du compte",
     "closeDashboardMenu": "Fermer le menu du compte",
+    "collapseSidebar": "Réduire la barre latérale",
+    "expandSidebar": "Développer la barre latérale",
+    "switchWorkspace": "Changer d’espace de travail",
+    "navWorkspace": "Espace de travail",
+    "navBusiness": "Entreprise",
+    "navPractice": "Activité",
+    "navTrust": "Confiance",
+    "navCrm": "CRM",
+    "navTeam": "Équipe",
+    "navConfiguration": "Configuration",
+    "professionalSettings": "Paramètres professionnel",
+    "professionalSettingsDescription": "Gérez vos informations professionnelles et votre présence dans l’annuaire.",
+    "professionalSettingsNavLabel": "Sections des paramètres professionnel",
+    "professionalSettingsSelectLabel": "Section des paramètres",
+    "companySettings": "Paramètres entreprise",
+    "companySettingsDescription": "Gérez les informations et la présence de votre entreprise.",
+    "companySettingsNavLabel": "Sections des paramètres entreprise",
+    "companySettingsSelectLabel": "Section des paramètres",
+    "viewPublicSite": "Voir le site public",
+    "overviewStateTitle": "État de préparation",
+    "overviewProfileStatus": "Statut du profil",
+    "overviewManageTitle": "Ce que vous gérez",
+    "companyOverview": {
+      "pageDescription": "Suivez l’état de votre fiche, votre présence et vos raccourcis opérationnels.",
+      "summaryLabel": "Résumé de l’entreprise",
+      "completedCount": "{done} sur {total} terminés",
+      "setupEyebrow": "Configuration de la fiche",
+      "completionTitle": "Complétez le profil de votre entreprise",
+      "attentionTitle": "À compléter",
+      "attentionDescription": "Terminez ces éléments pour renforcer votre fiche et la préparer à la validation.",
+      "readyTitle": "Configuration terminée",
+      "readyDescription": "Les informations essentielles sont complètes. Maintenez-les à jour lorsque votre activité évolue.",
+      "reviewProfile": "Vérifier le profil",
+      "presenceEyebrow": "Présence dans l’annuaire",
+      "presenceTitle": "Présence de l’entreprise",
+      "presence": {
+        "categories": "Catégories",
+        "services": "Services",
+        "equipment": "Équipements",
+        "branches": "Agences",
+        "serviceAreas": "Zones desservies",
+        "contacts": "Contacts actifs"
+      },
+      "crmEyebrow": "Demandes clients",
+      "crmTitle": "Espace CRM",
+      "crmManagerDescription": "Consultez les demandes de l’entreprise et faites-les avancer dans le pipeline partagé.",
+      "crmSalesDescription": "Ouvrez les demandes qui vous sont attribuées et gérez leurs prochaines étapes.",
+      "openInbox": "Ouvrir les demandes",
+      "openPipeline": "Ouvrir le pipeline"
+    },
     "emptyTitle": "Ajoutez une activité quand vous le souhaitez",
     "emptyDescription": "Ajoutez votre activité lorsque vous souhaitez créer et gérer un profil professionnel ou une entreprise sur Annuaire Santé.",
     "iAmProfessional": "Je suis professionnel de santé",
@@ -1520,11 +1996,13 @@
     "addProfessionalProfile": "Ajouter mon profil",
     "addCompany": "Ajouter mon entreprise",
     "myActivities": "Mes activités",
+    "myWorkspaces": "Mes espaces",
     "professionalProfiles": "Profils professionnels",
     "companyProfiles": "Profils entreprise",
     "typeProfessional": "Professionnel de santé",
     "typeCompany": "Entreprise",
     "manage": "Gérer",
+    "openCrm": "Ouvrir mes demandes",
     "onboardingEyebrow": "Ajouter une activité",
     "onboardingTitle": "Quelle activité souhaitez-vous ajouter ?",
     "onboardingLead": "Choisissez le type de fiche. Vous pourrez compléter les détails ensuite.",
@@ -1629,7 +2107,72 @@
       "branches": "Agences",
       "affiliations": "Établissements & affiliations",
       "verification": "Vérification",
-      "leads": "Demandes"
+      "leads": "Demandes",
+      "pipeline": "Pipeline",
+      "members": "Membres"
+    },
+    "companyTeam": {
+      "eyebrow": "Équipe",
+      "title": "Membres",
+      "description": "Les personnes qui ont accès à cet espace entreprise.",
+      "readOnly": "Lecture seule",
+      "tableCaption": "Membres de l’espace entreprise, rôles, statuts et accès CRM",
+      "columns": {
+        "member": "Membre",
+        "role": "Rôle",
+        "status": "Statut",
+        "crmAccess": "Accès CRM"
+      },
+      "status": {
+        "active": "Actif",
+        "archived": "Archivé"
+      },
+      "crmAccess": {
+        "all": "Toutes les demandes de l’entreprise",
+        "assigned": "Demandes attribuées uniquement",
+        "none": "Aucun accès CRM",
+        "inactive": "Aucun accès actuel"
+      },
+      "formerMember": "Ancien membre",
+      "managementNote": "L’équipe est en lecture seule ici. Les changements d’adhésion sont actuellement gérés par l’administration de la plateforme.",
+      "emptyTitle": "Aucun membre trouvé",
+      "emptyDescription": "Aucune adhésion n’est disponible pour cet espace entreprise.",
+      "loading": "Chargement de l’équipe…",
+      "accessDeniedTitle": "Accès à l’équipe indisponible",
+      "accessDeniedDescription": "Seuls les propriétaires et gestionnaires actifs de l’entreprise peuvent consulter cette équipe.",
+      "errorTitle": "Équipe indisponible",
+      "errorDescription": "L’équipe n’a pas pu être chargée. Réessayez sans modifier les données de l’entreprise.",
+      "tryAgain": "Réessayer"
+    },
+    "companySettingsNav": {
+      "profile": "Profil",
+      "categories": "Catégories",
+      "branches": "Agences",
+      "services": "Services",
+      "equipment": "Équipements",
+      "coverage": "Zones desservies",
+      "contacts": "Contacts",
+      "affiliations": "Affiliations"
+    },
+    "professionalSettingsNav": {
+      "profile": "Profil",
+      "profession": "Profession et spécialités",
+      "services": "Services",
+      "languages": "Langues",
+      "locations": "Lieux",
+      "coverage": "Zones desservies",
+      "contacts": "Contacts",
+      "affiliations": "Affiliations"
+    },
+    "companySettingsTitles": {
+      "profile": "Profil entreprise",
+      "categories": "Catégories de l’entreprise",
+      "branches": "Agences",
+      "services": "Services proposés",
+      "equipment": "Équipements médicaux",
+      "coverage": "Zones desservies",
+      "contacts": "Contacts publics",
+      "affiliations": "Établissements et affiliations"
     },
     "status": {
       "draft": "Brouillon",
@@ -1779,6 +2322,11 @@
     "subtitle": "Demandes envoyées via votre profil Annuaire Santé.",
     "back": "Retour à l’espace",
     "backToLeads": "Retour aux demandes",
+    "detailTitle": "Détails de la demande",
+    "contactSummary": "Coordonnées du contact",
+    "fromSource": "Demande issue de {source}",
+    "receivedContext": "Reçue le {date}",
+    "crmSidebar": "Commandes et détails CRM de la demande",
     "filterLabel": "Filtrer par statut",
     "filterAll": "Toutes",
     "contact": "Contact",
@@ -1786,6 +2334,9 @@
     "phone": "Téléphone",
     "request": "Demande",
     "lead": "Demande",
+    "tableCaption": "Boîte de réception des demandes",
+    "statusLabel": "Statut",
+    "assignedToLabel": "Attribuée à",
     "sourceLabel": "Source",
     "source": {
       "professional_profile": "Profil du professionnel",
@@ -1806,7 +2357,7 @@
     "emptyDescription": "Les nouvelles demandes envoyées via votre profil Annuaire Santé apparaîtront ici.",
     "loading": "Chargement des demandes…",
     "loadMore": "Charger plus",
-    "loadingMore": "Chargement en cours…",
+    "loadingMore": "Chargement…",
     "errorTitle": "Demandes indisponibles",
     "error": "Impossible de charger ces demandes. Veuillez réessayer.",
     "accessDenied": "Accès refusé",
@@ -1824,6 +2375,701 @@
       "in_progress": "En cours",
       "won": "Gagné",
       "lost": "Perdu"
+    },
+    "inboxTab": "Boîte de réception",
+    "pipelineTab": "Pipeline",
+    "viewNavLabel": "Vues des demandes",
+    "pipelineHeading": "Pipeline",
+    "pipelineSubtitle": "Déplacez les demandes entre les étapes ou utilisez le menu de statut de chaque carte.",
+    "pipelineBoardLabel": "Tableau du pipeline des demandes",
+    "pipelineColumnLabel": "{status}, {count} demandes chargées",
+    "loadedCount": "{count} demandes chargées",
+    "moveLeadTo": "Déplacer {name} vers un autre statut",
+    "dragHandle": "Faire glisser {name} vers un autre statut",
+    "dragStarted": "{name} sélectionné. Déposez la demande dans une autre colonne de statut.",
+    "movingLead": "Déplacement de {name} vers {status}…",
+    "movedLead": "{name} a été déplacé vers {status}.",
+    "dropHere": "Déposer la demande ici",
+    "myLeadsHeading": "Mes demandes",
+    "myLeadsSubtitle": "Demandes de l’entreprise qui vous sont actuellement attribuées.",
+    "myLeadsPipelineHeading": "Pipeline de mes demandes",
+    "myLeadsEmptyTitle": "Aucune demande ne vous est encore attribuée",
+    "myLeadsEmptyDescription": "Les demandes de l’entreprise qui vous seront attribuées apparaîtront ici.",
+    "assignedTo": "Attribuée à : {name} — {role}",
+    "unassigned": "Non attribuée",
+    "changeStatus": "Changer le statut",
+    "currentStatus": "Statut actuel",
+    "moveButton": "Déplacer",
+    "updating": "Mise à jour…",
+    "updated": "Statut mis à jour",
+    "conflict": "Cette demande a été mise à jour par une autre personne. Affichage du dernier statut.",
+    "updateError": "Le statut n’a pas pu être mis à jour. Veuillez réessayer.",
+    "columnEmpty": "Aucune demande"
+  },
+  "leadAssignment": {
+    "title": "Attribution",
+    "assignedTo": "Attribuée à : {name} — {role}",
+    "assignedToYou": "Vous est attribuée",
+    "unassigned": "Non attribuée",
+    "teamMember": "Membre de l’équipe",
+    "selectMember": "Choisir un membre éligible…",
+    "assign": "Attribuer la demande",
+    "reassign": "Réattribuer",
+    "unassign": "Retirer l’attribution",
+    "confirmTitle": "Retirer l’attribution de cette demande ?",
+    "confirmDescription": "La demande restera visible aux propriétaires et responsables de l’entreprise, mais aucun membre commercial n’y aura accès jusqu’à sa prochaine attribution.",
+    "confirmUnassign": "Confirmer le retrait",
+    "cancel": "Annuler",
+    "saving": "Enregistrement…",
+    "loading": "Chargement des membres éligibles…",
+    "noEligibleMembers": "Aucun membre d’équipe éligible n’est disponible.",
+    "updated": "Attribution mise à jour",
+    "conflict": "L’attribution de cette demande a été modifiée par une autre personne. La dernière attribution est affichée.",
+    "error": "L’attribution n’a pas pu être mise à jour. Veuillez réessayer."
+  },
+  "leadCrm": {
+    "common": {
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "loading": "Chargement…",
+      "loadMore": "Charger plus"
+    },
+    "actor": {
+      "you": "Vous",
+      "workspace_member": "Membre de l’espace"
+    },
+    "errors": {
+      "conflict": "Cet élément a été modifié par une autre personne. La dernière version est affichée.",
+      "invalidDate": "Choisissez une date et une heure futures valides.",
+      "generic": "La modification n’a pas pu être enregistrée. Veuillez réessayer."
+    },
+    "status": {
+      "new": "Nouveau",
+      "contacted": "Contacté",
+      "qualified": "Qualifié",
+      "in_progress": "En cours",
+      "won": "Gagné",
+      "lost": "Perdu"
+    },
+    "notes": {
+      "title": "Notes privées",
+      "privateDescription": "Visibles uniquement par les membres autorisés de l’espace.",
+      "addLabel": "Ajouter une note privée",
+      "placeholder": "Rédigez une note interne…",
+      "add": "Ajouter la note",
+      "added": "Note ajoutée",
+      "empty": "Aucune note privée pour le moment.",
+      "edit": "Modifier",
+      "editLabel": "Modifier la note privée",
+      "delete": "Supprimer",
+      "updated": "Note mise à jour",
+      "deleteConfirmationTitle": "Supprimer cette note ?",
+      "deleteConfirmation": "Le contenu sera définitivement supprimé. L’activité conservera uniquement un événement de suppression générique.",
+      "confirmDelete": "Supprimer la note"
+    },
+    "followUps": {
+      "title": "Suivis",
+      "description": "Planifiez votre prochain contact. Aucun rappel n’est envoyé.",
+      "schedule": "Planifier un suivi",
+      "next": "Prochain suivi",
+      "manage": "Gérer le suivi",
+      "noNext": "Aucun suivi planifié.",
+      "upcoming": "À venir",
+      "existing": "Historique",
+      "empty": "Aucun suivi pour le moment.",
+      "dateLabel": "Date et heure",
+      "timeZone": "Heure du Maroc (Africa/Casablanca)",
+      "descriptionLabel": "Description (facultative)",
+      "descriptionPlaceholder": "Par exemple : rappeler avec les informations demandées",
+      "reschedule": "Modifier / replanifier",
+      "complete": "Marquer comme terminé",
+      "cancel": "Annuler le suivi",
+      "updated": "Suivi mis à jour",
+      "state": {
+        "upcoming": "À venir",
+        "due_today": "Prévu aujourd’hui",
+        "overdue": "En retard",
+        "completed": "Terminé",
+        "cancelled": "Annulé"
+      }
+    },
+    "activity": {
+      "title": "Activité",
+      "description": "Historique chronologique privé du CRM.",
+      "lead_received": "Demande reçue",
+      "status_changed": "Statut passé de {from} à {to}",
+      "lead_assigned": "Demande attribuée à {name} — {role}",
+      "lead_reassigned": "Demande réattribuée de {from} à {to}",
+      "lead_unassigned": "Attribution à {name} retirée",
+      "formerAssignee": "ancien membre de l’équipe",
+      "note_created": "Note ajoutée",
+      "note_updated": "Note mise à jour",
+      "note_deleted": "Note supprimée",
+      "follow_up_scheduled": "Suivi planifié pour le {due}",
+      "follow_up_rescheduled": "Suivi replanifié pour le {due}",
+      "follow_up_completed": "Suivi terminé (prévu le {due})",
+      "follow_up_cancelled": "Suivi annulé (prévu le {due})"
+    }
+  },
+  "adminLeads": {
+    "metaTitle": "Supervision des demandes | Administration",
+    "metaDescription": "Supervision opérationnelle privée et en lecture seule des demandes au Maroc.",
+    "backToAdmin": "Retour à l’administration",
+    "eyebrow": "Opérations",
+    "title": "Supervision des demandes",
+    "lead": "Surveillez l’activité des Leads de la plateforme dans le respect de la confidentialité.",
+    "privacyNotice": "Supervision respectueuse de la confidentialité. Les coordonnées, messages, notes, suivis et identités des responsables ne sont pas affichés.",
+    "filters": {
+      "label": "Filtrer la supervision des demandes",
+      "targetType": "Type de prestataire",
+      "allTargets": "Tous les types",
+      "status": "Statut",
+      "allStatuses": "Tous les statuts",
+      "apply": "Appliquer",
+      "reset": "Réinitialiser"
+    },
+    "listTitle": "Activité opérationnelle des demandes",
+    "listHelp": "Les plus récentes d’abord. Les filtres se combinent et restent dans l’URL.",
+    "loading": "Chargement des demandes…",
+    "empty": "Aucune demande ne correspond à ces filtres.",
+    "emptyTitle": "Aucune activité de Lead",
+    "emptyDescription": "Aucune activité de Lead respectueuse de la confidentialité ne correspond actuellement à ces filtres.",
+    "loadingMore": "Chargement…",
+    "pagination": {
+      "label": "Pagination de l’activité des demandes",
+      "showing": "Affichage {from}–{to}",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "previousAria": "Page précédente de l’activité des demandes",
+      "nextAria": "Page suivante de l’activité des demandes"
+    },
+    "errorTitle": "Impossible de charger la supervision",
+    "errorDescription": "Essayez de recharger cette vue administrative privée.",
+    "retry": "Réessayer",
+    "fields": {
+      "leadId": "ID de la demande",
+      "provider": "Prestataire",
+      "status": "Statut",
+      "targetType": "Type de prestataire",
+      "source": "Source",
+      "requesterType": "Demandeur",
+      "contactChannels": "Disponibilité des coordonnées",
+      "assignment": "Attribution entreprise",
+      "receivedAt": "Reçue"
+    },
+    "targetType": {
+      "professional": "Professionnel",
+      "company": "Entreprise"
+    },
+    "status": {
+      "new": "Nouveau",
+      "contacted": "Contacté",
+      "qualified": "Qualifié",
+      "in_progress": "En cours",
+      "won": "Gagné",
+      "lost": "Perdu"
+    },
+    "source": {
+      "professional_profile": "Profil professionnel",
+      "company_profile": "Profil entreprise",
+      "professional_directory": "Annuaire des professionnels",
+      "company_directory": "Annuaire des entreprises",
+      "home_care_service": "Service à domicile",
+      "medical_equipment": "Matériel médical",
+      "city": "Page ville",
+      "other": "Autre"
+    },
+    "requesterType": {
+      "anonymous": "Anonyme",
+      "authenticated": "Authentifié"
+    },
+    "presence": {
+      "available": "disponible",
+      "unavailable": "non renseigné"
+    },
+    "contactChannels": {
+      "summary": "E-mail : {email} ; téléphone : {phone}"
+    },
+    "assignment": {
+      "not_applicable": "Sans objet",
+      "assigned": "Attribuée",
+      "unassigned": "Non attribuée"
+    }
+  },
+  "adminProviders": {
+    "professionalsMetaTitle": "Professionnels | Administration",
+    "professionalsMetaDescription": "Inventaire privé des fiches Professionnels au Maroc.",
+    "companiesMetaTitle": "Entreprises | Administration",
+    "companiesMetaDescription": "Inventaire privé des fiches Entreprises au Maroc.",
+    "professionalsEyebrow": "Plateforme",
+    "companiesEyebrow": "Plateforme",
+    "professionalsTitle": "Professionnels",
+    "companiesTitle": "Entreprises",
+    "professionalsLead": "Identifiez les fiches Professionnels, leur publication et les faits d’annuaire sûrs.",
+    "companiesLead": "Identifiez les fiches Entreprises, leur publication et les faits d’annuaire sûrs.",
+    "total": "{count, plural, one {# fiche} other {# fiches}}",
+    "search": "Rechercher par nom",
+    "searchPlaceholder": "Nom du prestataire",
+    "filtersLabel": "Filtrer l’inventaire",
+    "apply": "Appliquer",
+    "reset": "Réinitialiser",
+    "all": "Tous",
+    "profileStatus": "Statut de fiche",
+    "verification": "Vérification",
+    "profession": "Profession",
+    "category": "Catégorie",
+    "location": "Localisation",
+    "created": "Créée",
+    "open": "Ouvrir",
+    "openRecord": "Ouvrir la fiche",
+    "emptyTitle": "Aucun prestataire trouvé",
+    "emptyProfessionals": "Aucune fiche Professionnel ne correspond à ces filtres.",
+    "emptyCompanies": "Aucune fiche Entreprise ne correspond à ces filtres.",
+    "loading": "Chargement de l’inventaire…",
+    "loadingMore": "Chargement…",
+    "viewPublicProfile": "Voir le profil public",
+    "unpublishedPublic": "Pas de profil public tant que cette fiche n’est pas publiée.",
+    "overview": "Aperçu",
+    "services": "Services",
+    "equipment": "Équipement",
+    "branches": "Établissements",
+    "locations": "Lieux",
+    "serviceAreas": "Zones de service",
+    "contacts": "Contacts publics",
+    "affiliations": "Affiliations",
+    "publication": "Publication",
+    "publicVisibility": "Visibilité publique",
+    "listed": "Présente dans l’annuaire public",
+    "notListed": "Non listée publiquement",
+    "verificationQueue": "Ouvrir la file de vérification",
+    "publish": "Publier",
+    "publishDialogTitle": "Publier cette fiche ?",
+    "publishDialogDescription": "Publier {name} dans l’annuaire public.",
+    "confirmPublish": "Publier",
+    "suspend": "Suspendre",
+    "suspendDialogTitle": "Suspendre cette fiche ?",
+    "suspendDialogDescription": "Retirer {name} de l’annuaire public sans l’archiver.",
+    "confirmSuspend": "Suspendre",
+    "archive": "Archiver",
+    "archiveDialogTitle": "Archiver cette fiche ?",
+    "archiveDialogDescription": "Archiver {name}. Une fiche archivée ne peut pas revenir via cette action.",
+    "confirmArchive": "Archiver",
+    "cancel": "Annuler",
+    "publishedNotice": "{name} est maintenant publiée.",
+    "specialties": "Spécialités",
+    "languages": "Langues",
+    "none": "Aucun élément enregistré",
+    "primary": "Principale",
+    "privateBranch": "Privé",
+    "publicBranch": "Public",
+    "errorTitle": "Impossible de charger l’inventaire",
+    "errorDescription": "Essayez de recharger cette vue administrative privée.",
+    "retry": "Réessayer",
+    "notFoundTitle": "Fiche introuvable",
+    "notFoundDescription": "Cette fiche Prestataire n’est pas disponible dans l’inventaire.",
+    "backToProfessionals": "Retour aux Professionnels",
+    "backToCompanies": "Retour aux Entreprises",
+    "pagination": {
+      "label": "Pagination de l’inventaire",
+      "showing": "Affichage {from}–{to}",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "previousAria": "Page précédente de l’inventaire",
+      "nextAria": "Page suivante de l’inventaire"
+    },
+    "status": {
+      "draft": "Brouillon",
+      "pending_review": "En attente de revue",
+      "published": "Publiée",
+      "suspended": "Suspendue",
+      "archived": "Archivée"
+    },
+    "verificationStatus": {
+      "unverified": "Non vérifiée",
+      "identity_verified": "Identité vérifiée",
+      "professional_verified": "Professionnel vérifié",
+      "company_verified": "Entreprise vérifiée"
+    },
+    "errors": {
+      "forbidden": "Vous ne pouvez pas publier cette fiche.",
+      "archived": "Une fiche archivée ne peut pas être publiée.",
+      "generic": "La fiche n’a pas pu être publiée."
+    }
+  },
+  "studio": {
+    "fixtureNotice": "Données de présentation pour la fondation UI de l’étape 11.3 uniquement — non connectées au backend éditorial.",
+    "breadcrumb": {
+      "studio": "Studio"
+    },
+    "nav": {
+      "overview": "Vue d’ensemble",
+      "content": "Contenus",
+      "review": "File de révision",
+      "pillars": "Piliers",
+      "media": "Médias",
+      "authors": "Auteurs",
+      "categories": "Catégories"
+    },
+    "status": {
+      "draft": "Brouillon",
+      "in_review": "En révision",
+      "published": "Publié",
+      "archived": "Archivé"
+    },
+    "visibility": {
+      "index": "Indexable",
+      "noindex": "Non indexable"
+    },
+    "role": {
+      "pillar": "Pilier",
+      "cluster": "Cluster",
+      "standalone": "Autonome"
+    },
+    "rolePlural": {
+      "pillar": "Piliers",
+      "cluster": "Clusters",
+      "standalone": "Autonomes"
+    },
+    "readiness": {
+      "missing": "Absent"
+    },
+    "entityType": {
+      "profession": "Profession",
+      "specialty": "Spécialité",
+      "service_category": "Catégorie de service",
+      "service": "Service",
+      "company_category": "Catégorie d’entreprise",
+      "equipment_category": "Catégorie de matériel",
+      "equipment_type": "Type de matériel",
+      "region": "Région",
+      "province_prefecture": "Province / Préfecture",
+      "city": "Ville"
+    },
+    "overview": {
+      "title": "Éditorial",
+      "description": "Gérez le contenu éditorial multilingue d’Annuaire Santé.",
+      "reviewQueue": "File de révision",
+      "createContent": "Créer un contenu",
+      "statusHeading": "Statut du contenu",
+      "localeVersions": "Versions linguistiques",
+      "localeReadiness": "Disponibilité par langue",
+      "localeReadinessHint": "Versions publiées par langue.",
+      "publishedCount": "{count} publié(s)",
+      "missingCount": "{count} absent(s)",
+      "structure": "Structure du contenu",
+      "structureHint": "Piliers, clusters et guides autonomes.",
+      "reviewQueueTitle": "En attente de révision",
+      "reviewEmpty": "Rien n’attend de révision.",
+      "recentTitle": "Récemment mis à jour",
+      "viewAll": "Tout voir"
+    },
+    "inventory": {
+      "title": "Contenus",
+      "description": "Chaque guide éditorial, son rôle, sa disponibilité linguistique et son indexabilité.",
+      "none": "—",
+      "empty": "Aucun contenu ne correspond à ces filtres.",
+      "resultCount": "{count} élément(s)",
+      "selectedCount": "{count} sélectionné(s)",
+      "selectAll": "Tout sélectionner sur cette page",
+      "columns": {
+        "content": "Contenu",
+        "role": "Rôle",
+        "pillar": "Pilier",
+        "locales": "FR · AR · EN",
+        "indexability": "Indexabilité",
+        "author": "Auteur",
+        "updated": "Mis à jour",
+        "actions": "Actions"
+      },
+      "filters": {
+        "label": "Filtrer les contenus",
+        "search": "Recherche",
+        "searchPlaceholder": "Rechercher un titre ou un slug",
+        "role": "Rôle",
+        "allRoles": "Tous les rôles",
+        "status": "Statut du flux",
+        "allStatuses": "Tous les statuts",
+        "localeReadiness": "Disponibilité par langue",
+        "allLocales": "Toutes les langues",
+        "enMissing": "Anglais absent",
+        "frPublished": "Français publié",
+        "arPublished": "Arabe publié",
+        "enPublished": "Anglais publié",
+        "indexability": "Indexabilité",
+        "allIndexability": "Toute indexabilité",
+        "author": "Auteur",
+        "allAuthors": "Tous les auteurs"
+      },
+      "actions": {
+        "open": "Ouvrir dans l’éditeur",
+        "preview": "Aperçu de la page publique",
+        "previewUnavailable": "Aucune version publiée à prévisualiser",
+        "more": "Plus d’actions"
+      },
+      "pagination": {
+        "label": "Pages de contenus",
+        "showing": "{from}–{to} sur {total}",
+        "previous": "Page précédente",
+        "next": "Page suivante"
+      }
+    },
+    "editor": {
+      "editTitle": "Modifier le contenu",
+      "newTitle": "Nouveau contenu",
+      "description": "Chaque langue est modifiée et publiée indépendamment.",
+      "newSlug": "nouveau-contenu",
+      "actions": {
+        "saveDraft": "Enregistrer le brouillon",
+        "preview": "Aperçu",
+        "submit": "Soumettre à révision",
+        "publish": "Publier"
+      },
+      "notices": {
+        "saved": "Présentation uniquement — l’enregistrement arrive avec le backend éditorial (étape 11.3B).",
+        "preview": "Présentation uniquement — l’aperçu s’ouvrira quand le contenu sera servi par le backend.",
+        "submitted": "Présentation uniquement — la soumission à révision arrive avec le backend éditorial.",
+        "published": "Présentation uniquement — la publication arrive avec le backend éditorial."
+      },
+      "canvas": {
+        "title": "Contenu"
+      },
+      "fields": {
+        "title": "Titre",
+        "excerpt": "Extrait",
+        "introduction": "Introduction"
+      },
+      "blocks": {
+        "title": "Blocs de contenu",
+        "hint": "Uniquement des blocs structurés et sûrs — pas de HTML, Markdown ni script intégré.",
+        "empty": "Aucun bloc. Ajoutez le premier bloc ci-dessous.",
+        "add": "Ajouter un bloc",
+        "moveUp": "Monter le bloc",
+        "moveDown": "Descendre le bloc",
+        "duplicate": "Dupliquer le bloc",
+        "remove": "Supprimer le bloc",
+        "headingLevel": "Niveau de titre",
+        "listStyle": "Style de liste",
+        "bulleted": "À puces",
+        "numbered": "Numérotée",
+        "listItems": "Éléments de liste",
+        "listHint": "Un élément par ligne.",
+        "calloutTitle": "Titre de l’encadré",
+        "attribution": "Attribution (facultatif)",
+        "tableCaption": "Légende du tableau",
+        "tableColumns": "Colonnes (séparées par des virgules)",
+        "tableRows": "Lignes",
+        "tableHint": "Une ligne par ligne de texte, cellules séparées par des virgules."
+      },
+      "blockTypes": {
+        "heading": "Titre",
+        "paragraph": "Paragraphe",
+        "list": "Liste",
+        "callout": "Encadré",
+        "quote": "Citation",
+        "table": "Tableau"
+      },
+      "sources": {
+        "title": "Sources",
+        "add": "Ajouter une source",
+        "empty": "Aucune source pour cette langue.",
+        "sourceTitle": "Titre de la source",
+        "url": "URL",
+        "remove": "Supprimer la source"
+      },
+      "seo": {
+        "title": "SEO",
+        "seoTitle": "Titre SEO",
+        "metaDescription": "Méta-description",
+        "chars": "{count}/{max} caractères",
+        "visibility": "Visibilité de recherche",
+        "canonical": "URL canonique",
+        "canonicalHint": "Générée automatiquement à partir du slug stable.",
+        "ogTitle": "Titre OpenGraph",
+        "ogDescription": "Description OpenGraph",
+        "serpPreview": "Aperçu de recherche",
+        "socialPreview": "Aperçu social",
+        "untitled": "Sans titre",
+        "noDescription": "Pas encore de description.",
+        "noImage": "Aucune image"
+      },
+      "readiness": {
+        "title": "Préparation SEO",
+        "summary": "{done} sur {total} prêt(s)",
+        "ok": "Prêt",
+        "missing": "Absent",
+        "checks": {
+          "title": "Titre",
+          "metaDescription": "Méta-description",
+          "canonical": "Canonique",
+          "author": "Auteur",
+          "featuredImage": "Image à la une",
+          "imageAlt": "Texte alternatif",
+          "discovery": "Destination de découverte",
+          "sources": "Sources",
+          "indexability": "Indexabilité"
+        }
+      },
+      "rail": {
+        "workflow": "Flux",
+        "classification": "Classification",
+        "role": "Rôle",
+        "parentPillar": "Pilier parent",
+        "selectPillar": "Choisir un pilier",
+        "featured": "Mis en avant",
+        "people": "Personnes",
+        "author": "Auteur",
+        "reviewer": "Relecteur",
+        "noReviewer": "Aucun relecteur",
+        "relations": "Relations d’entité",
+        "primary": "Principale",
+        "discovery": "Destination de découverte",
+        "noRelations": "Aucune relation d’entité."
+      },
+      "missingLocale": {
+        "title": "Version {locale} non créée",
+        "description": "Cette langue n’a pas encore de version. Créez-en une pour commencer — le français n’est jamais copié automatiquement.",
+        "create": "Créer la version {locale}"
+      },
+      "readOnly": "Lecture seule"
+    },
+    "review": {
+      "title": "File de révision",
+      "description": "La révision est par langue — le français peut être publié alors que l’anglais reste en brouillon.",
+      "count": "{count} en attente de révision",
+      "empty": "Rien n’attend de révision.",
+      "reviewAction": "Réviser",
+      "readinessValue": "{done}/{total}",
+      "columns": {
+        "content": "Contenu",
+        "locale": "Langue",
+        "role": "Rôle",
+        "author": "Auteur",
+        "submitted": "Soumis",
+        "readiness": "Préparation SEO",
+        "action": "Action"
+      }
+    },
+    "pillars": {
+      "title": "Piliers",
+      "description": "Une vue filtrée des contenus au rôle de pilier et de leur arbre de clusters.",
+      "count": "{count} piliers",
+      "clusterCount": "{count} clusters",
+      "clusterTree": "Arbre de clusters",
+      "noClusters": "Aucun cluster lié pour l’instant."
+    },
+    "media": {
+      "title": "Médias",
+      "description": "Téléversez et gérez les ressources éditoriales réutilisables.",
+      "upload": "Téléverser un média",
+      "uploadTitle": "Téléverser un média",
+      "uploadClose": "Fermer le téléversement",
+      "dropzoneTitle": "Glissez-déposez des fichiers ici",
+      "dropzoneHint": "PNG, JPEG ou WebP. Les images restent réutilisables entre les guides.",
+      "browse": "Parcourir les fichiers",
+      "uploadBackendGap": "Présentation uniquement — le stockage de fichiers arrive avec le backend médias (étape 11.3B).",
+      "empty": "Aucun média ne correspond à ces filtres.",
+      "metaComplete": "Métadonnées complètes",
+      "metaMissing": "{count} manquante(s)",
+      "usageCount": "Utilisé {count}×",
+      "stats": {
+        "total": "Total des ressources",
+        "incomplete": "Métadonnées incomplètes",
+        "used": "Utilisées"
+      },
+      "filters": {
+        "label": "Filtrer les médias",
+        "search": "Recherche",
+        "searchPlaceholder": "Rechercher un nom de fichier",
+        "type": "Type",
+        "allTypes": "Tous les types",
+        "metadata": "Métadonnées",
+        "allMetadata": "Toutes les métadonnées",
+        "complete": "Complètes",
+        "incomplete": "Incomplètes",
+        "usage": "Utilisation",
+        "allUsage": "Toute utilisation",
+        "used": "Utilisées",
+        "unused": "Inutilisées"
+      },
+      "detail": {
+        "close": "Fermer les détails",
+        "type": "Type",
+        "size": "Taille",
+        "dimensions": "Dimensions",
+        "usageCount": "Utilisation",
+        "metadata": "Métadonnées localisées",
+        "alt": "Texte alternatif",
+        "caption": "Légende",
+        "attribution": "Attribution",
+        "credit": "Crédit",
+        "source": "Source",
+        "none": "—",
+        "usage": "Utilisé sur",
+        "notUsed": "Pas encore utilisé.",
+        "deleteBlocked": "Les ressources utilisées ne peuvent pas être supprimées."
+      }
+    },
+    "authors": {
+      "title": "Auteurs",
+      "description": "Identités éditoriales créditées sur les guides publiés.",
+      "profilePresent": "Profil présent",
+      "profileMissing": "Profil absent",
+      "publishedCount": "{count} publié(s)",
+      "columns": {
+        "name": "Auteur",
+        "type": "Type",
+        "profiles": "Profils",
+        "status": "Statut",
+        "published": "Publiés"
+      },
+      "type": {
+        "person": "Personne",
+        "organization": "Organisation"
+      },
+      "status": {
+        "public": "Public",
+        "private": "Privé",
+        "archived": "Archivé"
+      }
+    },
+    "categories": {
+      "title": "Catégories",
+      "description": "Une taxonomie d’organisation légère pour le contenu éditorial.",
+      "notPillars": "Les catégories organisent le contenu. Ce ne sont pas des piliers SEO et elles ne créent pas de pages d’atterrissage.",
+      "missing": "Absent",
+      "usageValue": "{count} utilisée(s)",
+      "columns": {
+        "category": "Catégorie",
+        "usage": "Utilisation",
+        "status": "Statut"
+      },
+      "status": {
+        "active": "Active",
+        "archived": "Archivée"
+      }
+    },
+    "shell": {
+      "brand": "Studio éditorial",
+      "brandSub": "Équipe interne",
+      "metaTitle": "Studio éditorial",
+      "metaDescription": "Espace de travail éditorial interne d’Annuaire Santé.",
+      "loading": "Chargement…",
+      "deniedTitle": "Accès au Studio requis",
+      "deniedBody": "Cet espace interne est réservé à l’équipe éditoriale d’Annuaire Santé.",
+      "viewPublic": "Voir le site public",
+      "account": "Compte",
+      "signOut": "Se déconnecter",
+      "primaryNav": "Navigation du Studio",
+      "openMenu": "Ouvrir le menu du Studio",
+      "closeMenu": "Fermer le menu du Studio",
+      "workspaceLabel": "Studio éditorial",
+      "skipToContent": "Aller au contenu"
+    },
+    "groups": {
+      "content": "Contenu",
+      "assets": "Ressources",
+      "organization": "Organisation"
     }
   }
 }

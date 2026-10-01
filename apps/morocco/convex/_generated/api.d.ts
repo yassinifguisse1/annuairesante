@@ -8,6 +8,15 @@
  * @module
  */
 
+import type * as adminAnalytics_aggregates from "../adminAnalytics/aggregates.js";
+import type * as adminAnalytics_backfill from "../adminAnalytics/backfill.js";
+import type * as adminAnalytics_functions from "../adminAnalytics/functions.js";
+import type * as adminAnalytics_queries from "../adminAnalytics/queries.js";
+import type * as adminAnalytics_time from "../adminAnalytics/time.js";
+import type * as adminAnalytics_validators from "../adminAnalytics/validators.js";
+import type * as adminProviders_helpers from "../adminProviders/helpers.js";
+import type * as adminProviders_queries from "../adminProviders/queries.js";
+import type * as adminProviders_validators from "../adminProviders/validators.js";
 import type * as affiliations_helpers from "../affiliations/helpers.js";
 import type * as affiliations_mutations from "../affiliations/mutations.js";
 import type * as affiliations_queries from "../affiliations/queries.js";
@@ -36,6 +45,12 @@ import type * as companies_selfService from "../companies/selfService.js";
 import type * as companies_validators from "../companies/validators.js";
 import type * as devQa from "../devQa.js";
 import type * as devQaStep9 from "../devQaStep9.js";
+import type * as editorial_helpers from "../editorial/helpers.js";
+import type * as editorial_internalMutations from "../editorial/internalMutations.js";
+import type * as editorial_migration from "../editorial/migration.js";
+import type * as editorial_publicValidators from "../editorial/publicValidators.js";
+import type * as editorial_queries from "../editorial/queries.js";
+import type * as editorial_validators from "../editorial/validators.js";
 import type * as geography_data_reviewed from "../geography/data/reviewed.js";
 import type * as geography_helpers from "../geography/helpers.js";
 import type * as geography_mutations from "../geography/mutations.js";
@@ -43,10 +58,21 @@ import type * as geography_queries from "../geography/queries.js";
 import type * as geography_seed from "../geography/seed.js";
 import type * as geography_validators from "../geography/validators.js";
 import type * as http from "../http.js";
+import type * as leads_adminQueries from "../leads/adminQueries.js";
+import type * as leads_adminValidators from "../leads/adminValidators.js";
+import type * as leads_assignmentHelpers from "../leads/assignmentHelpers.js";
+import type * as leads_assignmentMutations from "../leads/assignmentMutations.js";
+import type * as leads_assignmentQueries from "../leads/assignmentQueries.js";
+import type * as leads_assignmentValidators from "../leads/assignmentValidators.js";
+import type * as leads_crmHelpers from "../leads/crmHelpers.js";
+import type * as leads_crmMutations from "../leads/crmMutations.js";
+import type * as leads_crmQueries from "../leads/crmQueries.js";
+import type * as leads_crmValidators from "../leads/crmValidators.js";
 import type * as leads_helpers from "../leads/helpers.js";
 import type * as leads_mutations from "../leads/mutations.js";
 import type * as leads_present from "../leads/present.js";
 import type * as leads_queries from "../leads/queries.js";
+import type * as leads_status from "../leads/status.js";
 import type * as leads_submission from "../leads/submission.js";
 import type * as leads_validators from "../leads/validators.js";
 import type * as localization from "../localization.js";
@@ -68,6 +94,11 @@ import type * as providers_validators from "../providers/validators.js";
 import type * as publicDirectory_present from "../publicDirectory/present.js";
 import type * as publicDirectory_queries from "../publicDirectory/queries.js";
 import type * as publicDirectory_validators from "../publicDirectory/validators.js";
+import type * as studio_bootstrap from "../studio/bootstrap.js";
+import type * as studio_catalog from "../studio/catalog.js";
+import type * as studio_helpers from "../studio/helpers.js";
+import type * as studio_queries from "../studio/queries.js";
+import type * as studio_validators from "../studio/validators.js";
 import type * as taxonomies_data_reviewed from "../taxonomies/data/reviewed.js";
 import type * as taxonomies_helpers from "../taxonomies/helpers.js";
 import type * as taxonomies_mutations from "../taxonomies/mutations.js";
@@ -96,6 +127,15 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "adminAnalytics/aggregates": typeof adminAnalytics_aggregates;
+  "adminAnalytics/backfill": typeof adminAnalytics_backfill;
+  "adminAnalytics/functions": typeof adminAnalytics_functions;
+  "adminAnalytics/queries": typeof adminAnalytics_queries;
+  "adminAnalytics/time": typeof adminAnalytics_time;
+  "adminAnalytics/validators": typeof adminAnalytics_validators;
+  "adminProviders/helpers": typeof adminProviders_helpers;
+  "adminProviders/queries": typeof adminProviders_queries;
+  "adminProviders/validators": typeof adminProviders_validators;
   "affiliations/helpers": typeof affiliations_helpers;
   "affiliations/mutations": typeof affiliations_mutations;
   "affiliations/queries": typeof affiliations_queries;
@@ -124,6 +164,12 @@ declare const fullApi: ApiFromModules<{
   "companies/validators": typeof companies_validators;
   devQa: typeof devQa;
   devQaStep9: typeof devQaStep9;
+  "editorial/helpers": typeof editorial_helpers;
+  "editorial/internalMutations": typeof editorial_internalMutations;
+  "editorial/migration": typeof editorial_migration;
+  "editorial/publicValidators": typeof editorial_publicValidators;
+  "editorial/queries": typeof editorial_queries;
+  "editorial/validators": typeof editorial_validators;
   "geography/data/reviewed": typeof geography_data_reviewed;
   "geography/helpers": typeof geography_helpers;
   "geography/mutations": typeof geography_mutations;
@@ -131,10 +177,21 @@ declare const fullApi: ApiFromModules<{
   "geography/seed": typeof geography_seed;
   "geography/validators": typeof geography_validators;
   http: typeof http;
+  "leads/adminQueries": typeof leads_adminQueries;
+  "leads/adminValidators": typeof leads_adminValidators;
+  "leads/assignmentHelpers": typeof leads_assignmentHelpers;
+  "leads/assignmentMutations": typeof leads_assignmentMutations;
+  "leads/assignmentQueries": typeof leads_assignmentQueries;
+  "leads/assignmentValidators": typeof leads_assignmentValidators;
+  "leads/crmHelpers": typeof leads_crmHelpers;
+  "leads/crmMutations": typeof leads_crmMutations;
+  "leads/crmQueries": typeof leads_crmQueries;
+  "leads/crmValidators": typeof leads_crmValidators;
   "leads/helpers": typeof leads_helpers;
   "leads/mutations": typeof leads_mutations;
   "leads/present": typeof leads_present;
   "leads/queries": typeof leads_queries;
+  "leads/status": typeof leads_status;
   "leads/submission": typeof leads_submission;
   "leads/validators": typeof leads_validators;
   localization: typeof localization;
@@ -156,6 +213,11 @@ declare const fullApi: ApiFromModules<{
   "publicDirectory/present": typeof publicDirectory_present;
   "publicDirectory/queries": typeof publicDirectory_queries;
   "publicDirectory/validators": typeof publicDirectory_validators;
+  "studio/bootstrap": typeof studio_bootstrap;
+  "studio/catalog": typeof studio_catalog;
+  "studio/helpers": typeof studio_helpers;
+  "studio/queries": typeof studio_queries;
+  "studio/validators": typeof studio_validators;
   "taxonomies/data/reviewed": typeof taxonomies_data_reviewed;
   "taxonomies/helpers": typeof taxonomies_helpers;
   "taxonomies/mutations": typeof taxonomies_mutations;
@@ -204,4 +266,15 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  professionalsCurrent: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"professionalsCurrent">;
+  professionalCreation: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"professionalCreation">;
+  companiesCurrent: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"companiesCurrent">;
+  companyCreation: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"companyCreation">;
+  leadsCurrent: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"leadsCurrent">;
+  leadCreation: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"leadCreation">;
+  professionalClaimsCurrent: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"professionalClaimsCurrent">;
+  companyClaimsCurrent: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"companyClaimsCurrent">;
+  professionalVerificationCurrent: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"professionalVerificationCurrent">;
+  companyVerificationCurrent: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"companyVerificationCurrent">;
+};

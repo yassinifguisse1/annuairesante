@@ -99,6 +99,16 @@ export const PERMISSIONS = [
     key: "claims.manage",
     description: "Review Professional and Company listing claims.",
   },
+  {
+    key: "admin.leads.review",
+    description:
+      "Review privacy-safe Lead operational metadata as a Morocco administrator.",
+  },
+  {
+    key: "admin.analytics.read",
+    description:
+      "Read privacy-safe aggregate platform analytics for the Morocco application.",
+  },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
@@ -127,7 +137,14 @@ export const DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS = [
   "companies.members.manage",
   "affiliations.manage",
   "claims.manage",
+  "admin.leads.review",
+  "admin.analytics.read",
 ] as const satisfies readonly PermissionKey[];
+
+export const COUNTRY_ADMIN_DEFAULT_PERMISSION_KEYS =
+  DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS.filter(
+    (permissionKey) => permissionKey !== "admin.analytics.read",
+  );
 
 export const ADMIN_PORTAL_PERMISSION_KEYS = [
   ...OWNER_ONLY_PERMISSION_KEYS,
@@ -153,7 +170,7 @@ export const ROLES = [
     key: "country_admin",
     name: "Country administrator",
     description: "Administers access and review workflows for Morocco.",
-    permissions: DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS,
+    permissions: COUNTRY_ADMIN_DEFAULT_PERMISSION_KEYS,
   },
   {
     key: "country_staff",

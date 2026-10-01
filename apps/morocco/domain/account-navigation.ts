@@ -59,11 +59,6 @@ export function buildAccountNavigation(options: {
         href: pathnames.workspaceClaims,
         labelKey: "provider.myClaims",
       },
-      {
-        key: "account",
-        href: pathnames.workspaceAccount,
-        labelKey: "navigation.accountSettings",
-      },
     ],
     discover: [
       {

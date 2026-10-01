@@ -22,8 +22,10 @@ import {
   MAXIMUM_COMPANY_BRANCHES,
   MAXIMUM_COMPANY_CONTACTS,
   MAXIMUM_COMPANY_MEMBERS,
+  companyError,
   requireCompany,
   requireCompanyManageAccess,
+  requireCompanyWorkspaceTeamReadAccess,
 } from "./helpers";
 import { loadPublicCompany, presentManagedCompany } from "./present";
 import {
@@ -171,6 +173,12 @@ const membershipSummaryValidator = v.object({
   slug: v.string(),
   displayName: v.string(),
   profileStatus: companyProfileStatusValidator,
+  role: companyMemberRoleValidator,
+  status: companyRelationshipStatusValidator,
+});
+
+const companyWorkspaceMemberValidator = v.object({
+  displayName: v.string(),
   role: companyMemberRoleValidator,
   status: companyRelationshipStatusValidator,
 });
@@ -390,6 +398,54 @@ export const listCompanyMembers = query({
       role: membership.role,
       status: membership.status,
     }));
+  },
+});
+
+/**
+ * Privacy-safe, read-only Team roster for the Company workspace. This is a
+ * Company-membership boundary, not a platform membership-administration API.
+ */
+export const listCompanyWorkspaceMembers = query({
+  args: { companyId: v.id("companies") },
+  returns: v.array(companyWorkspaceMemberValidator),
+  handler: async (ctx, args) => {
+    await requireCompanyWorkspaceTeamReadAccess(ctx, args.companyId);
+    const memberships = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company", (index) =>
+        index.eq("companyId", args.companyId),
+      )
+      .take(MAXIMUM_COMPANY_MEMBERS + 1);
+    if (memberships.length > MAXIMUM_COMPANY_MEMBERS) {
+      companyError(
+        "COMPANY_MEMBER_LIMIT",
+        "This Company has too many memberships.",
+      );
+    }
+
+    const members = await Promise.all(
+      memberships.map(async (membership) => {
+        const countryUser = await ctx.db.get(
+          "countryUsers",
+          membership.countryUserId,
+        );
+        if (countryUser === null) {
+          companyError(
+            "COMPANY_MEMBER_ACCOUNT_NOT_FOUND",
+            "Company member account was not found.",
+          );
+        }
+        return {
+          displayName: countryUser.displayName,
+          role: membership.role,
+          status: membership.status,
+        };
+      }),
+    );
+
+    return members.sort((left, right) =>
+      left.displayName.localeCompare(right.displayName, "fr"),
+    );
   },
 });
 

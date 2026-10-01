@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { SelectField } from "@/components/ui/select";
 import { catalogLabel } from "@/components/workspace/catalog-label";
 import { AffiliationsPanel } from "@/components/workspace/affiliations-panel";
 import { ProfessionalVerificationPanel } from "@/components/workspace/verification-panel";
@@ -14,6 +15,7 @@ import { DashboardShell } from "@/components/workspace/dashboard-shell";
 import { GeographyScopeSelector, type GeographySelection } from "@/components/workspace/geography-scope-selector";
 import { LocalizedFieldsTabs } from "@/components/workspace/localized-fields-tabs";
 import { ProfileCompletion } from "@/components/workspace/profile-completion";
+import { ProfessionalSettingsLayout } from "@/components/workspace/professional-settings-navigation";
 import { ProviderStatusBadge } from "@/components/workspace/provider-status-badge";
 import { RequireAuth } from "@/components/workspace/require-auth";
 import { SaveStatus, type SaveState } from "@/components/workspace/save-status";
@@ -28,7 +30,12 @@ import type { FunctionReturnType } from "convex/server";
 import {
   professionalCompleteness,
 } from "@/domain/provider-completeness";
+import {
+  isProfessionalSettingsSection,
+  type ProfessionalSettingsSectionId,
+} from "@/domain/professional-settings-navigation";
 import { isSupportedLocale, type AppLocale } from "@/i18n/locales";
+import { useRouter } from "@/i18n/navigation";
 import { providerErrorMessageKey } from "@/lib/provider-errors";
 import { pathnames } from "@/routing/pathnames";
 
@@ -46,6 +53,25 @@ type SectionId =
   | "affiliations"
   | "verification";
 
+const PROFESSIONAL_SECTIONS = new Set<SectionId>([
+  "overview",
+  "profile",
+  "profession",
+  "services",
+  "languages",
+  "locations",
+  "coverage",
+  "contacts",
+  "affiliations",
+  "verification",
+]);
+
+function resolveProfessionalSection(value: string | null): SectionId {
+  return value && PROFESSIONAL_SECTIONS.has(value as SectionId)
+    ? (value as SectionId)
+    : "overview";
+}
+
 export function ProfessionalDashboard({ slug }: { slug: string }) {
   return (
     <RequireAuth>
@@ -62,9 +88,10 @@ function ProfessionalDashboardContent({ slug }: { slug: string }) {
     api.professionals.selfService.getProfessionalWorkspaceBySlug,
     { slug },
   );
-  const [section, setSection] = useState<SectionId>("overview");
-  const [notice, setNotice] = useState<string | null>(null);
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const section = resolveProfessionalSection(searchParams.get("section"));
+  const [notice, setNotice] = useState<string | null>(null);
   const createdNotice =
     searchParams.get("created") === "1"
       ? `${t("created")} ${t("createdNext")}`
@@ -83,25 +110,6 @@ function ProfessionalDashboardContent({ slug }: { slug: string }) {
     );
   }
 
-  const items = [
-    { kind: "section", id: "overview", label: t("nav.overview") },
-    { kind: "section", id: "profile", label: t("nav.profile") },
-    { kind: "section", id: "profession", label: t("nav.profession") },
-    { kind: "section", id: "services", label: t("nav.services") },
-    { kind: "section", id: "languages", label: t("nav.languages") },
-    { kind: "section", id: "locations", label: t("nav.locations") },
-    { kind: "section", id: "coverage", label: t("nav.coverage") },
-    { kind: "section", id: "contacts", label: t("nav.contacts") },
-    { kind: "section", id: "affiliations", label: t("nav.affiliations") },
-    { kind: "section", id: "verification", label: t("nav.verification") },
-    {
-      kind: "link",
-      id: "leads",
-      label: t("nav.leads"),
-      href: pathnames.workspaceProfessionalLeads(data.managed.slug),
-    },
-  ] as const;
-
   const checklist = professionalCompleteness({
     hasProfile: Boolean(data.managed.headlineFr || data.managed.bioFr),
     hasProfession: data.professions.length > 0,
@@ -110,13 +118,23 @@ function ProfessionalDashboardContent({ slug }: { slug: string }) {
     hasContact: data.contactMethods.some((row) => row.status === "active"),
     hasPlace: data.locations.length > 0 || data.serviceAreas.length > 0,
   });
+  const selectSection = (nextSection: SectionId) => {
+    router.replace(
+      nextSection === "overview"
+        ? pathnames.workspaceProfessional(data.managed.slug)
+        : `${pathnames.workspaceProfessional(data.managed.slug)}?section=${nextSection}`,
+    );
+  };
+  const settingsSection = isProfessionalSettingsSection(section)
+    ? section
+    : null;
+  const settingsContent = settingsSection
+    ? renderProfessionalSettingsSection(settingsSection, data, locale)
+    : null;
 
   return (
     <DashboardShell
-      activeId={section}
       eyebrow={t("typeProfessional")}
-      items={items}
-      onNavigate={(id) => setSection(id as SectionId)}
       title={data.managed.displayName}
     >
       {statusNotice ? (
@@ -127,27 +145,19 @@ function ProfessionalDashboardContent({ slug }: { slug: string }) {
       {section === "overview" ? (
         <Overview
           checklist={checklist}
-          onContinue={() => setSection("profile")}
+          onContinue={() => selectSection("profile")}
           onNotice={setNotice}
           workspace={data}
         />
       ) : null}
-      {section === "profile" ? <ProfileForm workspace={data} /> : null}
-      {section === "profession" ? (
-        <ProfessionForm locale={locale} workspace={data} />
+      {settingsSection ? (
+        <ProfessionalSettingsLayout
+          activeSection={settingsSection}
+          slug={data.managed.slug}
+        >
+          {settingsContent}
+        </ProfessionalSettingsLayout>
       ) : null}
-      {section === "services" ? (
-        <ServicesForm locale={locale} workspace={data} />
-      ) : null}
-      {section === "languages" ? (
-        <LanguagesForm locale={locale} workspace={data} />
-      ) : null}
-      {section === "locations" ? (
-        <LocationsForm locale={locale} workspace={data} />
-      ) : null}
-      {section === "coverage" ? <CoverageForm workspace={data} /> : null}
-      {section === "contacts" ? <ContactsForm workspace={data} /> : null}
-      {section === "affiliations" ? <AffiliationsPanel side="professional" professionalId={data.managed._id} /> : null}
       {section === "verification" ? (
         <ProfessionalVerificationPanel
           membershipRole={data.membershipRole}
@@ -162,6 +172,36 @@ function ProfessionalDashboardContent({ slug }: { slug: string }) {
 type Workspace = NonNullable<
   FunctionReturnType<typeof api.professionals.selfService.getProfessionalWorkspaceBySlug>
 >;
+
+function renderProfessionalSettingsSection(
+  section: ProfessionalSettingsSectionId,
+  workspace: Workspace,
+  locale: AppLocale,
+) {
+  switch (section) {
+    case "profile":
+      return <ProfileForm workspace={workspace} />;
+    case "profession":
+      return <ProfessionForm locale={locale} workspace={workspace} />;
+    case "services":
+      return <ServicesForm locale={locale} workspace={workspace} />;
+    case "languages":
+      return <LanguagesForm locale={locale} workspace={workspace} />;
+    case "locations":
+      return <LocationsForm locale={locale} workspace={workspace} />;
+    case "coverage":
+      return <CoverageForm workspace={workspace} />;
+    case "contacts":
+      return <ContactsForm workspace={workspace} />;
+    case "affiliations":
+      return (
+        <AffiliationsPanel
+          side="professional"
+          professionalId={workspace.managed._id}
+        />
+      );
+  }
+}
 
 function Overview({
   workspace,
@@ -396,20 +436,20 @@ function ProfessionForm({
         ))}
       </ul>
       <div className="grid gap-3 min-[640px]:grid-cols-[1fr_auto]">
-        <select
+        <SelectField
           className={fieldClassName}
-          onChange={(event) =>
-            setProfessionId(event.target.value as Id<"professions"> | "")
+          onValueChange={(value) =>
+            setProfessionId(value as Id<"professions"> | "")
           }
+          options={[
+            { value: "", label: t("selectPlaceholder") },
+            ...(professions ?? []).map((profession) => ({
+              value: profession._id,
+              label: catalogLabel(profession, locale),
+            })),
+          ]}
           value={professionId}
-        >
-          <option value="">{t("selectPlaceholder")}</option>
-          {(professions ?? []).map((profession) => (
-            <option key={profession._id} value={profession._id}>
-              {catalogLabel(profession, locale)}
-            </option>
-          ))}
-        </select>
+        />
         <button
           className={primaryButtonClassName}
           disabled={!professionId}
@@ -427,21 +467,21 @@ function ProfessionForm({
         </button>
       </div>
       <div className="grid gap-3 min-[640px]:grid-cols-[1fr_auto]">
-        <select
+        <SelectField
           className={fieldClassName}
           disabled={!professionId}
-          onChange={(event) =>
-            setSpecialtyId(event.target.value as Id<"specialties"> | "")
+          onValueChange={(value) =>
+            setSpecialtyId(value as Id<"specialties"> | "")
           }
+          options={[
+            { value: "", label: t("selectSpecialty") },
+            ...(specialties?.page ?? []).map((specialty) => ({
+              value: specialty._id,
+              label: catalogLabel(specialty, locale),
+            })),
+          ]}
           value={specialtyId}
-        >
-          <option value="">{t("selectSpecialty")}</option>
-          {(specialties?.page ?? []).map((specialty) => (
-            <option key={specialty._id} value={specialty._id}>
-              {catalogLabel(specialty, locale)}
-            </option>
-          ))}
-        </select>
+        />
         <button
           className={secondaryButtonClassName}
           disabled={!professionId || !specialtyId}
@@ -526,35 +566,35 @@ function ServicesForm({
           ))}
         </ul>
       )}
-      <select
+      <SelectField
         className={fieldClassName}
-        onChange={(event) =>
-          setCategoryId(event.target.value as Id<"serviceCategories"> | "")
+        onValueChange={(value) =>
+          setCategoryId(value as Id<"serviceCategories"> | "")
         }
+        options={[
+          { value: "", label: t("serviceCategory") },
+          ...(categories ?? []).map((category) => ({
+            value: category._id,
+            label: catalogLabel(category, locale),
+          })),
+        ]}
         value={categoryId}
-      >
-        <option value="">{t("serviceCategory")}</option>
-        {(categories ?? []).map((category) => (
-          <option key={category._id} value={category._id}>
-            {catalogLabel(category, locale)}
-          </option>
-        ))}
-      </select>
+      />
       <div className="grid gap-3 min-[640px]:grid-cols-[1fr_auto]">
-        <select
+        <SelectField
           className={fieldClassName}
-          onChange={(event) =>
-            setServiceId(event.target.value as Id<"services"> | "")
+          onValueChange={(value) =>
+            setServiceId(value as Id<"services"> | "")
           }
+          options={[
+            { value: "", label: t("selectPlaceholder") },
+            ...(services?.page ?? []).map((service) => ({
+              value: service._id,
+              label: catalogLabel(service, locale),
+            })),
+          ]}
           value={serviceId}
-        >
-          <option value="">{t("selectPlaceholder")}</option>
-          {(services?.page ?? []).map((service) => (
-            <option key={service._id} value={service._id}>
-              {catalogLabel(service, locale)}
-            </option>
-          ))}
-        </select>
+        />
         <button
           className={primaryButtonClassName}
           disabled={!serviceId}
@@ -614,20 +654,20 @@ function LanguagesForm({
         </ul>
       )}
       <div className="grid gap-3 min-[640px]:grid-cols-[1fr_auto]">
-        <select
+        <SelectField
           className={fieldClassName}
-          onChange={(event) =>
-            setLanguageId(event.target.value as Id<"languages"> | "")
+          onValueChange={(value) =>
+            setLanguageId(value as Id<"languages"> | "")
           }
+          options={[
+            { value: "", label: t("selectPlaceholder") },
+            ...(languages ?? []).map((language) => ({
+              value: language._id,
+              label: catalogLabel(language, locale),
+            })),
+          ]}
           value={languageId}
-        >
-          <option value="">{t("selectPlaceholder")}</option>
-          {(languages ?? []).map((language) => (
-            <option key={language._id} value={language._id}>
-              {catalogLabel(language, locale)}
-            </option>
-          ))}
-        </select>
+        />
         <button
           className={primaryButtonClassName}
           disabled={!languageId}

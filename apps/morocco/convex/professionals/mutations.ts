@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import { mutation } from "../adminAnalytics/functions";
 import {
   MAXIMUM_BIO_LENGTH,
   MAXIMUM_HEADLINE_LENGTH,

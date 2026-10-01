@@ -1,5 +1,3 @@
-import { EDITORIAL_CATEGORIES } from "../config/editorial.ts";
-
 export type GuideSearchParams = Record<string, string | string[] | undefined>;
 
 function firstValue(value: string | string[] | undefined): string | undefined {
@@ -12,9 +10,10 @@ export function parseGuidesParams(params: GuideSearchParams): {
   cursor?: string;
 } {
   const categoryValue = firstValue(params.category)?.trim();
-  const category = EDITORIAL_CATEGORIES.find(
-    (item) => item.slug === categoryValue,
-  )?.slug;
+  const category =
+    categoryValue && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(categoryValue)
+      ? categoryValue.slice(0, 80)
+      : undefined;
   const query = firstValue(params.q)?.trim().slice(0, 80);
   const cursor = firstValue(params.cursor)?.trim();
 

@@ -4,10 +4,11 @@ import { useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { SelectField } from "@/components/ui/select";
+import { fieldClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { isSupportedLocale, type AppLocale } from "@/i18n/locales";
-import { fieldClassName } from "@/components/workspace/workspace-styles";
 
 const PAGE = { numItems: 64, cursor: null as string | null };
 
@@ -89,21 +90,19 @@ export function GeographyScopeSelector({
           <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
             {t("coverageScope")}
           </span>
-          <select
+          <SelectField
             className={fieldClassName}
-            onChange={(event) =>
+            onValueChange={(nextScope) =>
               onChange({
-                scopeLevel: event.target.value as GeographySelection["scopeLevel"],
+                scopeLevel: nextScope as GeographySelection["scopeLevel"],
               })
             }
+            options={scopeOptions.map((option) => ({
+              value: option,
+              label: t(`scope.${option}`),
+            }))}
             value={scope}
-          >
-            {scopeOptions.map((option) => (
-              <option key={option} value={option}>
-                {t(`scope.${option}`)}
-              </option>
-            ))}
-          </select>
+          />
         </label>
       ) : null}
 
@@ -111,27 +110,25 @@ export function GeographyScopeSelector({
         <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
           {t("region")}
         </span>
-        <select
+        <SelectField
           className={fieldClassName}
-            onChange={(event) =>
-              onChange(
-                selection({
-                  scopeLevel: scope,
-                  ...(event.target.value
-                    ? { regionId: event.target.value as Id<"regions"> }
-                    : {}),
-                }),
-              )
-            }
+          onValueChange={(regionId) =>
+            onChange(
+              selection({
+                scopeLevel: scope,
+                ...(regionId ? { regionId: regionId as Id<"regions"> } : {}),
+              }),
+            )
+          }
+          options={[
+            { value: "", label: t("selectPlaceholder") },
+            ...(regions ?? []).map((region) => ({
+              value: region._id,
+              label: catalogLabel(region, locale),
+            })),
+          ]}
           value={value.regionId ?? ""}
-        >
-          <option value="">{t("selectPlaceholder")}</option>
-          {(regions ?? []).map((region) => (
-            <option key={region._id} value={region._id}>
-              {catalogLabel(region, locale)}
-            </option>
-          ))}
-        </select>
+        />
       </label>
 
       {scope !== "region" ? (
@@ -139,32 +136,32 @@ export function GeographyScopeSelector({
           <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
             {t("province")}
           </span>
-          <select
+          <SelectField
             className={fieldClassName}
             disabled={!value.regionId}
-            onChange={(event) =>
+            onValueChange={(provincePrefectureId) =>
               onChange(
                 selection({
                   scopeLevel: scope,
                   regionId: value.regionId,
-                  ...(event.target.value
+                  ...(provincePrefectureId
                     ? {
                         provincePrefectureId:
-                          event.target.value as Id<"provincesPrefectures">,
+                          provincePrefectureId as Id<"provincesPrefectures">,
                       }
                     : {}),
                 }),
               )
             }
+            options={[
+              { value: "", label: t("selectPlaceholder") },
+              ...(provinces?.page ?? []).map((province) => ({
+                value: province._id,
+                label: catalogLabel(province, locale),
+              })),
+            ]}
             value={value.provincePrefectureId ?? ""}
-          >
-            <option value="">{t("selectPlaceholder")}</option>
-            {(provinces?.page ?? []).map((province) => (
-              <option key={province._id} value={province._id}>
-                {catalogLabel(province, locale)}
-              </option>
-            ))}
-          </select>
+          />
         </label>
       ) : null}
 
@@ -173,30 +170,30 @@ export function GeographyScopeSelector({
           <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
             {t("city")}
           </span>
-          <select
+          <SelectField
             className={fieldClassName}
             disabled={!value.provincePrefectureId}
-            onChange={(event) =>
+            onValueChange={(cityId) =>
               onChange(
                 selection({
                   scopeLevel: scope,
                   regionId: value.regionId,
                   provincePrefectureId: value.provincePrefectureId,
-                  ...(event.target.value
-                    ? { cityId: event.target.value as Id<"cities"> }
+                  ...(cityId
+                    ? { cityId: cityId as Id<"cities"> }
                     : {}),
                 }),
               )
             }
+            options={[
+              { value: "", label: t("selectPlaceholder") },
+              ...(cities?.page ?? []).map((city) => ({
+                value: city._id,
+                label: catalogLabel(city, locale),
+              })),
+            ]}
             value={value.cityId ?? ""}
-          >
-            <option value="">{t("selectPlaceholder")}</option>
-            {(cities?.page ?? []).map((city) => (
-              <option key={city._id} value={city._id}>
-                {catalogLabel(city, locale)}
-              </option>
-            ))}
-          </select>
+          />
         </label>
       ) : null}
 
@@ -205,34 +202,34 @@ export function GeographyScopeSelector({
           <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
             {t("neighborhood")} {mode === "location" ? t("optional") : ""}
           </span>
-          <select
+          <SelectField
             className={fieldClassName}
             disabled={!value.cityId}
-            onChange={(event) =>
+            onValueChange={(neighborhoodId) =>
               onChange(
                 selection({
                   scopeLevel: scope,
                   regionId: value.regionId,
                   provincePrefectureId: value.provincePrefectureId,
                   cityId: value.cityId,
-                  ...(event.target.value
+                  ...(neighborhoodId
                     ? {
                         neighborhoodId:
-                          event.target.value as Id<"neighborhoods">,
+                          neighborhoodId as Id<"neighborhoods">,
                       }
                     : {}),
                 }),
               )
             }
+            options={[
+              { value: "", label: t("selectPlaceholder") },
+              ...(neighborhoods?.page ?? []).map((neighborhood) => ({
+                value: neighborhood._id,
+                label: catalogLabel(neighborhood, locale),
+              })),
+            ]}
             value={value.neighborhoodId ?? ""}
-          >
-            <option value="">{t("selectPlaceholder")}</option>
-            {(neighborhoods?.page ?? []).map((neighborhood) => (
-              <option key={neighborhood._id} value={neighborhood._id}>
-                {catalogLabel(neighborhood, locale)}
-              </option>
-            ))}
-          </select>
+          />
         </label>
       ) : null}
     </div>

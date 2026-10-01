@@ -4,13 +4,19 @@ import { v } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { mutation } from "../_generated/server";
+import { mutation } from "../adminAnalytics/functions";
 import {
   buildConvexAuthSubject,
   findCountryUserForAuthenticatedUser,
 } from "../users/helpers";
 import { sanitizeExplicitReturnTo } from "../workspace/postLoginDestination";
-import { leadError } from "./helpers";
+import {
+  commitLeadStatusChange,
+  leadError,
+  requireCompanyLeadAccess,
+  requireProfessionalLead,
+  requireProfessionalLeadAccess,
+} from "./helpers";
 import {
   LEAD_RATE_LIMIT_PER_ACCOUNT,
   LEAD_RATE_LIMIT_PER_TARGET,
@@ -27,6 +33,8 @@ import {
 import {
   DEFAULT_LEAD_STATUS,
   leadSourceValidator,
+  leadStatusUpdateResultValidator,
+  leadStatusValidator,
   leadTargetTypeValidator,
 } from "./validators";
 
@@ -282,5 +290,67 @@ export const submitPublicLead = mutation({
     });
 
     return { status: "received" as const };
+  },
+});
+
+/**
+ * Step 10.4 — change a Professional Lead's CRM status. Provider-scoped
+ * (active owner/manager membership only; never Admin fallback), target-scoped,
+ * optimistic-concurrency guarded, and audited with one status event. The client
+ * supplies only the destination status and the last-seen `expectedUpdatedAt`
+ * token; the actor, timestamps, and target are all server-owned.
+ */
+export const updateProfessionalLeadStatus = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    leadId: v.id("leads"),
+    newStatus: leadStatusValidator,
+    expectedUpdatedAt: v.number(),
+  },
+  returns: leadStatusUpdateResultValidator,
+  handler: async (ctx, args) => {
+    const { countryUser } = await requireProfessionalLeadAccess(
+      ctx,
+      args.professionalId,
+    );
+    const lead = await requireProfessionalLead(
+      ctx,
+      args.professionalId,
+      args.leadId,
+    );
+    const outcome = await commitLeadStatusChange(
+      ctx,
+      lead,
+      countryUser._id,
+      args.newStatus,
+      args.expectedUpdatedAt,
+    );
+    return { outcome };
+  },
+});
+
+/** Company status update for Company-wide managers or the assigned Sales member. */
+export const updateCompanyLeadStatus = mutation({
+  args: {
+    companyId: v.id("companies"),
+    leadId: v.id("leads"),
+    newStatus: leadStatusValidator,
+    expectedUpdatedAt: v.number(),
+  },
+  returns: leadStatusUpdateResultValidator,
+  handler: async (ctx, args) => {
+    const { countryUser, lead } = await requireCompanyLeadAccess(
+      ctx,
+      args.companyId,
+      args.leadId,
+    );
+    const outcome = await commitLeadStatusChange(
+      ctx,
+      lead,
+      countryUser._id,
+      args.newStatus,
+      args.expectedUpdatedAt,
+    );
+    return { outcome };
   },
 });

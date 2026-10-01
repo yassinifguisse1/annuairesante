@@ -45,7 +45,7 @@ export default async function VerificationAdminPage({
   }
   return (
     <Suspense fallback={null}>
-      <VerificationAdmin reviewerName={access.displayName} />
+      <VerificationAdmin />
     </Suspense>
   );
 }

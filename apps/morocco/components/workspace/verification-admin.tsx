@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, usePaginatedQuery } from "convex/react";
+import { ChevronDown, FileText } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -15,11 +16,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  cardClassName,
   dangerButtonClassName,
   fieldClassName,
   secondaryButtonClassName,
 } from "@/components/workspace/workspace-styles";
+import {
+  AdminEmptyState,
+  AdminFilterBar,
+  AdminOperationsHeader,
+  AdminQueueLoading,
+  AdminStatusBadge,
+  adminOperationsSurface,
+} from "@/components/workspace/admin-operations-ui";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -28,9 +36,8 @@ import {
   isCurrentVerificationRequest,
 } from "@/domain/verification";
 import { formatDate } from "@/i18n/format";
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { verificationErrorMessageKey } from "@/lib/verification-errors";
-import { pathnames } from "@/routing/pathnames";
 
 function tx(t: (key: never) => string, key: string) {
   return t(key as never);
@@ -47,6 +54,10 @@ type StatusFilter =
 type AdminEvidence = {
   evidenceId: string;
   fileName: string;
+  kind: string;
+  contentType: string;
+  byteSize: number;
+  uploadedAt: number;
 };
 type AdminRevocationEvent = {
   previousStatus:
@@ -96,7 +107,7 @@ const STATUS_FILTERS: StatusFilter[] = [
   "withdrawn",
 ];
 
-export function VerificationAdmin({ reviewerName }: { reviewerName: string }) {
+export function VerificationAdmin() {
   const t = useTranslations("verification.admin");
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -119,29 +130,11 @@ export function VerificationAdmin({ reviewerName }: { reviewerName: string }) {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-[72rem] gap-7">
-      <header>
-        <Link
-          className="text-sm font-bold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
-          href={pathnames.workspace.admin}
-        >
-          {t("backToAdmin")}
-        </Link>
-        <p className="mt-6 text-[0.72rem] font-[740] tracking-[0.14em] text-[#087f78] uppercase">
-          {t("eyebrow")}
-        </p>
-        <h1 className="mt-2 font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(2rem,5vw,3rem)] leading-[1.04] font-medium tracking-[-0.05em] text-[#171d1f] [text-wrap:balance]">
-          {t("title")}
-        </h1>
-        <p className="mt-3 max-w-[48rem] text-[1.02rem] leading-7 text-[#29464b] [text-wrap:pretty]">
-          {t("lead", { name: reviewerName })}
-        </p>
-      </header>
+    <div className="mx-auto grid w-full  gap-5">
+      <AdminOperationsHeader description={t("lead")} eyebrow={t("eyebrow")} title={t("title")} />
 
-      <section
-        aria-label={t("filters")}
-        className={`${cardClassName} grid gap-4 min-[640px]:grid-cols-2`}
-      >
+      <AdminFilterBar label={t("filters")}>
+        <div className="grid gap-3 min-[640px]:grid-cols-2">
         <label className="grid gap-1.5" htmlFor="admin-verification-type">
           <span className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase">
             {t("typeFilter")}
@@ -187,7 +180,8 @@ export function VerificationAdmin({ reviewerName }: { reviewerName: string }) {
             </SelectContent>
           </Select>
         </label>
-      </section>
+        </div>
+      </AdminFilterBar>
 
       {type === "professional" ? (
         <ProfessionalVerificationQueue status={status} />
@@ -308,7 +302,7 @@ function CompanyVerificationQueue({ status }: { status: StatusFilter }) {
   );
 }
 
-function VerificationQueue({
+export function VerificationQueue({
   kind,
   rows,
   paginationStatus,
@@ -338,19 +332,17 @@ function VerificationQueue({
   const groups = groupVerificationRequestsByListing(rows);
 
   return (
-    <section aria-labelledby="verification-queue-title" className="grid gap-6">
-      <h2
-        className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-semibold"
-        id="verification-queue-title"
-      >
-        {t("queueTitle")}
-      </h2>
+    <section aria-labelledby="verification-queue-title" className="grid gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div><h2 className="text-lg font-[740] tracking-[-0.025em] text-[#1b3034]" id="verification-queue-title">{t("queueTitle")}</h2><p className="mt-1 text-xs leading-5 text-[#60777b]">{t("queueHelp")}</p></div>
+        {rows.length > 0 ? <p className="text-xs font-[700] tabular-nums text-[#60777b]">{t("loadedCount", { count: rows.length })}</p> : null}
+      </div>
       {paginationStatus === "LoadingFirstPage" ? (
-        <p className="text-sm text-[#567176]">{t("loading")}</p>
+        <AdminQueueLoading label={t("loading")} />
       ) : rows.length === 0 ? (
-        <p className="text-sm text-[#567176]">{t("empty")}</p>
+        <AdminEmptyState description={t("emptyDescription")} title={t("emptyTitle")} />
       ) : (
-        groups.map((group) => (
+        <div className="grid gap-3">{groups.map((group) => (
           <ListingVerificationGroup
             dateLocale={dateLocale}
             key={group.listingId}
@@ -361,10 +353,10 @@ function VerificationQueue({
             onRevoke={onRevoke}
             rows={group.rows}
           />
-        ))
+        ))}</div>
       )}
       {paginationStatus === "CanLoadMore" ? (
-        <button className={secondaryButtonClassName} onClick={loadMore} type="button">
+        <button className={`${secondaryButtonClassName} justify-self-center active:scale-[0.96]`} onClick={loadMore} type="button">
           {t("loadMore")}
         </button>
       ) : null}
@@ -424,10 +416,7 @@ function ListingVerificationGroup({
       <h3 className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-2xl font-medium tracking-[-0.03em] text-[#171d1f]">
         {listing.displayName}
       </h3>
-      <section
-        aria-labelledby={currentHeadingId}
-        className={cardClassName}
-      >
+      <section aria-labelledby={currentHeadingId} className={`${adminOperationsSurface} p-4 sm:p-5`}>
         <h4
           className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase"
           id={currentHeadingId}
@@ -564,15 +553,15 @@ function RequestReviewCard({
   }
 
   return (
-    <article className={cardClassName}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h5 className="text-lg font-semibold text-[#171d1f]">
-          {tx(t, `levels.${row.requestedLevel}`)}
-        </h5>
-        <span className="text-[0.72rem] font-[740] tracking-[0.06em] text-[#09645f] uppercase">
-          {tx(t, `status.${row.status}`)}
-        </span>
-      </div>
+    <details className={`${adminOperationsSurface} group overflow-hidden`}>
+      <summary className="grid min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 marker:content-none hover:bg-[#f8fbfa] focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[#087f7875] sm:grid-cols-[minmax(10rem,1.2fr)_minmax(9rem,1fr)_9rem_2rem] [&::-webkit-details-marker]:hidden">
+        <span className="text-sm font-[740] text-[#1b3034]">{tx(t, `levels.${row.requestedLevel}`)}</span>
+        <span className="min-w-0 truncate text-xs font-[650] text-[#526b6f]">{row.submitterDisplayName}</span>
+        <AdminStatusBadge status={row.status}>{tx(t, `status.${row.status}`)}</AdminStatusBadge>
+        <ChevronDown aria-hidden="true" className="justify-self-end text-[#60777b] transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" size={17} strokeWidth={1.8} />
+      </summary>
+      <div className="grid gap-5 border-t border-[#142d320f] bg-[#fbfcfa] p-4 sm:p-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(17rem,0.65fr)]">
+      <div className="min-w-0">
       {row.status === "approved" ? (
         <p className="mt-2 text-sm font-semibold text-[#29464b]">
           {currentlyActive ? t("currentlyActive") : t("historicalApproval")}
@@ -630,18 +619,29 @@ function RequestReviewCard({
           {row.applicantResponse}
         </p>
       ) : null}
-      <ul className="mt-4 grid gap-2">
+      <section className="mt-5" aria-label={t("evidence")}>
+      <p className="text-[0.65rem] font-[760] tracking-[0.08em] text-[#60777b] uppercase">{t("evidence")}</p>
+      <ul className="mt-2 grid gap-2">
         {row.evidence.map((file) => (
-          <li key={file.evidenceId}>
+          <li className="flex items-center gap-3 rounded-[0.75rem] bg-white p-3 ring-1 ring-inset ring-[#142d3212]" key={file.evidenceId}>
+            <FileText aria-hidden="true" className="shrink-0 text-[#087f78]" size={18} strokeWidth={1.8} />
+            <div className="min-w-0 flex-1">
             <a
-              className="text-sm font-semibold text-[#09645f] underline-offset-4 hover:underline"
+              aria-label={t("openEvidence", { name: file.fileName })}
+              className="block truncate text-sm font-semibold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
               href={`/api/verification-evidence/${kind}/${file.evidenceId}`}
             >
               {file.fileName}
             </a>
+            <p className="mt-0.5 text-[0.68rem] text-[#6b8185]">{file.contentType} · {new Intl.NumberFormat(dateLocale, { style: "unit", unit: "kilobyte", maximumFractionDigits: 0 }).format(file.byteSize / 1024)}</p>
+            </div>
           </li>
         ))}
       </ul>
+      </section>
+      </div>
+      <aside aria-label={t("reviewActions")} className="h-fit rounded-[0.9rem] bg-white p-4 ring-1 ring-inset ring-[#142d3212] xl:sticky xl:top-4">
+      <p className="text-sm font-[760] text-[#1b3034]">{t("reviewActions")}</p>
       {open && row.status === "pending_review" ? (
         <div className="mt-5 grid gap-3">
           <label className="grid gap-1.5" htmlFor={`info-${row.requestId}`}>
@@ -703,6 +703,8 @@ function RequestReviewCard({
           {error}
         </p>
       ) : null}
-    </article>
+      </aside>
+      </div>
+    </details>
   );
 }

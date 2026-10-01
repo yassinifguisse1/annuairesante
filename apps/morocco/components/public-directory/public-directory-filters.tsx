@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { PublicDirectoryFilterForm } from "@/components/public-directory/public-directory-filter-form";
 import { AppPageLink } from "@/components/routing/app-page-link";
+import { SelectField as ShadcnSelectField } from "@/components/ui/select";
 import type {
   PublicCompanyDirectoryFilters,
   PublicDirectoryCatalogs,
@@ -17,7 +18,7 @@ function localizedOptions(options: readonly PublicDirectoryOption[]) {
   );
 }
 
-function SelectField({
+function DirectorySelectField({
   id,
   label,
   name,
@@ -35,19 +36,19 @@ function SelectField({
   return (
     <label className="grid gap-2 text-xs font-bold tracking-[0.06em] text-[#567176] uppercase">
       {label}
-      <select
+      <ShadcnSelectField
         className="min-h-11 w-full rounded-xl border border-[#142d3224] bg-white px-3 text-sm font-semibold tracking-normal text-[#142d32] normal-case focus-visible:outline-3 focus-visible:outline-[#087f7875]"
         defaultValue={value ?? ""}
         id={id}
         name={name}
-      >
-        <option value="">{emptyLabel}</option>
-        {localizedOptions(options).map((option) => (
-          <option key={option.key} value={option.slug}>
-            {option.name}
-          </option>
-        ))}
-      </select>
+        options={[
+          { value: "", label: emptyLabel },
+          ...localizedOptions(options).map((option) => ({
+            value: option.slug,
+            label: option.name,
+          })),
+        ]}
+      />
     </label>
   );
 }
@@ -160,7 +161,7 @@ export async function PublicProfessionalFiltersForm({
         placeholder={t("professionalSearchPlaceholder")}
         value={filters.searchText}
       />
-      <SelectField
+      <DirectorySelectField
         emptyLabel={t("allProfessions")}
         id={idPrefix + "-profession"}
         label={t("profession")}
@@ -169,7 +170,7 @@ export async function PublicProfessionalFiltersForm({
         value={filters.professionSlug}
       />
       {lockedSpecialty ? null : (
-        <SelectField
+        <DirectorySelectField
           emptyLabel={t("allSpecialties")}
           id={idPrefix + "-specialty"}
           label={t("specialty")}
@@ -178,7 +179,7 @@ export async function PublicProfessionalFiltersForm({
           value={filters.specialtySlug}
         />
       )}
-      <SelectField
+      <DirectorySelectField
         emptyLabel={t("allServices")}
         id={idPrefix + "-service"}
         label={t("service")}
@@ -187,7 +188,7 @@ export async function PublicProfessionalFiltersForm({
         value={filters.serviceSlug}
       />
       {lockedPhysicalCity ? null : (
-        <SelectField
+        <DirectorySelectField
           emptyLabel={t("allCities")}
           id={idPrefix + "-city"}
           label={t("physicalCity")}
@@ -196,7 +197,7 @@ export async function PublicProfessionalFiltersForm({
           value={filters.physicalCitySlug}
         />
       )}
-      <SelectField
+      <DirectorySelectField
         emptyLabel={t("allServiceAreas")}
         id={idPrefix + "-service-area"}
         label={t("serviceArea")}
@@ -206,19 +207,19 @@ export async function PublicProfessionalFiltersForm({
       />
       <label className="grid gap-2 text-xs font-bold tracking-[0.06em] text-[#567176] uppercase">
         {t("language")}
-        <select
+        <ShadcnSelectField
           className="min-h-11 w-full rounded-xl border border-[#142d3224] bg-white px-3 text-sm font-semibold tracking-normal text-[#142d32] normal-case focus-visible:outline-3 focus-visible:outline-[#087f7875]"
           defaultValue={filters.languageKey ?? ""}
           id={idPrefix + "-language"}
           name="language"
-        >
-          <option value="">{t("allLanguages")}</option>
-          {localizedOptions(catalogs.languages).map((language) => (
-            <option key={language.key} value={language.key}>
-              {language.name}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: t("allLanguages") },
+            ...localizedOptions(catalogs.languages).map((language) => ({
+              value: language.key,
+              label: language.name,
+            })),
+          ]}
+        />
       </label>
       {filters.specialtySlug && lockedSpecialty ? (
         <input name="specialty" type="hidden" value={filters.specialtySlug} />
@@ -274,7 +275,7 @@ export async function PublicCompanyFiltersForm({
         placeholder={t("companySearchPlaceholder")}
         value={filters.searchText}
       />
-      <SelectField
+      <DirectorySelectField
         emptyLabel={t("allCategories")}
         id={idPrefix + "-category"}
         label={t("category")}
@@ -283,7 +284,7 @@ export async function PublicCompanyFiltersForm({
         value={filters.categorySlug}
       />
       {lockedService ? null : (
-        <SelectField
+        <DirectorySelectField
           emptyLabel={t("allServices")}
           id={idPrefix + "-service"}
           label={t("service")}
@@ -293,7 +294,7 @@ export async function PublicCompanyFiltersForm({
         />
       )}
       {lockedEquipment ? null : (
-        <SelectField
+        <DirectorySelectField
           emptyLabel={t("allEquipment")}
           id={idPrefix + "-equipment"}
           label={t("equipment")}
@@ -303,7 +304,7 @@ export async function PublicCompanyFiltersForm({
         />
       )}
       {lockedPhysicalCity ? null : (
-        <SelectField
+        <DirectorySelectField
           emptyLabel={t("allCities")}
           id={idPrefix + "-city"}
           label={t("physicalCity")}
@@ -312,7 +313,7 @@ export async function PublicCompanyFiltersForm({
           value={filters.physicalCitySlug}
         />
       )}
-      <SelectField
+      <DirectorySelectField
         emptyLabel={t("allServiceAreas")}
         id={idPrefix + "-service-area"}
         label={t("serviceArea")}

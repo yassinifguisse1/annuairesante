@@ -119,18 +119,406 @@
       "open": "Open",
       "returnToAccount": "Back to Account",
       "deniedEyebrow": "Access Denied",
-      "deniedTitle": "You Don’t Have Access to Administration",
-      "deniedDescription": "This account is authenticated, but it has not been granted any active administrative permission.",
+      "deniedTitle": "Platform Analytics Unavailable",
+      "deniedDescription": "You do not have permission to view platform analytics.",
+      "overviewTitle": "Overview",
+      "overviewDescription": "Manage Annuaire Santé Morocco’s available platform operations.",
+      "openModule": "Open module",
+      "noModulesTitle": "No management modules available",
+      "noModulesDescription": "Your account has administrative access, but none of the currently available Admin screens match your permissions.",
+      "groups": {
+        "platform": "Platform",
+        "operations": "Operations",
+        "configuration": "Configuration",
+        "security": "Security"
+      },
+      "groupDescriptions": {
+        "platform": "Review and manage the records published across the directory.",
+        "operations": "Handle trust, ownership, and privacy-safe operational workflows."
+      },
+      "dashboard": {
+        "rangeLabel": "Reporting period",
+        "ranges": {
+          "6_months": "Last 6 months",
+          "12_months": "Last 12 months"
+        },
+        "kpis": {
+          "professionals": "Professionals",
+          "companies": "Companies",
+          "leads": "Leads",
+          "pendingVerification": "Pending verification"
+        },
+        "kpiCaptions": {
+          "professionals": "Total Professional profiles",
+          "companies": "Total Company profiles",
+          "leads": "Total requests received",
+          "pendingVerification": "Awaiting a trust review"
+        },
+        "providerGrowthTitle": "Provider growth",
+        "providerGrowthDescription": "Professional and Company records created each month.",
+        "totalProviders": "Total providers",
+        "createdInPeriod": "{count} created in this period",
+        "providerCompositionTitle": "Provider composition",
+        "publishedProviders": "Published providers",
+        "verifiedProviders": "Verified providers",
+        "leadActivityTitle": "Lead activity",
+        "leadActivityDescription": "Leads received each month during the selected period.",
+        "providerHealthTitle": "Provider health",
+        "providerHealthDescription": "Share of all provider profiles currently published.",
+        "publishedRate": "Published providers",
+        "publishedRatio": "{published} of {total} provider profiles",
+        "pipelineTitle": "Lead pipeline",
+        "pipelineDescription": "Current Lead records grouped by workflow status.",
+        "lifecycle": {
+          "draft": "Draft",
+          "pendingReview": "Pending review",
+          "published": "Published",
+          "suspended": "Suspended",
+          "archived": "Archived"
+        },
+        "verification": {
+          "unverified": "Unverified",
+          "identityVerified": "Identity verified",
+          "fullyVerified": "Fully verified"
+        },
+        "attention": {
+          "claims": "Pending claims",
+          "verification": "Pending verification",
+          "professionals": "Professionals awaiting review",
+          "companies": "Companies awaiting review"
+        },
+        "pulseTitle": "Operational pulse",
+        "pulseDescription": "Live queue signals from bounded reads. These states are not totals.",
+        "latestLead": "Latest Lead",
+        "noLeadActivity": "No Lead activity",
+        "attentionTitle": "Attention needed",
+        "attentionDescription": "Open a permitted review queue and continue the next operational task.",
+        "queueState": {
+          "attention": "Review needed",
+          "clear": "Queue clear",
+          "unavailable": "Unavailable"
+        },
+        "queueDescription": {
+          "professionals": "Professional listings awaiting a publication decision.",
+          "claims": "Ownership requests awaiting an administrative review.",
+          "verification": "Verification requests awaiting a trust review."
+        },
+        "scope": {
+          "professional": "Professionals",
+          "company": "Companies"
+        },
+        "openQueue": "Open review queue",
+        "leadsTitle": "Recent Lead activity",
+        "leadsDescription": "The five newest privacy-safe Lead records available to this account.",
+        "leadsPrivacy": "Contact values, messages, notes, follow-ups, and assignee identities are excluded.",
+        "leadsEmpty": "No Lead activity is available.",
+        "leadsUnavailable": "Lead activity could not be loaded.",
+        "viewAllLeads": "View oversight",
+        "columns": {
+          "provider": "Provider",
+          "type": "Type",
+          "status": "Status",
+          "source": "Source",
+          "received": "Received"
+        },
+        "toolsTitle": "Platform tools",
+        "toolsDescription": "Only modules allowed by your effective permissions appear here."
+      },
+      "modules": {
+        "overview": {
+          "title": "Overview",
+          "description": "See the platform operations available to your account."
+        },
+        "professionals": {
+          "title": "Professionals",
+          "description": "Inspect Professional inventory, publication state, and public directory facts."
+        },
+        "companies": {
+          "title": "Companies",
+          "description": "Inspect Company inventory, publication state, and public directory facts."
+        },
+        "claims": {
+          "title": "Claims",
+          "description": "Review requests to manage existing provider profiles."
+        },
+        "verification": {
+          "title": "Verification",
+          "description": "Review identity and organization verification requests."
+        },
+        "leads": {
+          "title": "Lead oversight",
+          "description": "Review privacy-limited operational lead metadata."
+        },
+        "geography": {
+          "title": "Geography",
+          "description": "Maintain Morocco’s reviewed administrative hierarchy."
+        },
+        "taxonomies": {
+          "title": "Taxonomies",
+          "description": "Maintain canonical professions, services, categories, and equipment."
+        },
+        "roles": {
+          "title": "Roles & permissions",
+          "description": "Inspect protected system roles and their permission relationships."
+        },
+        "audit": {
+          "title": "Audit",
+          "description": "Review privacy-safe administrative authorization activity."
+        }
+      },
       "sections": {
         "overview": "Overview",
         "professionals": "Professionals",
         "companies": "Companies",
         "verification": "Verification",
-        "crm": "CRM",
+        "leads": "Lead oversight",
         "content": "Content",
         "claims": "Claims",
         "teamAccess": "Team & Access",
         "audit": "Audit"
+      }
+    }
+  },
+  "adminConfiguration": {
+    "common": {
+      "activeOnly": "Active catalog",
+      "activeOnlyHint": "This view uses the current safe active-catalog contract. Archived history is not exposed.",
+      "add": "Add record",
+      "edit": "Edit",
+      "archive": "Archive",
+      "archiveTitle": "Archive this record?",
+      "archiveDescription": "It will leave the active catalog. The server will refuse the change while active dependencies remain.",
+      "cancel": "Cancel",
+      "confirmArchive": "Archive record",
+      "save": "Save changes",
+      "create": "Create record",
+      "saving": "Saving…",
+      "empty": "No active records in this section.",
+      "loadMore": "Load more",
+      "nameFr": "French name",
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "slug": "Stable public slug",
+      "key": "Stable machine key",
+      "code": "Administrative code",
+      "sortOrder": "Sort order",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "parent": "Parent",
+      "actions": "Actions",
+      "success": "The catalog was updated.",
+      "error": "The change could not be saved. Review dependencies and try again.",
+      "required": "Required",
+      "selectParent": "Select a parent record"
+    },
+    "geography": {
+      "metaTitle": "Geography | Administration",
+      "eyebrow": "Configuration",
+      "title": "Morocco geography",
+      "description": "Maintain the reviewed administrative hierarchy used by directory locations and service areas.",
+      "regions": "Regions",
+      "provinces": "Provinces & prefectures",
+      "cities": "Cities",
+      "neighborhoods": "Neighborhoods",
+      "province": "Province",
+      "prefecture": "Prefecture",
+      "type": "Administrative type",
+      "region": "Region",
+      "provincePrefecture": "Province or prefecture",
+      "city": "City"
+    },
+    "taxonomies": {
+      "metaTitle": "Taxonomies | Administration",
+      "eyebrow": "Configuration",
+      "title": "Canonical taxonomies",
+      "description": "Maintain reviewed concepts without mixing professions, specialties, services, organizations, or equipment.",
+      "professions": "Professions",
+      "specialties": "Specialties",
+      "professionSpecialties": "Profession–specialty mapping",
+      "serviceCategories": "Service categories",
+      "services": "Services",
+      "companyCategories": "Company categories",
+      "equipmentCategories": "Equipment categories",
+      "equipmentTypes": "Equipment types",
+      "mappingHint": "Choose a profession to review its active compatible specialties. New links use the existing validated contract; unlinking awaits a safe relationship DTO.",
+      "specialty": "Specialty",
+      "link": "Link specialty"
+    }
+  },
+  "adminSecurity": {
+    "common": {
+      "security": "Security",
+      "readOnly": "Read only"
+    },
+    "roles": {
+      "metaTitle": "Roles & permissions | Administration",
+      "title": "Roles & permissions",
+      "description": "Understand Morocco’s system roles, assigned capabilities, and non-delegable owner protections.",
+      "summaryLabel": "Authorization summary",
+      "viewLabel": "Authorization views",
+      "roles": "Roles",
+      "permissions": "Permissions",
+      "protectedPermissions": "Protected permissions",
+      "role": "Role",
+      "permission": "Permission",
+      "descriptionLabel": "Description",
+      "protection": "Protection",
+      "action": "Action",
+      "open": "Open",
+      "protected": "Protected",
+      "systemRole": "System role",
+      "roleDetail": "Role detail",
+      "assignedPermissions": "Assigned permissions",
+      "permissionCount": "{count, plural, one {# permission} other {# permissions}}",
+      "noPermissions": "No permissions assigned.",
+      "noRoles": "No system roles",
+      "readOnlyExplanation": "Role definitions are seeded system concepts. This view does not change worker assignments.",
+      "cannotDelegate": "Cannot be delegated",
+      "ownerOnly": "Owner only",
+      "delegable": "Delegable",
+      "nonDelegable": "Non-delegable",
+      "domain": "Domain",
+      "assignedRoles": "Assigned roles",
+      "domains": {
+        "administration": "Administration",
+        "providers": "Providers",
+        "claims": "Claims",
+        "verification": "Verification",
+        "crm": "CRM",
+        "configuration": "Configuration",
+        "security": "Security"
+      },
+      "systemRoles": {
+        "platform_owner": {
+          "name": "Platform Owner",
+          "description": "Morocco application owner with complete, non-delegable authority."
+        },
+        "platform_admin": {
+          "name": "Platform Admin",
+          "description": "Trusted worker whose permissions are granted explicitly by an owner."
+        },
+        "country_admin": {
+          "name": "Country Admin",
+          "description": "Administrator for Morocco’s provider and review operations."
+        },
+        "country_staff": {
+          "name": "Country Staff",
+          "description": "Worker with no implicit permissions; every capability is granted explicitly."
+        },
+        "professional_owner": {
+          "name": "Professional owner",
+          "description": "Owns a Professional workspace."
+        },
+        "professional_manager": {
+          "name": "Professional manager",
+          "description": "Manages a Professional workspace."
+        },
+        "company_owner": {
+          "name": "Company owner",
+          "description": "Owns a Company workspace."
+        },
+        "company_manager": {
+          "name": "Company manager",
+          "description": "Manages a Company workspace."
+        },
+        "company_staff": {
+          "name": "Company staff",
+          "description": "Has basic read access to a Company workspace."
+        },
+        "company_sales": {
+          "name": "Company sales",
+          "description": "Works with Company CRM contacts and Leads."
+        }
+      },
+      "permissionDescriptions": {
+        "platform_admins_invite": "Invite administrative workers to the Morocco application.",
+        "platform_admins_remove": "Suspend, reactivate, or remove administrative access.",
+        "platform_roles_manage": "Grant and revoke delegable administrative roles.",
+        "platform_permissions_manage": "Grant and revoke delegable administrative permissions.",
+        "platform_settings_manage": "Manage platform-level settings when that domain is added.",
+        "platform_audit_read": "Read administrative authorization audit events.",
+        "professional_profile_read": "Read a Professional profile in an authenticated workspace.",
+        "professional_profile_update": "Update a Professional profile.",
+        "company_profile_read": "Read a Company profile in an authenticated workspace.",
+        "company_profile_update": "Update a Company profile.",
+        "company_members_read": "Read Company memberships.",
+        "company_members_invite": "Invite a member to a Company.",
+        "crm_contacts_read": "Read CRM contacts.",
+        "crm_contacts_create": "Create CRM contacts.",
+        "crm_leads_read": "Read CRM Leads.",
+        "crm_leads_assign": "Assign CRM Leads.",
+        "verification_submit": "Submit a Provider verification request.",
+        "admin_providers_review": "Review Providers as a Morocco administrator.",
+        "admin_verification_review": "Review verification requests as a Morocco administrator.",
+        "geography_manage": "Manage the Morocco Geography catalog and Physical Locations.",
+        "taxonomy_manage": "Manage Morocco’s canonical Taxonomy catalogs.",
+        "professionals_manage": "Create and manage Morocco Professional profiles as an administrator.",
+        "professionals_publish": "Publish, suspend, or archive Morocco Professional profiles.",
+        "professionals_members_manage": "Assign and revoke Professional memberships.",
+        "companies_manage": "Create and manage Morocco Company profiles and Branches as an administrator.",
+        "companies_publish": "Publish, suspend, or archive Morocco Company profiles.",
+        "companies_members_manage": "Assign and revoke entity-scoped Company memberships.",
+        "affiliations_manage": "Support and moderate Professional–Company Affiliations.",
+        "claims_manage": "Review Professional and Company listing Claims.",
+        "admin_leads_review": "Review privacy-safe Lead operational metadata.",
+        "admin_analytics_read": "Read privacy-safe aggregate analytics for Morocco."
+      }
+    },
+    "audit": {
+      "metaTitle": "Audit | Administration",
+      "title": "Audit",
+      "description": "Review a privacy-safe, append-only history of administrative authorization activity.",
+      "filtersLabel": "Audit filters",
+      "fromDate": "From date",
+      "toDate": "To date",
+      "applyFilters": "Apply filters",
+      "clearFilters": "Clear",
+      "filterHint": "Date filters use the indexed event timestamp. Other filters remain unavailable until efficient safe contracts exist.",
+      "loading": "Loading audit events…",
+      "events": "Audit events",
+      "emptyTitle": "No audit events found",
+      "emptyDescription": "No authorization events match the selected date range.",
+      "timestamp": "Timestamp",
+      "actor": "Actor",
+      "action": "Action",
+      "resourceType": "Resource type",
+      "resource": "Resource",
+      "context": "Context",
+      "systemActor": "Trusted system",
+      "unknownActor": "Unavailable actor",
+      "unknownResource": "Unavailable resource",
+      "administrativeInvitation": "Administrative invitation",
+      "target": "Target: {target}",
+      "details": "Safe event details",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…",
+      "resourceTypes": {
+        "worker": "Worker",
+        "invitation": "Invitation",
+        "role": "Role",
+        "permission": "Permission",
+        "ownership": "Ownership"
+      },
+      "sources": {
+        "trusted_bootstrap": "Trusted owner bootstrap",
+        "owner_api": "Owner-authorized operation",
+        "invitation_acceptance": "Invitation acceptance"
+      },
+      "actions": {
+        "worker_invited": "Worker invited",
+        "worker_activated": "Worker activated",
+        "worker_suspended": "Worker suspended",
+        "worker_reactivated": "Worker reactivated",
+        "country_access_granted": "Country access granted",
+        "country_access_revoked": "Country access revoked",
+        "invitation_revoked": "Invitation revoked",
+        "role_granted": "Role granted",
+        "role_revoked": "Role revoked",
+        "permission_granted": "Permission granted",
+        "permission_revoked": "Permission revoked",
+        "ownership_granted": "Ownership granted",
+        "ownership_revoked": "Ownership revoked"
       }
     }
   },
@@ -1239,9 +1627,9 @@
       "metaTitle": "Claims | Annuaire Santé Administration",
       "metaDescription": "Private review queue for Professional and Company listing claims.",
       "backToAdmin": "Back to administration",
-      "eyebrow": "Private administration",
-      "title": "Review claims",
-      "lead": "{name}, verify identity or authority before granting access to an existing listing.",
+      "eyebrow": "Operations",
+      "title": "Claims",
+      "lead": "Review requests to access existing Professional and Company listings.",
       "filters": "Claim queue filters",
       "typeFilter": "Listing type",
       "type": {
@@ -1260,7 +1648,12 @@
       },
       "loading": "Loading queue…",
       "queueTitle": "Review queue",
+      "queueHelp": "Ownership and access requests, newest first.",
+      "reviewActions": "Review actions",
+      "loadedCount": "{count, plural, one {# loaded request} other {# loaded requests}}",
       "empty": "No claims match these filters.",
+      "emptyTitle": "No claims to review",
+      "emptyDescription": "No ownership requests currently match these filters.",
       "loadMore": "Load more",
       "loadingMore": "Loading…",
       "claimant": "Claimant",
@@ -1317,6 +1710,10 @@
     "statementHelp": "20 to 2,000 characters. Upload only documents needed for verification.",
     "uploadLabel": "Add a supporting document",
     "uploadHelp": "PDF, JPEG, PNG, or WebP, 5 MB maximum. Files are never published.",
+    "dropFile": "Drop your document here",
+    "browseFile": "or click to browse your files",
+    "uploading": "Uploading your document…",
+    "uploadComplete": "Uploaded",
     "submit": "Submit for review",
     "sendResponse": "Send response",
     "withdraw": "Withdraw request",
@@ -1385,9 +1782,9 @@
       "metaTitle": "Verification | Annuaire Santé administration",
       "metaDescription": "Private review queue for professional and company verification requests.",
       "backToAdmin": "Back to administration",
-      "eyebrow": "Private administration",
-      "title": "Review verifications",
-      "lead": "{name}, review the private documents before changing verification status.",
+      "eyebrow": "Operations",
+      "title": "Verification",
+      "lead": "Review Provider identity and organization verification requests.",
       "filters": "Verification queue filters",
       "typeFilter": "Listing type",
       "type": {
@@ -1405,7 +1802,11 @@
       },
       "loading": "Loading the queue…",
       "queueTitle": "Review queue",
+      "queueHelp": "Submitted verification requests, newest first.",
+      "loadedCount": "{count, plural, one {# loaded request} other {# loaded requests}}",
       "empty": "No request matches these filters.",
+      "emptyTitle": "No verification requests",
+      "emptyDescription": "No verification requests currently match these filters.",
       "loadMore": "Load more",
       "loadingMore": "Loading…",
       "submitter": "Submitter",
@@ -1415,6 +1816,9 @@
       "submittedAt": "Submitted on",
       "notSubmitted": "Not submitted",
       "statement": "Statement",
+      "evidence": "Evidence",
+      "openEvidence": "Open evidence document {name}",
+      "reviewActions": "Review actions",
       "informationRequest": "Latest information request",
       "applicantResponse": "Submitter response",
       "levels": {
@@ -1479,7 +1883,7 @@
     "administrationTitle": "Annuaire Santé Morocco Administration",
     "administrationDescription": "Manage moderation, claims, access and internal workflows.",
     "openAdministration": "Open administration",
-    "backToHub": "My activities",
+    "backToHub": "My workspaces",
     "back": "Back",
     "openSections": "Open sections",
     "dashboardNav": "Workspace navigation",
@@ -1487,8 +1891,30 @@
     "accessDeniedDescription": "This profile is not available in your workspace, or you are not allowed to manage it.",
     "hubEyebrow": "Account space",
     "hubGreeting": "Hello {name}",
-    "hubTitle": "Your Annuaire Santé space",
-    "hubLead": "These are the activities you manage on Annuaire Santé.",
+    "hubTitle": "Your workspace",
+    "hubLead": "Manage your account, Provider workspaces and access.",
+    "summaryLabel": "Account and access summary",
+    "summaryAccount": "Account",
+    "summaryWorkspaces": "Workspaces",
+    "summaryClaims": "Claims",
+    "summaryAdminAccess": "Admin access",
+    "summaryLoading": "Loading…",
+    "active": "Active",
+    "activeClaims": "{count, plural, =0 {0 under review} one {1 under review} other {# under review}}",
+    "adminAccessAvailable": "Available",
+    "noAdminAccess": "None",
+    "workspaceSectionEyebrow": "Managed access",
+    "workspaceCount": "{count, plural, one {1 workspace} other {# workspaces}}",
+    "workspaceListLabel": "Managed Provider workspaces",
+    "accountTitle": "Account",
+    "noActiveClaims": "No ownership claims are currently under review.",
+    "viewClaims": "View claims",
+    "secondaryAction": "Optional",
+    "addWorkspace": "Add a workspace",
+    "addWorkspaceLead": "Create a Provider workspace or request access to an existing listing.",
+    "createProfessionalWorkspace": "Create Professional profile",
+    "createCompanyWorkspace": "Create Company profile",
+    "openWorkspace": "Open workspace",
     "emptyLead": "You haven’t added an activity yet.",
     "adminEmptyLead": "You have administration access. You can also add a provider activity later.",
     "accountSectionEyebrow": "Your account",
@@ -1513,6 +1939,56 @@
     "findHomeCare": "Home care services",
     "openDashboardMenu": "Open account menu",
     "closeDashboardMenu": "Close account menu",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "switchWorkspace": "Switch workspace",
+    "navWorkspace": "Workspace",
+    "navBusiness": "Business",
+    "navPractice": "Practice",
+    "navTrust": "Trust",
+    "navCrm": "CRM",
+    "navTeam": "Team",
+    "navConfiguration": "Configuration",
+    "professionalSettings": "Professional settings",
+    "professionalSettingsDescription": "Manage your professional information and presence.",
+    "professionalSettingsNavLabel": "Professional settings sections",
+    "professionalSettingsSelectLabel": "Settings section",
+    "companySettings": "Company settings",
+    "companySettingsDescription": "Manage your company information and presence.",
+    "companySettingsNavLabel": "Company settings sections",
+    "companySettingsSelectLabel": "Settings section",
+    "viewPublicSite": "View public site",
+    "overviewStateTitle": "Company readiness",
+    "overviewProfileStatus": "Profile status",
+    "overviewManageTitle": "What you manage",
+    "companyOverview": {
+      "pageDescription": "Review your listing readiness, business presence, and operational shortcuts.",
+      "summaryLabel": "Company overview summary",
+      "completedCount": "{done} of {total} complete",
+      "setupEyebrow": "Listing setup",
+      "completionTitle": "Complete your company profile",
+      "attentionTitle": "Attention needed",
+      "attentionDescription": "Finish these items to strengthen your listing and prepare it for review.",
+      "readyTitle": "Setup complete",
+      "readyDescription": "Your core company information is complete. Keep it accurate as your business changes.",
+      "reviewProfile": "Review profile",
+      "presenceEyebrow": "Directory presence",
+      "presenceTitle": "Business presence",
+      "presence": {
+        "categories": "Categories",
+        "services": "Services",
+        "equipment": "Equipment",
+        "branches": "Branches",
+        "serviceAreas": "Service areas",
+        "contacts": "Active contacts"
+      },
+      "crmEyebrow": "Customer requests",
+      "crmTitle": "CRM workspace",
+      "crmManagerDescription": "Review company Leads and move requests through your shared pipeline.",
+      "crmSalesDescription": "Open the Leads assigned to you and manage their next steps.",
+      "openInbox": "Open Lead inbox",
+      "openPipeline": "Open pipeline"
+    },
     "emptyTitle": "Add an activity whenever you’re ready",
     "emptyDescription": "Add your activity when you want to create and manage a healthcare professional profile or company on Annuaire Santé.",
     "iAmProfessional": "I am a healthcare professional",
@@ -1520,11 +1996,13 @@
     "addProfessionalProfile": "Add my profile",
     "addCompany": "Add my company",
     "myActivities": "My activities",
+    "myWorkspaces": "My workspaces",
     "professionalProfiles": "Professional profiles",
     "companyProfiles": "Company profiles",
     "typeProfessional": "Healthcare professional",
     "typeCompany": "Company",
     "manage": "Manage",
+    "openCrm": "Open my Leads",
     "onboardingEyebrow": "Add an activity",
     "onboardingTitle": "Which activity would you like to add?",
     "onboardingLead": "Choose the listing type. You can complete the details afterwards.",
@@ -1629,7 +2107,72 @@
       "branches": "Branches",
       "affiliations": "Organizations & affiliations",
       "verification": "Verification",
-      "leads": "Leads"
+      "leads": "Leads",
+      "pipeline": "Pipeline",
+      "members": "Members"
+    },
+    "companyTeam": {
+      "eyebrow": "Team",
+      "title": "Members",
+      "description": "People with access to this Company workspace.",
+      "readOnly": "Read only",
+      "tableCaption": "Company workspace members, roles, statuses, and CRM access",
+      "columns": {
+        "member": "Member",
+        "role": "Role",
+        "status": "Status",
+        "crmAccess": "CRM access"
+      },
+      "status": {
+        "active": "Active",
+        "archived": "Archived"
+      },
+      "crmAccess": {
+        "all": "All Company leads",
+        "assigned": "Assigned leads only",
+        "none": "No CRM access",
+        "inactive": "No current access"
+      },
+      "formerMember": "Former member",
+      "managementNote": "Team membership is read only here. Membership changes are currently handled through platform administration.",
+      "emptyTitle": "No team members found",
+      "emptyDescription": "No membership records are available for this Company workspace.",
+      "loading": "Loading team…",
+      "accessDeniedTitle": "Team access unavailable",
+      "accessDeniedDescription": "Only active Company owners and managers can view this Team roster.",
+      "errorTitle": "Team roster unavailable",
+      "errorDescription": "The Team roster could not be loaded. Try again without changing any Company data.",
+      "tryAgain": "Try again"
+    },
+    "companySettingsNav": {
+      "profile": "Profile",
+      "categories": "Categories",
+      "branches": "Branches",
+      "services": "Services",
+      "equipment": "Equipment",
+      "coverage": "Service areas",
+      "contacts": "Contacts",
+      "affiliations": "Affiliations"
+    },
+    "professionalSettingsNav": {
+      "profile": "Profile",
+      "profession": "Profession & specialties",
+      "services": "Services",
+      "languages": "Languages",
+      "locations": "Locations",
+      "coverage": "Service areas",
+      "contacts": "Contacts",
+      "affiliations": "Affiliations"
+    },
+    "companySettingsTitles": {
+      "profile": "Company profile",
+      "categories": "Company categories",
+      "branches": "Branches",
+      "services": "Services offered",
+      "equipment": "Medical equipment",
+      "coverage": "Service areas",
+      "contacts": "Public contacts",
+      "affiliations": "Organizations & affiliations"
     },
     "status": {
       "draft": "Draft",
@@ -1779,6 +2322,11 @@
     "subtitle": "Requests sent through your Annuaire Santé profile.",
     "back": "Back to workspace",
     "backToLeads": "Back to Leads",
+    "detailTitle": "Lead details",
+    "contactSummary": "Contact information",
+    "fromSource": "Lead from {source}",
+    "receivedContext": "Received {date}",
+    "crmSidebar": "Lead CRM controls and details",
     "filterLabel": "Filter by status",
     "filterAll": "All",
     "contact": "Contact",
@@ -1786,6 +2334,9 @@
     "phone": "Phone",
     "request": "Request",
     "lead": "Lead",
+    "tableCaption": "Lead inbox",
+    "statusLabel": "Status",
+    "assignedToLabel": "Assigned to",
     "sourceLabel": "Source",
     "source": {
       "professional_profile": "Professional profile",
@@ -1806,7 +2357,7 @@
     "emptyDescription": "New requests sent through your Annuaire Santé profile will appear here.",
     "loading": "Loading requests…",
     "loadMore": "Load more",
-    "loadingMore": "Loading more…",
+    "loadingMore": "Loading…",
     "errorTitle": "Requests unavailable",
     "error": "These requests could not be loaded. Please try again.",
     "accessDenied": "Access denied",
@@ -1824,6 +2375,701 @@
       "in_progress": "In progress",
       "won": "Won",
       "lost": "Lost"
+    },
+    "inboxTab": "Inbox",
+    "pipelineTab": "Pipeline",
+    "viewNavLabel": "Lead views",
+    "pipelineHeading": "Pipeline",
+    "pipelineSubtitle": "Move leads between stages or use the status menu on each card.",
+    "pipelineBoardLabel": "Lead pipeline board",
+    "pipelineColumnLabel": "{status}, {count} loaded leads",
+    "loadedCount": "{count} loaded leads",
+    "moveLeadTo": "Move {name} to another status",
+    "dragHandle": "Drag {name} to another status",
+    "dragStarted": "Picked up {name}. Drop the lead in another status column.",
+    "movingLead": "Moving {name} to {status}…",
+    "movedLead": "Moved {name} to {status}.",
+    "dropHere": "Drop lead here",
+    "myLeadsHeading": "My Leads",
+    "myLeadsSubtitle": "Company requests currently assigned to you.",
+    "myLeadsPipelineHeading": "My Leads pipeline",
+    "myLeadsEmptyTitle": "No leads assigned to you yet",
+    "myLeadsEmptyDescription": "Newly assigned Company leads will appear here.",
+    "assignedTo": "Assigned to: {name} — {role}",
+    "unassigned": "Unassigned",
+    "changeStatus": "Change status",
+    "currentStatus": "Current status",
+    "moveButton": "Move",
+    "updating": "Updating…",
+    "updated": "Status updated",
+    "conflict": "This lead was updated by someone else. Showing the latest status.",
+    "updateError": "The status could not be updated. Please try again.",
+    "columnEmpty": "No leads"
+  },
+  "leadAssignment": {
+    "title": "Assignment",
+    "assignedTo": "Assigned to: {name} — {role}",
+    "assignedToYou": "Assigned to you",
+    "unassigned": "Unassigned",
+    "teamMember": "Team member",
+    "selectMember": "Choose an eligible team member…",
+    "assign": "Assign lead",
+    "reassign": "Reassign",
+    "unassign": "Unassign",
+    "confirmTitle": "Unassign this lead?",
+    "confirmDescription": "The lead will remain visible to Company owners and managers, but no Sales member will have access until it is assigned again.",
+    "confirmUnassign": "Confirm unassign",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "loading": "Loading eligible team members…",
+    "noEligibleMembers": "No eligible team members available.",
+    "updated": "Assignment updated",
+    "conflict": "This lead’s assignment was updated by someone else. The latest assignment is shown.",
+    "error": "The assignment could not be updated. Please try again."
+  },
+  "leadCrm": {
+    "common": {
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "loading": "Loading…",
+      "loadMore": "Load more"
+    },
+    "actor": {
+      "you": "You",
+      "workspace_member": "Workspace member"
+    },
+    "errors": {
+      "conflict": "This item was updated by someone else. Showing the latest version.",
+      "invalidDate": "Choose a valid future date and time.",
+      "generic": "The change could not be saved. Please try again."
+    },
+    "status": {
+      "new": "New",
+      "contacted": "Contacted",
+      "qualified": "Qualified",
+      "in_progress": "In progress",
+      "won": "Won",
+      "lost": "Lost"
+    },
+    "notes": {
+      "title": "Private notes",
+      "privateDescription": "Visible only to authorized workspace members.",
+      "addLabel": "Add a private note",
+      "placeholder": "Write an internal note…",
+      "add": "Add note",
+      "added": "Note added",
+      "empty": "No private notes yet.",
+      "edit": "Edit",
+      "editLabel": "Edit private note",
+      "delete": "Delete",
+      "updated": "Note updated",
+      "deleteConfirmationTitle": "Delete this note?",
+      "deleteConfirmation": "The note content will be permanently removed. The activity timeline will keep only a generic deletion event.",
+      "confirmDelete": "Delete note"
+    },
+    "followUps": {
+      "title": "Follow-ups",
+      "description": "Plan your next contact. No reminder is sent.",
+      "schedule": "Schedule follow-up",
+      "next": "Next follow-up",
+      "manage": "Manage follow-up",
+      "noNext": "No scheduled follow-up.",
+      "upcoming": "Upcoming",
+      "existing": "History",
+      "empty": "No follow-ups yet.",
+      "dateLabel": "Date and time",
+      "timeZone": "Morocco time (Africa/Casablanca)",
+      "descriptionLabel": "Description (optional)",
+      "descriptionPlaceholder": "For example: call with requested information",
+      "reschedule": "Edit / reschedule",
+      "complete": "Mark complete",
+      "cancel": "Cancel follow-up",
+      "updated": "Follow-up updated",
+      "state": {
+        "upcoming": "Upcoming",
+        "due_today": "Due today",
+        "overdue": "Overdue",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      }
+    },
+    "activity": {
+      "title": "Activity",
+      "description": "Chronological private CRM history.",
+      "lead_received": "Lead received",
+      "status_changed": "Status changed from {from} to {to}",
+      "lead_assigned": "Lead assigned to {name} — {role}",
+      "lead_reassigned": "Lead reassigned from {from} to {to}",
+      "lead_unassigned": "Lead unassigned from {name}",
+      "formerAssignee": "former team member",
+      "note_created": "Note added",
+      "note_updated": "Note updated",
+      "note_deleted": "Note deleted",
+      "follow_up_scheduled": "Follow-up scheduled for {due}",
+      "follow_up_rescheduled": "Follow-up rescheduled for {due}",
+      "follow_up_completed": "Follow-up completed (scheduled for {due})",
+      "follow_up_cancelled": "Follow-up cancelled (scheduled for {due})"
+    }
+  },
+  "adminLeads": {
+    "metaTitle": "Lead oversight | Admin",
+    "metaDescription": "Private, read-only operational oversight of Morocco Lead activity.",
+    "backToAdmin": "Back to administration",
+    "eyebrow": "Operations",
+    "title": "Lead oversight",
+    "lead": "Monitor privacy-safe Lead activity across the platform.",
+    "privacyNotice": "Privacy-safe oversight. Contact details, messages, Notes, Follow-ups and assignee identities are not exposed.",
+    "filters": {
+      "label": "Filter Lead oversight",
+      "targetType": "Provider type",
+      "allTargets": "All Provider types",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "apply": "Apply filters",
+      "reset": "Reset"
+    },
+    "listTitle": "Operational Lead activity",
+    "listHelp": "Newest first. Filters use AND semantics and stay in the URL.",
+    "loading": "Loading Lead activity…",
+    "empty": "No Leads match these filters.",
+    "emptyTitle": "No Lead activity",
+    "emptyDescription": "No privacy-safe Lead activity currently matches these filters.",
+    "loadingMore": "Loading…",
+    "pagination": {
+      "label": "Lead activity pagination",
+      "showing": "Showing {from}–{to}",
+      "previous": "Previous",
+      "next": "Next",
+      "previousAria": "Previous page of Lead activity",
+      "nextAria": "Next page of Lead activity"
+    },
+    "errorTitle": "Lead oversight could not be loaded",
+    "errorDescription": "Try loading this private administrative view again.",
+    "retry": "Try again",
+    "fields": {
+      "leadId": "Lead ID",
+      "provider": "Provider",
+      "status": "Status",
+      "targetType": "Provider type",
+      "source": "Source",
+      "requesterType": "Requester",
+      "contactChannels": "Contact availability",
+      "assignment": "Company assignment",
+      "receivedAt": "Received"
+    },
+    "targetType": {
+      "professional": "Professional",
+      "company": "Company"
+    },
+    "status": {
+      "new": "New",
+      "contacted": "Contacted",
+      "qualified": "Qualified",
+      "in_progress": "In progress",
+      "won": "Won",
+      "lost": "Lost"
+    },
+    "source": {
+      "professional_profile": "Professional profile",
+      "company_profile": "Company profile",
+      "professional_directory": "Professional directory",
+      "company_directory": "Company directory",
+      "home_care_service": "Home-care service",
+      "medical_equipment": "Medical equipment",
+      "city": "City page",
+      "other": "Other"
+    },
+    "requesterType": {
+      "anonymous": "Anonymous",
+      "authenticated": "Authenticated"
+    },
+    "presence": {
+      "available": "available",
+      "unavailable": "not provided"
+    },
+    "contactChannels": {
+      "summary": "Email: {email}; phone: {phone}"
+    },
+    "assignment": {
+      "not_applicable": "Not applicable",
+      "assigned": "Assigned",
+      "unassigned": "Unassigned"
+    }
+  },
+  "adminProviders": {
+    "professionalsMetaTitle": "Professionals | Admin",
+    "professionalsMetaDescription": "Private inventory of Morocco Professional listings.",
+    "companiesMetaTitle": "Companies | Admin",
+    "companiesMetaDescription": "Private inventory of Morocco Company listings.",
+    "professionalsEyebrow": "Platform",
+    "companiesEyebrow": "Platform",
+    "professionalsTitle": "Professionals",
+    "companiesTitle": "Companies",
+    "professionalsLead": "Inspect who the Professional listings are, their publication state, and safe directory facts.",
+    "companiesLead": "Inspect who the Company listings are, their publication state, and safe directory facts.",
+    "total": "{count, plural, one {# record} other {# records}}",
+    "search": "Search by name",
+    "searchPlaceholder": "Provider name",
+    "filtersLabel": "Filter inventory",
+    "apply": "Apply filters",
+    "reset": "Reset",
+    "all": "All",
+    "profileStatus": "Profile status",
+    "verification": "Verification",
+    "profession": "Profession",
+    "category": "Category",
+    "location": "Location",
+    "created": "Created",
+    "open": "Open",
+    "openRecord": "Open record",
+    "emptyTitle": "No providers found",
+    "emptyProfessionals": "No Professional listings match these filters.",
+    "emptyCompanies": "No Company listings match these filters.",
+    "loading": "Loading inventory…",
+    "loadingMore": "Loading…",
+    "viewPublicProfile": "View public profile",
+    "unpublishedPublic": "No public profile while this listing is unpublished.",
+    "overview": "Overview",
+    "services": "Services",
+    "equipment": "Equipment",
+    "branches": "Branches",
+    "locations": "Locations",
+    "serviceAreas": "Service areas",
+    "contacts": "Public contacts",
+    "affiliations": "Affiliations",
+    "publication": "Publication",
+    "publicVisibility": "Public visibility",
+    "listed": "Listed in the public directory",
+    "notListed": "Not publicly listed",
+    "verificationQueue": "Open verification queue",
+    "publish": "Publish",
+    "publishDialogTitle": "Publish this listing?",
+    "publishDialogDescription": "Publish {name} to the public directory.",
+    "confirmPublish": "Publish",
+    "suspend": "Suspend",
+    "suspendDialogTitle": "Suspend this listing?",
+    "suspendDialogDescription": "Remove {name} from the public directory without archiving it.",
+    "confirmSuspend": "Suspend",
+    "archive": "Archive",
+    "archiveDialogTitle": "Archive this listing?",
+    "archiveDialogDescription": "Archive {name}. Archived listings cannot return through this inventory action.",
+    "confirmArchive": "Archive",
+    "cancel": "Cancel",
+    "publishedNotice": "{name} is now published.",
+    "specialties": "Specialties",
+    "languages": "Languages",
+    "none": "None recorded",
+    "primary": "Primary",
+    "privateBranch": "Private",
+    "publicBranch": "Public",
+    "errorTitle": "This inventory could not be loaded",
+    "errorDescription": "Try loading this private administrative view again.",
+    "retry": "Try again",
+    "notFoundTitle": "Listing not found",
+    "notFoundDescription": "This Provider record is not available in Admin inventory.",
+    "backToProfessionals": "Back to Professionals",
+    "backToCompanies": "Back to Companies",
+    "pagination": {
+      "label": "Inventory pagination",
+      "showing": "Showing {from}–{to}",
+      "previous": "Previous",
+      "next": "Next",
+      "previousAria": "Previous inventory page",
+      "nextAria": "Next inventory page"
+    },
+    "status": {
+      "draft": "Draft",
+      "pending_review": "Pending review",
+      "published": "Published",
+      "suspended": "Suspended",
+      "archived": "Archived"
+    },
+    "verificationStatus": {
+      "unverified": "Unverified",
+      "identity_verified": "Identity verified",
+      "professional_verified": "Professional verified",
+      "company_verified": "Company verified"
+    },
+    "errors": {
+      "forbidden": "You cannot publish this listing.",
+      "archived": "An archived listing cannot be published.",
+      "generic": "The listing could not be published."
+    }
+  },
+  "studio": {
+    "fixtureNotice": "Presentation data for the Step 11.3 UI foundation only — not connected to the editorial backend.",
+    "breadcrumb": {
+      "studio": "Studio"
+    },
+    "nav": {
+      "overview": "Overview",
+      "content": "Content",
+      "review": "Review queue",
+      "pillars": "Pillars",
+      "media": "Media",
+      "authors": "Authors",
+      "categories": "Categories"
+    },
+    "status": {
+      "draft": "Draft",
+      "in_review": "In review",
+      "published": "Published",
+      "archived": "Archived"
+    },
+    "visibility": {
+      "index": "Index",
+      "noindex": "Noindex"
+    },
+    "role": {
+      "pillar": "Pillar",
+      "cluster": "Cluster",
+      "standalone": "Standalone"
+    },
+    "rolePlural": {
+      "pillar": "Pillars",
+      "cluster": "Clusters",
+      "standalone": "Standalone"
+    },
+    "readiness": {
+      "missing": "Missing"
+    },
+    "entityType": {
+      "profession": "Profession",
+      "specialty": "Specialty",
+      "service_category": "Service category",
+      "service": "Service",
+      "company_category": "Company category",
+      "equipment_category": "Equipment category",
+      "equipment_type": "Equipment type",
+      "region": "Region",
+      "province_prefecture": "Province / Prefecture",
+      "city": "City"
+    },
+    "overview": {
+      "title": "Editorial",
+      "description": "Manage Annuaire Santé’s multilingual editorial content.",
+      "reviewQueue": "Review queue",
+      "createContent": "Create content",
+      "statusHeading": "Content status",
+      "localeVersions": "Locale versions",
+      "localeReadiness": "Locale readiness",
+      "localeReadinessHint": "Published versions per language.",
+      "publishedCount": "{count} published",
+      "missingCount": "{count} missing",
+      "structure": "Content structure",
+      "structureHint": "Pillars, clusters and standalone guides.",
+      "reviewQueueTitle": "Awaiting review",
+      "reviewEmpty": "Nothing is awaiting review.",
+      "recentTitle": "Recently updated",
+      "viewAll": "View all"
+    },
+    "inventory": {
+      "title": "Content",
+      "description": "Every editorial guide, its role, locale readiness and indexability.",
+      "none": "—",
+      "empty": "No content matches these filters.",
+      "resultCount": "{count} items",
+      "selectedCount": "{count} selected",
+      "selectAll": "Select all on this page",
+      "columns": {
+        "content": "Content",
+        "role": "Role",
+        "pillar": "Pillar",
+        "locales": "FR · AR · EN",
+        "indexability": "Indexability",
+        "author": "Author",
+        "updated": "Updated",
+        "actions": "Actions"
+      },
+      "filters": {
+        "label": "Filter content",
+        "search": "Search",
+        "searchPlaceholder": "Search title or slug",
+        "role": "Role",
+        "allRoles": "All roles",
+        "status": "Workflow status",
+        "allStatuses": "All statuses",
+        "localeReadiness": "Locale readiness",
+        "allLocales": "All locales",
+        "enMissing": "English missing",
+        "frPublished": "French published",
+        "arPublished": "Arabic published",
+        "enPublished": "English published",
+        "indexability": "Indexability",
+        "allIndexability": "All indexability",
+        "author": "Author",
+        "allAuthors": "All authors"
+      },
+      "actions": {
+        "open": "Open in editor",
+        "preview": "Preview public page",
+        "previewUnavailable": "No published version to preview",
+        "more": "More actions"
+      },
+      "pagination": {
+        "label": "Content pages",
+        "showing": "{from}–{to} of {total}",
+        "previous": "Previous page",
+        "next": "Next page"
+      }
+    },
+    "editor": {
+      "editTitle": "Edit content",
+      "newTitle": "New content",
+      "description": "Each language is edited and published independently.",
+      "newSlug": "new-content",
+      "actions": {
+        "saveDraft": "Save draft",
+        "preview": "Preview",
+        "submit": "Submit for review",
+        "publish": "Publish"
+      },
+      "notices": {
+        "saved": "Presentation only — saving arrives with the editorial backend (Step 11.3B).",
+        "preview": "Presentation only — preview opens once content is served from the backend.",
+        "submitted": "Presentation only — review submission arrives with the editorial backend.",
+        "published": "Presentation only — publishing arrives with the editorial backend."
+      },
+      "canvas": {
+        "title": "Content"
+      },
+      "fields": {
+        "title": "Title",
+        "excerpt": "Excerpt",
+        "introduction": "Introduction"
+      },
+      "blocks": {
+        "title": "Body blocks",
+        "hint": "Structured, safe blocks only — no HTML, Markdown or embedded scripts.",
+        "empty": "No blocks yet. Add the first block below.",
+        "add": "Add block",
+        "moveUp": "Move block up",
+        "moveDown": "Move block down",
+        "duplicate": "Duplicate block",
+        "remove": "Remove block",
+        "headingLevel": "Heading level",
+        "listStyle": "List style",
+        "bulleted": "Bulleted",
+        "numbered": "Numbered",
+        "listItems": "List items",
+        "listHint": "One item per line.",
+        "calloutTitle": "Callout title",
+        "attribution": "Attribution (optional)",
+        "tableCaption": "Table caption",
+        "tableColumns": "Columns (comma separated)",
+        "tableRows": "Rows",
+        "tableHint": "One row per line, cells comma separated."
+      },
+      "blockTypes": {
+        "heading": "Heading",
+        "paragraph": "Paragraph",
+        "list": "List",
+        "callout": "Callout",
+        "quote": "Quote",
+        "table": "Table"
+      },
+      "sources": {
+        "title": "Sources",
+        "add": "Add source",
+        "empty": "No sources for this language yet.",
+        "sourceTitle": "Source title",
+        "url": "URL",
+        "remove": "Remove source"
+      },
+      "seo": {
+        "title": "SEO",
+        "seoTitle": "SEO title",
+        "metaDescription": "Meta description",
+        "chars": "{count}/{max} characters",
+        "visibility": "Search visibility",
+        "canonical": "Canonical URL",
+        "canonicalHint": "Generated automatically from the stable slug.",
+        "ogTitle": "OpenGraph title",
+        "ogDescription": "OpenGraph description",
+        "serpPreview": "Search preview",
+        "socialPreview": "Social preview",
+        "untitled": "Untitled",
+        "noDescription": "No description yet.",
+        "noImage": "No image"
+      },
+      "readiness": {
+        "title": "SEO readiness",
+        "summary": "{done} of {total} ready",
+        "ok": "Ready",
+        "missing": "Missing",
+        "checks": {
+          "title": "Title",
+          "metaDescription": "Meta description",
+          "canonical": "Canonical",
+          "author": "Author",
+          "featuredImage": "Featured image",
+          "imageAlt": "Image alt text",
+          "discovery": "Discovery destination",
+          "sources": "Sources",
+          "indexability": "Indexability"
+        }
+      },
+      "rail": {
+        "workflow": "Workflow",
+        "classification": "Classification",
+        "role": "Role",
+        "parentPillar": "Parent pillar",
+        "selectPillar": "Select a pillar",
+        "featured": "Featured",
+        "people": "People",
+        "author": "Author",
+        "reviewer": "Reviewer",
+        "noReviewer": "No reviewer",
+        "relations": "Entity relations",
+        "primary": "Primary",
+        "discovery": "Discovery destination",
+        "noRelations": "No entity relations."
+      },
+      "missingLocale": {
+        "title": "{locale} version not created",
+        "description": "This language has no version yet. Create one to start editing — French is never copied automatically.",
+        "create": "Create {locale} version"
+      },
+      "readOnly": "Read-only"
+    },
+    "review": {
+      "title": "Review queue",
+      "description": "Review is per language — French can publish while English stays in draft.",
+      "count": "{count} awaiting review",
+      "empty": "Nothing is awaiting review.",
+      "reviewAction": "Review",
+      "readinessValue": "{done}/{total}",
+      "columns": {
+        "content": "Content",
+        "locale": "Locale",
+        "role": "Role",
+        "author": "Author",
+        "submitted": "Submitted",
+        "readiness": "SEO readiness",
+        "action": "Action"
+      }
+    },
+    "pillars": {
+      "title": "Pillars",
+      "description": "A filtered view of content with the pillar role and its cluster tree.",
+      "count": "{count} pillars",
+      "clusterCount": "{count} clusters",
+      "clusterTree": "Cluster tree",
+      "noClusters": "No clusters linked yet."
+    },
+    "media": {
+      "title": "Media",
+      "description": "Upload and manage reusable editorial assets.",
+      "upload": "Upload media",
+      "uploadTitle": "Upload media",
+      "uploadClose": "Close upload",
+      "dropzoneTitle": "Drag and drop files here",
+      "dropzoneHint": "PNG, JPEG or WebP. Images stay reusable across guides.",
+      "browse": "Browse files",
+      "uploadBackendGap": "Presentation only — file storage arrives with the media backend (Step 11.3B).",
+      "empty": "No media matches these filters.",
+      "metaComplete": "Metadata complete",
+      "metaMissing": "{count} missing",
+      "usageCount": "Used {count}×",
+      "stats": {
+        "total": "Total assets",
+        "incomplete": "Incomplete metadata",
+        "used": "In use"
+      },
+      "filters": {
+        "label": "Filter media",
+        "search": "Search",
+        "searchPlaceholder": "Search filename",
+        "type": "Type",
+        "allTypes": "All types",
+        "metadata": "Metadata",
+        "allMetadata": "All metadata",
+        "complete": "Complete",
+        "incomplete": "Incomplete",
+        "usage": "Usage",
+        "allUsage": "All usage",
+        "used": "In use",
+        "unused": "Unused"
+      },
+      "detail": {
+        "close": "Close details",
+        "type": "Type",
+        "size": "Size",
+        "dimensions": "Dimensions",
+        "usageCount": "Usage",
+        "metadata": "Localized metadata",
+        "alt": "Alt text",
+        "caption": "Caption",
+        "attribution": "Attribution",
+        "credit": "Credit",
+        "source": "Source",
+        "none": "—",
+        "usage": "Used on",
+        "notUsed": "Not used yet.",
+        "deleteBlocked": "Assets in use cannot be deleted."
+      }
+    },
+    "authors": {
+      "title": "Authors",
+      "description": "Editorial identities credited on published guides.",
+      "profilePresent": "Profile present",
+      "profileMissing": "Profile missing",
+      "publishedCount": "{count} published",
+      "columns": {
+        "name": "Author",
+        "type": "Type",
+        "profiles": "Profiles",
+        "status": "Status",
+        "published": "Published"
+      },
+      "type": {
+        "person": "Person",
+        "organization": "Organization"
+      },
+      "status": {
+        "public": "Public",
+        "private": "Private",
+        "archived": "Archived"
+      }
+    },
+    "categories": {
+      "title": "Categories",
+      "description": "A lightweight organization taxonomy for editorial content.",
+      "notPillars": "Categories organize content. They are not SEO pillars and create no landing pages.",
+      "missing": "Missing",
+      "usageValue": "{count} in use",
+      "columns": {
+        "category": "Category",
+        "usage": "Usage",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "archived": "Archived"
+      }
+    },
+    "shell": {
+      "brand": "Editorial Studio",
+      "brandSub": "Internal team",
+      "metaTitle": "Editorial Studio",
+      "metaDescription": "Internal Annuaire Santé editorial workspace.",
+      "loading": "Loading…",
+      "deniedTitle": "Studio access required",
+      "deniedBody": "This internal workspace is limited to the Annuaire Santé editorial team.",
+      "viewPublic": "View public site",
+      "account": "Account",
+      "signOut": "Sign out",
+      "primaryNav": "Studio navigation",
+      "openMenu": "Open Studio menu",
+      "closeMenu": "Close Studio menu",
+      "workspaceLabel": "Editorial Studio",
+      "skipToContent": "Skip to content"
+    },
+    "groups": {
+      "content": "Content",
+      "assets": "Assets",
+      "organization": "Organization"
     }
   }
 }

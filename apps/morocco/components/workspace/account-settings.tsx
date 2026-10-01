@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 
 import { RequireAuth } from "@/components/workspace/require-auth";
+import { SelectField } from "@/components/ui/select";
 import { cardClassName, primaryButtonClassName, secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import { isSupportedLocale } from "@/i18n/locales";
@@ -83,11 +84,17 @@ function AccountSettingsContent() {
             </div>
             <div className="grid gap-2">
               <label className="text-sm font-semibold text-[#29464b]" htmlFor={`${id}-locale`}>{auth("preferredLocale")}</label>
-              <select className={fieldClassName} id={`${id}-locale`} name="preferredLocale" defaultValue={currentUser.preferredLocale}>
-                <option value="fr">{auth("localeFr")}</option>
-                <option value="ar">{auth("localeAr")}</option>
-                <option value="en">{auth("localeEn")}</option>
-              </select>
+              <SelectField
+                className={fieldClassName}
+                defaultValue={currentUser.preferredLocale}
+                id={`${id}-locale`}
+                name="preferredLocale"
+                options={[
+                  { value: "fr", label: auth("localeFr") },
+                  { value: "ar", label: auth("localeAr") },
+                  { value: "en", label: auth("localeEn") },
+                ]}
+              />
               <p className="text-sm leading-6 text-[#567176]">{t("languageHint")}</p>
             </div>
             <button className={`${primaryButtonClassName} mt-2 w-full`} type="submit">

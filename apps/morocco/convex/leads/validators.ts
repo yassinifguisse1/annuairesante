@@ -1,4 +1,17 @@
 import { v, type Infer } from "convex/values";
+import { companyMemberRoleValidator } from "../companies/validators";
+import {
+  companyLeadAccessScopeValidator,
+  companyLeadAssignmentDtoValidator,
+} from "./assignmentValidators";
+import { leadStatusValidator } from "./status";
+
+export {
+  DEFAULT_LEAD_STATUS,
+  LEAD_STATUSES,
+  leadStatusValidator,
+  type LeadStatus,
+} from "./status";
 
 /**
  * Lead domain validators (Step 10.1).
@@ -19,28 +32,6 @@ export const leadTargetTypeValidator = v.union(
   v.literal("company"),
 );
 export type LeadTargetType = Infer<typeof leadTargetTypeValidator>;
-
-/** Stable, language-neutral CRM lifecycle. Translated labels live in UI catalogs later. */
-export const leadStatusValidator = v.union(
-  v.literal("new"),
-  v.literal("contacted"),
-  v.literal("qualified"),
-  v.literal("in_progress"),
-  v.literal("won"),
-  v.literal("lost"),
-);
-export type LeadStatus = Infer<typeof leadStatusValidator>;
-
-export const LEAD_STATUSES: readonly LeadStatus[] = [
-  "new",
-  "contacted",
-  "qualified",
-  "in_progress",
-  "won",
-  "lost",
-] as const;
-
-export const DEFAULT_LEAD_STATUS: LeadStatus = "new";
 
 /**
  * Where a Lead originated. Bounded enum aligned with the Step 9 public route
@@ -140,6 +131,11 @@ export const leadDtoValidator = v.object({
 });
 export type LeadDto = Infer<typeof leadDtoValidator>;
 
+export const companyLeadDtoValidator = leadDtoValidator.extend({
+  assignment: v.union(companyLeadAssignmentDtoValidator, v.null()),
+});
+export type CompanyLeadDto = Infer<typeof companyLeadDtoValidator>;
+
 /** Narrow route context for the private Professional Lead workspace. */
 export const professionalLeadContextValidator = v.object({
   professionalId: v.id("professionals"),
@@ -152,4 +148,42 @@ export const companyLeadContextValidator = v.object({
   companyId: v.id("companies"),
   slug: v.string(),
   displayName: v.string(),
+  membershipRole: companyMemberRoleValidator,
+  accessScope: companyLeadAccessScopeValidator,
+});
+
+/**
+ * Step 10.4 — private status-transition history. One event per genuine status
+ * change, written atomically with the Lead patch. The target is a discriminated
+ * union mirroring `leads`, so a Professional event can never point at a Company.
+ * `actorCountryUserId` is the server-resolved CountryUser; `authSubject` is never
+ * stored. Same-status updates are no-ops and create no event.
+ */
+export const leadStatusEventDocumentValidator = v.union(
+  v.object({
+    targetType: v.literal("professional"),
+    professionalId: v.id("professionals"),
+    leadId: v.id("leads"),
+    fromStatus: leadStatusValidator,
+    toStatus: leadStatusValidator,
+    actorCountryUserId: v.id("countryUsers"),
+    createdAt: v.number(),
+  }),
+  v.object({
+    targetType: v.literal("company"),
+    companyId: v.id("companies"),
+    leadId: v.id("leads"),
+    fromStatus: leadStatusValidator,
+    toStatus: leadStatusValidator,
+    actorCountryUserId: v.id("countryUsers"),
+    createdAt: v.number(),
+  }),
+);
+export type LeadStatusEventDocument = Infer<
+  typeof leadStatusEventDocumentValidator
+>;
+
+/** Result of a Lead status mutation: applied, or an idempotent same-status no-op. */
+export const leadStatusUpdateResultValidator = v.object({
+  outcome: v.union(v.literal("updated"), v.literal("unchanged")),
 });

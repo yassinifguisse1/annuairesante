@@ -2,6 +2,7 @@
 
 import type { FunctionReturnType } from "convex/server";
 import { useMutation, usePaginatedQuery } from "convex/react";
+import { ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -15,15 +16,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  cardClassName,
   fieldClassName,
   secondaryButtonClassName,
 } from "@/components/workspace/workspace-styles";
+import {
+  AdminEmptyState,
+  AdminFilterBar,
+  AdminOperationsHeader,
+  AdminQueueLoading,
+  AdminStatusBadge,
+  adminOperationsSurface,
+} from "@/components/workspace/admin-operations-ui";
 import { api } from "@/convex/_generated/api";
 import { formatDate } from "@/i18n/format";
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { claimErrorMessageKey } from "@/lib/claim-errors";
-import { pathnames } from "@/routing/pathnames";
 
 type ClaimType = "professional" | "company";
 type ClaimStatus =
@@ -52,7 +59,7 @@ const STATUS_FILTERS: StatusFilter[] = [
   "superseded",
 ];
 
-export function ClaimsAdmin({ reviewerName }: { reviewerName: string }) {
+export function ClaimsAdmin() {
   const t = useTranslations("claims.admin");
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -75,29 +82,11 @@ export function ClaimsAdmin({ reviewerName }: { reviewerName: string }) {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-[72rem] gap-7">
-      <header>
-        <Link
-          className="text-sm font-bold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
-          href={pathnames.workspace.admin}
-        >
-          {t("backToAdmin")}
-        </Link>
-        <p className="mt-6 text-[0.72rem] font-[740] tracking-[0.14em] text-[#087f78] uppercase">
-          {t("eyebrow")}
-        </p>
-        <h1 className="mt-2 font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(2rem,5vw,3rem)] leading-[1.04] font-medium tracking-[-0.05em] text-[#171d1f] [text-wrap:balance]">
-          {t("title")}
-        </h1>
-        <p className="mt-3 max-w-[48rem] text-[1.02rem] leading-7 text-[#29464b] [text-wrap:pretty]">
-          {t("lead", { name: reviewerName })}
-        </p>
-      </header>
+    <div className="mx-auto grid w-full  gap-5">
+      <AdminOperationsHeader description={t("lead")} eyebrow={t("eyebrow")} title={t("title")} />
 
-      <section
-        aria-label={t("filters")}
-        className={`${cardClassName} grid gap-4 min-[640px]:grid-cols-2`}
-      >
+      <AdminFilterBar label={t("filters")}>
+        <div className="grid gap-3 min-[640px]:grid-cols-2">
         <label className="grid gap-1.5" htmlFor="admin-claim-type">
           <span className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase">
             {t("typeFilter")}
@@ -143,7 +132,8 @@ export function ClaimsAdmin({ reviewerName }: { reviewerName: string }) {
             </SelectContent>
           </Select>
         </label>
-      </section>
+        </div>
+      </AdminFilterBar>
 
       {type === "professional" ? (
         <ProfessionalClaimsQueue status={status} />
@@ -220,7 +210,7 @@ function CompanyClaimsQueue({ status }: { status: StatusFilter }) {
   );
 }
 
-function ClaimsQueue({
+export function ClaimsQueue({
   rows,
   paginationStatus,
   loadMore,
@@ -238,28 +228,18 @@ function ClaimsQueue({
 }) {
   const t = useTranslations("claims.admin");
 
-  if (paginationStatus === "LoadingFirstPage") {
-    return (
-      <p aria-live="polite" className="text-sm text-[#567176]">
-        {t("loading")}
-      </p>
-    );
-  }
-
   return (
-    <section aria-labelledby="claim-queue-title">
-      <h2
-        className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.45rem] font-medium tracking-[-0.025em] text-[#171d1f]"
-        id="claim-queue-title"
-      >
-        {t("queueTitle")}
-      </h2>
-      {rows.length === 0 ? (
-        <div className={`${cardClassName} mt-4`}>
-          <p className="text-sm leading-6 text-[#567176]">{t("empty")}</p>
-        </div>
+    <section aria-labelledby="claim-queue-title" className="grid gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div><h2 className="text-lg font-[740] tracking-[-0.025em] text-[#1b3034]" id="claim-queue-title">{t("queueTitle")}</h2><p className="mt-1 text-xs leading-5 text-[#60777b]">{t("queueHelp")}</p></div>
+        {rows.length > 0 ? <p className="text-xs font-[700] tabular-nums text-[#60777b]">{t("loadedCount", { count: rows.length })}</p> : null}
+      </div>
+      {paginationStatus === "LoadingFirstPage" ? (
+        <AdminQueueLoading label={t("loading")} />
+      ) : rows.length === 0 ? (
+        <AdminEmptyState description={t("emptyDescription")} title={t("emptyTitle")} />
       ) : (
-        <div className="mt-4 grid gap-5">
+        <div className={`${adminOperationsSurface} overflow-hidden`}>
           {rows.map((claim) => (
             <ClaimReviewCard
               claim={claim}
@@ -274,7 +254,7 @@ function ClaimsQueue({
       {paginationStatus === "CanLoadMore" ||
       paginationStatus === "LoadingMore" ? (
         <button
-          className={`${secondaryButtonClassName} mt-5`}
+          className={`${secondaryButtonClassName} mt-2 justify-self-center active:scale-[0.96]`}
           disabled={paginationStatus === "LoadingMore"}
           onClick={loadMore}
           type="button"
@@ -320,20 +300,18 @@ function ClaimReviewCard({
   }
 
   return (
-    <article className={cardClassName}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="break-words text-xl font-bold text-[#171d1f]">
-            {claim.displayName}
-          </p>
-          <p className="mt-1 break-all text-sm text-[#567176]" dir="ltr">
-            {claim.slug}
-          </p>
-        </div>
-        <span className="rounded-full bg-[#edf6f4] px-3 py-1 text-xs font-bold text-[#09645f]">
-          {t(`status.${claim.status}`)}
-        </span>
-      </div>
+    <details className="group border-b border-[#142d320f] last:border-b-0">
+      <summary className="grid min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 marker:content-none hover:bg-[#f8fbfa] focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[#087f7875] sm:grid-cols-[minmax(10rem,1.4fr)_minmax(9rem,1fr)_8rem_8rem_2rem] [&::-webkit-details-marker]:hidden">
+        <div className="min-w-0"><span className="block truncate text-sm font-[740] text-[#1b3034]">{claim.displayName}</span><span className="mt-0.5 block truncate font-mono text-[0.64rem] font-normal text-[#7a8d90]" dir="ltr" translate="no">{claim.slug}</span></div>
+        <span className="min-w-0 truncate text-xs font-[650] text-[#526b6f]">{claim.claimantDisplayName}</span>
+        <span className="hidden text-xs text-[#60777b] sm:block">{t(`type.${claim.type}`)}</span>
+        <span className="hidden sm:block"><AdminStatusBadge status={claim.status}>{t(`status.${claim.status}`)}</AdminStatusBadge></span>
+        <ChevronDown aria-hidden="true" className="justify-self-end text-[#60777b] transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" size={17} strokeWidth={1.8} />
+      </summary>
+      <div className="border-t border-[#142d320f] bg-[#fbfcfa] p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:hidden"><span className="text-xs text-[#60777b]">{t(`type.${claim.type}`)}</span><AdminStatusBadge status={claim.status}>{t(`status.${claim.status}`)}</AdminStatusBadge></div>
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(17rem,0.65fr)]">
+      <div className="min-w-0">
       <dl className="mt-5 grid gap-4 rounded-xl bg-[#f7f8f7] p-4 min-[620px]:grid-cols-2">
         <div>
           <dt className="text-xs font-bold tracking-[0.04em] text-[#6b8185] uppercase">
@@ -419,9 +397,13 @@ function ClaimReviewCard({
           </p>
         </div>
       ) : null}
+      </div>
+
+      <aside aria-label={t("reviewActions")} className="h-fit rounded-[0.9rem] bg-white p-4 ring-1 ring-inset ring-[#142d3212] xl:sticky xl:top-4">
+      <p className="text-sm font-[760] text-[#1b3034]">{t("reviewActions")}</p>
 
       {claim.status === "pending_review" ? (
-        <div className="mt-6 grid gap-5 border-t border-[#142d3214] pt-5 min-[760px]:grid-cols-2">
+        <div className="mt-5 grid gap-5">
           <form
             className="grid content-start gap-3"
             onSubmit={(event) => {
@@ -479,7 +461,7 @@ function ClaimReviewCard({
       {claim.status === "pending_review" ||
       claim.status === "needs_more_information" ? (
         <form
-          className="mt-5 grid gap-3 rounded-xl border border-[#9b2c2c20] bg-[#fffafa] p-4"
+          className="mt-5 grid gap-3 border-t border-[#142d3214] pt-5"
           onSubmit={(event) => {
             event.preventDefault();
             void run(() => onReject(claim, rejectionReason)).catch(
@@ -518,6 +500,9 @@ function ClaimReviewCard({
           </p>
         ) : null}
       </div>
-    </article>
+      </aside>
+      </div>
+      </div>
+    </details>
   );
 }

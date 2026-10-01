@@ -120,6 +120,23 @@ All protected functions resolve the caller from `ctx.auth`, require an active
 roles, permissions, or country identifiers supplied at sign-up are never
 trusted. Authorization reads are bounded and index-backed.
 
+The Admin Security read contracts are deliberately narrower than the stored
+authorization records:
+
+- `authorization/queries:getSecurityCatalog` requires both
+  `platform.roles.manage` and `platform.permissions.manage`, performs bounded
+  indexed catalog reads, and returns stable role/permission keys and policy
+  flags without database IDs or account data.
+- `authorization/queries:listAuditEvents` requires
+  `platform.audit.read`, caps every cursor page at 50 events, uses the existing
+  `by_occurred_at` index for optional date bounds, and returns newest-first
+  allowlisted summaries. Actor and target values are display labels only; auth
+  subjects, emails, database IDs, invitation details, and raw metadata never
+  cross the query boundary.
+
+These contracts are inspection-only. Role definition editing, permission
+definition editing, and a worker roster are not exposed by these screens.
+
 ## Initial Platform Owner Setup
 
 Perform this once, from a trusted operator machine with access to the intended
@@ -314,6 +331,7 @@ Discovery routes under `/professionnels-de-sante` stay separate.
 
 Permission checks, not role-name checks:
 
+- `admin.providers.review` — Admin Professional and Company inventory/detail
 - `professionals.manage` — create drafts, edit, taxonomy/language/service-area
   relations, admin location create/link
 - `professionals.publish` — publish, suspend, archive
@@ -426,6 +444,16 @@ locations, and active/public Branch contacts. They omit memberships, Country
 User IDs, auth subjects, private contacts, internal lifecycle state, and raw
 verification state; only `company_verified` projects as `verified: true`.
 
+`companies/queries:listCompanyWorkspaceMembers` is the read-only Company Team
+roster for the private workspace. It is authorized only by an active owner or
+manager membership of that exact Company; Sales, Staff, inactive memberships,
+cross-Company members, and administrators without the matching membership are
+denied. Its explicit DTO exposes only `displayName`, Company membership `role`,
+and membership `status`. It returns no Country User or membership identifier,
+auth data, contact data, permissions, or CRM data. Membership-management
+mutations remain protected by the separate administrator-only
+`companies.members.manage` permission; this query adds no Team management.
+
 ### Taxonomy, Geography, and performance boundaries
 
 Category, Service, and Equipment writes validate the referenced active
@@ -484,10 +512,10 @@ it is not represented by a role or account-type field.
 - Owners and managers may submit `draft` → `pending_review` and withdraw back
   to draft. `professionals.publish` / `companies.publish` remain administrator
   permissions. Entity ownership never grants publication or verification.
-  Morocco exposes a minimal Professional publication / moderation queue at
-  `/{locale}/espace/admin/professionnels` for users with `professionals.publish`
-  (pending_review → published via `publishProfessional`). This is not a full
-  Professional admin-management suite.
+  Morocco exposes Admin Provider Management at
+  `/{locale}/espace/admin/professionnels` and
+  `/{locale}/espace/admin/entreprises` for `admin.providers.review`. Publication
+  actions still require `professionals.publish` / `companies.publish`.
 - Safe location operations create a **new** `locations` row. Members still do
   not receive `geography.manage`. Address updates of possibly shared Locations
   stay restricted; members archive their own link or Branch instead of
@@ -727,6 +755,73 @@ Before production launch, connect verified email and password-reset delivery.
 Those authentication workflows and a global OIDC/control-plane deployment are
 outside this authorization task.
 
+## Admin analytics aggregates
+
+The private Admin analytics API is `adminAnalytics/queries:getOverview`,
+`getProviderGrowth`, and `getLeadVolume`. Every query requires the caller's
+effective `admin.analytics.read` permission; role labels are never accepted as
+authorization. Results are strict aggregate DTOs and never contain record IDs,
+Lead contact data or messages, Claims/Verification evidence, membership IDs,
+country-user IDs, or auth subjects.
+
+Ten app-local instances of the official `@convex-dev/aggregate` component keep
+current status counts and creation-time series for Professionals, Companies,
+Leads, Claims, and Verification requests. All production mutations that can
+change those source tables use the shared triggered mutation wrapper, so source
+write and aggregate update commit in the same Convex transaction. Dashboard
+reads use aggregate range/count operations; they do not scan source tables or
+call `.collect()`.
+
+Provider history uses Convex `_creationTime`; Lead history uses the domain's
+server-owned `createdAt`. Supported ranges are the stable `6_months` and
+`12_months` enums, bucketed into complete UTC calendar months. Empty months are
+returned explicitly with zero counts.
+
+### Development backfill for existing records
+
+Run this only against the Morocco **development** deployment after
+`pnpm --filter @annuaire-sante/morocco convex:dev --once`. Do not add `--prod`.
+Each call processes at most 500 source records in 25-record transactional pages.
+
+Enable the existing development-mutation gate, run the backfill, then remove it:
+
+```sh
+pnpm --filter @annuaire-sante/morocco exec convex env set QA_DEV_MUTATIONS_ENABLED true
+```
+
+```sh
+pnpm --filter @annuaire-sante/morocco exec convex run adminAnalytics/backfill:run '{"kind":"professionals"}'
+pnpm --filter @annuaire-sante/morocco exec convex run adminAnalytics/backfill:run '{"kind":"companies"}'
+pnpm --filter @annuaire-sante/morocco exec convex run adminAnalytics/backfill:run '{"kind":"leads"}'
+pnpm --filter @annuaire-sante/morocco exec convex run adminAnalytics/backfill:run '{"kind":"professional_claims"}'
+pnpm --filter @annuaire-sante/morocco exec convex run adminAnalytics/backfill:run '{"kind":"company_claims"}'
+pnpm --filter @annuaire-sante/morocco exec convex run adminAnalytics/backfill:run '{"kind":"professional_verification"}'
+pnpm --filter @annuaire-sante/morocco exec convex run adminAnalytics/backfill:run '{"kind":"company_verification"}'
+```
+
+If a result has `isDone: false`, rerun that kind with its exact returned cursor:
+
+```sh
+pnpm --filter @annuaire-sante/morocco exec convex run adminAnalytics/backfill:run '{"kind":"professionals","cursor":"<nextCursor>"}'
+```
+
+`insertIfDoesNotExist` makes every page and full rerun idempotent. A crash leaves
+completed rows valid, and resuming from either the returned cursor or the start
+does not double count. Record `processed`, `nextCursor`, and `isDone` for every
+kind. While the gate remains enabled, inspect the strict aggregate-only result:
+
+```sh
+pnpm --filter @annuaire-sante/morocco exec convex run adminAnalytics/backfill:verifyDevelopmentOverview '{}'
+```
+
+Compare that result with development-only, read-only table counts in the Convex
+dashboard before relying on the dashboard. The backfill and verification
+functions are internal-only and have no public/browser API.
+
+```sh
+pnpm --filter @annuaire-sante/morocco exec convex env remove QA_DEV_MUTATIONS_ENABLED
+```
+
 ## Leads / Provider CRM foundation (Step 10.1)
 
 `leads` is the private customer-request domain that later Step 10 substeps build
@@ -869,3 +964,184 @@ detail read independently.
 Step 10.3 is strictly read-only. Status mutations, notes, follow-ups, reminders,
 assignment, deletion/archive, Admin oversight, notifications, and Company
 sales/staff access are not implemented.
+
+### CRM Pipeline (Step 10.4)
+
+The CRM is a module inside the Provider Workspace; Step 10.4 adds a Pipeline view
+beside the Inbox and the only Lead write beyond public creation: a narrow status
+change. `leads/mutations:updateProfessionalLeadStatus` and
+`updateCompanyLeadStatus` take `{ providerId, leadId, newStatus, expectedUpdatedAt }`
+only — no actor, timestamps, fromStatus, contact snapshot, or target are accepted
+(mass assignment is impossible), and there is no generic `updateLead` or delete.
+
+- **Authorization** reuses `requireProfessionalLeadAccess` / `requireCompanyLeadAccess`
+  (active owner/manager only). Company sales/staff, Admin-without-membership, and
+  cross-Provider/target requests are all rejected (target mismatch → uniform
+  `LEAD_NOT_FOUND`). Membership stays authoritative; no Admin fallback, no new
+  permission.
+- **Transition policy** is a flexible graph: any enum status → any enum status.
+  The arg validator rejects arbitrary strings. `fromStatus === toStatus` is an
+  idempotent no-op — no patch, no event.
+- **Optimistic concurrency**: the caller sends the last-seen `updatedAt` as
+  `expectedUpdatedAt`. `commitLeadStatusChange` rejects a stale token with
+  `LEAD_STALE` (never a silent overwrite); the UI shows a localized conflict and
+  the reactive Lead refreshes. A genuine change patches `status` + `updatedAt` and
+  inserts exactly one `leadStatusEvents` row in the same transaction.
+- **Status history**: `leadStatusEvents` (discriminated target mirroring `leads`,
+  `by_lead_and_created`) records `fromStatus`, `toStatus`, server-resolved
+  `actorCountryUserId`, and `createdAt`. No `authSubject`, no client actor, no
+  public query. It is stored now for the Step 10.5 timeline; pre-10.4 Leads accrue
+  events from their next change (no fabricated `null → new` history).
+- **Pipeline reads** are six independent `by_{professional,company}_status_and_created`
+  paginated column queries (load-more), never a whole-table `.collect()` or
+  client-side grouping; ≈6 reactive subscriptions per board.
+
+Step 10.4 adds no notes, follow-ups, reminders, activity-timeline UI, assignment,
+Company sales/staff access, Admin oversight, notifications, revenue/quotes/orders,
+or Lead deletion.
+
+### Notes, follow-ups & activity timeline (Step 10.5)
+
+Three new private, target-discriminated CRM tables (`crmValidators.ts`), each
+authorized on every read/write by the same membership-only helpers
+(`requireProfessionalLeadAccess` / `requireCompanyLeadAccess` — owner/manager
+only; sales/staff, Admin-without-membership, cross-Provider, and cross-target all
+denied via `requireProfessionalLead` / `requireCompanyLead` + per-record
+`require*Note` / `require*FollowUp` scoping):
+
+- **`leadNotes`** — private plain-text notes (1–4000 chars, normalized). Full
+  CRUD (`crmMutations.ts`). `createdByCountryUserId`, `createdAt`, `updatedAt` are
+  server-owned. Edit and delete use **independent** optimistic concurrency on the
+  note's own `updatedAt` (`assertCurrentVersion` → `CRM_STALE`). Delete removes
+  the row (content is gone); the `note_deleted` activity event stores no content.
+- **`leadFollowUps`** — multiple per Lead. Lifecycle `scheduled → completed |
+  cancelled` (terminal; `FOLLOW_UP_IMMUTABLE`). Schedule/reschedule validate a
+  future `dueAt` within 5 years; `completedAt` / `cancelledAt` are server-owned;
+  reschedule/complete/cancel use the follow-up's own version token. **Overdue is
+  derived** (`scheduled && dueAt < now`), never stored. `by_lead_status_and_due` backs
+  the earliest-scheduled "next follow-up" read.
+- **`leadActivityEvents`** — append-only note/follow-up events
+  (`note_created|updated|deleted`, `follow_up_scheduled|rescheduled|completed|cancelled`)
+  with server actor + `createdAt`, written **atomically** with each change.
+
+**Lead.updatedAt independence.** Note and follow-up writes never touch
+`leads.updatedAt`, so unrelated CRM activity can never make a Step 10.4 status
+mutation stale (proven by tests asserting `leads.updatedAt` stays unchanged).
+
+**Timeline architecture** is split-source and merged in the UI: (1)
+`leadStatusEvents` (Step 10.4, via `listProfessionalLeadStatusActivity` /
+`listCompanyLeadStatusActivity`), (2) `leadActivityEvents`
+(`list*LeadActivity`), and (3) a synthetic "Lead received" event derived from the
+Lead's `createdAt` in presentation. Each source is a **separate bounded
+`.paginate()`** query (page size ≤ 20, `INVALID_CRM_PAGE_SIZE`), never multiple
+`.paginate()` in one function and never `.collect()` on a growing table.
+
+**Privacy.** DTOs expose `actor: "you" | "workspace_member"` (via `crmActor`,
+resolved against the caller) — never `actorCountryUserId`, `createdByCountryUserId`,
+`authSubject`, memberships, or permissions. Note/follow-up text renders as plain
+text. No CRM query is public.
+
+Step 10.5 adds no reminder delivery, notifications, assignment, Company sales/staff
+access, Admin oversight, or Lead deletion.
+
+### Company Lead assignment and team CRM permissions (Step 10.6)
+
+`companyLeadAssignments` is dedicated Company-only current-assignment state.
+`by_company_and_lead` supports the one-row-per-Lead invariant and exact access
+checks. `by_company_member_and_created` and
+`by_company_member_status_and_created` power Sales Inbox/Pipeline pagination
+directly; Sales never receives a Company-wide Lead page for client filtering.
+The row carries immutable Lead creation time and synchronized status strictly as
+an indexed read model. Status changes patch `leadStatus` without changing the
+assignment concurrency token.
+
+Only an active same-Company owner/manager may call
+`setCompanyLeadAssignment`. The mutation validates the Company Lead and an
+active same-Company owner/manager/sales assignee, resolves the actor server-side,
+and accepts a nullable observed `expectedUpdatedAt`. A monotonic assignment
+timestamp prevents same-millisecond stale overwrites. Assign/reassign/unassign
+and its `lead_assigned|lead_reassigned|lead_unassigned` activity event commit in
+one Convex transaction. Assignment never touches `leads.updatedAt`, creates a
+membership, accepts role/actor/timestamps from the client, or applies to a
+Professional Lead.
+
+Canonical Company CRM authorization is centralized:
+
+- active owner/manager membership → `company_wide` access;
+- active Sales membership → `assigned_only`, with the exact current assignment
+  rechecked for every detail, status, Note, Follow-up, and Activity operation;
+- Staff, inactive/archived membership, inactive Country User, and
+  Admin-without-matching-membership → denied.
+
+Reassignment immediately transfers access while preserving all existing Company
+CRM history. Sales listing uses bounded assignment-index pagination (≤24), then
+point-loads only the Leads on that page. Owner/manager lists continue using the
+Lead indexes and add safe assignment presentation via bounded indexed lookups.
+Candidate and activity DTOs expose only the membership ID required by the narrow
+assignment mutation, display name, and role—never Country User ID, auth subject,
+email, permissions, or data outside the already-authorized CRM DTO.
+
+No Admin Lead oversight, Professional assignment, invitation system, workload
+analytics, notifications, automatic assignment, or Lead deletion is included.
+
+### Admin Lead Oversight and Step 10 lock (Step 10.7)
+
+`leads/adminQueries:getAdminLeadOversightAccess` and
+`listAdminLeadOversight` are protected by the dedicated delegable
+`admin.leads.review` permission through the normalized authorization catalog.
+Platform Owner and Country Admin inherit it under the current role policy;
+Platform Admin and Country Staff have no implicit grant. A narrow direct grant
+is supported. Provider membership alone grants no Admin oversight, while Admin
+oversight alone grants no Provider CRM read or mutation authority.
+
+The read model in `leads/adminValidators.ts` is an explicit privacy allowlist:
+Lead ID, target type, safe Provider name/slug, status, source, requester type
+(`anonymous|authenticated`), email/phone presence booleans, assignment state
+(`not_applicable|assigned|unassigned`), and timestamps. It omits all contact
+values, message and normalized email, requester/assignee identities and IDs,
+Notes, Follow-ups, private activity, memberships, roles, permissions, Claims,
+Verification data, submission tokens, and rate-limit records. No Admin Lead
+mutation exists.
+
+One of four indexes is selected for each filter combination, followed by exactly
+one descending cursor pagination call capped at 24:
+
+- `by_created`
+- `by_status_and_created`
+- `by_target_type_and_created`
+- `by_target_type_status_and_created`
+
+Provider type and status therefore combine with AND semantics without scanning
+or collecting the growing Lead table. A bounded page performs only target point
+reads and exact `by_company_and_lead` assignment-presence checks; it never loads
+assignment membership or Country User identity.
+
+Step 10 is now locked as the Morocco Leads + CRM foundation. The final access
+boundary remains: public users may submit but cannot read; Professional
+owners/managers access only their Professional Leads; Company owners/managers
+access their Company Leads; active Company Sales accesses only exact current
+assignments; Staff is denied; administrative oversight is a separate read-only
+metadata capability. No public Lead projection, public Lead route, sitemap,
+canonical, hreflang, metadata, or JSON-LD includes Lead data.
+
+Known non-blocking deferred work is explicit: no Lead hard-delete/retention
+workflow, rate-limit/submission-token pruning, reminders/notifications,
+automatic assignment, workload analytics, orders/revenue, or broader Admin CRM
+case-management. The current fixed-window per-account/per-target anti-abuse
+controls do not add a raw-IP/device limit; that limitation is accepted for this
+foundation and does not weaken authorization or data privacy.
+
+## Editorial content domain (Step 11.2)
+
+The `editorial*` tables normalize stable Content, independent locale lifecycle,
+Categories, Authors/profiles, Contributors, Sources, typed directory relations,
+typed discovery targets, and related-content edges. Pillar/Cluster/Standalone
+invariants are enforced by internal helpers. Public queries return only
+published, locale-exact allowlisted DTOs; a published `noindex` version may
+resolve but is excluded from sitemap reads.
+
+`editorial/migration:migrateExistingGuides` is internal-only, deterministic,
+non-destructive, and idempotent. It is the only remaining runtime consumer of
+the legacy editorial fixtures. Step 11.2 exposes no browser write mutation and
+adds no speculative CMS permissions. Full details are in
+`apps/morocco/docs/editorial-domain.md`.

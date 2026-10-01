@@ -119,18 +119,406 @@
       "open": "فتح",
       "returnToAccount": "العودة إلى الحساب",
       "deniedEyebrow": "تم رفض الوصول",
-      "deniedTitle": "ليست لديكم صلاحية الوصول إلى الإدارة",
-      "deniedDescription": "تم توثيق هذا الحساب، لكن لم تُمنح له أي صلاحية إدارية نشطة.",
+      "deniedTitle": "تحليلات المنصة غير متاحة",
+      "deniedDescription": "ليست لديكم صلاحية الاطلاع على تحليلات المنصة.",
+      "overviewTitle": "نظرة عامة",
+      "overviewDescription": "أدِر عمليات منصة دليل الصحة المغرب المتاحة لك.",
+      "openModule": "فتح الوحدة",
+      "noModulesTitle": "لا توجد وحدات إدارة متاحة",
+      "noModulesDescription": "يملك حسابك صلاحية إدارية، لكن لا توجد حالياً شاشة إدارة متاحة تطابق صلاحياتك.",
+      "groups": {
+        "platform": "المنصة",
+        "operations": "العمليات",
+        "configuration": "الإعدادات",
+        "security": "الأمان"
+      },
+      "groupDescriptions": {
+        "platform": "راجع السجلات المنشورة في الدليل وأدِرها.",
+        "operations": "عالج مسارات الثقة والملكية والإشراف مع احترام الخصوصية."
+      },
+      "dashboard": {
+        "rangeLabel": "فترة التقارير",
+        "ranges": {
+          "6_months": "آخر 6 أشهر",
+          "12_months": "آخر 12 شهراً"
+        },
+        "kpis": {
+          "professionals": "المهنيون",
+          "companies": "المؤسسات",
+          "leads": "الطلبات",
+          "pendingVerification": "طلبات التحقق المعلقة"
+        },
+        "kpiCaptions": {
+          "professionals": "إجمالي ملفات المهنيين",
+          "companies": "إجمالي ملفات المؤسسات",
+          "leads": "إجمالي الطلبات المستلمة",
+          "pendingVerification": "في انتظار مراجعة الثقة"
+        },
+        "providerGrowthTitle": "نمو مقدمي الخدمات",
+        "providerGrowthDescription": "ملفات المهنيين والمؤسسات المنشأة كل شهر.",
+        "totalProviders": "إجمالي مقدمي الخدمات",
+        "createdInPeriod": "تم إنشاء {count} خلال هذه الفترة",
+        "providerCompositionTitle": "توزيع مقدمي الخدمات",
+        "publishedProviders": "مقدمو الخدمات المنشورون",
+        "verifiedProviders": "مقدمو الخدمات الموثقون",
+        "leadActivityTitle": "نشاط الطلبات",
+        "leadActivityDescription": "الطلبات المستلمة كل شهر خلال الفترة المحددة.",
+        "providerHealthTitle": "حالة مقدمي الخدمات",
+        "providerHealthDescription": "نسبة ملفات مقدمي الخدمات المنشورة حالياً من الإجمالي.",
+        "publishedRate": "مقدمو الخدمات المنشورون",
+        "publishedRatio": "{published} من أصل {total} ملفاً",
+        "pipelineTitle": "مسار الطلبات",
+        "pipelineDescription": "الطلبات الحالية مصنفة حسب حالة المعالجة.",
+        "lifecycle": {
+          "draft": "مسودة",
+          "pendingReview": "في انتظار المراجعة",
+          "published": "منشور",
+          "suspended": "موقوف",
+          "archived": "مؤرشف"
+        },
+        "verification": {
+          "unverified": "غير موثق",
+          "identityVerified": "تم التحقق من الهوية",
+          "fullyVerified": "موثق بالكامل"
+        },
+        "attention": {
+          "claims": "المطالبات المعلقة",
+          "verification": "طلبات التحقق المعلقة",
+          "professionals": "مهنيون ينتظرون المراجعة",
+          "companies": "مؤسسات تنتظر المراجعة"
+        },
+        "pulseTitle": "حالة العمليات",
+        "pulseDescription": "إشارات مباشرة من قراءات محدودة. هذه الحالات ليست أعداداً إجمالية.",
+        "latestLead": "أحدث طلب",
+        "noLeadActivity": "لا يوجد نشاط للطلبات",
+        "attentionTitle": "يحتاج إلى متابعة",
+        "attentionDescription": "افتح قائمة مراجعة مسموحاً بها لمتابعة المهمة التشغيلية التالية.",
+        "queueState": {
+          "attention": "تحتاج إلى مراجعة",
+          "clear": "القائمة محدّثة",
+          "unavailable": "غير متاح"
+        },
+        "queueDescription": {
+          "professionals": "ملفات مهنيين تنتظر قرار النشر.",
+          "claims": "طلبات ملكية تنتظر المراجعة الإدارية.",
+          "verification": "طلبات تحقق تنتظر مراجعة الثقة."
+        },
+        "scope": {
+          "professional": "المهنيون",
+          "company": "المؤسسات"
+        },
+        "openQueue": "فتح قائمة المراجعة",
+        "leadsTitle": "أحدث الطلبات",
+        "leadsDescription": "أحدث خمسة طلبات ببيانات محدودة تحافظ على الخصوصية ومتاحة لهذا الحساب.",
+        "leadsPrivacy": "لا تظهر بيانات الاتصال أو الرسائل أو الملاحظات أو المتابعات أو هويات المسؤولين.",
+        "leadsEmpty": "لا يتوفر أي نشاط للطلبات.",
+        "leadsUnavailable": "تعذّر تحميل نشاط الطلبات.",
+        "viewAllLeads": "عرض الإشراف",
+        "columns": {
+          "provider": "مقدم الخدمة",
+          "type": "النوع",
+          "status": "الحالة",
+          "source": "المصدر",
+          "received": "تاريخ الاستلام"
+        },
+        "toolsTitle": "أدوات المنصة",
+        "toolsDescription": "لا تظهر هنا إلا الوحدات التي تسمح بها صلاحياتك الفعلية."
+      },
+      "modules": {
+        "overview": {
+          "title": "نظرة عامة",
+          "description": "اطّلع على عمليات المنصة المتاحة لحسابك."
+        },
+        "professionals": {
+          "title": "المهنيون",
+          "description": "اطلع على جرد المهنيين وحالة النشر وحقائق الدليل العامة."
+        },
+        "companies": {
+          "title": "الشركات",
+          "description": "اطلع على جرد الشركات وحالة النشر وحقائق الدليل العامة."
+        },
+        "claims": {
+          "title": "المطالبات",
+          "description": "راجع طلبات إدارة ملفات مقدّمي الخدمات الموجودة."
+        },
+        "verification": {
+          "title": "التحقق",
+          "description": "راجع طلبات التحقق من الهوية والمؤسسات."
+        },
+        "leads": {
+          "title": "الإشراف على الطلبات",
+          "description": "راجع البيانات التشغيلية المحدودة للطلبات مع الحفاظ على الخصوصية."
+        },
+        "geography": {
+          "title": "الجغرافيا",
+          "description": "إدارة التسلسل الإداري المراجع للمغرب."
+        },
+        "taxonomies": {
+          "title": "التصنيفات",
+          "description": "إدارة المهن والخدمات والفئات والمعدات المرجعية."
+        },
+        "roles": {
+          "title": "الأدوار والصلاحيات",
+          "description": "مراجعة أدوار النظام المحمية وعلاقاتها بالصلاحيات."
+        },
+        "audit": {
+          "title": "سجل التدقيق",
+          "description": "مراجعة نشاط الصلاحيات الإدارية الآمن للخصوصية."
+        }
+      },
       "sections": {
         "overview": "نظرة عامة",
         "professionals": "المهنيون",
         "companies": "المؤسسات",
         "verification": "التحقق",
-        "crm": "إدارة علاقات العملاء",
+        "leads": "الإشراف على الطلبات",
         "content": "المحتوى",
         "claims": "المطالبات",
         "teamAccess": "الفريق والصلاحيات",
         "audit": "التدقيق"
+      }
+    }
+  },
+  "adminConfiguration": {
+    "common": {
+      "activeOnly": "السجل النشط",
+      "activeOnlyHint": "تستخدم هذه الواجهة عقد السجل النشط الآمن. لا يتم عرض السجل المؤرشف.",
+      "add": "إضافة سجل",
+      "edit": "تعديل",
+      "archive": "أرشفة",
+      "archiveTitle": "أرشفة هذا السجل؟",
+      "archiveDescription": "سيغادر السجل النشط. سيرفض الخادم العملية ما دامت هناك تبعيات نشطة.",
+      "cancel": "إلغاء",
+      "confirmArchive": "أرشفة السجل",
+      "save": "حفظ التعديلات",
+      "create": "إنشاء السجل",
+      "saving": "جارٍ الحفظ…",
+      "empty": "لا توجد سجلات نشطة في هذا القسم.",
+      "loadMore": "تحميل المزيد",
+      "nameFr": "الاسم بالفرنسية",
+      "nameAr": "الاسم بالعربية",
+      "nameEn": "الاسم بالإنجليزية",
+      "slug": "المعرّف العام الثابت",
+      "key": "المفتاح التقني الثابت",
+      "code": "الرمز الإداري",
+      "sortOrder": "ترتيب العرض",
+      "status": "الحالة",
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "parent": "السجل الأب",
+      "actions": "الإجراءات",
+      "success": "تم تحديث السجل.",
+      "error": "تعذّر حفظ التعديل. تحققوا من التبعيات ثم أعيدوا المحاولة.",
+      "required": "مطلوب",
+      "selectParent": "اختاروا سجلاً أباً"
+    },
+    "geography": {
+      "metaTitle": "الجغرافيا | الإدارة",
+      "eyebrow": "الإعدادات",
+      "title": "جغرافيا المغرب",
+      "description": "إدارة التسلسل الإداري المراجع المستخدم في العناوين ومناطق الخدمة.",
+      "regions": "الجهات",
+      "provinces": "الأقاليم والعمالات",
+      "cities": "المدن",
+      "neighborhoods": "الأحياء",
+      "province": "إقليم",
+      "prefecture": "عمالة",
+      "type": "النوع الإداري",
+      "region": "الجهة",
+      "provincePrefecture": "الإقليم أو العمالة",
+      "city": "المدينة"
+    },
+    "taxonomies": {
+      "metaTitle": "التصنيفات | الإدارة",
+      "eyebrow": "الإعدادات",
+      "title": "التصنيفات المرجعية",
+      "description": "إدارة المفاهيم المراجعة دون خلط المهن والتخصصات والخدمات والمؤسسات والمعدات.",
+      "professions": "المهن",
+      "specialties": "التخصصات",
+      "professionSpecialties": "ربط المهن بالتخصصات",
+      "serviceCategories": "فئات الخدمات",
+      "services": "الخدمات",
+      "companyCategories": "فئات المؤسسات",
+      "equipmentCategories": "فئات المعدات",
+      "equipmentTypes": "أنواع المعدات",
+      "mappingHint": "اختاروا مهنة لمراجعة تخصصاتها النشطة المتوافقة. تستخدم الروابط الجديدة العقد الموثّق الحالي؛ وينتظر إلغاء الربط DTO آمناً.",
+      "specialty": "التخصص",
+      "link": "ربط التخصص"
+    }
+  },
+  "adminSecurity": {
+    "common": {
+      "security": "الأمان",
+      "readOnly": "للقراءة فقط"
+    },
+    "roles": {
+      "metaTitle": "الأدوار والصلاحيات | الإدارة",
+      "title": "الأدوار والصلاحيات",
+      "description": "فهم أدوار النظام في المغرب وصلاحياتها وحماية المالك غير القابلة للتفويض.",
+      "summaryLabel": "ملخص الصلاحيات",
+      "viewLabel": "عروض الصلاحيات",
+      "roles": "الأدوار",
+      "permissions": "الصلاحيات",
+      "protectedPermissions": "الصلاحيات المحمية",
+      "role": "الدور",
+      "permission": "الصلاحية",
+      "descriptionLabel": "الوصف",
+      "protection": "الحماية",
+      "action": "الإجراء",
+      "open": "فتح",
+      "protected": "محمي",
+      "systemRole": "دور نظام",
+      "roleDetail": "تفاصيل الدور",
+      "assignedPermissions": "الصلاحيات المعيّنة",
+      "permissionCount": "{count, plural, zero {لا صلاحيات} one {صلاحية واحدة} two {صلاحيتان} few {# صلاحيات} many {# صلاحية} other {# صلاحية}}",
+      "noPermissions": "لا توجد صلاحيات معيّنة.",
+      "noRoles": "لا توجد أدوار نظام",
+      "readOnlyExplanation": "تعريفات الأدوار مفاهيم نظام مهيّأة مسبقاً. لا يغيّر هذا العرض تعيينات العاملين.",
+      "cannotDelegate": "غير قابلة للتفويض",
+      "ownerOnly": "للمالك فقط",
+      "delegable": "قابلة للتفويض",
+      "nonDelegable": "غير قابلة للتفويض",
+      "domain": "المجال",
+      "assignedRoles": "الأدوار المعيّنة",
+      "domains": {
+        "administration": "الإدارة",
+        "providers": "مقدّمو الخدمات",
+        "claims": "المطالبات",
+        "verification": "التحقق",
+        "crm": "إدارة العلاقات",
+        "configuration": "الإعدادات",
+        "security": "الأمان"
+      },
+      "systemRoles": {
+        "platform_owner": {
+          "name": "مالك المنصة",
+          "description": "مالك تطبيق المغرب بصلاحيات كاملة وغير قابلة للتفويض."
+        },
+        "platform_admin": {
+          "name": "مسؤول المنصة",
+          "description": "عامل موثوق يمنحه المالك كل صلاحية بشكل صريح."
+        },
+        "country_admin": {
+          "name": "مسؤول البلد",
+          "description": "مسؤول عمليات مقدّمي الخدمات والمراجعة في المغرب."
+        },
+        "country_staff": {
+          "name": "فريق البلد",
+          "description": "عامل بلا صلاحيات ضمنية؛ تُمنح كل قدرة بشكل صريح."
+        },
+        "professional_owner": {
+          "name": "مالك مساحة المهني",
+          "description": "يمتلك مساحة عمل مهني."
+        },
+        "professional_manager": {
+          "name": "مدير مساحة المهني",
+          "description": "يدير مساحة عمل مهني."
+        },
+        "company_owner": {
+          "name": "مالك المؤسسة",
+          "description": "يمتلك مساحة عمل مؤسسة."
+        },
+        "company_manager": {
+          "name": "مدير المؤسسة",
+          "description": "يدير مساحة عمل مؤسسة."
+        },
+        "company_staff": {
+          "name": "فريق المؤسسة",
+          "description": "لديه وصول أساسي للقراءة إلى مساحة عمل المؤسسة."
+        },
+        "company_sales": {
+          "name": "فريق مبيعات المؤسسة",
+          "description": "يعمل على جهات الاتصال والطلبات في إدارة علاقات المؤسسة."
+        }
+      },
+      "permissionDescriptions": {
+        "platform_admins_invite": "دعوة عاملين إداريين إلى تطبيق المغرب.",
+        "platform_admins_remove": "تعليق الوصول الإداري أو إعادة تفعيله أو إزالته.",
+        "platform_roles_manage": "منح الأدوار الإدارية القابلة للتفويض وسحبها.",
+        "platform_permissions_manage": "منح الصلاحيات الإدارية القابلة للتفويض وسحبها.",
+        "platform_settings_manage": "إدارة إعدادات المنصة عند إضافة هذا المجال.",
+        "platform_audit_read": "قراءة أحداث تدقيق الصلاحيات الإدارية.",
+        "professional_profile_read": "قراءة ملف مهني في مساحة موثقة.",
+        "professional_profile_update": "تحديث ملف مهني.",
+        "company_profile_read": "قراءة ملف مؤسسة في مساحة موثقة.",
+        "company_profile_update": "تحديث ملف مؤسسة.",
+        "company_members_read": "قراءة عضويات المؤسسة.",
+        "company_members_invite": "دعوة عضو إلى مؤسسة.",
+        "crm_contacts_read": "قراءة جهات اتصال إدارة العلاقات.",
+        "crm_contacts_create": "إنشاء جهات اتصال في إدارة العلاقات.",
+        "crm_leads_read": "قراءة الطلبات في إدارة العلاقات.",
+        "crm_leads_assign": "تعيين الطلبات في إدارة العلاقات.",
+        "verification_submit": "إرسال طلب تحقق لمقدّم خدمة.",
+        "admin_providers_review": "مراجعة مقدّمي الخدمات كمسؤول في المغرب.",
+        "admin_verification_review": "مراجعة طلبات التحقق كمسؤول في المغرب.",
+        "geography_manage": "إدارة سجل الجغرافيا والمواقع الفعلية في المغرب.",
+        "taxonomy_manage": "إدارة سجلات التصنيف المرجعية في المغرب.",
+        "professionals_manage": "إنشاء ملفات المهنيين في المغرب وإدارتها كمسؤول.",
+        "professionals_publish": "نشر ملفات المهنيين في المغرب أو تعليقها أو أرشفتها.",
+        "professionals_members_manage": "تعيين عضويات المهنيين وسحبها.",
+        "companies_manage": "إنشاء ملفات المؤسسات وفروعها في المغرب وإدارتها.",
+        "companies_publish": "نشر ملفات المؤسسات في المغرب أو تعليقها أو أرشفتها.",
+        "companies_members_manage": "تعيين عضويات المؤسسات وسحبها.",
+        "affiliations_manage": "دعم روابط المهنيين بالمؤسسات والإشراف عليها.",
+        "claims_manage": "مراجعة مطالبات ملفات المهنيين والمؤسسات.",
+        "admin_leads_review": "مراجعة البيانات التشغيلية الآمنة للخصوصية للطلبات.",
+        "admin_analytics_read": "قراءة التحليلات المجمعة الآمنة للخصوصية في المغرب."
+      }
+    },
+    "audit": {
+      "metaTitle": "سجل التدقيق | الإدارة",
+      "title": "سجل التدقيق",
+      "description": "مراجعة سجل ثابت وآمن للخصوصية لنشاط الصلاحيات الإدارية.",
+      "filtersLabel": "مرشحات سجل التدقيق",
+      "fromDate": "من تاريخ",
+      "toDate": "إلى تاريخ",
+      "applyFilters": "تطبيق المرشحات",
+      "clearFilters": "مسح",
+      "filterHint": "تستخدم مرشحات التاريخ فهرس وقت الحدث. تبقى المرشحات الأخرى غير متاحة حتى تتوفر عقود آمنة وفعالة.",
+      "loading": "جارٍ تحميل أحداث التدقيق…",
+      "events": "أحداث التدقيق",
+      "emptyTitle": "لا توجد أحداث تدقيق",
+      "emptyDescription": "لا توجد أحداث صلاحيات تطابق المدة المحددة.",
+      "timestamp": "الوقت",
+      "actor": "المنفّذ",
+      "action": "الإجراء",
+      "resourceType": "نوع المورد",
+      "resource": "المورد",
+      "context": "السياق",
+      "systemActor": "النظام الموثوق",
+      "unknownActor": "منفّذ غير متاح",
+      "unknownResource": "مورد غير متاح",
+      "administrativeInvitation": "دعوة إدارية",
+      "target": "الهدف: {target}",
+      "details": "تفاصيل الحدث الآمنة",
+      "loadMore": "تحميل المزيد",
+      "loadingMore": "جارٍ التحميل…",
+      "resourceTypes": {
+        "worker": "عامل",
+        "invitation": "دعوة",
+        "role": "دور",
+        "permission": "صلاحية",
+        "ownership": "ملكية"
+      },
+      "sources": {
+        "trusted_bootstrap": "تهيئة موثوقة للمالك",
+        "owner_api": "عملية مصرح بها من المالك",
+        "invitation_acceptance": "قبول دعوة"
+      },
+      "actions": {
+        "worker_invited": "تمت دعوة عامل",
+        "worker_activated": "تم تفعيل عامل",
+        "worker_suspended": "تم تعليق عامل",
+        "worker_reactivated": "تمت إعادة تفعيل عامل",
+        "country_access_granted": "تم منح وصول البلد",
+        "country_access_revoked": "تم سحب وصول البلد",
+        "invitation_revoked": "تم سحب الدعوة",
+        "role_granted": "تم منح دور",
+        "role_revoked": "تم سحب دور",
+        "permission_granted": "تم منح صلاحية",
+        "permission_revoked": "تم سحب صلاحية",
+        "ownership_granted": "تم منح الملكية",
+        "ownership_revoked": "تم سحب الملكية"
       }
     }
   },
@@ -1239,9 +1627,9 @@
       "metaTitle": "المطالبات | إدارة دليل الصحة",
       "metaDescription": "قائمة خاصة لمراجعة مطالبات ملفات المهنيين والمؤسسات.",
       "backToAdmin": "العودة إلى الإدارة",
-      "eyebrow": "إدارة خاصة",
-      "title": "مراجعة المطالبات",
-      "lead": "{name}، تحقق من الهوية أو الصفة المخوّلة قبل منح الوصول إلى ملف موجود.",
+      "eyebrow": "العمليات",
+      "title": "المطالبات",
+      "lead": "راجع طلبات الوصول إلى ملفات المهنيين والمؤسسات الموجودة.",
       "filters": "مرشحات قائمة المطالبات",
       "typeFilter": "نوع الملف",
       "type": {
@@ -1260,7 +1648,12 @@
       },
       "loading": "جارٍ تحميل القائمة…",
       "queueTitle": "قائمة المراجعة",
+      "queueHelp": "طلبات الملكية والوصول، الأحدث أولاً.",
+      "reviewActions": "إجراءات المراجعة",
+      "loadedCount": "تم تحميل {count} طلبات",
       "empty": "لا توجد مطالبات تطابق هذه المرشحات.",
+      "emptyTitle": "لا توجد مطالبات للمراجعة",
+      "emptyDescription": "لا توجد حالياً طلبات ملكية تطابق هذه المرشحات.",
       "loadMore": "تحميل المزيد",
       "loadingMore": "جارٍ التحميل…",
       "claimant": "صاحب المطالبة",
@@ -1317,6 +1710,10 @@
     "statementHelp": "من 20 إلى 2000 حرف. أرسل فقط الوثائق اللازمة للتحقق.",
     "uploadLabel": "إضافة وثيقة داعمة",
     "uploadHelp": "PDF أو JPEG أو PNG أو WebP، بحد أقصى 5 ميغابايت. لا تُنشر الملفات أبدًا.",
+    "dropFile": "أفلت وثيقتك هنا",
+    "browseFile": "أو انقر لتصفح ملفاتك",
+    "uploading": "جارٍ رفع الوثيقة…",
+    "uploadComplete": "تم الرفع",
     "submit": "إرسال للمراجعة",
     "sendResponse": "إرسال الرد",
     "withdraw": "سحب الطلب",
@@ -1385,9 +1782,9 @@
       "metaTitle": "التحقق | إدارة دليل الصحة",
       "metaDescription": "قائمة مراجعة خاصة لطلبات التحقق المهنية والمؤسسات.",
       "backToAdmin": "العودة إلى الإدارة",
-      "eyebrow": "إدارة خاصة",
-      "title": "مراجعة طلبات التحقق",
-      "lead": "{name}، راجع الوثائق الخاصة قبل تغيير حالة التحقق.",
+      "eyebrow": "العمليات",
+      "title": "التحقق",
+      "lead": "راجع طلبات التحقق من هوية مقدمي الخدمات والمؤسسات.",
       "filters": "مرشحات قائمة التحقق",
       "typeFilter": "نوع الملف",
       "type": {
@@ -1405,7 +1802,11 @@
       },
       "loading": "جارٍ تحميل القائمة…",
       "queueTitle": "قائمة المراجعة",
+      "queueHelp": "طلبات التحقق المرسلة، الأحدث أولاً.",
+      "loadedCount": "تم تحميل {count} طلبات",
       "empty": "لا يوجد طلب يطابق هذه المرشحات.",
+      "emptyTitle": "لا توجد طلبات تحقق",
+      "emptyDescription": "لا توجد حالياً طلبات تحقق تطابق هذه المرشحات.",
       "loadMore": "تحميل المزيد",
       "loadingMore": "جارٍ التحميل…",
       "submitter": "مقدّم الطلب",
@@ -1415,6 +1816,9 @@
       "submittedAt": "أُرسل في",
       "notSubmitted": "غير مُرسل",
       "statement": "التصريح",
+      "evidence": "الأدلة",
+      "openEvidence": "فتح وثيقة الدليل {name}",
+      "reviewActions": "إجراءات المراجعة",
       "informationRequest": "آخر طلب معلومات",
       "applicantResponse": "رد مقدّم الطلب",
       "levels": {
@@ -1479,7 +1883,7 @@
     "administrationTitle": "إدارة دليل الصحة المغرب",
     "administrationDescription": "أدِر الإشراف والمطالبات والصلاحيات والعمليات الداخلية.",
     "openAdministration": "فتح الإدارة",
-    "backToHub": "أنشطتي",
+    "backToHub": "مساحات عملي",
     "back": "رجوع",
     "openSections": "فتح الأقسام",
     "dashboardNav": "تنقل المساحة",
@@ -1487,8 +1891,30 @@
     "accessDeniedDescription": "هذا الملف غير متاح في مساحتك، أو ليست لديك صلاحية إدارته.",
     "hubEyebrow": "مساحة الحساب",
     "hubGreeting": "مرحبًا {name}",
-    "hubTitle": "مساحتك في دليل الصحة",
-    "hubLead": "هذه الأنشطة التي تديرها على دليل الصحة.",
+    "hubTitle": "مساحة عملك",
+    "hubLead": "أدِر حسابك ومساحات مقدمي الخدمات وصلاحيات الوصول.",
+    "summaryLabel": "ملخص الحساب وصلاحيات الوصول",
+    "summaryAccount": "الحساب",
+    "summaryWorkspaces": "مساحات العمل",
+    "summaryClaims": "المطالبات",
+    "summaryAdminAccess": "صلاحية الإدارة",
+    "summaryLoading": "جارٍ التحميل…",
+    "active": "نشط",
+    "activeClaims": "{count, plural, =0 {0 قيد المراجعة} one {1 قيد المراجعة} two {# قيد المراجعة} few {# قيد المراجعة} many {# قيد المراجعة} other {# قيد المراجعة}}",
+    "adminAccessAvailable": "متاحة",
+    "noAdminAccess": "لا توجد",
+    "workspaceSectionEyebrow": "الصلاحيات المُدارة",
+    "workspaceCount": "{count, plural, =0 {لا توجد مساحات} one {مساحة واحدة} two {مساحتا عمل} few {# مساحات} many {# مساحة} other {# مساحة}}",
+    "workspaceListLabel": "مساحات مقدمي الخدمات المُدارة",
+    "accountTitle": "الحساب",
+    "noActiveClaims": "لا توجد مطالبات ملكية قيد المراجعة حاليًا.",
+    "viewClaims": "عرض المطالبات",
+    "secondaryAction": "اختياري",
+    "addWorkspace": "إضافة مساحة عمل",
+    "addWorkspaceLead": "أنشئ مساحة لمقدم خدمة أو اطلب الوصول إلى ملف موجود.",
+    "createProfessionalWorkspace": "إنشاء ملف مهني",
+    "createCompanyWorkspace": "إنشاء ملف مؤسسة",
+    "openWorkspace": "فتح مساحة العمل",
     "emptyLead": "لم تُضف أي نشاط بعد.",
     "adminEmptyLead": "لديك صلاحية الإدارة. يمكنك أيضًا إضافة نشاط لاحقًا.",
     "accountSectionEyebrow": "حسابك",
@@ -1513,6 +1939,56 @@
     "findHomeCare": "الخدمات المنزلية",
     "openDashboardMenu": "فتح قائمة الحساب",
     "closeDashboardMenu": "إغلاق قائمة الحساب",
+    "collapseSidebar": "طي الشريط الجانبي",
+    "expandSidebar": "توسيع الشريط الجانبي",
+    "switchWorkspace": "تبديل مساحة العمل",
+    "navWorkspace": "مساحة العمل",
+    "navBusiness": "المؤسسة",
+    "navPractice": "النشاط",
+    "navTrust": "الثقة",
+    "navCrm": "إدارة الطلبات",
+    "navTeam": "الفريق",
+    "navConfiguration": "الإعدادات",
+    "professionalSettings": "إعدادات المهني",
+    "professionalSettingsDescription": "أدِر معلوماتك المهنية وحضورك في الدليل.",
+    "professionalSettingsNavLabel": "أقسام إعدادات المهني",
+    "professionalSettingsSelectLabel": "قسم الإعدادات",
+    "companySettings": "إعدادات المؤسسة",
+    "companySettingsDescription": "أدِر معلومات مؤسستك وحضورها في الدليل.",
+    "companySettingsNavLabel": "أقسام إعدادات المؤسسة",
+    "companySettingsSelectLabel": "قسم الإعدادات",
+    "viewPublicSite": "عرض الموقع العام",
+    "overviewStateTitle": "جاهزية المؤسسة",
+    "overviewProfileStatus": "حالة الملف",
+    "overviewManageTitle": "ما تديره",
+    "companyOverview": {
+      "pageDescription": "تابع جاهزية ملف مؤسستك وحضورها واختصارات العمل الأساسية.",
+      "summaryLabel": "ملخص المؤسسة",
+      "completedCount": "اكتمل {done} من {total}",
+      "setupEyebrow": "إعداد الملف",
+      "completionTitle": "أكمل ملف مؤسستك",
+      "attentionTitle": "يحتاج إلى اهتمام",
+      "attentionDescription": "أكمل هذه العناصر لتعزيز ملفك وتجهيزه للمراجعة.",
+      "readyTitle": "اكتمل الإعداد",
+      "readyDescription": "اكتملت معلومات المؤسسة الأساسية. حافظ على تحديثها مع تطور نشاطك.",
+      "reviewProfile": "مراجعة الملف",
+      "presenceEyebrow": "الحضور في الدليل",
+      "presenceTitle": "حضور المؤسسة",
+      "presence": {
+        "categories": "الفئات",
+        "services": "الخدمات",
+        "equipment": "التجهيزات",
+        "branches": "الفروع",
+        "serviceAreas": "المناطق المخدومة",
+        "contacts": "جهات الاتصال النشطة"
+      },
+      "crmEyebrow": "طلبات العملاء",
+      "crmTitle": "مساحة إدارة الطلبات",
+      "crmManagerDescription": "راجع طلبات المؤسسة وانقلها عبر مسار العمل المشترك.",
+      "crmSalesDescription": "افتح الطلبات المسندة إليك وأدِر خطواتها التالية.",
+      "openInbox": "فتح الطلبات",
+      "openPipeline": "فتح مسار العمل"
+    },
     "emptyTitle": "أضف نشاطًا عندما تكون مستعدًا",
     "emptyDescription": "أضف نشاطك عندما ترغب في إنشاء وإدارة ملف مهني صحي أو مؤسسة على دليل الصحة.",
     "iAmProfessional": "أنا مهني صحي",
@@ -1520,11 +1996,13 @@
     "addProfessionalProfile": "إضافة ملفي المهني",
     "addCompany": "إضافة مؤسستي",
     "myActivities": "أنشطتي",
+    "myWorkspaces": "مساحات عملي",
     "professionalProfiles": "الملفات المهنية",
     "companyProfiles": "ملفات المؤسسات",
     "typeProfessional": "مهني صحي",
     "typeCompany": "مؤسسة",
     "manage": "إدارة",
+    "openCrm": "فتح طلباتي",
     "onboardingEyebrow": "إضافة نشاط",
     "onboardingTitle": "أي نشاط تريد إضافته؟",
     "onboardingLead": "اختر نوع الملف. يمكنك إكمال التفاصيل لاحقًا.",
@@ -1629,7 +2107,72 @@
       "branches": "الفروع",
       "affiliations": "المؤسسات والارتباطات المهنية",
       "verification": "التحقق",
-      "leads": "الطلبات"
+      "leads": "الطلبات",
+      "pipeline": "مسار الطلبات",
+      "members": "الأعضاء"
+    },
+    "companyTeam": {
+      "eyebrow": "الفريق",
+      "title": "الأعضاء",
+      "description": "الأشخاص الذين لديهم صلاحية الوصول إلى مساحة المؤسسة هذه.",
+      "readOnly": "للقراءة فقط",
+      "tableCaption": "أعضاء مساحة المؤسسة وأدوارهم وحالاتهم وصلاحيات إدارة الطلبات",
+      "columns": {
+        "member": "العضو",
+        "role": "الدور",
+        "status": "الحالة",
+        "crmAccess": "صلاحية إدارة الطلبات"
+      },
+      "status": {
+        "active": "نشط",
+        "archived": "مؤرشف"
+      },
+      "crmAccess": {
+        "all": "جميع طلبات المؤسسة",
+        "assigned": "الطلبات المسندة فقط",
+        "none": "لا صلاحية لإدارة الطلبات",
+        "inactive": "لا توجد صلاحية حالية"
+      },
+      "formerMember": "عضو سابق",
+      "managementNote": "بيانات الفريق للقراءة فقط هنا. تُدار تغييرات العضوية حاليًا من خلال إدارة المنصة.",
+      "emptyTitle": "لم يتم العثور على أعضاء",
+      "emptyDescription": "لا توجد سجلات عضوية متاحة لمساحة المؤسسة هذه.",
+      "loading": "جارٍ تحميل الفريق…",
+      "accessDeniedTitle": "الوصول إلى الفريق غير متاح",
+      "accessDeniedDescription": "يمكن فقط لمالكي المؤسسة ومديريها النشطين الاطلاع على قائمة الفريق.",
+      "errorTitle": "قائمة الفريق غير متاحة",
+      "errorDescription": "تعذر تحميل قائمة الفريق. حاول مرة أخرى دون تغيير بيانات المؤسسة.",
+      "tryAgain": "حاول مرة أخرى"
+    },
+    "companySettingsNav": {
+      "profile": "الملف",
+      "categories": "الفئات",
+      "branches": "الفروع",
+      "services": "الخدمات",
+      "equipment": "التجهيزات",
+      "coverage": "المناطق المخدومة",
+      "contacts": "جهات الاتصال",
+      "affiliations": "الارتباطات"
+    },
+    "professionalSettingsNav": {
+      "profile": "الملف",
+      "profession": "المهنة والتخصصات",
+      "services": "الخدمات",
+      "languages": "اللغات",
+      "locations": "الأماكن",
+      "coverage": "المناطق المخدومة",
+      "contacts": "جهات الاتصال",
+      "affiliations": "الارتباطات"
+    },
+    "companySettingsTitles": {
+      "profile": "ملف المؤسسة",
+      "categories": "فئات المؤسسة",
+      "branches": "الفروع",
+      "services": "الخدمات المقدمة",
+      "equipment": "المعدات الطبية",
+      "coverage": "المناطق المخدومة",
+      "contacts": "جهات الاتصال العامة",
+      "affiliations": "المؤسسات والارتباطات"
     },
     "status": {
       "draft": "مسودة",
@@ -1779,6 +2322,11 @@
     "subtitle": "طلبات وردت عبر ملفك على دليل الصحة.",
     "back": "العودة إلى المساحة",
     "backToLeads": "العودة إلى الطلبات",
+    "detailTitle": "تفاصيل الطلب",
+    "contactSummary": "بيانات الاتصال",
+    "fromSource": "طلب وارد من {source}",
+    "receivedContext": "ورد في {date}",
+    "crmSidebar": "عناصر تحكم وتفاصيل إدارة الطلب",
     "filterLabel": "التصفية حسب الحالة",
     "filterAll": "الكل",
     "contact": "جهة الاتصال",
@@ -1786,6 +2334,9 @@
     "phone": "الهاتف",
     "request": "الطلب",
     "lead": "بيانات الطلب",
+    "tableCaption": "صندوق وارد الطلبات",
+    "statusLabel": "الحالة",
+    "assignedToLabel": "مسند إلى",
     "sourceLabel": "المصدر",
     "source": {
       "professional_profile": "ملف المهني",
@@ -1806,7 +2357,7 @@
     "emptyDescription": "ستظهر هنا الطلبات الجديدة الواردة عبر ملفك على دليل الصحة.",
     "loading": "جارٍ تحميل الطلبات…",
     "loadMore": "تحميل المزيد",
-    "loadingMore": "جارٍ تحميل المزيد…",
+    "loadingMore": "جارٍ التحميل…",
     "errorTitle": "الطلبات غير متاحة",
     "error": "تعذر تحميل هذه الطلبات. يرجى المحاولة مرة أخرى.",
     "accessDenied": "تم رفض الوصول",
@@ -1824,6 +2375,701 @@
       "in_progress": "قيد المعالجة",
       "won": "ناجح",
       "lost": "مفقود"
+    },
+    "inboxTab": "الوارد",
+    "pipelineTab": "المسار",
+    "viewNavLabel": "طرق عرض الطلبات",
+    "pipelineHeading": "المسار",
+    "pipelineSubtitle": "انقل الطلبات بين المراحل أو استخدم قائمة الحالة في كل بطاقة.",
+    "pipelineBoardLabel": "لوحة مسار الطلبات",
+    "pipelineColumnLabel": "{status}، {count} طلبات محمّلة",
+    "loadedCount": "{count} طلبات محمّلة",
+    "moveLeadTo": "نقل {name} إلى حالة أخرى",
+    "dragHandle": "سحب {name} إلى حالة أخرى",
+    "dragStarted": "تم تحديد {name}. أفلت الطلب في عمود حالة آخر.",
+    "movingLead": "جارٍ نقل {name} إلى {status}…",
+    "movedLead": "تم نقل {name} إلى {status}.",
+    "dropHere": "أفلت الطلب هنا",
+    "myLeadsHeading": "طلباتي",
+    "myLeadsSubtitle": "طلبات الشركة المسندة إليك حاليًا.",
+    "myLeadsPipelineHeading": "مسار طلباتي",
+    "myLeadsEmptyTitle": "لا توجد طلبات مسندة إليك بعد",
+    "myLeadsEmptyDescription": "ستظهر هنا طلبات الشركة الجديدة عند إسنادها إليك.",
+    "assignedTo": "مسند إلى: {name} — {role}",
+    "unassigned": "غير مسند",
+    "changeStatus": "تغيير الحالة",
+    "currentStatus": "الحالة الحالية",
+    "moveButton": "نقل",
+    "updating": "جارٍ التحديث…",
+    "updated": "تم تحديث الحالة",
+    "conflict": "تم تحديث هذا الطلب من قِبل شخص آخر. يتم عرض أحدث حالة.",
+    "updateError": "تعذر تحديث الحالة. يرجى المحاولة مرة أخرى.",
+    "columnEmpty": "لا توجد طلبات"
+  },
+  "leadAssignment": {
+    "title": "الإسناد",
+    "assignedTo": "مسند إلى: {name} — {role}",
+    "assignedToYou": "مسند إليك",
+    "unassigned": "غير مسند",
+    "teamMember": "عضو الفريق",
+    "selectMember": "اختر عضوًا مؤهلًا من الفريق…",
+    "assign": "إسناد الطلب",
+    "reassign": "إعادة الإسناد",
+    "unassign": "إلغاء الإسناد",
+    "confirmTitle": "هل تريد إلغاء إسناد هذا الطلب؟",
+    "confirmDescription": "سيظل الطلب مرئيًا لمالكي الشركة ومديريها، لكن لن يتمكن أي عضو مبيعات من الوصول إليه حتى يُسند مجددًا.",
+    "confirmUnassign": "تأكيد إلغاء الإسناد",
+    "cancel": "إلغاء",
+    "saving": "جارٍ الحفظ…",
+    "loading": "جارٍ تحميل أعضاء الفريق المؤهلين…",
+    "noEligibleMembers": "لا يوجد أعضاء فريق مؤهلون متاحون.",
+    "updated": "تم تحديث الإسناد",
+    "conflict": "غيّر شخص آخر إسناد هذا الطلب. يتم عرض أحدث إسناد.",
+    "error": "تعذر تحديث الإسناد. يرجى المحاولة مرة أخرى."
+  },
+  "leadCrm": {
+    "common": {
+      "save": "حفظ",
+      "saving": "جارٍ الحفظ…",
+      "cancel": "إلغاء",
+      "loading": "جارٍ التحميل…",
+      "loadMore": "تحميل المزيد"
+    },
+    "actor": {
+      "you": "أنت",
+      "workspace_member": "عضو في مساحة العمل"
+    },
+    "errors": {
+      "conflict": "عدّل شخص آخر هذا العنصر. يتم عرض أحدث نسخة.",
+      "invalidDate": "اختر تاريخًا ووقتًا صالحين في المستقبل.",
+      "generic": "تعذر حفظ التغيير. يرجى المحاولة مرة أخرى."
+    },
+    "status": {
+      "new": "جديد",
+      "contacted": "تم التواصل",
+      "qualified": "مؤهل",
+      "in_progress": "قيد المتابعة",
+      "won": "مكتسب",
+      "lost": "مفقود"
+    },
+    "notes": {
+      "title": "ملاحظات خاصة",
+      "privateDescription": "مرئية فقط لأعضاء مساحة العمل المخوّلين.",
+      "addLabel": "إضافة ملاحظة خاصة",
+      "placeholder": "اكتب ملاحظة داخلية…",
+      "add": "إضافة ملاحظة",
+      "added": "تمت إضافة الملاحظة",
+      "empty": "لا توجد ملاحظات خاصة بعد.",
+      "edit": "تعديل",
+      "editLabel": "تعديل الملاحظة الخاصة",
+      "delete": "حذف",
+      "updated": "تم تحديث الملاحظة",
+      "deleteConfirmationTitle": "هل تريد حذف هذه الملاحظة؟",
+      "deleteConfirmation": "سيُحذف محتوى الملاحظة نهائيًا، وسيحتفظ سجل النشاط بحدث حذف عام فقط.",
+      "confirmDelete": "حذف الملاحظة"
+    },
+    "followUps": {
+      "title": "المتابعات",
+      "description": "خطّط للتواصل القادم. لن يتم إرسال أي تذكير.",
+      "schedule": "جدولة متابعة",
+      "next": "المتابعة القادمة",
+      "manage": "إدارة المتابعة",
+      "noNext": "لا توجد متابعة مجدولة.",
+      "upcoming": "القادمة",
+      "existing": "السجل",
+      "empty": "لا توجد متابعات بعد.",
+      "dateLabel": "التاريخ والوقت",
+      "timeZone": "توقيت المغرب (Africa/Casablanca)",
+      "descriptionLabel": "الوصف (اختياري)",
+      "descriptionPlaceholder": "مثال: الاتصال بالمعلومات المطلوبة",
+      "reschedule": "تعديل / إعادة الجدولة",
+      "complete": "تحديد كمكتملة",
+      "cancel": "إلغاء المتابعة",
+      "updated": "تم تحديث المتابعة",
+      "state": {
+        "upcoming": "قادمة",
+        "due_today": "مستحقة اليوم",
+        "overdue": "متأخرة",
+        "completed": "مكتملة",
+        "cancelled": "ملغاة"
+      }
+    },
+    "activity": {
+      "title": "النشاط",
+      "description": "سجل زمني خاص لأنشطة إدارة الطلب.",
+      "lead_received": "تم استلام الطلب",
+      "status_changed": "تغيّرت الحالة من {from} إلى {to}",
+      "lead_assigned": "أُسند الطلب إلى {name} — {role}",
+      "lead_reassigned": "أُعيد إسناد الطلب من {from} إلى {to}",
+      "lead_unassigned": "أُلغي إسناد الطلب من {name}",
+      "formerAssignee": "عضو سابق في الفريق",
+      "note_created": "تمت إضافة ملاحظة",
+      "note_updated": "تم تحديث الملاحظة",
+      "note_deleted": "تم حذف الملاحظة",
+      "follow_up_scheduled": "جُدولت المتابعة في {due}",
+      "follow_up_rescheduled": "أُعيدت جدولة المتابعة إلى {due}",
+      "follow_up_completed": "اكتملت المتابعة (كانت مجدولة في {due})",
+      "follow_up_cancelled": "أُلغيت المتابعة (كانت مجدولة في {due})"
+    }
+  },
+  "adminLeads": {
+    "metaTitle": "الإشراف على الطلبات | الإدارة",
+    "metaDescription": "إشراف تشغيلي خاص وللقراءة فقط على نشاط الطلبات في المغرب.",
+    "backToAdmin": "العودة إلى الإدارة",
+    "eyebrow": "العمليات",
+    "title": "الإشراف على الطلبات",
+    "lead": "راقب نشاط الطلبات في المنصة مع الحفاظ على الخصوصية.",
+    "privacyNotice": "إشراف يحمي الخصوصية. لا تظهر بيانات الاتصال أو الرسائل أو الملاحظات أو المتابعات أو هويات المسؤولين.",
+    "filters": {
+      "label": "تصفية الإشراف على الطلبات",
+      "targetType": "نوع مقدم الخدمة",
+      "allTargets": "كل أنواع مقدمي الخدمات",
+      "status": "الحالة",
+      "allStatuses": "كل الحالات",
+      "apply": "تطبيق",
+      "reset": "إعادة الضبط"
+    },
+    "listTitle": "النشاط التشغيلي للطلبات",
+    "listHelp": "الأحدث أولًا. تعمل عوامل التصفية معًا وتبقى في الرابط.",
+    "loading": "جارٍ تحميل نشاط الطلبات…",
+    "empty": "لا توجد طلبات تطابق عوامل التصفية.",
+    "emptyTitle": "لا يوجد نشاط طلبات",
+    "emptyDescription": "لا يوجد حالياً نشاط طلبات يحمي الخصوصية ويطابق هذه المرشحات.",
+    "loadingMore": "جارٍ التحميل…",
+    "pagination": {
+      "label": "ترقيم صفحات نشاط الطلبات",
+      "showing": "عرض {from}–{to}",
+      "previous": "السابق",
+      "next": "التالي",
+      "previousAria": "الصفحة السابقة من نشاط الطلبات",
+      "nextAria": "الصفحة التالية من نشاط الطلبات"
+    },
+    "errorTitle": "تعذر تحميل الإشراف على الطلبات",
+    "errorDescription": "حاول تحميل هذا العرض الإداري الخاص مرة أخرى.",
+    "retry": "إعادة المحاولة",
+    "fields": {
+      "leadId": "معرّف الطلب",
+      "provider": "مقدم الخدمة",
+      "status": "الحالة",
+      "targetType": "نوع مقدم الخدمة",
+      "source": "المصدر",
+      "requesterType": "مقدم الطلب",
+      "contactChannels": "توفر بيانات الاتصال",
+      "assignment": "إسناد الشركة",
+      "receivedAt": "تاريخ الاستلام"
+    },
+    "targetType": {
+      "professional": "مهني",
+      "company": "شركة"
+    },
+    "status": {
+      "new": "جديد",
+      "contacted": "تم التواصل",
+      "qualified": "مؤهل",
+      "in_progress": "قيد المتابعة",
+      "won": "مكتسب",
+      "lost": "مفقود"
+    },
+    "source": {
+      "professional_profile": "ملف المهني",
+      "company_profile": "ملف الشركة",
+      "professional_directory": "دليل المهنيين",
+      "company_directory": "دليل الشركات",
+      "home_care_service": "خدمة منزلية",
+      "medical_equipment": "معدات طبية",
+      "city": "صفحة المدينة",
+      "other": "أخرى"
+    },
+    "requesterType": {
+      "anonymous": "مجهول",
+      "authenticated": "مسجل الدخول"
+    },
+    "presence": {
+      "available": "متوفر",
+      "unavailable": "غير مقدم"
+    },
+    "contactChannels": {
+      "summary": "البريد الإلكتروني: {email}؛ الهاتف: {phone}"
+    },
+    "assignment": {
+      "not_applicable": "لا ينطبق",
+      "assigned": "مسند",
+      "unassigned": "غير مسند"
+    }
+  },
+  "adminProviders": {
+    "professionalsMetaTitle": "المهنيون | الإدارة",
+    "professionalsMetaDescription": "جرد خاص لملفات المهنيين في المغرب.",
+    "companiesMetaTitle": "الشركات | الإدارة",
+    "companiesMetaDescription": "جرد خاص لملفات الشركات في المغرب.",
+    "professionalsEyebrow": "المنصة",
+    "companiesEyebrow": "المنصة",
+    "professionalsTitle": "المهنيون",
+    "companiesTitle": "الشركات",
+    "professionalsLead": "تعرّف على ملفات المهنيين وحالة نشرها وحقائق الدليل الآمنة.",
+    "companiesLead": "تعرّف على ملفات الشركات وحالة نشرها وحقائق الدليل الآمنة.",
+    "total": "{count} سجلات",
+    "search": "البحث بالاسم",
+    "searchPlaceholder": "اسم مقدم الخدمة",
+    "filtersLabel": "تصفية الجرد",
+    "apply": "تطبيق",
+    "reset": "إعادة الضبط",
+    "all": "الكل",
+    "profileStatus": "حالة الملف",
+    "verification": "التحقق",
+    "profession": "المهنة",
+    "category": "الفئة",
+    "location": "الموقع",
+    "created": "تاريخ الإنشاء",
+    "open": "فتح",
+    "openRecord": "فتح السجل",
+    "emptyTitle": "لا يوجد مقدمو خدمات",
+    "emptyProfessionals": "لا توجد ملفات مهنيين تطابق عوامل التصفية.",
+    "emptyCompanies": "لا توجد ملفات شركات تطابق عوامل التصفية.",
+    "loading": "جارٍ تحميل الجرد…",
+    "loadingMore": "جارٍ التحميل…",
+    "viewPublicProfile": "عرض الملف العام",
+    "unpublishedPublic": "لا يوجد ملف عام ما دام هذا السجل غير منشور.",
+    "overview": "نظرة عامة",
+    "services": "الخدمات",
+    "equipment": "المعدات",
+    "branches": "الفروع",
+    "locations": "المواقع",
+    "serviceAreas": "مناطق الخدمة",
+    "contacts": "جهات الاتصال العامة",
+    "affiliations": "الارتباطات",
+    "publication": "النشر",
+    "publicVisibility": "الظهور العام",
+    "listed": "ظاهر في الدليل العام",
+    "notListed": "غير ظاهر للعامة",
+    "verificationQueue": "فتح قائمة التحقق",
+    "publish": "نشر",
+    "publishDialogTitle": "نشر هذا الملف؟",
+    "publishDialogDescription": "نشر {name} في الدليل العام.",
+    "confirmPublish": "نشر",
+    "suspend": "تعليق",
+    "suspendDialogTitle": "تعليق هذا الملف؟",
+    "suspendDialogDescription": "إزالة {name} من الدليل العام دون أرشفته.",
+    "confirmSuspend": "تعليق",
+    "archive": "أرشفة",
+    "archiveDialogTitle": "أرشفة هذا الملف؟",
+    "archiveDialogDescription": "أرشفة {name}. لا يمكن إرجاع ملف مؤرشف عبر هذا الإجراء.",
+    "confirmArchive": "أرشفة",
+    "cancel": "إلغاء",
+    "publishedNotice": "تم نشر {name} الآن.",
+    "specialties": "التخصصات",
+    "languages": "اللغات",
+    "none": "لا توجد بيانات مسجّلة",
+    "primary": "أساسي",
+    "privateBranch": "خاص",
+    "publicBranch": "عام",
+    "errorTitle": "تعذر تحميل الجرد",
+    "errorDescription": "حاول تحميل هذا العرض الإداري الخاص مرة أخرى.",
+    "retry": "إعادة المحاولة",
+    "notFoundTitle": "الملف غير موجود",
+    "notFoundDescription": "سجل مقدم الخدمة هذا غير متاح في جرد الإدارة.",
+    "backToProfessionals": "العودة إلى المهنيين",
+    "backToCompanies": "العودة إلى الشركات",
+    "pagination": {
+      "label": "ترقيم صفحات الجرد",
+      "showing": "عرض {from}–{to}",
+      "previous": "السابق",
+      "next": "التالي",
+      "previousAria": "الصفحة السابقة من الجرد",
+      "nextAria": "الصفحة التالية من الجرد"
+    },
+    "status": {
+      "draft": "مسودة",
+      "pending_review": "بانتظار المراجعة",
+      "published": "منشور",
+      "suspended": "موقوف",
+      "archived": "مؤرشف"
+    },
+    "verificationStatus": {
+      "unverified": "غير موثّق",
+      "identity_verified": "الهوية موثّقة",
+      "professional_verified": "المهني موثّق",
+      "company_verified": "الشركة موثّقة"
+    },
+    "errors": {
+      "forbidden": "لا يمكنك نشر هذا الملف.",
+      "archived": "لا يمكن نشر ملف مؤرشف.",
+      "generic": "تعذر نشر الملف."
+    }
+  },
+  "studio": {
+    "fixtureNotice": "بيانات عرض لأساس واجهة المرحلة 11.3 فقط — غير متصلة بخلفية المحتوى التحريري.",
+    "breadcrumb": {
+      "studio": "الاستوديو"
+    },
+    "nav": {
+      "overview": "نظرة عامة",
+      "content": "المحتوى",
+      "review": "قائمة المراجعة",
+      "pillars": "الركائز",
+      "media": "الوسائط",
+      "authors": "المؤلفون",
+      "categories": "الفئات"
+    },
+    "status": {
+      "draft": "مسودة",
+      "in_review": "قيد المراجعة",
+      "published": "منشور",
+      "archived": "مؤرشف"
+    },
+    "visibility": {
+      "index": "قابل للفهرسة",
+      "noindex": "غير قابل للفهرسة"
+    },
+    "role": {
+      "pillar": "ركيزة",
+      "cluster": "عنقود",
+      "standalone": "مستقل"
+    },
+    "rolePlural": {
+      "pillar": "ركائز",
+      "cluster": "عناقيد",
+      "standalone": "مستقلة"
+    },
+    "readiness": {
+      "missing": "غير موجود"
+    },
+    "entityType": {
+      "profession": "مهنة",
+      "specialty": "تخصص",
+      "service_category": "فئة خدمة",
+      "service": "خدمة",
+      "company_category": "فئة شركة",
+      "equipment_category": "فئة معدات",
+      "equipment_type": "نوع معدات",
+      "region": "جهة",
+      "province_prefecture": "إقليم / عمالة",
+      "city": "مدينة"
+    },
+    "overview": {
+      "title": "المحتوى التحريري",
+      "description": "أدر المحتوى التحريري متعدد اللغات لدليل الصحة.",
+      "reviewQueue": "قائمة المراجعة",
+      "createContent": "إنشاء محتوى",
+      "statusHeading": "حالة المحتوى",
+      "localeVersions": "نسخ اللغات",
+      "localeReadiness": "الجاهزية حسب اللغة",
+      "localeReadinessHint": "النسخ المنشورة لكل لغة.",
+      "publishedCount": "{count} منشور",
+      "missingCount": "{count} غير موجود",
+      "structure": "بنية المحتوى",
+      "structureHint": "الركائز والعناقيد والأدلة المستقلة.",
+      "reviewQueueTitle": "بانتظار المراجعة",
+      "reviewEmpty": "لا شيء بانتظار المراجعة.",
+      "recentTitle": "المحدَّثة مؤخراً",
+      "viewAll": "عرض الكل"
+    },
+    "inventory": {
+      "title": "المحتوى",
+      "description": "كل دليل تحريري ودوره وجاهزيته اللغوية وقابليته للفهرسة.",
+      "none": "—",
+      "empty": "لا يوجد محتوى يطابق عوامل التصفية هذه.",
+      "resultCount": "{count} عنصر",
+      "selectedCount": "{count} محدد",
+      "selectAll": "تحديد الكل في هذه الصفحة",
+      "columns": {
+        "content": "المحتوى",
+        "role": "الدور",
+        "pillar": "الركيزة",
+        "locales": "FR · AR · EN",
+        "indexability": "الفهرسة",
+        "author": "المؤلف",
+        "updated": "آخر تحديث",
+        "actions": "إجراءات"
+      },
+      "filters": {
+        "label": "تصفية المحتوى",
+        "search": "بحث",
+        "searchPlaceholder": "ابحث بالعنوان أو المعرف",
+        "role": "الدور",
+        "allRoles": "كل الأدوار",
+        "status": "حالة سير العمل",
+        "allStatuses": "كل الحالات",
+        "localeReadiness": "الجاهزية حسب اللغة",
+        "allLocales": "كل اللغات",
+        "enMissing": "الإنجليزية غير موجودة",
+        "frPublished": "الفرنسية منشورة",
+        "arPublished": "العربية منشورة",
+        "enPublished": "الإنجليزية منشورة",
+        "indexability": "الفهرسة",
+        "allIndexability": "كل حالات الفهرسة",
+        "author": "المؤلف",
+        "allAuthors": "كل المؤلفين"
+      },
+      "actions": {
+        "open": "فتح في المحرر",
+        "preview": "معاينة الصفحة العامة",
+        "previewUnavailable": "لا توجد نسخة منشورة للمعاينة",
+        "more": "إجراءات إضافية"
+      },
+      "pagination": {
+        "label": "صفحات المحتوى",
+        "showing": "{from}–{to} من {total}",
+        "previous": "الصفحة السابقة",
+        "next": "الصفحة التالية"
+      }
+    },
+    "editor": {
+      "editTitle": "تعديل المحتوى",
+      "newTitle": "محتوى جديد",
+      "description": "تُحرَّر كل لغة وتُنشر بشكل مستقل.",
+      "newSlug": "محتوى-جديد",
+      "actions": {
+        "saveDraft": "حفظ المسودة",
+        "preview": "معاينة",
+        "submit": "إرسال للمراجعة",
+        "publish": "نشر"
+      },
+      "notices": {
+        "saved": "عرض فقط — الحفظ يصل مع خلفية المحتوى التحريري (المرحلة 11.3B).",
+        "preview": "عرض فقط — تُفتح المعاينة عندما يُقدَّم المحتوى من الخلفية.",
+        "submitted": "عرض فقط — إرسال المراجعة يصل مع خلفية المحتوى التحريري.",
+        "published": "عرض فقط — النشر يصل مع خلفية المحتوى التحريري."
+      },
+      "canvas": {
+        "title": "المحتوى"
+      },
+      "fields": {
+        "title": "العنوان",
+        "excerpt": "المقتطف",
+        "introduction": "المقدمة"
+      },
+      "blocks": {
+        "title": "كتل المحتوى",
+        "hint": "كتل منظمة وآمنة فقط — بدون HTML أو Markdown أو نصوص برمجية.",
+        "empty": "لا توجد كتل بعد. أضف الكتلة الأولى أدناه.",
+        "add": "إضافة كتلة",
+        "moveUp": "تحريك الكتلة لأعلى",
+        "moveDown": "تحريك الكتلة لأسفل",
+        "duplicate": "تكرار الكتلة",
+        "remove": "حذف الكتلة",
+        "headingLevel": "مستوى العنوان",
+        "listStyle": "نمط القائمة",
+        "bulleted": "نقطية",
+        "numbered": "مرقمة",
+        "listItems": "عناصر القائمة",
+        "listHint": "عنصر واحد في كل سطر.",
+        "calloutTitle": "عنوان التنبيه",
+        "attribution": "الإسناد (اختياري)",
+        "tableCaption": "تسمية الجدول",
+        "tableColumns": "الأعمدة (مفصولة بفواصل)",
+        "tableRows": "الصفوف",
+        "tableHint": "صف واحد في كل سطر، والخلايا مفصولة بفواصل."
+      },
+      "blockTypes": {
+        "heading": "عنوان",
+        "paragraph": "فقرة",
+        "list": "قائمة",
+        "callout": "تنبيه",
+        "quote": "اقتباس",
+        "table": "جدول"
+      },
+      "sources": {
+        "title": "المصادر",
+        "add": "إضافة مصدر",
+        "empty": "لا توجد مصادر لهذه اللغة بعد.",
+        "sourceTitle": "عنوان المصدر",
+        "url": "الرابط",
+        "remove": "حذف المصدر"
+      },
+      "seo": {
+        "title": "تحسين محركات البحث",
+        "seoTitle": "عنوان SEO",
+        "metaDescription": "الوصف التعريفي",
+        "chars": "{count}/{max} حرف",
+        "visibility": "ظهور البحث",
+        "canonical": "الرابط الأساسي",
+        "canonicalHint": "يُنشأ تلقائياً من المعرف الثابت.",
+        "ogTitle": "عنوان OpenGraph",
+        "ogDescription": "وصف OpenGraph",
+        "serpPreview": "معاينة البحث",
+        "socialPreview": "معاينة اجتماعية",
+        "untitled": "بدون عنوان",
+        "noDescription": "لا يوجد وصف بعد.",
+        "noImage": "لا توجد صورة"
+      },
+      "readiness": {
+        "title": "جاهزية SEO",
+        "summary": "{done} من {total} جاهز",
+        "ok": "جاهز",
+        "missing": "غير موجود",
+        "checks": {
+          "title": "العنوان",
+          "metaDescription": "الوصف التعريفي",
+          "canonical": "الرابط الأساسي",
+          "author": "المؤلف",
+          "featuredImage": "الصورة البارزة",
+          "imageAlt": "النص البديل للصورة",
+          "discovery": "وجهة الاكتشاف",
+          "sources": "المصادر",
+          "indexability": "الفهرسة"
+        }
+      },
+      "rail": {
+        "workflow": "سير العمل",
+        "classification": "التصنيف",
+        "role": "الدور",
+        "parentPillar": "الركيزة الأم",
+        "selectPillar": "اختر ركيزة",
+        "featured": "مميز",
+        "people": "الأشخاص",
+        "author": "المؤلف",
+        "reviewer": "المراجع",
+        "noReviewer": "بدون مراجع",
+        "relations": "علاقات الكيانات",
+        "primary": "أساسية",
+        "discovery": "وجهة الاكتشاف",
+        "noRelations": "لا توجد علاقات كيانات."
+      },
+      "missingLocale": {
+        "title": "لم تُنشأ نسخة {locale}",
+        "description": "لا توجد نسخة لهذه اللغة بعد. أنشئ واحدة لبدء التحرير — لا يتم نسخ الفرنسية تلقائياً أبداً.",
+        "create": "إنشاء نسخة {locale}"
+      },
+      "readOnly": "للقراءة فقط"
+    },
+    "review": {
+      "title": "قائمة المراجعة",
+      "description": "المراجعة لكل لغة على حدة — يمكن نشر الفرنسية بينما تبقى الإنجليزية مسودة.",
+      "count": "{count} بانتظار المراجعة",
+      "empty": "لا شيء بانتظار المراجعة.",
+      "reviewAction": "مراجعة",
+      "readinessValue": "{done}/{total}",
+      "columns": {
+        "content": "المحتوى",
+        "locale": "اللغة",
+        "role": "الدور",
+        "author": "المؤلف",
+        "submitted": "أُرسل",
+        "readiness": "جاهزية SEO",
+        "action": "إجراء"
+      }
+    },
+    "pillars": {
+      "title": "الركائز",
+      "description": "عرض مُصفّى للمحتوى ذي دور الركيزة وشجرة عناقيده.",
+      "count": "{count} ركائز",
+      "clusterCount": "{count} عناقيد",
+      "clusterTree": "شجرة العناقيد",
+      "noClusters": "لا توجد عناقيد مرتبطة بعد."
+    },
+    "media": {
+      "title": "الوسائط",
+      "description": "ارفع وأدر الأصول التحريرية القابلة لإعادة الاستخدام.",
+      "upload": "رفع وسائط",
+      "uploadTitle": "رفع وسائط",
+      "uploadClose": "إغلاق الرفع",
+      "dropzoneTitle": "اسحب الملفات وأفلتها هنا",
+      "dropzoneHint": "PNG أو JPEG أو WebP. تبقى الصور قابلة لإعادة الاستخدام عبر الأدلة.",
+      "browse": "تصفح الملفات",
+      "uploadBackendGap": "عرض فقط — تخزين الملفات يصل مع خلفية الوسائط (المرحلة 11.3B).",
+      "empty": "لا توجد وسائط تطابق عوامل التصفية هذه.",
+      "metaComplete": "البيانات الوصفية مكتملة",
+      "metaMissing": "{count} ناقصة",
+      "usageCount": "استُخدمت {count}×",
+      "stats": {
+        "total": "إجمالي الأصول",
+        "incomplete": "بيانات وصفية ناقصة",
+        "used": "قيد الاستخدام"
+      },
+      "filters": {
+        "label": "تصفية الوسائط",
+        "search": "بحث",
+        "searchPlaceholder": "ابحث باسم الملف",
+        "type": "النوع",
+        "allTypes": "كل الأنواع",
+        "metadata": "البيانات الوصفية",
+        "allMetadata": "كل البيانات الوصفية",
+        "complete": "مكتملة",
+        "incomplete": "ناقصة",
+        "usage": "الاستخدام",
+        "allUsage": "كل الاستخدامات",
+        "used": "قيد الاستخدام",
+        "unused": "غير مستخدمة"
+      },
+      "detail": {
+        "close": "إغلاق التفاصيل",
+        "type": "النوع",
+        "size": "الحجم",
+        "dimensions": "الأبعاد",
+        "usageCount": "الاستخدام",
+        "metadata": "بيانات وصفية مترجمة",
+        "alt": "النص البديل",
+        "caption": "التسمية التوضيحية",
+        "attribution": "الإسناد",
+        "credit": "الحقوق",
+        "source": "المصدر",
+        "none": "—",
+        "usage": "مستخدمة في",
+        "notUsed": "غير مستخدمة بعد.",
+        "deleteBlocked": "لا يمكن حذف الأصول قيد الاستخدام."
+      }
+    },
+    "authors": {
+      "title": "المؤلفون",
+      "description": "هويات تحريرية منسوبة إلى الأدلة المنشورة.",
+      "profilePresent": "الملف موجود",
+      "profileMissing": "الملف غير موجود",
+      "publishedCount": "{count} منشور",
+      "columns": {
+        "name": "المؤلف",
+        "type": "النوع",
+        "profiles": "الملفات",
+        "status": "الحالة",
+        "published": "منشور"
+      },
+      "type": {
+        "person": "شخص",
+        "organization": "مؤسسة"
+      },
+      "status": {
+        "public": "عام",
+        "private": "خاص",
+        "archived": "مؤرشف"
+      }
+    },
+    "categories": {
+      "title": "الفئات",
+      "description": "تصنيف تنظيمي بسيط للمحتوى التحريري.",
+      "notPillars": "الفئات تنظم المحتوى. ليست ركائز SEO ولا تنشئ صفحات هبوط.",
+      "missing": "غير موجود",
+      "usageValue": "{count} قيد الاستخدام",
+      "columns": {
+        "category": "الفئة",
+        "usage": "الاستخدام",
+        "status": "الحالة"
+      },
+      "status": {
+        "active": "نشطة",
+        "archived": "مؤرشفة"
+      }
+    },
+    "shell": {
+      "brand": "استوديو المحتوى",
+      "brandSub": "الفريق الداخلي",
+      "metaTitle": "استوديو المحتوى",
+      "metaDescription": "مساحة عمل تحريرية داخلية لدليل الصحة.",
+      "loading": "جارٍ التحميل…",
+      "deniedTitle": "الوصول إلى الاستوديو مطلوب",
+      "deniedBody": "مساحة العمل الداخلية هذه مخصصة لفريق التحرير في دليل الصحة فقط.",
+      "viewPublic": "عرض الموقع العام",
+      "account": "الحساب",
+      "signOut": "تسجيل الخروج",
+      "primaryNav": "تنقّل الاستوديو",
+      "openMenu": "فتح قائمة الاستوديو",
+      "closeMenu": "إغلاق قائمة الاستوديو",
+      "workspaceLabel": "استوديو المحتوى",
+      "skipToContent": "تخطٍ إلى المحتوى"
+    },
+    "groups": {
+      "content": "المحتوى",
+      "assets": "الأصول",
+      "organization": "التنظيم"
     }
   }
 }

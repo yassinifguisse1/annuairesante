@@ -201,6 +201,34 @@ export async function requireCompanyMember(
   return { countryUser, membership };
 }
 
+/**
+ * Authorize the privacy-safe Company workspace Team roster through an active
+ * owner/manager membership of this exact Company. Administrative permissions
+ * never substitute for Company membership on this boundary.
+ */
+export async function requireCompanyWorkspaceTeamReadAccess(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+) {
+  const countryUser = await requireActiveCountryUser(ctx);
+  const membership = await findCompanyMembership(
+    ctx,
+    companyId,
+    countryUser._id,
+  );
+  if (
+    membership === null ||
+    membership.status !== "active" ||
+    (membership.role !== "owner" && membership.role !== "manager")
+  ) {
+    companyError(
+      "FORBIDDEN",
+      "An active owner or manager membership in this Company is required.",
+    );
+  }
+  return { countryUser, membership };
+}
+
 export async function requireCompanyOwner(
   ctx: DatabaseCtx,
   companyId: Id<"companies">,

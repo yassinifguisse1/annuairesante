@@ -5,10 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { SelectField } from "@/components/ui/select";
 import { catalogLabel } from "@/components/workspace/catalog-label";
 import { AffiliationsPanel } from "@/components/workspace/affiliations-panel";
 import { CompanyVerificationPanel } from "@/components/workspace/verification-panel";
+import { CompanyOverviewDashboard } from "@/components/workspace/company-overview-dashboard";
 import { ContactMethodForm } from "@/components/workspace/contact-method-form";
+import { CompanySettingsLayout } from "@/components/workspace/company-settings-navigation";
 import { DashboardSection } from "@/components/workspace/dashboard-section";
 import { DashboardShell } from "@/components/workspace/dashboard-shell";
 import {
@@ -16,18 +19,20 @@ import {
   type GeographySelection,
 } from "@/components/workspace/geography-scope-selector";
 import { LocalizedFieldsTabs } from "@/components/workspace/localized-fields-tabs";
-import { ProfileCompletion } from "@/components/workspace/profile-completion";
-import { ProviderStatusBadge } from "@/components/workspace/provider-status-badge";
 import { RequireAuth } from "@/components/workspace/require-auth";
 import { SaveStatus, type SaveState } from "@/components/workspace/save-status";
 import {
   fieldClassName,
   primaryButtonClassName,
-  secondaryButtonClassName,
 } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { companyCompleteness } from "@/domain/provider-completeness";
+import {
+  companySettingsHref,
+  isCompanySettingsSection,
+  type CompanySettingsSectionId,
+} from "@/domain/company-settings-navigation";
 import { isSupportedLocale, type AppLocale } from "@/i18n/locales";
 import { providerErrorMessageKey } from "@/lib/provider-errors";
 import { pathnames } from "@/routing/pathnames";
@@ -53,6 +58,25 @@ type SectionId =
   | "affiliations"
   | "verification";
 
+const COMPANY_SECTIONS = new Set<SectionId>([
+  "overview",
+  "profile",
+  "categories",
+  "services",
+  "equipment",
+  "branches",
+  "coverage",
+  "contacts",
+  "affiliations",
+  "verification",
+]);
+
+function resolveCompanySection(value: string | null): SectionId {
+  return value && COMPANY_SECTIONS.has(value as SectionId)
+    ? (value as SectionId)
+    : "overview";
+}
+
 export function CompanyDashboard({ slug }: { slug: string }) {
   return (
     <RequireAuth>
@@ -68,9 +92,9 @@ function CompanyDashboardContent({ slug }: { slug: string }) {
   const data = useQuery(api.companies.selfService.getCompanyWorkspaceBySlug, {
     slug,
   });
-  const [section, setSection] = useState<SectionId>("overview");
-  const [notice, setNotice] = useState<string | null>(null);
   const searchParams = useSearchParams();
+  const section = resolveCompanySection(searchParams.get("section"));
+  const [notice, setNotice] = useState<string | null>(null);
   const createdNotice =
     searchParams.get("created") === "1"
       ? `${t("created")} ${t("createdNext")}`
@@ -80,7 +104,7 @@ function CompanyDashboardContent({ slug }: { slug: string }) {
   if (data === undefined) return null;
   if (data === null) {
     return (
-      <div className="mx-auto max-w-[36rem] rounded-[1.35rem] border border-[#142d3214] bg-white p-6">
+      <div className="mx-auto max-w-[36rem] rounded-[1.35rem] border border-[#142d3214] bg-white p-6 ">
         <h1 className="text-2xl font-medium text-[#171d1f]">{t("accessDenied")}</h1>
         <p className="mt-2 text-sm leading-6 text-[#567176]">
           {t("accessDeniedDescription")}
@@ -89,25 +113,6 @@ function CompanyDashboardContent({ slug }: { slug: string }) {
     );
   }
 
-  const items = [
-    { kind: "section", id: "overview", label: t("nav.overview") },
-    { kind: "section", id: "profile", label: t("nav.companyProfile") },
-    { kind: "section", id: "categories", label: t("nav.categories") },
-    { kind: "section", id: "services", label: t("nav.services") },
-    { kind: "section", id: "equipment", label: t("nav.equipment") },
-    { kind: "section", id: "branches", label: t("nav.branches") },
-    { kind: "section", id: "coverage", label: t("nav.coverage") },
-    { kind: "section", id: "contacts", label: t("nav.contacts") },
-    { kind: "section", id: "affiliations", label: t("nav.affiliations") },
-    { kind: "section", id: "verification", label: t("nav.verification") },
-    {
-      kind: "link",
-      id: "leads",
-      label: t("nav.leads"),
-      href: pathnames.workspaceCompanyLeads(data.managed.slug),
-    },
-  ] as const;
-
   const checklist = companyCompleteness({
     hasProfile: Boolean(data.managed.headlineFr || data.managed.descriptionFr),
     hasCategory: data.categories.length > 0,
@@ -115,13 +120,16 @@ function CompanyDashboardContent({ slug }: { slug: string }) {
     hasContact: data.contactMethods.some((row) => row.status === "active"),
     hasPlace: data.branches.length > 0 || data.serviceAreas.length > 0,
   });
+  const settingsSection = isCompanySettingsSection(section) ? section : null;
+
+  const settingsContent = settingsSection
+    ? renderCompanySettingsSection(settingsSection, data, locale)
+    : null;
 
   return (
     <DashboardShell
-      activeId={section}
+      description={section === "overview" ? t("companyOverview.pageDescription") : undefined}
       eyebrow={t("typeCompany")}
-      items={items}
-      onNavigate={(id) => setSection(id as SectionId)}
       title={data.managed.displayName}
     >
       {statusNotice ? (
@@ -130,16 +138,30 @@ function CompanyDashboardContent({ slug }: { slug: string }) {
         </p>
       ) : null}
       {section === "overview" ? (
-        <Overview checklist={checklist} onContinue={() => setSection("profile")} onNotice={setNotice} workspace={data} />
+        <Overview
+          checklist={checklist}
+          counts={{
+            categories: data.categories.length,
+            branches: data.branches.length,
+            contacts: data.contactMethods.filter((row) => row.status === "active").length,
+            equipment: data.equipment.length,
+            serviceAreas: data.serviceAreas.length,
+            services: data.services.length,
+          }}
+          leadsHref={pathnames.workspaceCompanyLeads(data.managed.slug)}
+          pipelineHref={pathnames.workspaceCompanyLeadsPipeline(data.managed.slug)}
+          onNotice={setNotice}
+          workspace={data}
+        />
       ) : null}
-      {section === "profile" ? <ProfileForm workspace={data} /> : null}
-      {section === "categories" ? <CategoriesForm locale={locale} workspace={data} /> : null}
-      {section === "services" ? <ServicesForm locale={locale} workspace={data} /> : null}
-      {section === "equipment" ? <EquipmentForm locale={locale} workspace={data} /> : null}
-      {section === "branches" ? <BranchesForm locale={locale} workspace={data} /> : null}
-      {section === "coverage" ? <CoverageForm workspace={data} /> : null}
-      {section === "contacts" ? <ContactsForm workspace={data} /> : null}
-      {section === "affiliations" ? <AffiliationsPanel side="company" companyId={data.managed._id} /> : null}
+      {settingsSection ? (
+        <CompanySettingsLayout
+          activeSection={settingsSection}
+          slug={data.managed.slug}
+        >
+          {settingsContent}
+        </CompanySettingsLayout>
+      ) : null}
       {section === "verification" ? (
         <CompanyVerificationPanel
           companyId={data.managed._id}
@@ -151,22 +173,64 @@ function CompanyDashboardContent({ slug }: { slug: string }) {
   );
 }
 
+function renderCompanySettingsSection(
+  section: CompanySettingsSectionId,
+  workspace: NonNullable<
+    ReturnType<typeof useQuery<typeof api.companies.selfService.getCompanyWorkspaceBySlug>>
+  >,
+  locale: AppLocale,
+) {
+  switch (section) {
+    case "profile":
+      return <ProfileForm workspace={workspace} />;
+    case "categories":
+      return <CategoriesForm locale={locale} workspace={workspace} />;
+    case "branches":
+      return <BranchesForm locale={locale} workspace={workspace} />;
+    case "services":
+      return <ServicesForm locale={locale} workspace={workspace} />;
+    case "equipment":
+      return <EquipmentForm locale={locale} workspace={workspace} />;
+    case "coverage":
+      return <CoverageForm workspace={workspace} />;
+    case "contacts":
+      return <ContactsForm workspace={workspace} />;
+    case "affiliations":
+      return (
+        <AffiliationsPanel side="company" companyId={workspace.managed._id} />
+      );
+  }
+}
+
 function Overview({
   workspace,
   checklist,
-  onContinue,
+  counts,
+  leadsHref,
+  pipelineHref,
   onNotice,
 }: {
   workspace: {
     managed: {
       _id: Id<"companies">;
+      slug: string;
       displayName: string;
       profileStatus: "draft" | "pending_review" | "published" | "suspended" | "archived";
+      verificationStatus: "unverified" | "identity_verified" | "company_verified";
     };
     membershipRole: "owner" | "manager" | "sales" | "staff" | null;
   };
   checklist: ReturnType<typeof companyCompleteness>;
-  onContinue: () => void;
+  counts: {
+    categories: number;
+    branches: number;
+    contacts: number;
+    equipment: number;
+    serviceAreas: number;
+    services: number;
+  };
+  leadsHref: string;
+  pipelineHref: string;
   onNotice: (value: string | null) => void;
 }) {
   const t = useTranslations("provider");
@@ -174,51 +238,35 @@ function Overview({
   const withdraw = useMutation(api.companies.selfService.withdrawMyCompanyFromReview);
   const [busy, setBusy] = useState(false);
 
+  const runSubmit = () => {
+    setBusy(true);
+    void submit({ companyId: workspace.managed._id })
+      .then(() => onNotice(t("submitted")))
+      .finally(() => setBusy(false));
+  };
+  const runWithdraw = () => {
+    setBusy(true);
+    void withdraw({ companyId: workspace.managed._id })
+      .then(() => onNotice(t("withdrawn")))
+      .finally(() => setBusy(false));
+  };
+
   return (
-    <DashboardSection title={workspace.managed.displayName}>
-      <div className="flex flex-wrap items-center gap-3">
-        <ProviderStatusBadge status={workspace.managed.profileStatus} />
-        <p className="text-sm text-[#567176]">
-          {t(`statusHelp.${workspace.managed.profileStatus}`)}
-        </p>
-      </div>
-      <ProfileCompletion items={checklist} namespace="companyChecklist" />
-      <div className="flex flex-wrap gap-3">
-        <button className={primaryButtonClassName} onClick={onContinue} type="button">
-          {t("continueSetup")}
-        </button>
-        {workspace.managed.profileStatus === "draft" ? (
-          <button
-            className={secondaryButtonClassName}
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              void submit({ companyId: workspace.managed._id })
-                .then(() => onNotice(t("submitted")))
-                .finally(() => setBusy(false));
-            }}
-            type="button"
-          >
-            {t("submitForReview")}
-          </button>
-        ) : null}
-        {workspace.managed.profileStatus === "pending_review" ? (
-          <button
-            className={secondaryButtonClassName}
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              void withdraw({ companyId: workspace.managed._id })
-                .then(() => onNotice(t("withdrawn")))
-                .finally(() => setBusy(false));
-            }}
-            type="button"
-          >
-            {t("withdrawReview")}
-          </button>
-        ) : null}
-      </div>
-    </DashboardSection>
+    <CompanyOverviewDashboard
+      buildSectionHref={(section) =>
+        companySettingsHref(workspace.managed.slug, section)
+      }
+      busy={busy}
+      checklist={checklist}
+      counts={counts}
+      leadsHref={leadsHref}
+      membershipRole={workspace.membershipRole}
+      onSubmitForReview={runSubmit}
+      onWithdrawFromReview={runWithdraw}
+      pipelineHref={pipelineHref}
+      profileStatus={workspace.managed.profileStatus}
+      verificationStatus={workspace.managed.verificationStatus}
+    />
   );
 }
 
@@ -252,7 +300,7 @@ function ProfileForm({
   });
 
   return (
-    <DashboardSection description={t("untranslatedHint")} title={t("nav.companyProfile")}>
+    <DashboardSection description={t("untranslatedHint")} title={t("companySettingsTitles.profile")}>
       <form
         className="grid gap-4"
         onSubmit={(event) => {
@@ -355,7 +403,7 @@ function CategoriesForm({
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <DashboardSection title={t("nav.categories")}>
+    <DashboardSection title={t("companySettingsTitles.categories")}>
       {workspace.categories.length === 0 ? (
         <p className="text-sm text-[#567176]">{t("emptyCategories")}</p>
       ) : (
@@ -383,20 +431,20 @@ function CategoriesForm({
         </ul>
       )}
       <div className="grid gap-3 min-[640px]:grid-cols-[1fr_auto]">
-        <select
+        <SelectField
           className={fieldClassName}
-          onChange={(event) =>
-            setCategoryId(event.target.value as Id<"companyCategories"> | "")
+          onValueChange={(value) =>
+            setCategoryId(value as Id<"companyCategories"> | "")
           }
+          options={[
+            { value: "", label: t("selectPlaceholder") },
+            ...(categories ?? []).map((category) => ({
+              value: category._id,
+              label: catalogLabel(category, locale),
+            })),
+          ]}
           value={categoryId}
-        >
-          <option value="">{t("selectPlaceholder")}</option>
-          {(categories ?? []).map((category) => (
-            <option key={category._id} value={category._id}>
-              {catalogLabel(category, locale)}
-            </option>
-          ))}
-        </select>
+        />
         <button
           className={primaryButtonClassName}
           disabled={!categoryId}
@@ -445,7 +493,7 @@ function ServicesForm({
   const [serviceId, setServiceId] = useState<Id<"services"> | "">("");
 
   return (
-    <DashboardSection title={t("nav.services")}>
+    <DashboardSection title={t("companySettingsTitles.services")}>
       {workspace.services.length === 0 ? (
         <p className="text-sm text-[#567176]">{t("emptyServices")}</p>
       ) : (
@@ -469,35 +517,35 @@ function ServicesForm({
           ))}
         </ul>
       )}
-      <select
+      <SelectField
         className={fieldClassName}
-        onChange={(event) =>
-          setCategoryId(event.target.value as Id<"serviceCategories"> | "")
+        onValueChange={(value) =>
+          setCategoryId(value as Id<"serviceCategories"> | "")
         }
+        options={[
+          { value: "", label: t("serviceCategory") },
+          ...(categories ?? []).map((category) => ({
+            value: category._id,
+            label: catalogLabel(category, locale),
+          })),
+        ]}
         value={categoryId}
-      >
-        <option value="">{t("serviceCategory")}</option>
-        {(categories ?? []).map((category) => (
-          <option key={category._id} value={category._id}>
-            {catalogLabel(category, locale)}
-          </option>
-        ))}
-      </select>
+      />
       <div className="grid gap-3 min-[640px]:grid-cols-[1fr_auto]">
-        <select
+        <SelectField
           className={fieldClassName}
-          onChange={(event) =>
-            setServiceId(event.target.value as Id<"services"> | "")
+          onValueChange={(value) =>
+            setServiceId(value as Id<"services"> | "")
           }
+          options={[
+            { value: "", label: t("selectPlaceholder") },
+            ...(services?.page ?? []).map((service) => ({
+              value: service._id,
+              label: catalogLabel(service, locale),
+            })),
+          ]}
           value={serviceId}
-        >
-          <option value="">{t("selectPlaceholder")}</option>
-          {(services?.page ?? []).map((service) => (
-            <option key={service._id} value={service._id}>
-              {catalogLabel(service, locale)}
-            </option>
-          ))}
-        </select>
+        />
         <button
           className={primaryButtonClassName}
           disabled={!serviceId}
@@ -558,7 +606,7 @@ function EquipmentForm({
   });
 
   return (
-    <DashboardSection title={t("nav.equipment")}>
+    <DashboardSection title={t("companySettingsTitles.equipment")}>
       {workspace.equipment.length === 0 ? (
         <p className="text-sm text-[#567176]">{t("emptyEquipment")}</p>
       ) : (
@@ -589,34 +637,34 @@ function EquipmentForm({
           ))}
         </ul>
       )}
-      <select
+      <SelectField
         className={fieldClassName}
-        onChange={(event) =>
-          setCategoryId(event.target.value as Id<"equipmentCategories"> | "")
+        onValueChange={(value) =>
+          setCategoryId(value as Id<"equipmentCategories"> | "")
         }
+        options={[
+          { value: "", label: t("equipmentCategory") },
+          ...(categories ?? []).map((category) => ({
+            value: category._id,
+            label: catalogLabel(category, locale),
+          })),
+        ]}
         value={categoryId}
-      >
-        <option value="">{t("equipmentCategory")}</option>
-        {(categories ?? []).map((category) => (
-          <option key={category._id} value={category._id}>
-            {catalogLabel(category, locale)}
-          </option>
-        ))}
-      </select>
-      <select
+      />
+      <SelectField
         className={fieldClassName}
-        onChange={(event) =>
-          setTypeId(event.target.value as Id<"equipmentTypes"> | "")
+        onValueChange={(value) =>
+          setTypeId(value as Id<"equipmentTypes"> | "")
         }
+        options={[
+          { value: "", label: t("equipmentType") },
+          ...(types?.page ?? []).map((type) => ({
+            value: type._id,
+            label: catalogLabel(type, locale),
+          })),
+        ]}
         value={typeId}
-      >
-        <option value="">{t("equipmentType")}</option>
-        {(types?.page ?? []).map((type) => (
-          <option key={type._id} value={type._id}>
-            {catalogLabel(type, locale)}
-          </option>
-        ))}
-      </select>
+      />
       <div className="grid gap-2">
         {CAPABILITIES.map((key) => (
           <label className="flex items-center gap-2 text-sm font-medium text-[#29464b]" key={key}>
@@ -685,7 +733,7 @@ function BranchesForm({
   const [busy, setBusy] = useState(false);
 
   return (
-    <DashboardSection description={t("companyLocationsHelp")} title={t("nav.branches")}>
+    <DashboardSection description={t("companyLocationsHelp")} title={t("companySettingsTitles.branches")}>
       {workspace.branches.length === 0 ? (
         <p className="text-sm text-[#567176]">{t("emptyBranches")}</p>
       ) : (
@@ -825,7 +873,7 @@ function CoverageForm({
   return (
     <DashboardSection
       description={t("companyServiceAreasHelp")}
-      title={t("nav.coverage")}
+      title={t("companySettingsTitles.coverage")}
     >
       {workspace.serviceAreas.length === 0 ? (
         <p className="text-sm text-[#567176]">{t("emptyServiceAreas")}</p>
@@ -901,7 +949,7 @@ function ContactsForm({
   return (
     <DashboardSection
       description={t("companyContactsHelp")}
-      title={t("nav.contacts")}
+      title={t("companySettingsTitles.contacts")}
     >
       {workspace.contactMethods.filter((row) => row.status === "active").length === 0 ? (
         <p className="text-sm text-[#567176]">{t("emptyContacts")}</p>

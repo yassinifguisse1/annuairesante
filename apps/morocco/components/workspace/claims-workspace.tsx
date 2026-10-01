@@ -117,7 +117,7 @@ function ClaimsWorkspaceContent() {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-[64rem] gap-8">
+    <div className="mx-auto grid w-full gap-8">
       <header>
         <Link
           className="text-sm font-bold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"

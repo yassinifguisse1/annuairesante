@@ -1,9 +1,23 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
+import {
+  BadgeCheck,
+  FileCheck2,
+  FileUp,
+  LoaderCircle,
+  LockKeyhole,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { DashboardSection } from "@/components/workspace/dashboard-section";
 import {
   fieldClassName,
@@ -35,6 +49,7 @@ const ALLOWED_TYPES = [
   "image/png",
   "image/webp",
 ];
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 export function ProfessionalVerificationPanel({
   professionalId,
@@ -146,14 +161,19 @@ function VerificationPanel({
         <p className="text-sm text-[#567176]">{t("loading")}</p>
       ) : (
         <>
-          <p>
-            <span className="inline-flex min-h-8 items-center rounded-full border border-[#d5dddf] bg-[#f4f6f6] px-3 text-[0.72rem] font-[740] tracking-[0.06em] text-[#29464b] uppercase">
-              {tx(t, `listingStatus.${listingStatus}`)}
+          <div className="flex items-start gap-3 rounded-xl bg-[#f4f8f7] p-3.5 min-[640px]:p-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white text-[#087f78] shadow-[0_1px_2px_rgba(20,45,50,0.08)]">
+              <BadgeCheck className="size-5" strokeWidth={1.8} aria-hidden="true" />
             </span>
-          </p>
-          <p className="text-sm leading-6 text-[#567176]">
-            {tx(t, `listingStatusHelp.${listingStatus}`)}
-          </p>
+            <div className="grid min-w-0 gap-1.5">
+              <span className="w-fit rounded-full border border-[#d5dddf] bg-white px-2.5 py-1 text-[0.68rem] font-[740] tracking-[0.06em] text-[#29464b] uppercase">
+                {tx(t, `listingStatus.${listingStatus}`)}
+              </span>
+              <p className="text-sm leading-6 text-[#567176]">
+                {tx(t, `listingStatusHelp.${listingStatus}`)}
+              </p>
+            </div>
+          </div>
           {canSubmit ? (
             <OwnerVerificationForm
               kind={kind}
@@ -235,6 +255,9 @@ function OwnerVerificationForm({
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const alreadyComplete =
     verificationStatus === "professional_verified" ||
     verificationStatus === "company_verified";
@@ -264,39 +287,112 @@ function OwnerVerificationForm({
     throw new Error("Missing target");
   }
 
+  function uploadFile(file: File) {
+    if (!ALLOWED_TYPES.includes(file.type) || file.size > MAX_FILE_SIZE) {
+      setError(t("errors.file"));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setUploadedFileName(null);
+    void (async () => {
+      try {
+        if (openRequest === undefined && statement.trim().length < 20) {
+          setError(t("errors.text"));
+          return;
+        }
+        const requestId = await ensureRequestId();
+        const uploadUrl = await generateUploadUrl({
+          target:
+            kind === "professional"
+              ? {
+                  kind: "professional" as const,
+                  requestId: requestId as Id<"professionalVerificationRequests">,
+                }
+              : {
+                  kind: "company" as const,
+                  requestId: requestId as Id<"companyVerificationRequests">,
+                },
+        });
+        const uploaded = await fetch(uploadUrl, {
+          method: "POST",
+          headers: { "Content-Type": file.type },
+          body: file,
+        });
+        if (!uploaded.ok) {
+          setError(t("errors.file"));
+          return;
+        }
+        const { storageId } = (await uploaded.json()) as {
+          storageId: Id<"_storage">;
+        };
+        if (kind === "professional") {
+          await attachProfessional({
+            requestId: requestId as Id<"professionalVerificationRequests">,
+            storageId,
+            kind: kindValue as ProfessionalKind,
+            fileName: file.name,
+            contentType: file.type,
+          });
+        } else {
+          await attachCompany({
+            requestId: requestId as Id<"companyVerificationRequests">,
+            storageId,
+            kind: kindValue as CompanyKind,
+            fileName: file.name,
+            contentType: file.type,
+          });
+        }
+        setUploadedFileName(file.name);
+      } catch (caught) {
+        setError(t(verificationErrorMessageKey(caught)));
+      } finally {
+        setBusy(false);
+      }
+    })();
+  }
+
   return (
     <form
-      className="grid gap-3"
+      className="grid gap-5"
       onSubmit={(event) => {
         event.preventDefault();
       }}
     >
       {openRequest === undefined ? (
         <>
-          <label className="grid gap-1.5" htmlFor="verification-level">
-            <span className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase">
-              {t("requestedLevel")}
-            </span>
-            <select
-              className={fieldClassName}
-              id="verification-level"
-              onChange={(event) => setLevel(event.target.value)}
-              value={level}
+          <div className="grid gap-1.5">
+            <label
+              className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase"
+              htmlFor="verification-level"
             >
-              <option value="identity">{t("levels.identity")}</option>
-              {kind === "professional" ? (
-                <option value="professional">{t("levels.professional")}</option>
-              ) : (
-                <option value="company">{t("levels.company")}</option>
-              )}
-            </select>
-          </label>
+              {t("requestedLevel")}
+            </label>
+            <Select value={level} onValueChange={setLevel}>
+              <SelectTrigger
+                className={`${fieldClassName} group/select px-3.5`}
+                id="verification-level"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="identity">{t("levels.identity")}</SelectItem>
+                {kind === "professional" ? (
+                  <SelectItem value="professional">
+                    {t("levels.professional")}
+                  </SelectItem>
+                ) : (
+                  <SelectItem value="company">{t("levels.company")}</SelectItem>
+                )}
+              </SelectContent>
+            </Select>
+          </div>
           <label className="grid gap-1.5" htmlFor="verification-statement">
             <span className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase">
               {t("statementLabel")}
             </span>
             <textarea
-              className={`${fieldClassName} min-h-28 py-3`}
+              className={`${fieldClassName} min-h-32 resize-y py-3`}
               id="verification-statement"
               maxLength={2000}
               minLength={20}
@@ -304,111 +400,129 @@ function OwnerVerificationForm({
               required
               value={statement}
             />
-            <span className="text-xs leading-5 text-[#567176]">{t("statementHelp")}</span>
+            <span className="flex flex-wrap items-center justify-between gap-2 text-xs leading-5 text-[#567176]">
+              <span>{t("statementHelp")}</span>
+              <span className="tabular-nums" aria-live="polite">
+                {statement.length}/2,000
+              </span>
+            </span>
           </label>
         </>
       ) : null}
       {(openRequest === undefined ||
         openRequest.status === "draft" ||
         openRequest.status === "needs_more_information") && (
-        <label className="grid gap-1.5" htmlFor="verification-file">
-          <span className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase">
-            {t("uploadLabel")}
-          </span>
-          <select
-            className={fieldClassName}
-            id="verification-kind"
-            onChange={(event) => setKindValue(event.target.value)}
-            value={kindValue}
+        <div className="grid gap-3 rounded-xl border border-[#142d3214] bg-[#fcfcfa] p-3.5 min-[640px]:p-4">
+          <div className="grid gap-1.5">
+            <label
+              className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase"
+              htmlFor="verification-kind"
+            >
+              {t("uploadLabel")}
+            </label>
+            <Select
+              disabled={busy}
+              value={kindValue}
+              onValueChange={setKindValue}
+            >
+              <SelectTrigger
+                className={`${fieldClassName} group/select bg-white px-3.5`}
+                id="verification-kind"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="identity_document">
+                  {t("kinds.identity_document")}
+                </SelectItem>
+                {kind === "professional" ? (
+                  <SelectItem value="professional_license">
+                    {t("kinds.professional_license")}
+                  </SelectItem>
+                ) : (
+                  <SelectItem value="company_registration">
+                    {t("kinds.company_registration")}
+                  </SelectItem>
+                )}
+                <SelectItem value="supporting_document">
+                  {t("kinds.supporting_document")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <button
+            aria-describedby="verification-upload-help"
+            className={`group flex min-h-40 w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-5 py-6 text-center outline-none transition-[border-color,background-color,box-shadow] focus-visible:ring-3 focus-visible:ring-[#087f7820] disabled:cursor-wait ${
+              isDragging
+                ? "border-[#087f78] bg-[#e5f7f2] shadow-[inset_0_0_0_1px_#087f78]"
+                : "border-[#8ea4a7] bg-white hover:border-[#087f78] hover:bg-[#f5fbf9]"
+            }`}
+            disabled={busy}
+            onClick={() => fileInputRef.current?.click()}
+            onDragEnter={(event) => {
+              event.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={(event) => {
+              event.preventDefault();
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setIsDragging(false);
+              }
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "copy";
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDragging(false);
+              const file = event.dataTransfer.files[0];
+              if (file) uploadFile(file);
+            }}
+            type="button"
           >
-            <option value="identity_document">{t("kinds.identity_document")}</option>
-            {kind === "professional" ? (
-              <option value="professional_license">
-                {t("kinds.professional_license")}
-              </option>
-            ) : (
-              <option value="company_registration">
-                {t("kinds.company_registration")}
-              </option>
-            )}
-            <option value="supporting_document">
-              {t("kinds.supporting_document")}
-            </option>
-          </select>
+            <span className="mb-3 flex size-11 items-center justify-center rounded-xl bg-[#e5f7f2] text-[#087f78] transition-transform duration-150 group-hover:scale-[1.04] motion-reduce:transition-none">
+              {busy ? (
+                <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <FileUp className="size-5" strokeWidth={1.8} aria-hidden="true" />
+              )}
+            </span>
+            <span className="text-sm font-bold text-[#142d32]">
+              {busy ? t("uploading") : t("dropFile")}
+            </span>
+            <span className="mt-1 text-xs leading-5 text-[#567176]">
+              {t("browseFile")}
+            </span>
+          </button>
           <input
             accept=".pdf,image/jpeg,image/png,image/webp"
-            className="text-sm text-[#29464b]"
+            className="hidden"
             disabled={busy}
             id="verification-file"
+            ref={fileInputRef}
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = "";
-              if (!file) return;
-              if (!ALLOWED_TYPES.includes(file.type)) {
-                setError(t("errors.file"));
-                return;
-              }
-              setBusy(true);
-              setError(null);
-              void (async () => {
-                try {
-                  if (openRequest === undefined && statement.trim().length < 20) {
-                    setError(t("errors.text"));
-                    return;
-                  }
-                  const requestId = await ensureRequestId();
-                  const uploadUrl = await generateUploadUrl({
-                    target:
-                      kind === "professional"
-                        ? {
-                            kind: "professional" as const,
-                            requestId: requestId as Id<"professionalVerificationRequests">,
-                          }
-                        : {
-                            kind: "company" as const,
-                            requestId: requestId as Id<"companyVerificationRequests">,
-                          },
-                  });
-                  const uploaded = await fetch(uploadUrl, {
-                    method: "POST",
-                    headers: { "Content-Type": file.type },
-                    body: file,
-                  });
-                  if (!uploaded.ok) {
-                    setError(t("errors.file"));
-                    return;
-                  }
-                  const { storageId } = (await uploaded.json()) as {
-                    storageId: Id<"_storage">;
-                  };
-                  if (kind === "professional") {
-                    await attachProfessional({
-                      requestId: requestId as Id<"professionalVerificationRequests">,
-                      storageId,
-                      kind: kindValue as ProfessionalKind,
-                      fileName: file.name,
-                      contentType: file.type,
-                    });
-                  } else {
-                    await attachCompany({
-                      requestId: requestId as Id<"companyVerificationRequests">,
-                      storageId,
-                      kind: kindValue as CompanyKind,
-                      fileName: file.name,
-                      contentType: file.type,
-                    });
-                  }
-                } catch (caught) {
-                  setError(t(verificationErrorMessageKey(caught)));
-                } finally {
-                  setBusy(false);
-                }
-              })();
+              if (file) uploadFile(file);
             }}
             type="file"
           />
-          <span className="text-xs leading-5 text-[#567176]">{t("uploadHelp")}</span>
-        </label>
+          {uploadedFileName ? (
+            <div className="flex items-center gap-2 rounded-lg bg-[#eaf7f1] px-3 py-2.5 text-sm font-semibold text-[#0f6b54]" role="status">
+              <FileCheck2 className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 truncate">{uploadedFileName}</span>
+              <span className="ms-auto shrink-0 text-xs">{t("uploadComplete")}</span>
+            </div>
+          ) : null}
+          <div
+            className="flex items-start gap-2 text-xs leading-5 text-[#567176]"
+            id="verification-upload-help"
+          >
+            <LockKeyhole className="mt-0.5 size-3.5 shrink-0 text-[#087f78]" aria-hidden="true" />
+            <span>{t("uploadHelp")}</span>
+          </div>
+        </div>
       )}
       {error ? (
         <p className="text-sm font-semibold text-[#9b2c2c]" role="alert">

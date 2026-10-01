@@ -134,6 +134,9 @@ export type EditorialAuthor = {
 export type LocalizedGuideArticle = Omit<GuideArticle, "translations"> &
   LocalizedArticleContent & {
     readonly category: LocalizedEditorialCategory;
+    readonly role?: "pillar" | "cluster" | "standalone";
+    readonly searchVisibility?: "index" | "noindex";
+    readonly editorialReviewedAt?: string;
   };
 
 export type LocalizedEditorialAuthor = Omit<EditorialAuthor, "translations"> &

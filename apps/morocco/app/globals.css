@@ -4,3 +4,29 @@ html[lang="ar"] {
   font-family: "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Tahoma",
     "Noto Sans Variable", sans-serif;
 }
+
+@keyframes workspace-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(-0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+html[dir="rtl"] [class*="workspace-drawer-in"] {
+  animation-name: workspace-drawer-in-rtl;
+}
+
+@keyframes workspace-drawer-in-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

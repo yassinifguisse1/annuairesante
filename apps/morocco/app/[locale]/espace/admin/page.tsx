@@ -3,209 +3,154 @@ import { fetchQuery } from "convex/nextjs";
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import type { ReactNode } from "react";
 
+import {
+  AdminOverviewDashboard,
+  type AdminOverviewCopy,
+} from "@/components/workspace/admin-overview-dashboard";
+import { DashboardShell } from "@/components/workspace/dashboard-shell";
 import { api } from "@/convex/_generated/api";
+import { buildAdminNavigation } from "@/domain/admin-navigation";
+import { type AnalyticsRange, projectRecentAdminLeads } from "@/domain/admin-overview";
 import { Link } from "@/i18n/navigation";
 import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
 
 type WorkspacePageProps = {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ range?: string }>;
 };
 
-const ADMIN_SECTION_KEYS = [
-  "overview",
-  "professionals",
-  "companies",
-  "verification",
-  "crm",
-  "content",
-  "teamAccess",
-  "audit",
-  "claims",
-] as const;
-
-export async function generateMetadata({
-  params,
-}: WorkspacePageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: WorkspacePageProps): Promise<Metadata> {
   const locale = requireAppLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "workspace" });
-
   return {
     title: t("admin.metaTitle"),
     description: t("admin.description"),
-    robots: {
-      index: false,
-      follow: false,
-    },
+    robots: { index: false, follow: false },
   };
 }
 
-export default async function AdminWorkspacePage({
-  params,
-}: WorkspacePageProps) {
+export default async function AdminWorkspacePage({ params, searchParams }: WorkspacePageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
+  const requestedRange = (await searchParams).range;
+  const range: AnalyticsRange = requestedRange === "6_months" ? "6_months" : "12_months";
   const token = await convexAuthNextjsToken();
 
-  if (!token) {
-    redirect(`/${locale}${pathnames.signIn}` as Route);
-  }
+  if (!token) redirect(`/${locale}${pathnames.signIn}` as Route);
 
   const [adminAccess, authorization] = await Promise.all([
-    fetchQuery(api.authorization.queries.getMyAdminAccess, {}, { token }).catch(
-      () => null,
-    ),
-    fetchQuery(
-      api.authorization.queries.getMyAuthorization,
-      {},
-      { token },
-    ).catch(() => null),
+    fetchQuery(api.authorization.queries.getMyAdminAccess, {}, { token }).catch(() => null),
+    fetchQuery(api.authorization.queries.getMyAuthorization, {}, { token }).catch(() => null),
   ]);
   const t = await getTranslations({ locale, namespace: "workspace" });
+  const permissionKeys = authorization?.permissionKeys ?? [];
 
-  if (adminAccess === null) {
+  if (adminAccess === null || !permissionKeys.includes("admin.analytics.read")) {
     return (
-      <AdminFrame>
-        <p className="text-[0.72rem] font-[740] tracking-[0.14em] text-[#9b2c2c] uppercase">
-          {t("admin.deniedEyebrow")}
-        </p>
-        <h1 className="mt-3 font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(1.9rem,4vw,2.5rem)] leading-[1.05] font-medium tracking-[-0.045em] text-[#171d1f] [text-wrap:balance]">
-          {t("admin.deniedTitle")}
-        </h1>
-        <p className="mt-3 max-w-[42rem] text-[1.02rem] leading-7 text-[#29464b] [text-wrap:pretty]">
-          {t("admin.deniedDescription")}
-        </p>
-        <Link
-          className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full border border-[#142d3220] bg-white px-5 text-sm font-bold text-[#29464b] no-underline transition-colors hover:border-[#087f7859] hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
-          href={pathnames.workspaceHome}
-        >
-          {t("admin.returnToAccount")}
-        </Link>
-      </AdminFrame>
+      <div className="mx-auto w-full max-w-3xl rounded-xl border border-[#9b2c2c24] bg-white p-6 shadow-[0_1px_2px_rgba(20,45,50,0.04)] min-[640px]:p-8">
+        <p className="text-[0.72rem] font-[740] tracking-[0.14em] text-[#9b2c2c] uppercase">{t("admin.deniedEyebrow")}</p>
+        <h1 className="mt-3 font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(1.9rem,4vw,2.5rem)] leading-[1.05] font-medium tracking-[-0.045em] text-[#171d1f] [text-wrap:balance]">{t("admin.deniedTitle")}</h1>
+        <p className="mt-3 max-w-[42rem] text-[1.02rem] leading-7 text-[#29464b] [text-wrap:pretty]">{t("admin.deniedDescription")}</p>
+        <Link className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full border border-[#142d3220] bg-white px-5 text-sm font-bold text-[#29464b] no-underline transition-colors hover:border-[#087f7859] hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]" href={pathnames.workspaceHome}>{t("admin.returnToAccount")}</Link>
+      </div>
     );
   }
 
+  const permissions = new Set(permissionKeys);
+  const leadOversightHref = buildAdminNavigation(permissionKeys)
+    .flatMap((group) => group.items)
+    .find((item) => item.key === "leads")?.href;
+
+  const [overview, providerGrowth, leadVolume, leads] = await Promise.all([
+    fetchQuery(api.adminAnalytics.queries.getOverview, {}, { token }),
+    fetchQuery(api.adminAnalytics.queries.getProviderGrowth, { range }, { token }),
+    fetchQuery(api.adminAnalytics.queries.getLeadVolume, { range }, { token }),
+    permissions.has("admin.leads.review")
+      ? fetchQuery(api.leads.adminQueries.listAdminLeadOversight, { paginationOpts: { cursor: null, numItems: 5 } }, { token })
+      : undefined,
+  ]);
+
+  const leadT = await getTranslations({ locale, namespace: "adminLeads" });
+  const leadStatuses = ["new", "contacted", "qualified", "in_progress", "won", "lost"] as const;
+  const leadSources = ["professional_profile", "company_profile", "professional_directory", "company_directory", "home_care_service", "medical_equipment", "city", "other"] as const;
+  const copy: AdminOverviewCopy = {
+    ranges: { "6_months": t("admin.dashboard.ranges.6_months"), "12_months": t("admin.dashboard.ranges.12_months") },
+    kpis: {
+      professionals: t("admin.dashboard.kpis.professionals"),
+      companies: t("admin.dashboard.kpis.companies"),
+      leads: t("admin.dashboard.kpis.leads"),
+      pendingVerification: t("admin.dashboard.kpis.pendingVerification"),
+    },
+    kpiCaptions: {
+      professionals: t("admin.dashboard.kpiCaptions.professionals"),
+      companies: t("admin.dashboard.kpiCaptions.companies"),
+      leads: t("admin.dashboard.kpiCaptions.leads"),
+      pendingVerification: t("admin.dashboard.kpiCaptions.pendingVerification"),
+    },
+    providerGrowthTitle: t("admin.dashboard.providerGrowthTitle"),
+    providerGrowthDescription: t("admin.dashboard.providerGrowthDescription"),
+    totalProviders: t("admin.dashboard.totalProviders"),
+    createdInPeriod: (count) => t("admin.dashboard.createdInPeriod", { count }),
+    providerCompositionTitle: t("admin.dashboard.providerCompositionTitle"),
+    publishedProviders: t("admin.dashboard.publishedProviders"),
+    verifiedProviders: t("admin.dashboard.verifiedProviders"),
+    leadActivityTitle: t("admin.dashboard.leadActivityTitle"),
+    leadActivityDescription: t("admin.dashboard.leadActivityDescription"),
+    providerHealthTitle: t("admin.dashboard.providerHealthTitle"),
+    providerHealthDescription: t("admin.dashboard.providerHealthDescription"),
+    publishedRate: t("admin.dashboard.publishedRate"),
+    publishedRatio: t("admin.dashboard.publishedRatio", {
+      published: overview.providers.professionals.published + overview.providers.companies.published,
+      total: overview.providers.professionals.total + overview.providers.companies.total,
+    }),
+    pipelineTitle: t("admin.dashboard.pipelineTitle"),
+    pipelineDescription: t("admin.dashboard.pipelineDescription"),
+    recentLeadsTitle: t("admin.dashboard.leadsTitle"),
+    recentLeadsDescription: t("admin.dashboard.leadsDescription"),
+    leadsPrivacy: t("admin.dashboard.leadsPrivacy"),
+    leadsEmpty: t("admin.dashboard.leadsEmpty"),
+    viewAllLeads: t("admin.dashboard.viewAllLeads"),
+    professionals: t("admin.dashboard.scope.professional"),
+    companies: t("admin.dashboard.scope.company"),
+    leadType: { professional: leadT("targetType.professional"), company: leadT("targetType.company") },
+    leadStatus: Object.fromEntries(leadStatuses.map((status) => [status, leadT(`status.${status}`)])),
+    leadSource: Object.fromEntries(leadSources.map((source) => [source, leadT(`source.${source}`)])),
+    columns: {
+      provider: t("admin.dashboard.columns.provider"), type: t("admin.dashboard.columns.type"), status: t("admin.dashboard.columns.status"), source: t("admin.dashboard.columns.source"), received: t("admin.dashboard.columns.received"),
+    },
+  };
+
   return (
-    <AdminFrame>
-      <p className="text-[0.72rem] font-[740] tracking-[0.14em] text-[#087f78] uppercase">
-        {t("admin.eyebrow")}
-      </p>
-      <h1 className="mt-3 font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(2rem,5vw,3rem)] leading-[1.02] font-medium tracking-[-0.05em] text-[#171d1f] [text-wrap:balance]">
-        {t("admin.title")}
-      </h1>
-      <p className="mt-3 max-w-[46rem] text-[1.02rem] leading-7 text-[#29464b] [text-wrap:pretty]">
-        {t("admin.description")}
-      </p>
-
-      <dl className="mt-7 grid gap-4 rounded-2xl border border-[#087f7818] bg-[#f4fbf9] px-5 py-5 min-[560px]:grid-cols-2">
-        <div>
-          <dt className="text-[0.72rem] font-bold tracking-[0.11em] text-[#567176] uppercase">
-            {t("admin.authenticatedAs")}
-          </dt>
-          <dd className="mt-1.5 font-['Figtree_Variable','Avenir_Next',sans-serif] text-lg font-semibold text-[#171d1f]">
-            {adminAccess.displayName}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[0.72rem] font-bold tracking-[0.11em] text-[#567176] uppercase">
-            {t("admin.accessLabel")}
-          </dt>
-          <dd className="mt-1.5 font-['Figtree_Variable','Avenir_Next',sans-serif] text-lg font-semibold text-[#09645f]">
-            {adminAccess.accessLevel === "platform_owner"
-              ? t("admin.accessPlatformOwner")
-              : t("admin.accessAdminWorker")}
-          </dd>
-        </div>
-      </dl>
-
-      <section aria-labelledby="admin-sections" className="mt-9">
-        <h2
-          className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-semibold tracking-[-0.025em] text-[#171d1f]"
-          id="admin-sections"
-        >
-          {t("admin.navigationTitle")}
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-[#567176]">
-          {t("admin.navigationDescription")}
-        </p>
-        <ul className="mt-5 grid gap-3 min-[560px]:grid-cols-2">
-          {ADMIN_SECTION_KEYS.filter((section) => {
-            if (section === "claims") {
-              return authorization?.permissionKeys.includes("claims.manage");
-            }
-            if (section === "verification") {
-              return authorization?.permissionKeys.includes(
-                "admin.verification.review",
-              );
-            }
-            return true;
-          }).map((section) => (
-            <li
-              className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-[#142d3212] bg-[#fcfcfa] px-4 py-3"
-              key={section}
+    <DashboardShell
+      actions={
+        <nav aria-label={t("admin.dashboard.rangeLabel")} className="inline-flex rounded-[0.85rem] bg-white p-1 shadow-[0_1px_2px_rgba(20,45,50,0.04)] ring-1 ring-inset ring-[#142d3218]">
+          {(["6_months", "12_months"] as const).map((option) => (
+            <Link
+              aria-current={range === option ? "page" : undefined}
+              className={`inline-flex min-h-11 touch-manipulation items-center rounded-[0.65rem] px-3 text-xs font-[740] no-underline transition-[background-color,color,scale] duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] active:scale-[0.96] ${range === option ? "bg-[#087f78] text-white" : "text-[#526b6f] hover:bg-[#eefaf7]"}`}
+              href={`?range=${option}`}
+              key={option}
             >
-              <span className="text-sm font-bold text-[#29464b]">
-                {t(`admin.sections.${section}`)}
-              </span>
-              {section === "claims" ? (
-                <Link
-                  className="shrink-0 text-[0.68rem] font-bold tracking-[0.08em] text-[#09645f] uppercase underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
-                  href={pathnames.workspaceAdminClaims}
-                >
-                  {t("admin.open")}
-                </Link>
-              ) : section === "verification" ? (
-                <Link
-                  className="shrink-0 text-[0.68rem] font-bold tracking-[0.08em] text-[#09645f] uppercase underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
-                  href={pathnames.workspaceAdminVerification}
-                >
-                  {t("admin.open")}
-                </Link>
-              ) : section === "professionals" &&
-                authorization?.permissionKeys.includes(
-                  "professionals.publish",
-                ) ? (
-                <Link
-                  className="shrink-0 text-[0.68rem] font-bold tracking-[0.08em] text-[#09645f] uppercase underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
-                  href={pathnames.workspaceAdminProfessionals}
-                >
-                  {t("admin.open")}
-                </Link>
-              ) : (
-                <span className="shrink-0 text-[0.68rem] font-bold tracking-[0.08em] text-[#6b8185] uppercase">
-                  {t("admin.comingSoon")}
-                </span>
-              )}
-            </li>
+              {copy.ranges[option]}
+            </Link>
           ))}
-        </ul>
-      </section>
-
-      <Link
-        className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full border border-[#142d3220] bg-white px-5 text-sm font-bold text-[#29464b] no-underline transition-colors hover:border-[#087f7859] hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
-        href={pathnames.workspaceHome}
-      >
-        {t("admin.returnToAccount")}
-      </Link>
-    </AdminFrame>
-  );
-}
-
-function AdminFrame({ children }: { children: ReactNode }) {
-  return (
-    <main
-      className="relative isolate overflow-hidden px-[clamp(0.75rem,2vw,1.8rem)] pt-[clamp(1.5rem,3vw,2.5rem)] pb-[clamp(3rem,6vw,5rem)]"
-      id="contenu-principal"
+        </nav>
+      }
+      description={t("admin.overviewDescription")}
+      eyebrow={t("admin.eyebrow")}
+      title={t("admin.overviewTitle")}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(circle_at_12%_0%,rgba(8,127,120,0.12),transparent_34%),linear-gradient(180deg,#fff8f1_0%,#fcfcfa_68%)]"
+      <AdminOverviewDashboard
+        copy={copy}
+        leadVolume={leadVolume}
+        leadOversightHref={leadOversightHref}
+        locale={locale}
+        overview={overview}
+        providerGrowth={providerGrowth}
+        recentLeads={projectRecentAdminLeads(leads)}
       />
-      <div className="mx-auto w-full max-w-[52rem] overflow-hidden rounded-[1.6rem] border border-[#142d3212] bg-white/95 px-5 py-8 shadow-[0_24px_70px_rgba(35,65,67,0.1)] min-[640px]:px-8 min-[640px]:py-10">
-        {children}
-      </div>
-    </main>
+    </DashboardShell>
   );
 }

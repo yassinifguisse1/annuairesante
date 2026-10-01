@@ -32,6 +32,7 @@ export type LeadSourceKey = (typeof LEAD_SOURCE_KEYS)[number];
 /** Filter values for the read-only status filter: every status plus "all". */
 export const LEAD_STATUS_FILTERS = ["all", ...LEAD_STATUS_KEYS] as const;
 export type LeadStatusFilter = (typeof LEAD_STATUS_FILTERS)[number];
+export type LeadWorkspaceView = "inbox" | "pipeline";
 
 export function isLeadStatusFilter(value: string): value is LeadStatusFilter {
   return (LEAD_STATUS_FILTERS as readonly string[]).includes(value);
@@ -45,6 +46,14 @@ export function resolveLeadStatusFilter(
   return candidate !== undefined && isLeadStatusFilter(candidate)
     ? candidate
     : "all";
+}
+
+/** Keep Inbox and Pipeline as URL-addressable views of the same Leads page. */
+export function resolveLeadWorkspaceView(
+  value: string | string[] | undefined,
+): LeadWorkspaceView {
+  const candidate = Array.isArray(value) ? value[0] : value;
+  return candidate === "pipeline" ? "pipeline" : "inbox";
 }
 
 function isLeadStatusKey(value: string): value is LeadStatusKey {

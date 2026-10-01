@@ -297,7 +297,7 @@ The editorial identity credited on published guide articles inside one Country A
 _Avoid_: Merged professional/author profile, inferred qualification, empty indexable author page
 
 **Lead**:
-A private customer request directed at exactly one Provider target — one Professional **or** one Company, never both and never neither (a schema-level discriminated union enforces the invariant). It carries a contact snapshot preserved as submitted (name, optional email, optional phone, message), typed source attribution with optional context (Service, Equipment Type, City — attribution only, never a capability claim), an optional authenticated requester reference, and a stable language-neutral CRM status (`new`, `contacted`, `qualified`, `in_progress`, `won`, `lost`, defaulting to `new`). Lead contact data is private operational data and never enters any public projection, sitemap, metadata, JSON-LD, or discovery query. Provider CRM access is granted **only** by an active Professional or Company owner/manager membership of that exact target — never by global Admin capability, and (in Step 10.1) never by Company `sales`/`staff`. It is not a message thread, a booking, an order, an ecommerce offer, or an account identity.
+A private customer request directed at exactly one Provider target — one Professional **or** one Company, never both and never neither (a schema-level discriminated union enforces the invariant). It carries a contact snapshot preserved as submitted (name, optional email, optional phone, message), typed source attribution with optional context (Service, Equipment Type, City — attribution only, never a capability claim), an optional authenticated requester reference, and a stable language-neutral CRM status (`new`, `contacted`, `qualified`, `in_progress`, `won`, `lost`, defaulting to `new`). Lead contact data is private operational data and never enters any public projection, sitemap, metadata, JSON-LD, or discovery query. Professional CRM access requires an active owner/manager membership. Company CRM access requires an active owner/manager membership or an active `sales` membership currently assigned to that exact Lead; `staff` and Admin capability without matching membership never grant access. It is not a message thread, a booking, an order, an ecommerce offer, or an account identity.
 _Avoid_: Both-target or target-less Lead, `providerId` string foreign key, email as account identity, storing `authSubject` on the Lead, Admin-capability bypass of membership, SKU/price/stock/inventory, public Lead exposure
 
 **Public Lead Submission**:
@@ -305,5 +305,68 @@ The Step 10.2 write path by which an anonymous or authenticated Visitor creates 
 _Avoid_: Client-set status/requester/timestamps, trusting a client `requesterCountryUserId`, submitting to unpublished targets, returning the private Lead, rendering the message as HTML, raw-IP storage, indexable submission endpoints
 
 **Provider Lead Inbox**:
-The private, read-only workspace in which an active Professional or Company owner/manager views the Leads addressed to that one Provider and opens their contact/request details. Professional and Company inboxes remain isolated even when one Country User manages both, and administrative capability alone never grants access.
-_Avoid_: Global Lead inbox, public CRM, Admin fallback, Company sales/staff access, status mutation, mixed-Provider feed
+The private workspace in which a Professional owner/manager or Company owner/manager views the Leads addressed to that exact Provider. An active Company Sales member gets an indexed, server-filtered “My Leads” inbox containing only Leads currently assigned to their membership. Professional and Company inboxes remain isolated, and administrative capability alone never grants access.
+_Avoid_: Global Lead inbox, public CRM, Admin fallback, client-side assignment filtering, Staff access, mixed-Provider feed
+
+**CRM Pipeline**:
+The operational Leads/CRM view inside the Provider Workspace. It presents six stage columns (`new`, `contacted`, `qualified`, `in_progress`, `won`, `lost`) at `.../leads/pipeline`, alongside the Inbox. A narrow status change is guarded by optimistic concurrency on the Lead's `updatedAt` and writes exactly one `leadStatusEvents` record atomically. Professional and Company owners/managers receive Provider-wide indexed columns; active Company Sales members receive assignment-indexed columns containing only their current Leads. Staff and Admin-without-membership remain denied.
+_Avoid_: Kanban-only (no keyboard control), drag-and-drop as the sole interaction, generic updateLead/mass assignment, client-set status/actor/timestamps, silent stale overwrite, client-side Sales filtering, Lead deletion, per-status count scans
+
+**Lead Status Event**:
+A private, append-only status-transition record (`leadStatusEvents`) written atomically with a genuine Lead status change. It stores the discriminated Provider target (mirroring the Lead), `fromStatus`, `toStatus`, the server-resolved `actorCountryUserId`, and `createdAt`. It never stores `authSubject` or a client-supplied actor, is created only on an actual change (not for a same-status no-op), and is not exposed by any public query. The Step 10.5 activity timeline will consume it; existing pre-10.4 Leads simply begin accumulating events on their next change (no fabricated history).
+_Avoid_: Backfilled `null → new` events, client-supplied actor, authSubject storage, public exposure, event on same-status no-op, cross-target (Professional event pointing at a Company)
+
+**Lead Note**:
+A private, plain-text note (`leadNotes`) attached to one Lead by an authorized CRM member. It supports full CRUD; actor and timestamps are server-owned, and edit/delete use the note's own `updatedAt` as an optimistic-concurrency token independent of `leads.updatedAt`. Deleting a note removes its content entirely — the retained `note_deleted` activity keeps no text. Company Notes remain Company CRM data across reassignment; a currently assigned active Sales member may manage them, while Staff and Admin-without-membership may not. It is never exposed publicly and never rendered as HTML/Markdown.
+_Avoid_: Editing the Lead contact snapshot, mutating `leads.updatedAt` on note change, retaining deleted note content, exposing `createdByCountryUserId`/`authSubject`, HTML/rich-text notes, Staff or Admin-without-membership access
+
+**Lead Follow-up**:
+A private scheduled follow-up (`leadFollowUps`) on one Lead; a Lead may have several. Lifecycle is `scheduled → completed | cancelled` (terminal), with a future `dueAt`, optional description, and server-owned `completedAt`/`cancelledAt`. Overdue is a **derived** presentation state (`scheduled && dueAt < now`), never a stored status. Reschedule/complete/cancel use the follow-up's own version token. It delivers no reminder or notification in this phase.
+_Avoid_: Stored `overdue` status, reminder/notification delivery, reopening terminal follow-ups, mutating `leads.updatedAt`, client-set completion timestamps, calendar integration
+
+**Lead Activity Event**:
+A private, append-only CRM activity record (`leadActivityEvents`) written atomically with a note, follow-up, or Company assignment change (`note_created|updated|deleted`, `follow_up_scheduled|rescheduled|completed|cancelled`, `lead_assigned|reassigned|unassigned`), storing the discriminated target, server actor, and `createdAt`. Assignment events store only minimum member references and are presented as safe display name + role. The Activity timeline merges two separately paginated sources in the UI — these events and Step 10.4 `leadStatusEvents` — plus a synthetic "Lead received" event, newest-first; actor is presented as "you"/"workspace member", never an ID.
+_Avoid_: One combined `.paginate()` across sources, `.collect()` on a growing table, storing deleted note content, exposing actor IDs/`authSubject`, public access, duplicated status events
+
+**Company Lead Assignment**:
+The single current operational owner of one Company Lead, stored separately in `companyLeadAssignments`. An active Company owner/manager may assign, reassign, or unassign an active owner, manager, or Sales membership from the same Company. Assignment grants an active Sales member CRM access only to that exact Lead; it never creates membership, grants Staff access, or changes Professional CRM. Its concurrency token is independent from both Lead status and Notes/Follow-ups, and each real transition writes one Company-only Lead Activity Event atomically.
+_Avoid_: `assignedMemberId` on Lead, client-supplied actor/role/timestamps, cross-Company member, inactive or Staff assignee, Admin fallback, Company-wide read then client filtering, assignment-driven membership
+
+**Admin Lead Oversight**:
+The dedicated read-only Morocco administration view at `/{locale}/espace/admin/leads`, protected by the narrow `admin.leads.review` permission. It exposes only Lead operational metadata and contact-channel presence; Provider CRM contact values, messages, Notes, Follow-ups, assignee identities, requester identity, authorization data, Claims, Verification data, and anti-abuse records remain private and unavailable through this surface. Administrative oversight never grants Provider CRM membership or mutation authority.
+_Avoid_: Global Provider CRM, raw Lead contact values, assignee identity, Admin mutation fallback, public analytics, client-side authorization
+
+**Admin Analytics**:
+The Morocco-only, read-only aggregate view of current platform counts and fixed-range creation series, protected by the exact `admin.analytics.read` permission. It contains no record-level Provider, Lead, Claim, Verification, account, or authentication data and grants no Provider CRM authority.
+_Avoid_: Role-label authorization, cross-country reporting, raw-record export, browser-side table counting, analytics as CRM access
+
+**Admin Provider Management**:
+The Morocco Administrative Workspace inventory of Professional and Company listings at `/{locale}/espace/admin/professionnels` and `/{locale}/espace/admin/entreprises`, protected by `admin.providers.review`. It exposes allowlisted directory metadata, publication state, verification summary, and public contacts so an administrator can inspect who the listings are without entering a Provider Workspace. It is not Provider membership, not CRM, not Claims evidence, and not Verification evidence. Publication remains a separate `professionals.publish` / `companies.publish` capability.
+_Avoid_: Admin as Provider Member, raw document return, public DTO reuse, CRM Notes/Follow-ups, membership identities, city inferred from Service Area
+
+**Editorial Content**:
+The stable, language-neutral Morocco Guide identity with one Public Slug and one
+role (`pillar`, `cluster`, or `standalone`). Localized title/body/SEO/lifecycle
+never live on this structural record. A Cluster has exactly one real Pillar; a
+Pillar and Standalone Guide have no parent.
+_Avoid_: Separate Pillar/Cluster databases, locale-specific slugs, translated columns on the structural record, fabricated Pillar parents
+
+**Editorial Content Locale**:
+One FR, AR, or EN version of Editorial Content with independent
+`draft|in_review|published|archived` lifecycle and `index|noindex` search
+visibility. Public reads require the requested locale itself to be published;
+there is no fallback.
+_Avoid_: French fallback for missing EN, published-equals-indexable assumption, arbitrary HTML/MDX, shared cross-locale status
+
+**Editorial Contributor**:
+An explicit public editorial Author or optional Reviewer attached to one
+localized content version. Editorial approval is not medical review, and a
+Country User is not automatically an Author or Reviewer.
+_Avoid_: Inferred credentials, Admin-as-reviewer, authSubject in public data, automatic “medically reviewed” claims
+
+**Editorial Entity Relation**:
+A typed, indexed relationship from Editorial Content to one real Morocco
+directory taxonomy/geography entity with minimal `primary|related` meaning.
+The target ID is validated against its expected table and a deterministic
+type/slug key supports bounded reverse lookup.
+_Avoid_: Raw URL as canonical relationship, untyped ID strings, full-table reverse scans, cross-country targets

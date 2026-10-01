@@ -2,6 +2,7 @@ import { RotateCcw } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { AppPageLink } from "@/components/routing/app-page-link";
+import { SelectField } from "@/components/ui/select";
 import type {
   HomeCareDirectoryFilters,
   HomeCareDirectorySort,
@@ -119,17 +120,18 @@ export async function HomeCareFiltersForm({
           >
             {t("language")}
           </label>
-          <select
+          <SelectField
             className="min-h-11 w-full rounded-xl border border-[#142d3224] bg-white px-3 text-sm font-semibold text-[#142d32] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
             defaultValue={filters.language ?? ""}
             id={`${idPrefix}-language`}
             name="language"
-          >
-            <option value="">{t("allLanguages")}</option>
-            <option value="fr">{t("languages.fr")}</option>
-            <option value="ar">{t("languages.ar")}</option>
-            <option value="en">{t("languages.en")}</option>
-          </select>
+            options={[
+              { value: "", label: t("allLanguages") },
+              { value: "fr", label: t("languages.fr") },
+              { value: "ar", label: t("languages.ar") },
+              { value: "en", label: t("languages.en") },
+            ]}
+          />
         </div>
       ) : null}
 

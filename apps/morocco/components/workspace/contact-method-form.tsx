@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { SelectField } from "@/components/ui/select";
 import {
   fieldClassName,
   primaryButtonClassName,
@@ -51,22 +52,20 @@ export function ContactMethodForm({
         <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
           {t("contactType")}
         </span>
-        <select
+        <SelectField
           className={fieldClassName}
-          onChange={(event) =>
+          onValueChange={(value) =>
             setDraft((current) => ({
               ...current,
-              type: event.target.value as ContactDraft["type"],
+              type: value as ContactDraft["type"],
             }))
           }
+          options={CONTACT_TYPES.map((type) => ({
+            value: type,
+            label: t(`contactTypes.${type}`),
+          }))}
           value={draft.type}
-        >
-          {CONTACT_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {t(`contactTypes.${type}`)}
-            </option>
-          ))}
-        </select>
+        />
       </label>
       <label className="grid gap-1.5">
         <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">

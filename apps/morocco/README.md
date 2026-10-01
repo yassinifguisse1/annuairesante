@@ -2,6 +2,181 @@
 
 Country Application for Morocco. Isolated Next.js app, Convex deployment, and Country Configuration. Do not import from other country apps.
 
+## Internal Editorial Studio (Step 11.3)
+
+The Editorial CMS is a **fourth, separate surface** at `/{locale}/studio/**` for
+the internal Annuaire Santé editorial/SEO team. It is **not** part of Country
+Administration (`/espace/admin`), the Account/Provider Workspace (`/espace`), or
+the public site, and it has its own security boundary.
+
+**Two-layer authorization** (both required, enforced server-side):
+
+1. An **active internal team membership** — `internalTeamMembers` (a new,
+   separate table; not a Country role and not an admin permission). It stores no
+   `authSubject`, email copy, or global role strings; `countryUsers` remains the
+   sole authentication identity.
+2. A required **editorial capability** — `editorial.read` (enter/read),
+   `editorial.manage` (create/edit/submit), `editorial.publish`
+   (publish/archive/indexability), held per-member in `internalTeamPermissions`.
+
+`platform_owner`, `hasAdminAccess`, `platform.settings.manage`, and every other
+Country Admin permission grant **no** Studio access. Studio capabilities are
+never seeded into the admin `permissions` catalog, never returned by
+`getMyAuthorization`/`getSecurityCatalog`, and never grantable through admin
+delegation, so a Country Admin/Platform Owner cannot see, delegate, or
+self-assign internal-team access. `convex/studio/helpers.ts`
+(`resolveStudioAccess` / `requireStudioMember` / `requireStudioPermission`)
+enforces both layers; `lib/studio-access.ts` gates every `/studio` route and
+redirects a denied caller to the public site, never to `/espace/admin`. All
+`/studio/**` pages are `noindex, nofollow`, excluded from the sitemap and public
+hreflang.
+
+### Internal-team bootstrap (development)
+
+The first internal member is provisioned only through controlled deployment
+access — an env-gated `internalMutation`, never a public mutation or admin UI:
+
+```bash
+npx convex env set STUDIO_BOOTSTRAP_AUTH_SUBJECT "<the initial member's authSubject>"
+npx convex run studio/bootstrap:bootstrapInternalStudioOwner '{"authSubject":"<the same authSubject>"}'
+npx convex env remove STUDIO_BOOTSTRAP_AUTH_SUBJECT
+```
+
+The bootstrap refuses once any active internal member exists and requires the
+configured subject to match an active `countryUsers` record. It grants the
+initial member all three editorial capabilities. Broader internal-team
+management (invite/suspend/permission grants) is deferred to a later slice.
+
+### Step 11.3 scope
+
+This step delivers the Studio **security boundary + surface + BoardUI-inspired
+UI foundation** (shell, navigation, Overview, Content inventory, Content editor
+with per-locale FR/AR/EN + SEO controls, Review queue, Pillars, Media library,
+Authors, Categories). The Studio screens currently render from clearly-marked
+presentation fixtures (`components/studio/editorial-fixtures.ts`). The real
+Studio read model, authorized editorial write mutations, the normalized Media
+storage domain, live draft preview, and the isolated Studio audit projection are
+the next slice; the Step 11.2 public editorial domain and published-only public
+reads are unchanged.
+
+## Admin analytics overview
+
+`/{locale}/espace/admin` is the Morocco Platform Owner control center. It reads
+small server-aggregated DTOs for Provider lifecycle/verification counts, the
+Lead pipeline, moderation workload, monthly Provider creation, and monthly Lead
+volume. The dashboard uses the narrow `admin.analytics.read` permission:
+Platform Owner receives it from the seeded role; every other Admin needs an
+explicit effective grant. Provider membership and Admin Lead oversight do not
+imply analytics access.
+
+Historical charts support fixed 6- and 12-month UTC calendar windows and label
+creation counts as records created, not population growth. The optional recent
+Lead panel reuses the bounded privacy-safe Admin oversight projection and is
+shown only with `admin.leads.review`. It contains no contact values, messages,
+Notes, Follow-ups, assignee identities, requester IDs, or authorization data.
+
+The aggregate component, transactional maintenance, and development backfill
+runbook are documented in `convex/README.md`. No cross-country data or shared
+Convex deployment is involved.
+
+## Lead milestone locked (Step 10.7)
+
+The private Administrative Workspace now includes a dedicated, read-only Lead
+oversight route at `/{locale}/espace/admin/leads`. It is protected independently
+by `admin.leads.review`, uses URL-backed Provider-type and status filters, and
+reads newest-first through bounded Convex cursor pagination. The permission is
+inherited by Platform Owner and Country Admin under the current Morocco role
+policy; Platform Admin and Country Staff remain default-deny unless explicitly
+granted it.
+
+The Admin projection is deliberately narrower than Provider CRM: it exposes the
+Lead ID, safe Provider name/slug, target type, status, source, anonymous versus
+authenticated requester classification, email/phone presence booleans, Company
+assignment presence, and timestamps. It never exposes contact values, request
+messages, Notes, Follow-ups, assignee identities, requester identifiers,
+memberships, roles, permissions, Claims, Verification data, submission tokens,
+or rate-limit records. The Admin surface has no mutation controls and grants no
+Provider CRM access.
+
+Step 10 is complete for the requested Leads + CRM foundation: schema and
+privacy boundaries, public submission and anti-abuse, Provider Inbox/detail,
+Pipeline/status concurrency, Notes/Follow-ups/Activity, Company assignment with
+Sales assigned-only access, and Admin Lead Oversight. Lead deletion/retention,
+reminder delivery, notifications, automatic assignment, workload analytics,
+revenue/order features, and broader Admin case-management remain out of scope.
+
+## Company Lead assignment and team CRM permissions (Step 10.6)
+
+Company owners/managers retain Company-wide Inbox, Pipeline, status, Notes,
+Follow-ups, and Activity access. They can assign, reassign, or explicitly
+unassign a Company Lead to an active same-Company `owner`, `manager`, or `sales`
+membership from the Lead detail Assignment section. Assignment has its own
+optimistic-concurrency token and never changes `Lead.updatedAt`.
+
+Active Sales members enter the Company CRM through “My Leads.” Inbox and all six
+Pipeline columns query assignment indexes server-side and contain only their
+current assignments; no Company-wide list is sent to the browser. For a current
+assignment, Sales may update status and manage/read the existing Company Notes,
+Follow-ups, and Activity. Reassignment, membership archival, Country User
+suspension, or a role change to Staff revokes access on the next operation.
+Staff and Admin-without-membership remain denied. Professional CRM is unchanged.
+
+Assignment events (`lead_assigned`, `lead_reassigned`, `lead_unassigned`) appear
+in the existing private timeline using safe member display names/roles only. The
+UI is localized in EN/FR/AR, supports RTL, labeled native selects, explicit
+unassign confirmation, visible keyboard focus, and announced result/conflict
+states. No Admin oversight, invitation flow, analytics, notifications, or Lead
+deletion is introduced.
+
+## Notes, follow-ups & activity (Step 10.5)
+
+The Lead detail view adds three private CRM sections (`lead-crm-sections.tsx`
+composing `lead-notes-panel`, `lead-follow-ups-panel`, `lead-activity-timeline`)
+below the existing header/contact/request; Inbox and Pipeline are unchanged.
+
+- **Private notes**: add / edit / delete (with confirmation), plain‑text only,
+  each edit/delete guarded by the note's own version (`CRM_STALE` conflict shown
+  and reconciled reactively — independent of Lead status concurrency).
+- **Follow‑ups**: schedule, reschedule, complete, cancel; a "Next follow‑up"
+  summary; overdue is derived (`scheduled && dueAt < now`), not stored;
+  completed/cancelled are terminal.
+- **Activity timeline**: newest‑first merge of Lead received + Step 10.4 status
+  changes + note/follow‑up events, with **Load more** per source and actor shown
+  as “You”/“A workspace member” (never an ID). Note/follow‑up text renders as
+  inert plain text (no HTML/Markdown).
+
+All CRM data stays on the `noindex,nofollow` routes and never appears in URLs,
+metadata, JSON‑LD, sitemap, or public DTOs. Step 10.5 adds no reminders,
+notifications, Admin oversight, or Lead deletion; Step 10.6 later extends only
+Company CRM through current assignment.
+
+## CRM Pipeline (Step 10.4)
+
+The Leads/CRM module inside each Provider Workspace adds a Pipeline view beside
+the Step 10.3 Inbox, with an Inbox ↔ Pipeline switch:
+
+- `/{locale}/espace/professionnel/{slug}/leads/pipeline`
+- `/{locale}/espace/entreprise/{slug}/leads/pipeline`
+
+The Pipeline shows six status columns (New, Contacted, Qualified, In progress,
+Won, Lost); each column is an independent indexed, bounded, paginated query
+(`by_{professional,company}_status_and_created`, load-more, page size 12) — never
+a whole-table read or client-side grouping. Every card and the Lead detail carry
+a keyboard-accessible status control (a `<select>` + explicit Move button; no
+drag-and-drop). Status changes go through `updateProfessionalLeadStatus` /
+`updateCompanyLeadStatus` (owner/manager only; sales/staff and Admin-without-
+membership denied; cross-Provider/target rejected), guarded by optimistic
+concurrency on the Lead's `updatedAt` (`expectedUpdatedAt`) — a stale write shows
+a localized conflict and refreshes rather than overwriting — and each genuine
+change writes one `leadStatusEvents` record atomically (same-status is an
+idempotent no-op with no event). Transitions are a flexible graph, not a fixed
+sequence. Convex reactivity moves a Lead between columns and updates Inbox
+filters with no reload. Routes stay `noindex, nofollow`; no Lead PII in URLs.
+
+Step 10.4 adds no notes, follow-ups, reminders, activity-timeline UI,
+assignment, Company sales/staff access, Admin oversight, notifications, revenue,
+or Lead deletion.
+
 ## Provider Lead Inbox (Step 10.3)
 
 Each Provider dashboard now links to a private, read-only Lead Inbox:
@@ -52,6 +227,26 @@ boundary. Public submission and the read-only Provider Lead Inbox now exist;
 Provider-created Lead mutations and later CRM workflows remain out of scope.
 See `convex/README.md` for the full contract.
 
+## Admin configuration UI
+
+The permission-aware Morocco Admin sidebar exposes Configuration modules only
+when their routes and backend contracts are real. `geography.manage` enables
+`/{locale}/espace/admin/geographie`; `taxonomy.manage` enables
+`/{locale}/espace/admin/taxonomies`. Both screens reuse the existing bounded
+active-catalog reads and permission-checked create/update/archive mutations,
+remain `noindex, nofollow`, and are localized in French, Arabic, and English.
+
+The Security group is also permission-aware. Roles & Permissions appears only
+when the caller has both `platform.roles.manage` and
+`platform.permissions.manage`; it is a read-only inspection of all seeded
+administrative and Provider-workspace system roles and their permission
+relationships. Audit appears only with
+`platform.audit.read` and uses a newest-first, cursor-paginated, date-filtered
+safe DTO. Neither screen exposes database IDs, auth subjects, account emails,
+invitation records, or raw metadata. Worker roster and assignment management
+remain intentionally absent because no bounded privacy-safe worker projection
+is available in this scope.
+
 ## Provider workspace (Step 5.5)
 
 Authenticated users manage listings in a **Provider Workspace**, not CRM.
@@ -67,8 +262,13 @@ Authenticated users manage listings in a **Provider Workspace**, not CRM.
 | `/{locale}/espace/entreprise/{slug}`    | Private Company dashboard                                |
 | `/{locale}/espace/entreprise/{slug}/leads` | Company Lead Inbox                                    |
 | `/{locale}/espace/admin`                | Platform administration (moderation remains admin-owned) |
-| `/{locale}/espace/admin/professionnels` | Professional publication queue (`professionals.publish`) |
+| `/{locale}/espace/admin/professionnels` | Professional inventory (`admin.providers.review`) and publication (`professionals.publish`) |
+| `/{locale}/espace/admin/professionnels/{slug}` | Professional Admin detail |
+| `/{locale}/espace/admin/entreprises` | Company inventory (`admin.providers.review`) |
+| `/{locale}/espace/admin/entreprises/{slug}` | Company Admin detail |
 | `/{locale}/espace/admin/revendications` | Review Claims with `claims.manage`                       |
+| `/{locale}/espace/admin/roles` | Inspect system Roles & Permissions (both owner-only management permissions required) |
+| `/{locale}/espace/admin/audit` | Inspect the privacy-safe authorization Audit (`platform.audit.read`) |
 
 Public canonical URLs stay `/{locale}/professionnel/{slug}` and `/{locale}/entreprise/{slug}`. Workspace routes are `noindex, nofollow` and are not sitemap or hreflang landings.
 
@@ -174,7 +374,7 @@ discovery aids: `/espace/admin` and its children retain their server-side
 permission checks. Bare `platform_admin` and `country_staff` role labels do not
 qualify without an effective administrative permission.
 
-Admin remains responsible for publication, suspension, moderation, and exceptional support. Professional publication has a minimal Admin moderation queue at `/{locale}/espace/admin/professionnels` for users with `professionals.publish`. Other admin create/publish mutations remain available as operator capabilities where no UI exists yet.
+Admin remains responsible for publication, suspension, moderation, and exceptional support. Admin Provider Management at `/{locale}/espace/admin/professionnels` and `/{locale}/espace/admin/entreprises` is gated by `admin.providers.review`. Publication actions still require `professionals.publish` or `companies.publish`.
 
 ## Self-creation security
 
@@ -302,6 +502,24 @@ runs in production seeds and never invents taxonomy/geography.
 
 Do not seed fake providers. Create test listings only through legitimate UI and
 administrative workflows.
+
+## Editorial content domain (Step 11.2)
+
+Public Guides, Authors, homepage/city Guide cards, and sitemap Guide entries now
+read from the Morocco Convex deployment through explicit published-only DTOs.
+Localized FR/AR/EN records publish independently and never fall back. The legacy
+`config/editorial.ts` fixture is retained only as deterministic migration input
+and for fixture regression tests; it is not imported by public runtime pages.
+
+The internal development migration is:
+
+```bash
+pnpm --filter @annuaire-sante/morocco exec convex run editorial/migration:migrateExistingGuides
+```
+
+Run it only against the intended Morocco development deployment. It is
+idempotent and non-destructive. See `docs/editorial-domain.md` for the model,
+invariants, security boundary, and migration map.
 
 ## Commands
 

@@ -2,21 +2,28 @@ import {
   paginationOptsValidator,
   paginationResultValidator,
 } from "convex/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import { query } from "../_generated/server";
 import { appLocaleValidator } from "../localization";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   assertLeadPageSize,
-  requireCompanyLead,
   requireCompanyLeadAccess,
+  requireCompanyLeadWorkspaceAccess,
   requireProfessionalLead,
   requireProfessionalLeadAccess,
 } from "./helpers";
+import {
+  findCompanyLeadAssignment,
+  loadCompanyLeadAssignmentMap,
+  presentCompanyLeadAssignment,
+  presentCompanyLeadAssignmentRows,
+} from "./assignmentHelpers";
 import { createLeadPresenter, presentLead } from "./present";
 import {
   companyLeadContextValidator,
+  companyLeadDtoValidator,
   leadDtoValidator,
   leadStatusValidator,
   professionalLeadContextValidator,
@@ -62,15 +69,25 @@ export const getCompanyLeadContextBySlug = query({
       .unique();
     if (company === null) return null;
     try {
-      await requireCompanyLeadAccess(ctx, company._id);
-    } catch {
-      return null;
+      const access = await requireCompanyLeadWorkspaceAccess(ctx, company._id);
+      return {
+        companyId: company._id,
+        slug: company.slug,
+        displayName: company.displayName,
+        membershipRole: access.membership.role,
+        accessScope: access.scope,
+      };
+    } catch (error) {
+      const code =
+        error instanceof ConvexError &&
+        typeof error.data === "object" &&
+        error.data !== null &&
+        "code" in error.data
+          ? error.data.code
+          : null;
+      if (code === "FORBIDDEN" || code === "LEAD_NOT_FOUND") return null;
+      throw error;
     }
-    return {
-      companyId: company._id,
-      slug: company.slug,
-      displayName: company.displayName,
-    };
   },
 });
 
@@ -154,13 +171,63 @@ export const listCompanyLeads = query({
     status: v.optional(leadStatusValidator),
     paginationOpts: paginationOptsValidator,
   },
-  returns: paginationResultValidator(leadDtoValidator),
+  returns: paginationResultValidator(companyLeadDtoValidator),
   handler: async (ctx, args) => {
     assertLeadPageSize(args.paginationOpts);
-    const { company } = await requireCompanyLeadAccess(ctx, args.companyId);
+    const access = await requireCompanyLeadWorkspaceAccess(
+      ctx,
+      args.companyId,
+    );
+    const { company } = access;
     const provider = { slug: company.slug, displayName: company.displayName };
     const status = args.status;
     const present = createLeadPresenter(ctx, args.locale);
+    if (access.scope === "assigned_only") {
+      const result =
+        status === undefined
+          ? await ctx.db
+              .query("companyLeadAssignments")
+              .withIndex("by_company_member_and_created", (index) =>
+                index
+                  .eq("companyId", args.companyId)
+                  .eq("assigneeCompanyMemberId", access.membership._id),
+              )
+              .order("desc")
+              .paginate(args.paginationOpts)
+          : await ctx.db
+              .query("companyLeadAssignments")
+              .withIndex("by_company_member_status_and_created", (index) =>
+                index
+                  .eq("companyId", args.companyId)
+                  .eq("assigneeCompanyMemberId", access.membership._id)
+                  .eq("leadStatus", status),
+              )
+              .order("desc")
+              .paginate(args.paginationOpts);
+      const presentedAssignments = await presentCompanyLeadAssignmentRows(
+        ctx,
+        result.page,
+      );
+      const leads = await Promise.all(
+        result.page.map(async (assignment) => {
+          const lead = await ctx.db.get("leads", assignment.leadId);
+          if (
+            lead === null ||
+            lead.targetType !== "company" ||
+            lead.companyId !== args.companyId ||
+            lead.status !== assignment.leadStatus
+          ) {
+            throw new Error("Invalid Company Lead assignment read model");
+          }
+          return {
+            ...(await present(lead, provider)),
+            assignment: presentedAssignments.get(assignment._id)!,
+          };
+        }),
+      );
+      return { ...result, page: leads };
+    }
+
     const result =
       status === undefined
         ? await ctx.db
@@ -177,10 +244,18 @@ export const listCompanyLeads = query({
             )
             .order("desc")
             .paginate(args.paginationOpts);
+    const assignments = await loadCompanyLeadAssignmentMap(
+      ctx,
+      args.companyId,
+      result.page.map((lead) => lead._id),
+    );
     return {
       ...result,
       page: await Promise.all(
-        result.page.map((lead) => present(lead, provider)),
+        result.page.map(async (lead) => ({
+          ...(await present(lead, provider)),
+          assignment: assignments.get(lead._id) ?? null,
+        })),
       ),
     };
   },
@@ -192,15 +267,69 @@ export const getCompanyLead = query({
     leadId: v.id("leads"),
     locale: appLocaleValidator,
   },
-  returns: leadDtoValidator,
+  returns: companyLeadDtoValidator,
   handler: async (ctx, args) => {
-    const { company } = await requireCompanyLeadAccess(ctx, args.companyId);
-    const lead = await requireCompanyLead(ctx, args.companyId, args.leadId);
-    return await presentLead(
+    const { company, lead } = await requireCompanyLeadAccess(
       ctx,
-      lead,
-      { slug: company.slug, displayName: company.displayName },
-      args.locale,
+      args.companyId,
+      args.leadId,
     );
+    const assignment = await findCompanyLeadAssignment(
+      ctx,
+      args.companyId,
+      args.leadId,
+    );
+    return {
+      ...(await presentLead(
+        ctx,
+        lead,
+        { slug: company.slug, displayName: company.displayName },
+        args.locale,
+      )),
+      assignment: await presentCompanyLeadAssignment(ctx, assignment),
+    };
+  },
+});
+
+/**
+ * Route-safe counterpart used by the reactive Company detail screen. It keeps
+ * the strict `getCompanyLead` API for direct/backend authorization checks while
+ * mapping an active user's missing/revoked membership or assignment to the
+ * same null state as an unknown Lead. This prevents a normal reassignment from
+ * surfacing an authorization exception through React during navigation/refresh.
+ */
+export const getCompanyLeadForWorkspace = query({
+  args: {
+    companyId: v.id("companies"),
+    leadId: v.id("leads"),
+    locale: appLocaleValidator,
+  },
+  returns: v.union(companyLeadDtoValidator, v.null()),
+  handler: async (ctx, args) => {
+    // Unauthenticated callers still receive the canonical backend denial.
+    await requireActiveCountryUser(ctx);
+    try {
+      const { company, lead } = await requireCompanyLeadAccess(
+        ctx,
+        args.companyId,
+        args.leadId,
+      );
+      const assignment = await findCompanyLeadAssignment(
+        ctx,
+        args.companyId,
+        args.leadId,
+      );
+      return {
+        ...(await presentLead(
+          ctx,
+          lead,
+          { slug: company.slug, displayName: company.displayName },
+          args.locale,
+        )),
+        assignment: await presentCompanyLeadAssignment(ctx, assignment),
+      };
+    } catch {
+      return null;
+    }
   },
 });
