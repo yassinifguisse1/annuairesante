@@ -1,13 +1,11 @@
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Suspense } from "react";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { AuthAccountControl } from "@/components/auth/auth-account-control";
 import { LanguageSelector } from "@/components/navigation/language-selector";
 import { NavigationLinks } from "@/components/navigation/navigation-links";
-import { AddActivityLink } from "@/components/workspace/add-activity-link";
 import { MAIN_NAV_ITEMS } from "@/config/navigation";
 import { Link } from "@/i18n/navigation";
 
@@ -41,8 +39,24 @@ export async function Navbar() {
           <Suspense>
             <LanguageSelector compact />
           </Suspense>
-          <AuthAccountControl />
-          <AddActivityLink />
+          <Link
+            className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-full px-3.5 text-center text-[0.81rem] font-bold text-[#29464b] no-underline transition-colors hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
+            href="#connexion"
+          >
+            {t("login")}
+          </Link>
+          <Link
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-[#087f78] px-4.5 text-center text-[0.81rem] font-bold text-white no-underline shadow-[0_8px_20px_rgba(8,127,120,0.18)] transition hover:-translate-y-px hover:bg-[#09645f] hover:shadow-[0_12px_24px_rgba(8,127,120,0.24)] focus-visible:outline-3 focus-visible:outline-[#087f7875] active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none"
+            href="#ajouter-activite"
+          >
+            {t("addActivity")}
+            <ArrowUpRight
+              className="rtl:-scale-x-100"
+              aria-hidden="true"
+              size={17}
+              strokeWidth={2}
+            />
+          </Link>
         </div>
 
         <details className="group/menu relative justify-self-end min-[1280px]:hidden">
@@ -67,8 +81,24 @@ export async function Navbar() {
               <Suspense>
                 <LanguageSelector />
               </Suspense>
-              <AuthAccountControl layout="stack" />
-              <AddActivityLink className="col-span-full" fullWidth />
+              <Link
+                className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-full border border-[#142d321c] px-3.5 text-center text-[0.81rem] font-bold text-[#29464b] no-underline transition-colors hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
+                href="#connexion"
+              >
+                {t("login")}
+              </Link>
+              <Link
+                className="col-span-full inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-[#087f78] px-4 text-center text-[0.81rem] font-bold text-white no-underline shadow-[0_8px_20px_rgba(8,127,120,0.18)] transition-colors hover:bg-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
+                href="#ajouter-activite"
+              >
+                {t("addActivity")}
+                <ArrowUpRight
+                  className="rtl:-scale-x-100"
+                  aria-hidden="true"
+                  size={17}
+                  strokeWidth={2}
+                />
+              </Link>
             </div>
           </div>
         </details>

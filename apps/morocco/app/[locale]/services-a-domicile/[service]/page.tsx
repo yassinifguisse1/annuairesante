@@ -1,25 +1,25 @@
 import type { Metadata } from "next";
-import { serializeJsonLd } from "@/seo/json-ld";
 import { notFound } from "next/navigation";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
-import { PublicProviderDiscoveryPage } from "@/components/public-directory/public-discovery-pages";
+import { HomeCareDirectoryPage } from "@/components/home-care/home-care-directory-page";
 import {
-  getPublicService,
-  getPublishedCompanyCards,
-  getPublishedProfessionalCards,
-} from "@/lib/public-directory";
-import type { DirectorySearchParams } from "@/routing/filters";
+  findHomeCareService,
+  getHomeCareDirectoryIndexability,
+  HOME_CARE_SERVICES,
+  localizeHomeCareService,
+  queryHomeCareDirectory,
+} from "@/config/home-care-directory";
+import { EMPTY_HOME_CARE_DIRECTORY_FILTERS } from "@/domain/home-care-directory";
+import { routing } from "@/i18n/routing";
 import {
-  parseDiscoveryPaginationParams,
-  serializeDiscoveryPaginationParams,
+  parseHomeCareDirectoryParams,
+  type DirectorySearchParams,
 } from "@/routing/filters";
-import { pathnames } from "@/routing/pathnames";
 import {
   redirectHomeCareServiceIfNeeded,
   requireAppLocale,
 } from "@/routing/resolve";
-import { withSearchParams } from "@/routing/routes";
 import { buildServiceMetadata } from "@/seo/builders";
 import { buildHomeCareDirectoryJsonLd } from "@/seo/home-care-directory-json-ld";
 import { metadataWithFilters } from "@/seo/page-metadata";
@@ -29,64 +29,54 @@ type HomeCareServicePageProps = {
   searchParams: Promise<DirectorySearchParams>;
 };
 
-export const dynamic = "force-dynamic";
+export const dynamicParams = false;
 
-async function serviceResults(
-  locale: ReturnType<typeof requireAppLocale>,
-  serviceSlug: string,
-  pageSize: number,
-  cursors: { professionalCursor?: string; companyCursor?: string },
-) {
-  return await Promise.all([
-    getPublishedProfessionalCards({
+export function generateStaticParams() {
+  return routing.locales.flatMap((locale) =>
+    HOME_CARE_SERVICES.map((service) => ({
       locale,
-      filters: { serviceSlug, verified: false },
-      pageSize,
-      ...(cursors.professionalCursor
-        ? { cursor: cursors.professionalCursor }
-        : {}),
-    }),
-    getPublishedCompanyCards({
-      locale,
-      filters: {
-        serviceSlug,
-        verified: false,
-        sale: false,
-        rental: false,
-        delivery: false,
-        installation: false,
-        maintenance: false,
-      },
-      pageSize,
-      ...(cursors.companyCursor ? { cursor: cursors.companyCursor } : {}),
-    }),
-  ]);
+      service: service.slug,
+    })),
+  );
+}
+
+function requireService(slug: string) {
+  const service = findHomeCareService(slug);
+  if (!service) notFound();
+  return service;
+}
+
+function getBaseResultCount(locale: "fr" | "ar", serviceSlug: string) {
+  return queryHomeCareDirectory({
+    locale,
+    serviceSlug,
+    filters: EMPTY_HOME_CARE_DIRECTORY_FILTERS,
+    sort: "relevance",
+    limit: 1,
+  }).total;
 }
 
 export async function generateMetadata({
   params,
   searchParams,
 }: HomeCareServicePageProps): Promise<Metadata> {
-  const { locale: localeParam, service: slug } = await params;
+  const { locale: localeParam, service: serviceSlug } = await params;
   const locale = requireAppLocale(localeParam);
-  redirectHomeCareServiceIfNeeded(locale, slug);
-  const service = await getPublicService(slug, locale);
-  if (!service) notFound();
-  const [professionals, companies] = await serviceResults(
-    locale,
-    service.slug,
-    1,
-    {},
-  );
+  redirectHomeCareServiceIfNeeded(locale, serviceSlug);
+  const service = localizeHomeCareService(requireService(serviceSlug), locale);
+  const indexability = getHomeCareDirectoryIndexability({
+    kind: "service",
+    resultCount: getBaseResultCount(locale, service.slug),
+  });
+
   return metadataWithFilters(
     buildServiceMetadata({
       locale,
-      name: service.name ?? service.slug,
+      name: service.name,
       slug: service.slug,
-      indexability:
-        professionals.items.length + companies.items.length > 0
-          ? "indexable"
-          : "noindex",
+      title: service.seoTitle,
+      description: service.seoDescription,
+      indexability: indexability.status,
     }),
     searchParams,
   );
@@ -96,67 +86,54 @@ export default async function HomeCareServicePage({
   params,
   searchParams,
 }: HomeCareServicePageProps) {
-  const { locale: localeParam, service: slug } = await params;
+  const { locale: localeParam, service: serviceSlug } = await params;
   const locale = requireAppLocale(localeParam);
   setRequestLocale(locale);
-  redirectHomeCareServiceIfNeeded(locale, slug);
-  const service = await getPublicService(slug, locale);
-  if (!service) notFound();
-  const resolvedSearchParams = await searchParams;
-  const cursors = parseDiscoveryPaginationParams(resolvedSearchParams);
-  const [[professionals, companies], t] = await Promise.all([
-    serviceResults(locale, service.slug, 12, cursors),
-    getTranslations("homeCareDirectory"),
-  ]);
-  const name = service.name ?? service.slug;
-  const path = pathnames.homeCareService(service.slug) as `/${string}`;
+  redirectHomeCareServiceIfNeeded(locale, serviceSlug);
+  const service = localizeHomeCareService(requireService(serviceSlug), locale);
+  const query = parseHomeCareDirectoryParams(await searchParams);
+  const result = queryHomeCareDirectory({
+    locale,
+    serviceSlug: service.slug,
+    filters: query.filters,
+    sort: query.sort,
+    ...(query.cursor ? { cursor: query.cursor } : {}),
+    limit: 3,
+  });
+  const indexability = getHomeCareDirectoryIndexability({
+    kind: "service",
+    resultCount: getBaseResultCount(locale, service.slug),
+  });
   const document = buildServiceMetadata({
     locale,
-    name,
+    name: service.name,
     slug: service.slug,
-    indexability:
-      professionals.items.length + companies.items.length > 0
-        ? "indexable"
-        : "noindex",
+    title: service.seoTitle,
+    description: service.seoDescription,
+    indexability: indexability.status,
   });
   const jsonLd = buildHomeCareDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
+
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         type="application/ld+json"
       />
-      <PublicProviderDiscoveryPage
+      <HomeCareDirectoryPage
         breadcrumbs={document.breadcrumbs}
-        companies={companies}
-        companiesNextHref={
-          companies.isDone
-            ? undefined
-            : withSearchParams(
-                path,
-                serializeDiscoveryPaginationParams({
-                  professionalCursor: cursors.professionalCursor,
-                  companyCursor: companies.continueCursor,
-                }),
-              )
-        }
-        eyebrow={t("eyebrow")}
-        intro={t("context.serviceBody")}
-        professionals={professionals}
-        professionalsNextHref={
-          professionals.isDone
-            ? undefined
-            : withSearchParams(
-                path,
-                serializeDiscoveryPaginationParams({
-                  professionalCursor: professionals.continueCursor,
-                  companyCursor: cursors.companyCursor,
-                }),
-              )
-        }
-        title={name}
+        canonicalPath={document.canonicalPath}
+        context="service"
+        filters={query.filters}
+        intro={service.intro}
+        locale={locale}
+        result={result}
+        serviceName={service.name}
+        serviceSlug={service.slug}
+        sort={query.sort}
+        title={service.h1}
       />
     </>
   );

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
@@ -10,11 +9,9 @@ import {
 import {
   getAuthorById,
   getPublishedArticleBySlug,
-  listArticleLocales,
   listPublishedArticles,
   listRelatedArticles,
 } from "@/config/editorial";
-import { routing } from "@/i18n/routing";
 import { requireAppLocale, redirectGuideIfNeeded } from "@/routing/resolve";
 import { buildGuideMetadata } from "@/seo/builders";
 import { buildArticleJsonLd } from "@/seo/editorial-json-ld";
@@ -33,12 +30,7 @@ function resolveArticle(localeValue: string, slug: string) {
 }
 
 export function generateStaticParams() {
-  return routing.locales.flatMap((locale) =>
-    listPublishedArticles(locale).map((article) => ({
-      locale,
-      slug: article.slug,
-    })),
-  );
+  return listPublishedArticles("fr").map((article) => ({ slug: article.slug }));
 }
 
 export async function generateMetadata({
@@ -53,7 +45,6 @@ export async function generateMetadata({
     categoryName: article.category.name,
     slug: article.slug,
     indexability: "indexable",
-    hreflangLocales: listArticleLocales(article.slug),
   });
   return toArticleMetadata(document, article);
 }
@@ -69,7 +60,6 @@ export default async function GuidePage({ params }: GuidePageProps) {
     categoryName: article.category.name,
     slug: article.slug,
     indexability: "indexable",
-    hreflangLocales: listArticleLocales(article.slug),
   });
   const t = await getTranslations("editorial.article");
   const labels: ArticlePageLabels = {
@@ -98,7 +88,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         type="application/ld+json"
       />
       <GuideArticlePage

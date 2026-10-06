@@ -1,8 +1,6 @@
 import { SearchX } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { AppPageLink } from "@/components/routing/app-page-link";
-
 export type CompanyEmptyStateProps = {
   resetHref: `/${string}`;
   hasFilters: boolean;
@@ -28,19 +26,19 @@ export async function CompanyEmptyState({
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {hasFilters ? (
-            <AppPageLink
+            <a
               className="inline-flex min-h-11 touch-manipulation items-center justify-center rounded-full bg-[#087f78] px-4 text-sm font-bold text-white no-underline transition-colors hover:bg-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
               href={resetHref}
             >
               {t("removeFilters")}
-            </AppPageLink>
+            </a>
           ) : null}
-          <AppPageLink
+          <a
             className="inline-flex min-h-11 touch-manipulation items-center justify-center rounded-full border border-[#142d3224] bg-white px-4 text-sm font-bold text-[#142d32] no-underline transition-colors hover:border-[#087f7859] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
             href={`${resetHref}#company-directory-search`}
           >
             {t("changeSearch")}
-          </AppPageLink>
+          </a>
         </div>
       </div>
     </div>

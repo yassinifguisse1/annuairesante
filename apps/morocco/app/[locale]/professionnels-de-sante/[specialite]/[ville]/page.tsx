@@ -1,18 +1,22 @@
-import { evaluateIndexability } from "@annuaire-sante/seo/indexability";
-import { serializeJsonLd } from "@/seo/json-ld";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { RealProfessionalsDirectoryPage } from "@/components/public-directory/public-directory-pages";
+import { ProfessionalsDirectoryPage } from "@/components/professionals/professionals-directory-page";
 import {
-  getPublicCity,
-  getPublicDirectoryCatalogs,
-  getPublishedProfessionalCards,
-  getPublicSpecialty,
-} from "@/lib/public-directory";
+  findProfessionalCity,
+  findProfessionalSpecialty,
+  getDirectoryIndexability,
+  localizeCity,
+  localizeSpecialty,
+  PROFESSIONAL_CITIES,
+  PROFESSIONAL_SPECIALTIES,
+  queryProfessionalDirectory,
+} from "@/config/professional-directory";
+import { EMPTY_PROFESSIONAL_DIRECTORY_FILTERS } from "@/domain/professional-directory";
+import { routing } from "@/i18n/routing";
 import {
-  parsePublicProfessionalDirectoryParams,
+  parseProfessionalDirectoryParams,
   type DirectorySearchParams,
 } from "@/routing/filters";
 import { requireAppLocale } from "@/routing/resolve";
@@ -25,28 +29,40 @@ type SpecialtyCityPageProps = {
   searchParams: Promise<DirectorySearchParams>;
 };
 
-export const dynamic = "force-dynamic";
+export const dynamicParams = false;
 
-async function resolveContext(
-  locale: ReturnType<typeof requireAppLocale>,
-  specialtySlug: string,
-  citySlug: string,
-) {
-  const [specialty, city] = await Promise.all([
-    getPublicSpecialty(specialtySlug, locale),
-    getPublicCity(citySlug, locale),
-  ]);
+export function generateStaticParams() {
+  return routing.locales.flatMap((locale) =>
+    PROFESSIONAL_SPECIALTIES.flatMap((specialty) =>
+      PROFESSIONAL_CITIES.map((city) => ({
+        locale,
+        specialite: specialty.slug,
+        ville: city.slug,
+      })),
+    ),
+  );
+}
+
+function requireDirectoryContext(specialtySlug: string, citySlug: string) {
+  const specialty = findProfessionalSpecialty(specialtySlug);
+  const city = findProfessionalCity(citySlug);
   if (!specialty || !city) notFound();
   return { specialty, city };
 }
 
-function indexability(resultCount: number) {
-  return evaluateIndexability({
-    resultCount,
-    hasUniqueMetadata: true,
-    hasLocalRelevance: true,
-    hasUsefulContent: resultCount > 0,
-  });
+function getBaseResultCount(
+  locale: "fr" | "ar",
+  specialtySlug: string,
+  citySlug: string,
+) {
+  return queryProfessionalDirectory({
+    locale,
+    specialtySlug,
+    citySlug,
+    filters: EMPTY_PROFESSIONAL_DIRECTORY_FILTERS,
+    sort: "relevance",
+    limit: 1,
+  }).total;
 }
 
 export async function generateMetadata({
@@ -55,27 +71,23 @@ export async function generateMetadata({
 }: SpecialtyCityPageProps): Promise<Metadata> {
   const { locale: localeParam, specialite, ville } = await params;
   const locale = requireAppLocale(localeParam);
-  const { specialty, city } = await resolveContext(locale, specialite, ville);
-  const result = await getPublishedProfessionalCards({
-    locale,
-    filters: {
-      specialtySlug: specialty.slug,
-      physicalCitySlug: city.slug,
-      verified: false,
-    },
-    pageSize: 3,
+  const context = requireDirectoryContext(specialite, ville);
+  const specialty = localizeSpecialty(context.specialty, locale);
+  const city = localizeCity(context.city, locale);
+  const indexability = getDirectoryIndexability({
+    kind: "specialty-city",
+    resultCount: getBaseResultCount(locale, specialty.slug, city.slug),
   });
-  const specialtyName = specialty.name ?? specialty.slug;
-  const cityName = city.name ?? city.slug;
+
   return metadataWithFilters(
     buildSpecialtyCityMetadata({
       locale,
-      specialtyName,
-      specialtyBreadcrumbName: specialtyName,
+      specialtyName: specialty.pluralName,
+      specialtyBreadcrumbName: specialty.name,
       specialtySlug: specialty.slug,
-      cityName,
+      cityName: city.name,
       citySlug: city.slug,
-      indexability: indexability(result.items.length),
+      indexability: indexability.status,
     }),
     searchParams,
   );
@@ -88,34 +100,36 @@ export default async function SpecialtyCityPage({
   const { locale: localeParam, specialite, ville } = await params;
   const locale = requireAppLocale(localeParam);
   setRequestLocale(locale);
-  const { specialty, city } = await resolveContext(locale, specialite, ville);
-  const query = parsePublicProfessionalDirectoryParams(await searchParams, {
+  const context = requireDirectoryContext(specialite, ville);
+  const specialty = localizeSpecialty(context.specialty, locale);
+  const city = localizeCity(context.city, locale);
+  const query = parseProfessionalDirectoryParams(await searchParams);
+  const result = queryProfessionalDirectory({
+    locale,
     specialtySlug: specialty.slug,
-    physicalCitySlug: city.slug,
+    citySlug: city.slug,
+    filters: query.filters,
+    sort: query.sort,
+    ...(query.cursor ? { cursor: query.cursor } : {}),
+    limit: 3,
   });
-  const [result, catalogs, t] = await Promise.all([
-    getPublishedProfessionalCards({
-      locale,
-      filters: query.filters,
-      ...(query.cursor ? { cursor: query.cursor } : {}),
-    }),
-    getPublicDirectoryCatalogs(locale),
-    getTranslations("professionalDirectory"),
-  ]);
-  const specialtyName = specialty.name ?? specialty.slug;
-  const cityName = city.name ?? city.slug;
+  const indexability = getDirectoryIndexability({
+    kind: "specialty-city",
+    resultCount: getBaseResultCount(locale, specialty.slug, city.slug),
+  });
   const document = buildSpecialtyCityMetadata({
     locale,
-    specialtyName,
-    specialtyBreadcrumbName: specialtyName,
+    specialtyName: specialty.pluralName,
+    specialtyBreadcrumbName: specialty.name,
     specialtySlug: specialty.slug,
-    cityName,
+    cityName: city.name,
     citySlug: city.slug,
-    indexability: indexability(result.items.length),
+    indexability: indexability.status,
   });
+  const t = await getTranslations("professionalDirectory");
   const title = t("specialtyCityTitle", {
-    specialty: specialtyName,
-    city: cityName,
+    specialty: specialty.pluralName,
+    city: city.name,
   });
   const jsonLd = buildProfessionalsDirectoryJsonLd({
     locale,
@@ -128,19 +142,21 @@ export default async function SpecialtyCityPage({
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         type="application/ld+json"
       />
-      <RealProfessionalsDirectoryPage
+      <ProfessionalsDirectoryPage
         breadcrumbs={document.breadcrumbs}
         canonicalPath={document.canonicalPath}
-        catalogs={catalogs}
+        citySlug={city.slug}
+        context="city"
         filters={query.filters}
-        intro={t("hubIntro")}
-        lockedPhysicalCity
-        lockedSpecialty
+        intro={specialty.intro}
+        localSupport={t("localSupport", { city: city.name })}
+        locale={locale}
         result={result}
-        support={t("localSupport", { city: cityName })}
+        sort={query.sort}
+        specialtySlug={specialty.slug}
         title={title}
       />
     </>

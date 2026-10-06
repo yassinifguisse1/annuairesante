@@ -1,29 +1,29 @@
-import { evaluateIndexability } from "@annuaire-sante/seo/indexability";
-import { serializeJsonLd } from "@/seo/json-ld";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PublicProviderDiscoveryPage } from "@/components/public-directory/public-discovery-pages";
+import { HomeCareDirectoryPage } from "@/components/home-care/home-care-directory-page";
 import {
-  getPublicCity,
-  getPublicService,
-  getPublishedCompanyCards,
-  getPublishedProfessionalCards,
-} from "@/lib/public-directory";
-import type { DirectorySearchParams } from "@/routing/filters";
+  findHomeCareCity,
+  findHomeCareService,
+  getHomeCareDirectoryIndexability,
+  localizeHomeCareCity,
+  localizeHomeCareService,
+  queryHomeCareDirectory,
+} from "@/config/home-care-directory";
+import { EMPTY_HOME_CARE_DIRECTORY_FILTERS } from "@/domain/home-care-directory";
 import {
-  parseDiscoveryPaginationParams,
-  serializeDiscoveryPaginationParams,
+  parseHomeCareDirectoryParams,
+  type DirectorySearchParams,
 } from "@/routing/filters";
-import { pathnames } from "@/routing/pathnames";
+import { findCombinationOverride } from "@/routing/fixtures";
 import {
   redirectHomeCareServiceIfNeeded,
   requireAppLocale,
 } from "@/routing/resolve";
-import { withSearchParams } from "@/routing/routes";
 import { buildServiceCityMetadata } from "@/seo/builders";
 import { buildHomeCareDirectoryJsonLd } from "@/seo/home-care-directory-json-ld";
+import { interpolate } from "@/seo/messages";
 import { metadataWithFilters } from "@/seo/page-metadata";
 
 type HomeCareServiceCityPageProps = {
@@ -31,66 +31,45 @@ type HomeCareServiceCityPageProps = {
   searchParams: Promise<DirectorySearchParams>;
 };
 
-export const dynamic = "force-dynamic";
+export const dynamicParams = true;
 
-async function resolveContext(
-  locale: ReturnType<typeof requireAppLocale>,
-  serviceSlug: string,
-  citySlug: string,
-) {
-  redirectHomeCareServiceIfNeeded(locale, serviceSlug);
-  const [service, city] = await Promise.all([
-    getPublicService(serviceSlug, locale),
-    getPublicCity(citySlug, locale),
-  ]);
+function requireDirectoryContext(serviceSlug: string, citySlug: string) {
+  const service = findHomeCareService(serviceSlug);
+  const city = findHomeCareCity(citySlug);
   if (!service || !city) notFound();
   return { service, city };
 }
 
-async function results(
-  locale: ReturnType<typeof requireAppLocale>,
+function getBaseResultCount(
+  locale: "fr" | "ar",
   serviceSlug: string,
   citySlug: string,
-  pageSize: number,
-  cursors: { professionalCursor?: string; companyCursor?: string },
 ) {
-  return await Promise.all([
-    getPublishedProfessionalCards({
-      locale,
-      filters: {
-        serviceSlug,
-        physicalCitySlug: citySlug,
-        verified: false,
-      },
-      pageSize,
-      ...(cursors.professionalCursor
-        ? { cursor: cursors.professionalCursor }
-        : {}),
-    }),
-    getPublishedCompanyCards({
-      locale,
-      filters: {
-        serviceSlug,
-        physicalCitySlug: citySlug,
-        verified: false,
-        sale: false,
-        rental: false,
-        delivery: false,
-        installation: false,
-        maintenance: false,
-      },
-      pageSize,
-      ...(cursors.companyCursor ? { cursor: cursors.companyCursor } : {}),
-    }),
-  ]);
+  return queryHomeCareDirectory({
+    locale,
+    serviceSlug,
+    citySlug,
+    filters: EMPTY_HOME_CARE_DIRECTORY_FILTERS,
+    sort: "relevance",
+    limit: 1,
+  }).total;
 }
 
-function indexability(count: number) {
-  return evaluateIndexability({
-    resultCount: count,
-    hasUniqueMetadata: true,
-    hasLocalRelevance: true,
-    hasUsefulContent: count > 0,
+function resolveIndexability(
+  locale: "fr" | "ar",
+  serviceSlug: string,
+  citySlug: string,
+) {
+  const override = findCombinationOverride(
+    "home-care-city",
+    serviceSlug,
+    citySlug,
+  );
+
+  return getHomeCareDirectoryIndexability({
+    kind: "service-city",
+    resultCount: getBaseResultCount(locale, serviceSlug, citySlug),
+    ...(override ? { explicitStatus: override.indexability } : {}),
   });
 }
 
@@ -100,24 +79,22 @@ export async function generateMetadata({
 }: HomeCareServiceCityPageProps): Promise<Metadata> {
   const { locale: localeParam, service: serviceSlug, ville } = await params;
   const locale = requireAppLocale(localeParam);
-  const { service, city } = await resolveContext(locale, serviceSlug, ville);
-  const [professionals, companies] = await results(
-    locale,
-    service.slug,
-    city.slug,
-    3,
-    {},
-  );
+  redirectHomeCareServiceIfNeeded(locale, serviceSlug);
+  const context = requireDirectoryContext(serviceSlug, ville);
+  const service = localizeHomeCareService(context.service, locale);
+  const city = localizeHomeCareCity(context.city, locale);
+  const indexability = resolveIndexability(locale, service.slug, city.slug);
+
   return metadataWithFilters(
     buildServiceCityMetadata({
       locale,
-      serviceName: service.name ?? service.slug,
+      serviceName: service.name,
       serviceSlug: service.slug,
-      cityName: city.name ?? city.slug,
+      cityName: city.name,
       citySlug: city.slug,
-      indexability: indexability(
-        professionals.items.length + companies.items.length,
-      ),
+      title: interpolate(service.seoTitleCity, { city: city.name }),
+      description: interpolate(service.seoDescriptionCity, { city: city.name }),
+      indexability: indexability.status,
     }),
     searchParams,
   );
@@ -130,67 +107,57 @@ export default async function HomeCareServiceCityPage({
   const { locale: localeParam, service: serviceSlug, ville } = await params;
   const locale = requireAppLocale(localeParam);
   setRequestLocale(locale);
-  const { service, city } = await resolveContext(locale, serviceSlug, ville);
-  const resolvedSearchParams = await searchParams;
-  const cursors = parseDiscoveryPaginationParams(resolvedSearchParams);
-  const [[professionals, companies], t] = await Promise.all([
-    results(locale, service.slug, city.slug, 12, cursors),
-    getTranslations("homeCareDirectory"),
-  ]);
-  const serviceName = service.name ?? service.slug;
-  const cityName = city.name ?? city.slug;
-  const path = pathnames.homeCareServiceCity(
-    service.slug,
-    city.slug,
-  ) as `/${string}`;
+  redirectHomeCareServiceIfNeeded(locale, serviceSlug);
+  const context = requireDirectoryContext(serviceSlug, ville);
+  const service = localizeHomeCareService(context.service, locale);
+  const city = localizeHomeCareCity(context.city, locale);
+  const query = parseHomeCareDirectoryParams(await searchParams);
+  const result = queryHomeCareDirectory({
+    locale,
+    serviceSlug: service.slug,
+    citySlug: city.slug,
+    filters: query.filters,
+    sort: query.sort,
+    ...(query.cursor ? { cursor: query.cursor } : {}),
+    limit: 3,
+  });
+  const indexability = resolveIndexability(locale, service.slug, city.slug);
   const document = buildServiceCityMetadata({
     locale,
-    serviceName,
+    serviceName: service.name,
     serviceSlug: service.slug,
-    cityName,
+    cityName: city.name,
     citySlug: city.slug,
-    indexability: indexability(
-      professionals.items.length + companies.items.length,
-    ),
+    title: interpolate(service.seoTitleCity, { city: city.name }),
+    description: interpolate(service.seoDescriptionCity, { city: city.name }),
+    indexability: indexability.status,
   });
+  const t = await getTranslations("homeCareDirectory");
   const jsonLd = buildHomeCareDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
+
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         type="application/ld+json"
       />
-      <PublicProviderDiscoveryPage
+      <HomeCareDirectoryPage
         breadcrumbs={document.breadcrumbs}
-        companies={companies}
-        companiesNextHref={
-          companies.isDone
-            ? undefined
-            : withSearchParams(
-                path,
-                serializeDiscoveryPaginationParams({
-                  professionalCursor: cursors.professionalCursor,
-                  companyCursor: companies.continueCursor,
-                }),
-              )
-        }
-        eyebrow={t("eyebrow")}
-        intro={t("localSupport", { city: cityName })}
-        professionals={professionals}
-        professionalsNextHref={
-          professionals.isDone
-            ? undefined
-            : withSearchParams(
-                path,
-                serializeDiscoveryPaginationParams({
-                  professionalCursor: professionals.continueCursor,
-                  companyCursor: cursors.companyCursor,
-                }),
-              )
-        }
-        title={serviceName + " — " + cityName}
+        canonicalPath={document.canonicalPath}
+        cityName={city.name}
+        citySlug={city.slug}
+        context="city"
+        filters={query.filters}
+        intro={interpolate(service.introCity, { city: city.name })}
+        locale={locale}
+        localSupport={t("localSupport", { city: city.name })}
+        result={result}
+        serviceName={service.name}
+        serviceSlug={service.slug}
+        sort={query.sort}
+        title={interpolate(service.h1City, { city: city.name })}
       />
     </>
   );

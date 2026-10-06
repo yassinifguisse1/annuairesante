@@ -84,7 +84,6 @@ describe("city directory fixtures", () => {
       listCityGuides("fr")[0]?.href,
       "/guides/comment-choisir-lit-medicalise",
     );
-    assert.deepEqual(listCityGuides("en"), []);
   });
 
   it("does not invent providers for empty cities", () => {

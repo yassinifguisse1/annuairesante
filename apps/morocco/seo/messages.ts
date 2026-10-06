@@ -1,12 +1,10 @@
 import { defaultLocale, isSupportedLocale } from "@/i18n/locales";
 import arMessages from "@/messages/ar.json";
-import enMessages from "@/messages/en.json";
 import frMessages from "@/messages/fr.json";
 
 const catalog = {
   fr: frMessages,
   ar: arMessages,
-  en: enMessages,
 } as const;
 
 export function getStaticMessages(locale: string) {

@@ -9,17 +9,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: [
-        "/fr/recherche",
-        "/ar/recherche",
-        "/en/recherche",
-        "/fr/espace",
-        "/ar/espace",
-        "/en/espace",
-        "/fr/connexion",
-        "/ar/connexion",
-        "/en/connexion",
-      ],
+      disallow: ["/fr/recherche", "/ar/recherche"],
     },
     sitemap: `${origin}/sitemap.xml`,
   };

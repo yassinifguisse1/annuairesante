@@ -28,15 +28,6 @@ test-results/
 playwright-report/
 blob-report/
 *.lcov
-*.test.ts
-*.test.tsx
-*.test.js
-*.test.mjs
-*.spec.ts
-*.spec.tsx
-**/test.setup.ts
-vitest.config.*
-playwright.config.*
 
 # Local development artifacts and generated presentations
 tmp/
@@ -60,7 +51,6 @@ venv/
 .firebase/
 .sst/
 .convex/
-**/convex/_generated/ai/
 
 # Environment files and secrets (templates remain committed)
 .env
@@ -104,9 +94,6 @@ lerna-debug.log*
 *.sublime-project
 *.sublime-workspace
 .cursor/
-.agents/
-.claude/
-skills-lock.json
 .windsurf/
 .codex/
 *.swp

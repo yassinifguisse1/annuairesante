@@ -25,7 +25,6 @@ export type MetadataInput = {
   readonly indexability?: IndexabilityStatus;
   readonly openGraphType?: SeoDocument["openGraphType"];
   readonly treatAsSearch?: boolean;
-  readonly hreflangLocales?: readonly string[];
 };
 
 export function createSeoDocument(input: MetadataInput): SeoDocument {
@@ -39,7 +38,7 @@ export function createSeoDocument(input: MetadataInput): SeoDocument {
     canonicalPath: input.path,
     robots,
     openGraphType: input.openGraphType ?? "website",
-    hreflang: buildHreflang(input.path, input.hreflangLocales),
+    hreflang: buildHreflang(input.path),
     breadcrumbs: input.breadcrumbs,
     structuredData: {
       entityType: input.entityType,

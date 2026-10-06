@@ -48,25 +48,23 @@ export async function GuidesSection() {
           </p>
         </header>
 
-        {guides.length > 0 ? (
-          <ul
-            className="m-0 grid list-none grid-cols-1 gap-4 p-0 min-[768px]:grid-cols-2 min-[768px]:gap-4 min-[1180px]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] min-[1180px]:grid-rows-2 min-[1180px]:gap-x-5 min-[1180px]:gap-y-4"
-            aria-label={t("eyebrow")}
-            role="list"
-          >
-            {guides.map((guide) => (
-              <li
-                className="group/guide-item min-w-0 min-[1180px]:first:row-span-2"
-                key={guide.slug}
-              >
-                <GuideCard
-                  copy={{ readGuideLabel: t("readGuide") }}
-                  guide={guide}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <ul
+          className="m-0 grid list-none grid-cols-1 gap-4 p-0 min-[768px]:grid-cols-2 min-[768px]:gap-4 min-[1180px]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] min-[1180px]:grid-rows-2 min-[1180px]:gap-x-5 min-[1180px]:gap-y-4"
+          aria-label={t("eyebrow")}
+          role="list"
+        >
+          {guides.map((guide) => (
+            <li
+              className="group/guide-item min-w-0 min-[1180px]:first:row-span-2"
+              key={guide.slug}
+            >
+              <GuideCard
+                copy={{ readGuideLabel: t("readGuide") }}
+                guide={guide}
+              />
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

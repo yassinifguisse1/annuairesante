@@ -9,12 +9,6 @@ import { ProviderGrowthSection } from "@/components/home/provider-growth-section
 import { TrustSection } from "@/components/home/trust-section";
 import { VerifiedCompaniesSection } from "@/components/home/verified-companies-section";
 import { VerifiedProfessionalsSection } from "@/components/home/verified-professionals-section";
-import type { AppLocale } from "@/i18n/locales";
-import { EMPTY_PUBLIC_COMPANY_FILTERS } from "@/domain/public-directory";
-import {
-  getPublishedCompanyCards,
-  getPublishedProfessionalCards,
-} from "@/lib/public-directory";
 import { requirePublishedLocale } from "@/routing/resolve";
 import { buildHomeMetadata } from "@/seo/builders";
 import { toNextMetadata } from "@/seo/to-next-metadata";
@@ -34,26 +28,14 @@ export default async function HomePage({
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  const locale = requirePublishedLocale((await params).locale) as AppLocale;
-  const [professionals, companies] = await Promise.all([
-    getPublishedProfessionalCards({
-      locale,
-      filters: { verified: true },
-      pageSize: 4,
-    }),
-    getPublishedCompanyCards({
-      locale,
-      filters: { ...EMPTY_PUBLIC_COMPANY_FILTERS, verified: true },
-      pageSize: 4,
-    }),
-  ]);
+  requirePublishedLocale((await params).locale);
 
   return (
     <main id="contenu-principal">
       <HomeHero />
       <CategorySection />
-      <VerifiedProfessionalsSection professionals={professionals.items} />
-      <VerifiedCompaniesSection companies={companies.items} />
+      <VerifiedProfessionalsSection />
+      <VerifiedCompaniesSection />
       <PopularCitiesSection />
       <HowItWorksSection />
       <GuidesSection />

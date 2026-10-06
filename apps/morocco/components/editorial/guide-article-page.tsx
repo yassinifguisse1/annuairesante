@@ -7,7 +7,6 @@ import { ArticleBody } from "@/components/editorial/article-body";
 import { ArticleSources } from "@/components/editorial/article-sources";
 import { ArticleTableOfContents } from "@/components/editorial/article-table-of-contents";
 import { RelatedGuides } from "@/components/editorial/related-guides";
-import { AppPageLink } from "@/components/routing/app-page-link";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
 import type {
   LocalizedEditorialAuthor,
@@ -174,7 +173,7 @@ export function GuideArticlePage({
             <ul className="mt-5 flex list-none flex-wrap gap-3 p-0">
               {article.relatedEntityLinks.map((item) => (
                 <li key={item.id}>
-                  <AppPageLink
+                  <a
                     className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-extrabold text-[#142d32] no-underline transition-colors hover:bg-[#d7f2ec] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
                     href={resolveRelatedEntityHref(locale, item)}
                   >
@@ -184,7 +183,7 @@ export function GuideArticlePage({
                       className="rtl:rotate-180"
                       size={16}
                     />
-                  </AppPageLink>
+                  </a>
                 </li>
               ))}
             </ul>

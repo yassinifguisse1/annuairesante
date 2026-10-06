@@ -3,34 +3,30 @@ import {
   type TextDirection,
 } from "@annuaire-sante/i18n/direction";
 
-export const supportedLocales = ["fr", "ar", "en"] as const;
+export const supportedLocales = ["fr", "ar"] as const;
 export const defaultLocale = "fr" as const;
-export const publishedLocales = supportedLocales;
+export const publishedLocales = ["fr", "ar"] as const;
 
 export type AppLocale = (typeof supportedLocales)[number];
 
 export const localeLabels = {
   fr: "FR",
   ar: "العربية",
-  en: "EN",
 } as const satisfies Record<AppLocale, string>;
 
 export const localeNativeNames = {
   fr: "Français",
   ar: "العربية",
-  en: "English",
 } as const satisfies Record<AppLocale, string>;
 
 export const localeBcp47 = {
   fr: "fr-MA",
   ar: "ar-MA",
-  en: "en-MA",
 } as const satisfies Record<AppLocale, string>;
 
 export const localeOpenGraph = {
   fr: "fr_MA",
   ar: "ar_MA",
-  en: "en_MA",
 } as const satisfies Record<AppLocale, string>;
 
 export function isSupportedLocale(value: string): value is AppLocale {
@@ -59,12 +55,4 @@ export function toOpenGraphLocale(locale: string): string {
 
 export function toIntlLocale(locale: string): string {
   return toBcp47Locale(locale);
-}
-
-export function buildLocaleSwitchHref(
-  pathname: string,
-  searchParams: { toString(): string },
-): string {
-  const query = searchParams.toString();
-  return query ? `${pathname}?${query}` : pathname;
 }
