@@ -19,7 +19,6 @@ export const EDITORIAL_CATEGORIES: readonly EditorialCategory[] = [
     translations: {
       fr: { name: "Guides & conseils" },
       ar: { name: "أدلة ونصائح" },
-      en: { name: "Guides & Advice" },
     },
   },
   {
@@ -28,7 +27,6 @@ export const EDITORIAL_CATEGORIES: readonly EditorialCategory[] = [
     translations: {
       fr: { name: "Professionnels de santé" },
       ar: { name: "مهنيو الصحة" },
-      en: { name: "Healthcare Professionals" },
     },
   },
   {
@@ -37,7 +35,6 @@ export const EDITORIAL_CATEGORIES: readonly EditorialCategory[] = [
     translations: {
       fr: { name: "Matériel médical" },
       ar: { name: "التجهيزات الطبية" },
-      en: { name: "Medical Equipment" },
     },
   },
   {
@@ -46,7 +43,6 @@ export const EDITORIAL_CATEGORIES: readonly EditorialCategory[] = [
     translations: {
       fr: { name: "Soins à domicile" },
       ar: { name: "الرعاية المنزلية" },
-      en: { name: "Home Care" },
     },
   },
   {
@@ -55,7 +51,6 @@ export const EDITORIAL_CATEGORIES: readonly EditorialCategory[] = [
     translations: {
       fr: { name: "Aide aux personnes âgées" },
       ar: { name: "مساعدة كبار السن" },
-      en: { name: "Elderly Care" },
     },
   },
   {
@@ -64,7 +59,6 @@ export const EDITORIAL_CATEGORIES: readonly EditorialCategory[] = [
     translations: {
       fr: { name: "Mobilité & handicap" },
       ar: { name: "الحركة والإعاقة" },
-      en: { name: "Mobility & Disability" },
     },
   },
   {
@@ -73,7 +67,6 @@ export const EDITORIAL_CATEGORIES: readonly EditorialCategory[] = [
     translations: {
       fr: { name: "Oxygène & respiration" },
       ar: { name: "الأكسجين والتنفس" },
-      en: { name: "Oxygen & Respiratory Care" },
     },
   },
   {
@@ -82,7 +75,6 @@ export const EDITORIAL_CATEGORIES: readonly EditorialCategory[] = [
     translations: {
       fr: { name: "Rééducation" },
       ar: { name: "إعادة التأهيل" },
-      en: { name: "Rehabilitation" },
     },
   },
   {
@@ -91,7 +83,6 @@ export const EDITORIAL_CATEGORIES: readonly EditorialCategory[] = [
     translations: {
       fr: { name: "Actualités du secteur" },
       ar: { name: "أخبار القطاع" },
-      en: { name: "Sector News" },
     },
   },
 ] as const;
@@ -938,29 +929,6 @@ function decodeCursor(cursor: string | undefined): number {
   return Number.isFinite(offset) && offset >= 0 ? offset : 0;
 }
 
-function hasLocaleCopy<T>(
-  translations: { readonly fr: T; readonly ar: T; readonly en?: T },
-  locale: AppLocale,
-): boolean {
-  return translations[locale] !== undefined;
-}
-
-export function listArticleLocales(slug: string): AppLocale[] {
-  const article = articlesBySlug.get(slug);
-  if (!article || article.status !== "published") return [];
-  return (["fr", "ar", "en"] as const).filter((locale) =>
-    hasLocaleCopy(article.translations, locale),
-  );
-}
-
-export function listAuthorLocales(slug: string): AppLocale[] {
-  const author = authorsBySlug.get(slug);
-  if (!author) return [];
-  return (["fr", "ar", "en"] as const).filter((locale) =>
-    hasLocaleCopy(author.translations, locale),
-  );
-}
-
 export function localizeCategory(
   category: EditorialCategory,
   locale: AppLocale,
@@ -976,16 +944,12 @@ export function localizeArticle(
   article: GuideArticle,
   locale: AppLocale,
 ): LocalizedGuideArticle {
-  const copy = article.translations[locale];
-  if (!copy) {
-    throw new Error(`Missing ${locale} editorial translation for ${article.slug}`);
-  }
   const category = categoriesById.get(article.categoryId);
   if (!category)
     throw new Error(`Unknown editorial category: ${article.categoryId}`);
   return {
     ...article,
-    ...copy,
+    ...article.translations[locale],
     category: localizeCategory(category, locale),
   };
 }
@@ -994,11 +958,7 @@ export function localizeAuthor(
   author: EditorialAuthor,
   locale: AppLocale,
 ): LocalizedEditorialAuthor {
-  const copy = author.translations[locale];
-  if (!copy) {
-    throw new Error(`Missing ${locale} editorial translation for ${author.slug}`);
-  }
-  return { ...author, ...copy };
+  return { ...author, ...author.translations[locale] };
 }
 
 export function getPublishedArticleBySlug(
@@ -1006,19 +966,16 @@ export function getPublishedArticleBySlug(
   locale: AppLocale,
 ): LocalizedGuideArticle | undefined {
   const article = articlesBySlug.get(slug);
-  if (article?.status !== "published") return undefined;
-  if (!hasLocaleCopy(article.translations, locale)) return undefined;
-  return localizeArticle(article, locale);
+  return article?.status === "published"
+    ? localizeArticle(article, locale)
+    : undefined;
 }
 
 export function getFeaturedArticle(
   locale: AppLocale,
 ): LocalizedGuideArticle | undefined {
   const article = GUIDE_ARTICLES.find(
-    (item) =>
-      item.status === "published" &&
-      item.featured &&
-      hasLocaleCopy(item.translations, locale),
+    (item) => item.status === "published" && item.featured,
   );
   return article ? localizeArticle(article, locale) : undefined;
 }
@@ -1028,8 +985,7 @@ export function getAuthorById(
   locale: AppLocale,
 ): LocalizedEditorialAuthor | undefined {
   const author = authorsById.get(id);
-  if (!author || !hasLocaleCopy(author.translations, locale)) return undefined;
-  return localizeAuthor(author, locale);
+  return author ? localizeAuthor(author, locale) : undefined;
 }
 
 export function getAuthorBySlug(
@@ -1037,8 +993,7 @@ export function getAuthorBySlug(
   locale: AppLocale,
 ): LocalizedEditorialAuthor | undefined {
   const author = authorsBySlug.get(slug);
-  if (!author || !hasLocaleCopy(author.translations, locale)) return undefined;
-  return localizeAuthor(author, locale);
+  return author ? localizeAuthor(author, locale) : undefined;
 }
 
 export function listPublishedArticlesByAuthor(
@@ -1047,9 +1002,7 @@ export function listPublishedArticlesByAuthor(
 ): LocalizedGuideArticle[] {
   return GUIDE_ARTICLES.filter(
     (article) =>
-      article.status === "published" &&
-      article.authorId === authorId &&
-      hasLocaleCopy(article.translations, locale),
+      article.status === "published" && article.authorId === authorId,
   )
     .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
     .map((article) => localizeArticle(article, locale));
@@ -1062,8 +1015,7 @@ export function listRelatedArticles(
   return article.relatedArticleIds
     .flatMap((id) => {
       const related = articlesById.get(id);
-      return related?.status === "published" &&
-        hasLocaleCopy(related.translations, locale)
+      return related?.status === "published"
         ? [localizeArticle(related, locale)]
         : [];
     })
@@ -1074,12 +1026,11 @@ export function queryPublishedGuides(query: GuidesQuery): GuidesQueryResult {
   const normalizedQuery = query.query ? normalize(query.query.trim()) : "";
   const published = GUIDE_ARTICLES.filter((article) => {
     if (article.status !== "published") return false;
-    const copy = article.translations[query.locale];
-    if (!copy) return false;
     if (query.excludeFeatured && article.featured) return false;
     const category = categoriesById.get(article.categoryId);
     if (query.category && category?.slug !== query.category) return false;
     if (!normalizedQuery) return true;
+    const copy = article.translations[query.locale];
     return normalize(
       `${copy.title} ${copy.excerpt} ${category?.translations[query.locale].name ?? ""}`,
     ).includes(normalizedQuery);
@@ -1126,9 +1077,7 @@ export function listIndexableAuthors(
 export function listPublishedArticles(
   locale: AppLocale,
 ): LocalizedGuideArticle[] {
-  return GUIDE_ARTICLES.filter(
-    (article) =>
-      article.status === "published" &&
-      hasLocaleCopy(article.translations, locale),
-  ).map((article) => localizeArticle(article, locale));
+  return GUIDE_ARTICLES.filter((article) => article.status === "published").map(
+    (article) => localizeArticle(article, locale),
+  );
 }

@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
-import { serializeJsonLd } from "@/seo/json-ld";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
-import { PublicCatalogHub } from "@/components/public-directory/public-discovery-pages";
-import { getPublicDirectoryCatalogs } from "@/lib/public-directory";
-import type { DirectorySearchParams } from "@/routing/filters";
-import { pathnames } from "@/routing/pathnames";
+import { CitiesHub } from "@/components/cities/cities-hub";
 import { requireAppLocale } from "@/routing/resolve";
 import { buildCitiesHubMetadata } from "@/seo/builders";
 import { buildCitiesDirectoryJsonLd } from "@/seo/cities-directory-json-ld";
@@ -13,10 +9,8 @@ import { metadataWithFilters } from "@/seo/page-metadata";
 
 type CitiesHubPageProps = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<DirectorySearchParams>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
-
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -29,28 +23,18 @@ export async function generateMetadata({
 export default async function CitiesHubPage({ params }: CitiesHubPageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
-  const [catalogs, t] = await Promise.all([
-    getPublicDirectoryCatalogs(locale),
-    getTranslations("citiesDirectory"),
-  ]);
   const document = buildCitiesHubMetadata(locale);
   const jsonLd = buildCitiesDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
+
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         type="application/ld+json"
       />
-      <PublicCatalogHub
-        breadcrumbs={document.breadcrumbs}
-        eyebrow={t("hub.eyebrow")}
-        hrefFor={pathnames.city}
-        intro={t("hub.intro")}
-        options={catalogs.cities}
-        title={t("hub.title")}
-      />
+      <CitiesHub breadcrumbs={document.breadcrumbs} locale={locale} />
     </>
   );
 }

@@ -6,14 +6,6 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-const EMPTY_SELECT_VALUE = "__annuaire_empty_select_value__";
-
-export type SelectFieldOption = {
-  label: React.ReactNode;
-  value: string;
-  disabled?: boolean;
-};
-
 const Select = SelectPrimitive.Root;
 
 const SelectGroup = SelectPrimitive.Group;
@@ -159,98 +151,6 @@ const SelectSeparator = React.forwardRef<
 ));
 SelectSeparator.displayName = SelectPrimitive.Separator.displayName;
 
-type SelectFieldProps = {
-  dir?: "ltr" | "rtl";
-  options: readonly SelectFieldOption[];
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
-  name?: string;
-  id?: string;
-  disabled?: boolean;
-  required?: boolean;
-  "aria-label"?: string;
-  "aria-describedby"?: string;
-  placeholder?: string;
-  className?: string;
-  contentClassName?: string;
-};
-
-function SelectField({
-  dir,
-  options,
-  value,
-  defaultValue,
-  onValueChange,
-  name,
-  id,
-  disabled = false,
-  required = false,
-  "aria-label": ariaLabel,
-  "aria-describedby": ariaDescribedBy,
-  placeholder,
-  className,
-  contentClassName,
-}: SelectFieldProps) {
-  const isControlled = value !== undefined;
-  const [internalValue, setInternalValue] = React.useState(
-    defaultValue ?? options[0]?.value ?? "",
-  );
-  const selectedValue = isControlled ? value : internalValue;
-  const radixValue =
-    selectedValue === "" ? EMPTY_SELECT_VALUE : selectedValue;
-  const selectedOption = options.find(
-    (option) => option.value === selectedValue,
-  );
-
-  function handleValueChange(nextValue: string) {
-    const normalizedValue =
-      nextValue === EMPTY_SELECT_VALUE ? "" : nextValue;
-    if (!isControlled) setInternalValue(normalizedValue);
-    onValueChange?.(normalizedValue);
-  }
-
-  return (
-    <>
-      <SelectPrimitive.Root
-        {...(dir ? { dir } : {})}
-        disabled={disabled}
-        onValueChange={handleValueChange}
-        required={required}
-        value={radixValue}
-      >
-        <SelectTrigger
-          aria-describedby={ariaDescribedBy}
-          aria-label={ariaLabel}
-          className={cn("group/select", className)}
-          id={id}
-        >
-          <SelectValue placeholder={placeholder}>{selectedOption?.label}</SelectValue>
-        </SelectTrigger>
-        <SelectContent className={contentClassName}>
-          {options.map((option) => (
-            <SelectItem
-              key={option.value || EMPTY_SELECT_VALUE}
-              value={option.value || EMPTY_SELECT_VALUE}
-              {...(option.disabled ? { disabled: true } : {})}
-            >
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </SelectPrimitive.Root>
-      {name ? (
-        <input
-          disabled={disabled}
-          name={name}
-          type="hidden"
-          value={selectedValue}
-        />
-      ) : null}
-    </>
-  );
-}
-
 export {
   Select,
   SelectGroup,
@@ -262,5 +162,4 @@ export {
   SelectSeparator,
   SelectScrollUpButton,
   SelectScrollDownButton,
-  SelectField,
 };

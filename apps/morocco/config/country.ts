@@ -1,18 +1,12 @@
 import { defineCountryConfig } from "@annuaire-sante/config/country";
 
-import {
-  defaultLocale,
-  publishedLocales,
-  supportedLocales,
-} from "@/i18n/locales";
-
 export const countryConfig = defineCountryConfig({
   countryCode: "MA",
   countryName: "Maroc",
   currency: "MAD",
-  defaultLocale,
+  defaultLocale: "fr",
   phonePrefix: "+212",
-  publishedLocales,
+  publishedLocales: ["fr", "ar"],
   siteName: "Annuaire Santé — Maroc",
-  supportedLocales,
+  supportedLocales: ["fr", "ar"],
 } as const);

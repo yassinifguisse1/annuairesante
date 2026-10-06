@@ -66,15 +66,6 @@ describe("Morocco editorial fixtures", () => {
     assert.equal(bySearch.items[0]?.slug, "comment-choisir-lit-medicalise");
   });
 
-  it("does not invent English editorial articles", () => {
-    assert.equal(
-      getPublishedArticleBySlug("comment-choisir-lit-medicalise", "en"),
-      undefined,
-    );
-    assert.equal(queryPublishedGuides({ locale: "en", limit: 6 }).total, 0);
-    assert.equal(listIndexableAuthors("en").length, 0);
-  });
-
   it("only exposes authors with published articles", () => {
     const author = getAuthorBySlug("dr-salma-bennani", "fr");
     assert.ok(author);

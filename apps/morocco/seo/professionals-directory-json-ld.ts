@@ -1,6 +1,6 @@
 import type { BreadcrumbItem } from "@annuaire-sante/seo/contracts";
 
-import type { PublicProfessionalCard } from "@/domain/public-directory";
+import type { ProfessionalDirectoryItem } from "@/domain/professional-directory";
 import { createRoutes } from "@/routing/routes";
 import { canonicalAbsolute } from "@/seo/document";
 
@@ -9,7 +9,7 @@ export function buildProfessionalsDirectoryJsonLd(options: {
   canonicalPath: `/${string}`;
   name: string;
   breadcrumbs: readonly BreadcrumbItem[];
-  professionals: readonly PublicProfessionalCard[];
+  professionals: readonly ProfessionalDirectoryItem[];
 }) {
   const routes = createRoutes(options.locale);
 
@@ -37,18 +37,12 @@ export function buildProfessionalsDirectoryJsonLd(options: {
         item: {
           "@type": "Person",
           name: professional.displayName,
-          ...(professional.primaryProfession?.name
-            ? { jobTitle: professional.primaryProfession.name }
-            : {}),
-          ...(professional.primaryLocationCity?.name
-            ? {
-                address: {
-                  "@type": "PostalAddress",
-                  addressLocality: professional.primaryLocationCity.name,
-                  addressCountry: "MA",
-                },
-              }
-            : {}),
+          jobTitle: professional.profession,
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: professional.city.name,
+            addressCountry: "MA",
+          },
         },
       })),
     },

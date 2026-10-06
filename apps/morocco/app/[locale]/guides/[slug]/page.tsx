@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
@@ -10,9 +9,9 @@ import {
 import {
   getAuthorById,
   getPublishedArticleBySlug,
-  listArticleLocales,
+  listPublishedArticles,
   listRelatedArticles,
-} from "@/lib/editorial";
+} from "@/config/editorial";
 import { requireAppLocale, redirectGuideIfNeeded } from "@/routing/resolve";
 import { buildGuideMetadata } from "@/seo/builders";
 import { buildArticleJsonLd } from "@/seo/editorial-json-ld";
@@ -20,37 +19,39 @@ import { toArticleMetadata } from "@/seo/editorial-metadata";
 
 type GuidePageProps = { params: Promise<{ locale: string; slug: string }> };
 
-async function resolveArticle(localeValue: string, slug: string) {
+function resolveArticle(localeValue: string, slug: string) {
   const locale = requireAppLocale(localeValue);
   redirectGuideIfNeeded(locale, slug);
-  const article = await getPublishedArticleBySlug(slug, locale);
+  const article = getPublishedArticleBySlug(slug, locale);
   if (!article) notFound();
-  const author = await getAuthorById(article.authorId, locale);
+  const author = getAuthorById(article.authorId, locale);
   if (!author) notFound();
   return { locale, article, author };
+}
+
+export function generateStaticParams() {
+  return listPublishedArticles("fr").map((article) => ({ slug: article.slug }));
 }
 
 export async function generateMetadata({
   params,
 }: GuidePageProps): Promise<Metadata> {
   const { locale: localeValue, slug } = await params;
-  const { article, locale } = await resolveArticle(localeValue, slug);
+  const { article, locale } = resolveArticle(localeValue, slug);
   const document = buildGuideMetadata({
     locale,
     title: article.seoTitle,
     description: article.seoDescription,
     categoryName: article.category.name,
     slug: article.slug,
-    indexability:
-      article.searchVisibility === "noindex" ? "noindex" : "indexable",
-    hreflangLocales: await listArticleLocales(article.slug),
+    indexability: "indexable",
   });
   return toArticleMetadata(document, article);
 }
 
 export default async function GuidePage({ params }: GuidePageProps) {
   const { locale: localeValue, slug } = await params;
-  const { article, author, locale } = await resolveArticle(localeValue, slug);
+  const { article, author, locale } = resolveArticle(localeValue, slug);
   setRequestLocale(locale);
   const document = buildGuideMetadata({
     locale,
@@ -58,9 +59,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
     description: article.seoDescription,
     categoryName: article.category.name,
     slug: article.slug,
-    indexability:
-      article.searchVisibility === "noindex" ? "noindex" : "indexable",
-    hreflangLocales: await listArticleLocales(article.slug),
+    indexability: "indexable",
   });
   const t = await getTranslations("editorial.article");
   const labels: ArticlePageLabels = {
@@ -89,7 +88,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         type="application/ld+json"
       />
       <GuideArticlePage
@@ -98,7 +97,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
         breadcrumbs={document.breadcrumbs}
         labels={labels}
         locale={locale}
-        related={await listRelatedArticles(article, locale)}
+        related={listRelatedArticles(article, locale)}
       />
     </>
   );

@@ -1,69 +1,42 @@
 import { isValidSlug } from "@annuaire-sante/seo/slug";
-import { serializeJsonLd } from "@/seo/json-ld";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { ProfessionalProfile } from "@/components/professional/professional-profile";
-import { getPublishedProfessional } from "@/lib/public-directory";
 import {
-  redirectProfessionalIfNeeded,
-  requireAppLocale,
-} from "@/routing/resolve";
+  getLocalizedProfessional,
+  getProfessionalBySlug,
+  listProfessionalProfiles,
+} from "@/config/professionals";
+import { isSupportedLocale } from "@/i18n/locales";
+import { routing } from "@/i18n/routing";
+import { PROFESSIONALS } from "@/routing/fixtures";
+import { SLUG_REDIRECTS } from "@/routing/redirects";
+import { createRoutes } from "@/routing/routes";
+import { requireCatalogEntry, requirePublishedLocale } from "@/routing/resolve";
 import { buildProfessionalMetadata } from "@/seo/builders";
 import { buildProfessionalJsonLd } from "@/seo/professional-json-ld";
-import { hasProfessionalPublicContact } from "@/seo/profile-description";
 import { toNextMetadata } from "@/seo/to-next-metadata";
 
-export const dynamic = "force-dynamic";
+function listProfessionalRouteSlugs() {
+  const published = listProfessionalProfiles().map(
+    (professional) => professional.slug,
+  );
+  const redirected = SLUG_REDIRECTS.filter(
+    (redirect) => redirect.entityType === "professional",
+  ).map((redirect) => redirect.fromSlug);
 
-async function loadPageProfessional(locale: string, slug: string) {
-  const resolvedLocale = requireAppLocale(locale);
-  if (!isValidSlug(slug)) notFound();
-  redirectProfessionalIfNeeded(resolvedLocale, slug);
-  const professional = await getPublishedProfessional(slug, resolvedLocale);
-  if (professional === null) notFound();
-  return { locale: resolvedLocale, professional };
+  return [...new Set([...published, ...redirected])];
 }
 
-async function professionalDocument(locale: string, slug: string) {
-  const result = await loadPageProfessional(locale, slug);
-  const t = await getTranslations({
-    locale: result.locale,
-    namespace: "profile",
-  });
-  const profession =
-    result.professional.professions.find((item) => item.isPrimary)?.name ??
-    result.professional.professions.find((item) => item.name !== null)?.name ??
-    t("fallbackProfession");
-  const city =
-    result.professional.locations.find((item) => item.isPrimary)?.city.name ??
-    result.professional.locations.find((item) => item.city.name !== null)?.city
-      .name ??
-    result.professional.serviceAreas.find((item) => item.city?.name)?.city
-      ?.name ??
-    t("fallbackLocation");
-  const specialtySlug = result.professional.specialties.find(
-    (item) => item.isPrimary,
-  )?.slug;
-  return {
-    ...result,
-    document: buildProfessionalMetadata({
-      locale: result.locale,
-      name: result.professional.displayName,
-      slug: result.professional.slug,
-      profession,
-      city,
-      hasServices: result.professional.services.length > 0,
-      hasServiceAreas: result.professional.serviceAreas.length > 0,
-      hasPublicContact: hasProfessionalPublicContact(result.professional),
-      ...(specialtySlug ? { specialtySlug } : {}),
-      ...(result.professional.bio
-        ? { description: result.professional.bio }
-        : {}),
-      indexability: "indexable",
-    }),
-  };
+export function generateStaticParams() {
+  return routing.locales.flatMap((locale) =>
+    listProfessionalRouteSlugs().map((slug) => ({
+      locale,
+      slug,
+    })),
+  );
 }
 
 export async function generateMetadata({
@@ -72,7 +45,32 @@ export async function generateMetadata({
   params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
   const { locale, slug } = await params;
-  return toNextMetadata((await professionalDocument(locale, slug)).document);
+  const resolvedLocale = requirePublishedLocale(locale);
+  requireCatalogEntry(PROFESSIONALS, slug, "professional", (nextSlug) =>
+    createRoutes(resolvedLocale).professional(nextSlug),
+  );
+  const professional = getProfessionalBySlug(slug);
+
+  if (!isSupportedLocale(resolvedLocale) || !professional) {
+    notFound();
+  }
+
+  const copy = getLocalizedProfessional(professional, resolvedLocale);
+
+  return toNextMetadata(
+    buildProfessionalMetadata({
+      locale: resolvedLocale,
+      name: professional.displayName,
+      slug: professional.slug,
+      profession: copy.profession,
+      city: copy.city,
+      ...(professional.specialtySlug
+        ? { specialtySlug: professional.specialtySlug }
+        : {}),
+      ...(copy.seoDescription ? { description: copy.seoDescription } : {}),
+      indexability: "indexable",
+    }),
+  );
 }
 
 export default async function ProfessionalPage({
@@ -81,11 +79,40 @@ export default async function ProfessionalPage({
   params: Promise<{ locale: string; slug: string }>;
 }) {
   const { locale, slug } = await params;
-  const { locale: resolvedLocale, professional, document } =
-    await professionalDocument(locale, slug);
+  const resolvedLocale = requirePublishedLocale(locale);
+
+  if (!isValidSlug(slug)) {
+    notFound();
+  }
+
+  requireCatalogEntry(PROFESSIONALS, slug, "professional", (nextSlug) =>
+    createRoutes(resolvedLocale).professional(nextSlug),
+  );
+
+  const professional = getProfessionalBySlug(slug);
+
+  if (!isSupportedLocale(resolvedLocale) || !professional) {
+    notFound();
+  }
+
   setRequestLocale(resolvedLocale);
+
+  const copy = getLocalizedProfessional(professional, resolvedLocale);
+  const document = buildProfessionalMetadata({
+    locale: resolvedLocale,
+    name: professional.displayName,
+    slug: professional.slug,
+    profession: copy.profession,
+    city: copy.city,
+    ...(professional.specialtySlug
+      ? { specialtySlug: professional.specialtySlug }
+      : {}),
+    ...(copy.seoDescription ? { description: copy.seoDescription } : {}),
+    indexability: "indexable",
+  });
   const jsonLd = buildProfessionalJsonLd({
     professional,
+    copy,
     canonicalPath: document.canonicalPath,
     breadcrumbs: document.breadcrumbs,
   });
@@ -96,11 +123,13 @@ export default async function ProfessionalPage({
       id="contenu-principal"
     >
       <script
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         type="application/ld+json"
       />
       <ProfessionalProfile
         breadcrumbs={document.breadcrumbs}
+        copy={copy}
+        locale={resolvedLocale}
         professional={professional}
       />
     </main>

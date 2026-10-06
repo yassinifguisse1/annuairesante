@@ -1,20 +1,22 @@
-import { evaluateIndexability } from "@annuaire-sante/seo/indexability";
-import { serializeJsonLd } from "@/seo/json-ld";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { RealCompaniesDirectoryPage } from "@/components/public-directory/public-directory-pages";
+import { EquipmentDirectoryPage } from "@/components/equipment/equipment-directory-page";
 import {
-  getPublicCity,
-  getPublicDirectoryCatalogs,
-  getPublicEquipmentType,
-  getPublishedCompanyCards,
-} from "@/lib/public-directory";
+  findEquipmentCity,
+  findEquipmentType,
+  getEquipmentDirectoryIndexability,
+  localizeEquipmentCity,
+  localizeEquipmentType,
+  queryEquipmentDirectory,
+} from "@/config/equipment-directory";
+import { EMPTY_EQUIPMENT_DIRECTORY_FILTERS } from "@/domain/equipment-directory";
 import {
-  parsePublicCompanyDirectoryParams,
+  parseEquipmentDirectoryParams,
   type DirectorySearchParams,
 } from "@/routing/filters";
+import { findCombinationOverride } from "@/routing/fixtures";
 import { requireAppLocale } from "@/routing/resolve";
 import { buildEquipmentCityMetadata } from "@/seo/builders";
 import { buildEquipmentDirectoryJsonLd } from "@/seo/equipment-directory-json-ld";
@@ -25,27 +27,45 @@ type EquipmentCityPageProps = {
   searchParams: Promise<DirectorySearchParams>;
 };
 
-export const dynamic = "force-dynamic";
+export const dynamicParams = true;
 
-async function context(
-  locale: ReturnType<typeof requireAppLocale>,
+function requireDirectoryContext(productSlug: string, citySlug: string) {
+  const product = findEquipmentType(productSlug);
+  const city = findEquipmentCity(citySlug);
+  if (!product || !city) notFound();
+  return { product, city };
+}
+
+function getBaseResultCount(
+  locale: "fr" | "ar",
   productSlug: string,
   citySlug: string,
 ) {
-  const [equipment, city] = await Promise.all([
-    getPublicEquipmentType(productSlug, locale),
-    getPublicCity(citySlug, locale),
-  ]);
-  if (!equipment || !city) notFound();
-  return { equipment, city };
+  return queryEquipmentDirectory({
+    locale,
+    productSlug,
+    citySlug,
+    filters: EMPTY_EQUIPMENT_DIRECTORY_FILTERS,
+    sort: "relevance",
+    limit: 1,
+  }).total;
 }
 
-function indexability(count: number) {
-  return evaluateIndexability({
-    resultCount: count,
-    hasUniqueMetadata: true,
-    hasLocalRelevance: true,
-    hasUsefulContent: count > 0,
+function resolveIndexability(
+  locale: "fr" | "ar",
+  productSlug: string,
+  citySlug: string,
+) {
+  const override = findCombinationOverride(
+    "equipment-city",
+    productSlug,
+    citySlug,
+  );
+
+  return getEquipmentDirectoryIndexability({
+    kind: "product-city",
+    resultCount: getBaseResultCount(locale, productSlug, citySlug),
+    ...(override ? { explicitStatus: override.indexability } : {}),
   });
 }
 
@@ -55,29 +75,19 @@ export async function generateMetadata({
 }: EquipmentCityPageProps): Promise<Metadata> {
   const { locale: localeParam, produit, ville } = await params;
   const locale = requireAppLocale(localeParam);
-  const { equipment, city } = await context(locale, produit, ville);
-  const result = await getPublishedCompanyCards({
-    locale,
-    filters: {
-      equipmentTypeSlug: equipment.slug,
-      physicalCitySlug: city.slug,
-      verified: false,
-      sale: false,
-      rental: false,
-      delivery: false,
-      installation: false,
-      maintenance: false,
-    },
-    pageSize: 3,
-  });
+  const context = requireDirectoryContext(produit, ville);
+  const product = localizeEquipmentType(context.product, locale);
+  const city = localizeEquipmentCity(context.city, locale);
+  const indexability = resolveIndexability(locale, product.slug, city.slug);
+
   return metadataWithFilters(
     buildEquipmentCityMetadata({
       locale,
-      productName: equipment.name ?? equipment.slug,
-      productSlug: equipment.slug,
-      cityName: city.name ?? city.slug,
+      productName: product.name,
+      productSlug: product.slug,
+      cityName: city.name,
       citySlug: city.slug,
-      indexability: indexability(result.items.length),
+      indexability: indexability.status,
     }),
     searchParams,
   );
@@ -90,53 +100,58 @@ export default async function EquipmentCityPage({
   const { locale: localeParam, produit, ville } = await params;
   const locale = requireAppLocale(localeParam);
   setRequestLocale(locale);
-  const { equipment, city } = await context(locale, produit, ville);
-  const query = parsePublicCompanyDirectoryParams(await searchParams, {
-    equipmentTypeSlug: equipment.slug,
-    physicalCitySlug: city.slug,
+  const context = requireDirectoryContext(produit, ville);
+  const product = localizeEquipmentType(context.product, locale);
+  const city = localizeEquipmentCity(context.city, locale);
+  const query = parseEquipmentDirectoryParams(await searchParams);
+  const result = queryEquipmentDirectory({
+    locale,
+    productSlug: product.slug,
+    citySlug: city.slug,
+    filters: query.filters,
+    sort: query.sort,
+    ...(query.cursor ? { cursor: query.cursor } : {}),
+    limit: 3,
   });
-  const [result, catalogs, t] = await Promise.all([
-    getPublishedCompanyCards({
-      locale,
-      filters: query.filters,
-      ...(query.cursor ? { cursor: query.cursor } : {}),
-    }),
-    getPublicDirectoryCatalogs(locale),
-    getTranslations("equipmentDirectory"),
-  ]);
-  const productName = equipment.name ?? equipment.slug;
-  const cityName = city.name ?? city.slug;
+  const indexability = resolveIndexability(locale, product.slug, city.slug);
   const document = buildEquipmentCityMetadata({
     locale,
-    productName,
-    productSlug: equipment.slug,
-    cityName,
+    productName: product.name,
+    productSlug: product.slug,
+    cityName: city.name,
     citySlug: city.slug,
-    indexability: indexability(result.items.length),
+    indexability: indexability.status,
   });
+  const t = await getTranslations("equipmentDirectory");
   const jsonLd = buildEquipmentDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
+
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         type="application/ld+json"
       />
-      <RealCompaniesDirectoryPage
+      <EquipmentDirectoryPage
         breadcrumbs={document.breadcrumbs}
         canonicalPath={document.canonicalPath}
-        catalogs={catalogs}
+        cityName={city.name}
+        citySlug={city.slug}
+        context="city"
         filters={query.filters}
-        intro={t("hubIntro")}
-        lockedEquipment
-        lockedPhysicalCity
+        intro={product.intro}
+        locale={locale}
+        localSupport={t("localSupport", { city: city.name })}
+        productName={product.name}
+        productSlug={product.slug}
         result={result}
-        support={t("localSupport", { city: cityName })}
+        sort={query.sort}
         title={t("productCityTitle", {
-          product: productName,
-          city: cityName,
+          product: product.name,
+          city: city.name,
         })}
+        {...(product.guideSlug ? { guideSlug: product.guideSlug } : {})}
       />
     </>
   );

@@ -1,4 +1,3 @@
-import type { AppLocale } from "@/i18n/locales";
 import { pathnames } from "@/routing/pathnames";
 
 export type FooterLink = {
@@ -16,26 +15,13 @@ export type FooterLinkGroupData = {
 };
 
 export const FOOTER_CITY_LINKS = [
-  {
-    slug: "casablanca",
-    name: { fr: "Casablanca", ar: "الدار البيضاء", en: "Casablanca" },
-  },
-  { slug: "rabat", name: { fr: "Rabat", ar: "الرباط", en: "Rabat" } },
-  {
-    slug: "marrakech",
-    name: { fr: "Marrakech", ar: "مراكش", en: "Marrakech" },
-  },
-  { slug: "agadir", name: { fr: "Agadir", ar: "أكادير", en: "Agadir" } },
-  { slug: "tanger", name: { fr: "Tanger", ar: "طنجة", en: "Tangier" } },
-  { slug: "fes", name: { fr: "Fès", ar: "فاس", en: "Fez" } },
+  { slug: "casablanca", name: "Casablanca" },
+  { slug: "rabat", name: "Rabat" },
+  { slug: "marrakech", name: "Marrakech" },
+  { slug: "agadir", name: "Agadir" },
+  { slug: "tanger", name: "Tanger" },
+  { slug: "fes", name: "Fès" },
 ] as const;
-
-export function getFooterCityLinks(locale: AppLocale) {
-  return FOOTER_CITY_LINKS.map((city) => ({
-    slug: city.slug,
-    name: city.name[locale],
-  }));
-}
 
 export function getFooterPathnames() {
   return {
@@ -52,7 +38,7 @@ export function getFooterPathnames() {
     citiesHub: pathnames.citiesHub,
     city: pathnames.city,
     guidesHub: pathnames.guidesHub,
-    addActivity: pathnames.workspaceOnboarding,
+    addActivity: `${pathnames.home}#ajouter-activite`,
     verification: `${pathnames.home}#confiance`,
   } as const;
 }

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
-import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PublicCatalogHub } from "@/components/public-directory/public-discovery-pages";
-import { getPublicDirectoryCatalogs } from "@/lib/public-directory";
-import type { DirectorySearchParams } from "@/routing/filters";
-import { pathnames } from "@/routing/pathnames";
+import { HomeCareDirectoryPage } from "@/components/home-care/home-care-directory-page";
+import { queryHomeCareDirectory } from "@/config/home-care-directory";
+
+import {
+  parseHomeCareDirectoryParams,
+  type DirectorySearchParams,
+} from "@/routing/filters";
+
 import { requireAppLocale } from "@/routing/resolve";
 import { buildHomeCareHubMetadata } from "@/seo/builders";
 import { buildHomeCareDirectoryJsonLd } from "@/seo/home-care-directory-json-ld";
@@ -15,8 +18,6 @@ type HomeCareHubPageProps = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<DirectorySearchParams>;
 };
-
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -28,29 +29,39 @@ export async function generateMetadata({
 
 export default async function HomeCareHubPage({
   params,
+  searchParams,
 }: HomeCareHubPageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
-  const [catalogs, t] = await Promise.all([
-    getPublicDirectoryCatalogs(locale),
-    getTranslations("homeCareDirectory"),
-  ]);
+  const query = parseHomeCareDirectoryParams(await searchParams);
+  const result = queryHomeCareDirectory({
+    locale,
+    filters: query.filters,
+    sort: query.sort,
+    ...(query.cursor ? { cursor: query.cursor } : {}),
+    limit: 3,
+  });
   const document = buildHomeCareHubMetadata(locale);
+  const t = await getTranslations("homeCareDirectory");
   const jsonLd = buildHomeCareDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
+
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         type="application/ld+json"
       />
-      <PublicCatalogHub
+      <HomeCareDirectoryPage
         breadcrumbs={document.breadcrumbs}
-        eyebrow={t("eyebrow")}
-        hrefFor={pathnames.homeCareService}
+        canonicalPath={document.canonicalPath}
+        context="hub"
+        filters={query.filters}
         intro={t("hubIntro")}
-        options={catalogs.services}
+        locale={locale}
+        result={result}
+        sort={query.sort}
         title={t("hubTitle")}
       />
     </>
