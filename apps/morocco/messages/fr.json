@@ -1825,5 +1825,380 @@
       "won": "Gagné",
       "lost": "Perdu"
     }
+  },
+  "studio": {
+    "fixtureNotice": "Données de présentation pour la fondation UI de l’étape 11.3 uniquement — non connectées au backend éditorial.",
+    "breadcrumb": {
+      "studio": "Studio"
+    },
+    "nav": {
+      "overview": "Vue d’ensemble",
+      "content": "Contenus",
+      "review": "File de révision",
+      "pillars": "Piliers",
+      "media": "Médias",
+      "authors": "Auteurs",
+      "categories": "Catégories"
+    },
+    "status": {
+      "draft": "Brouillon",
+      "in_review": "En révision",
+      "published": "Publié",
+      "archived": "Archivé"
+    },
+    "visibility": {
+      "index": "Indexable",
+      "noindex": "Non indexable"
+    },
+    "role": {
+      "pillar": "Pilier",
+      "cluster": "Cluster",
+      "standalone": "Autonome"
+    },
+    "rolePlural": {
+      "pillar": "Piliers",
+      "cluster": "Clusters",
+      "standalone": "Autonomes"
+    },
+    "readiness": {
+      "missing": "Absent"
+    },
+    "entityType": {
+      "profession": "Profession",
+      "specialty": "Spécialité",
+      "service_category": "Catégorie de service",
+      "service": "Service",
+      "company_category": "Catégorie d’entreprise",
+      "equipment_category": "Catégorie de matériel",
+      "equipment_type": "Type de matériel",
+      "region": "Région",
+      "province_prefecture": "Province / Préfecture",
+      "city": "Ville"
+    },
+    "overview": {
+      "title": "Éditorial",
+      "description": "Gérez le contenu éditorial multilingue d’Annuaire Santé.",
+      "reviewQueue": "File de révision",
+      "createContent": "Créer un contenu",
+      "statusHeading": "Statut du contenu",
+      "localeVersions": "Versions linguistiques",
+      "localeReadiness": "Disponibilité par langue",
+      "localeReadinessHint": "Versions publiées par langue.",
+      "publishedCount": "{count} publié(s)",
+      "missingCount": "{count} absent(s)",
+      "structure": "Structure du contenu",
+      "structureHint": "Piliers, clusters et guides autonomes.",
+      "reviewQueueTitle": "En attente de révision",
+      "reviewEmpty": "Rien n’attend de révision.",
+      "recentTitle": "Récemment mis à jour",
+      "viewAll": "Tout voir"
+    },
+    "inventory": {
+      "title": "Contenus",
+      "description": "Chaque guide éditorial, son rôle, sa disponibilité linguistique et son indexabilité.",
+      "none": "—",
+      "empty": "Aucun contenu ne correspond à ces filtres.",
+      "resultCount": "{count} élément(s)",
+      "selectedCount": "{count} sélectionné(s)",
+      "selectAll": "Tout sélectionner sur cette page",
+      "columns": {
+        "content": "Contenu",
+        "role": "Rôle",
+        "pillar": "Pilier",
+        "locales": "FR · AR · EN",
+        "indexability": "Indexabilité",
+        "author": "Auteur",
+        "updated": "Mis à jour",
+        "actions": "Actions"
+      },
+      "filters": {
+        "label": "Filtrer les contenus",
+        "search": "Recherche",
+        "searchPlaceholder": "Rechercher un titre ou un slug",
+        "role": "Rôle",
+        "allRoles": "Tous les rôles",
+        "status": "Statut du flux",
+        "allStatuses": "Tous les statuts",
+        "localeReadiness": "Disponibilité par langue",
+        "allLocales": "Toutes les langues",
+        "enMissing": "Anglais absent",
+        "frPublished": "Français publié",
+        "arPublished": "Arabe publié",
+        "enPublished": "Anglais publié",
+        "indexability": "Indexabilité",
+        "allIndexability": "Toute indexabilité",
+        "author": "Auteur",
+        "allAuthors": "Tous les auteurs"
+      },
+      "actions": {
+        "open": "Ouvrir dans l’éditeur",
+        "preview": "Aperçu de la page publique",
+        "previewUnavailable": "Aucune version publiée à prévisualiser",
+        "more": "Plus d’actions"
+      },
+      "pagination": {
+        "label": "Pages de contenus",
+        "showing": "{from}–{to} sur {total}",
+        "previous": "Page précédente",
+        "next": "Page suivante"
+      }
+    },
+    "editor": {
+      "editTitle": "Modifier le contenu",
+      "newTitle": "Nouveau contenu",
+      "description": "Chaque langue est modifiée et publiée indépendamment.",
+      "newSlug": "nouveau-contenu",
+      "actions": {
+        "saveDraft": "Enregistrer le brouillon",
+        "preview": "Aperçu",
+        "submit": "Soumettre à révision",
+        "publish": "Publier"
+      },
+      "notices": {
+        "saved": "Présentation uniquement — l’enregistrement arrive avec le backend éditorial (étape 11.3B).",
+        "preview": "Présentation uniquement — l’aperçu s’ouvrira quand le contenu sera servi par le backend.",
+        "submitted": "Présentation uniquement — la soumission à révision arrive avec le backend éditorial.",
+        "published": "Présentation uniquement — la publication arrive avec le backend éditorial."
+      },
+      "canvas": {
+        "title": "Contenu"
+      },
+      "fields": {
+        "title": "Titre",
+        "excerpt": "Extrait",
+        "introduction": "Introduction"
+      },
+      "blocks": {
+        "title": "Blocs de contenu",
+        "hint": "Uniquement des blocs structurés et sûrs — pas de HTML, Markdown ni script intégré.",
+        "empty": "Aucun bloc. Ajoutez le premier bloc ci-dessous.",
+        "add": "Ajouter un bloc",
+        "moveUp": "Monter le bloc",
+        "moveDown": "Descendre le bloc",
+        "duplicate": "Dupliquer le bloc",
+        "remove": "Supprimer le bloc",
+        "headingLevel": "Niveau de titre",
+        "listStyle": "Style de liste",
+        "bulleted": "À puces",
+        "numbered": "Numérotée",
+        "listItems": "Éléments de liste",
+        "listHint": "Un élément par ligne.",
+        "calloutTitle": "Titre de l’encadré",
+        "attribution": "Attribution (facultatif)",
+        "tableCaption": "Légende du tableau",
+        "tableColumns": "Colonnes (séparées par des virgules)",
+        "tableRows": "Lignes",
+        "tableHint": "Une ligne par ligne de texte, cellules séparées par des virgules."
+      },
+      "blockTypes": {
+        "heading": "Titre",
+        "paragraph": "Paragraphe",
+        "list": "Liste",
+        "callout": "Encadré",
+        "quote": "Citation",
+        "table": "Tableau"
+      },
+      "sources": {
+        "title": "Sources",
+        "add": "Ajouter une source",
+        "empty": "Aucune source pour cette langue.",
+        "sourceTitle": "Titre de la source",
+        "url": "URL",
+        "remove": "Supprimer la source"
+      },
+      "seo": {
+        "title": "SEO",
+        "seoTitle": "Titre SEO",
+        "metaDescription": "Méta-description",
+        "chars": "{count}/{max} caractères",
+        "visibility": "Visibilité de recherche",
+        "canonical": "URL canonique",
+        "canonicalHint": "Générée automatiquement à partir du slug stable.",
+        "ogTitle": "Titre OpenGraph",
+        "ogDescription": "Description OpenGraph",
+        "serpPreview": "Aperçu de recherche",
+        "socialPreview": "Aperçu social",
+        "untitled": "Sans titre",
+        "noDescription": "Pas encore de description.",
+        "noImage": "Aucune image"
+      },
+      "readiness": {
+        "title": "Préparation SEO",
+        "summary": "{done} sur {total} prêt(s)",
+        "ok": "Prêt",
+        "missing": "Absent",
+        "checks": {
+          "title": "Titre",
+          "metaDescription": "Méta-description",
+          "canonical": "Canonique",
+          "author": "Auteur",
+          "featuredImage": "Image à la une",
+          "imageAlt": "Texte alternatif",
+          "discovery": "Destination de découverte",
+          "sources": "Sources",
+          "indexability": "Indexabilité"
+        }
+      },
+      "rail": {
+        "workflow": "Flux",
+        "classification": "Classification",
+        "role": "Rôle",
+        "parentPillar": "Pilier parent",
+        "selectPillar": "Choisir un pilier",
+        "featured": "Mis en avant",
+        "people": "Personnes",
+        "author": "Auteur",
+        "reviewer": "Relecteur",
+        "noReviewer": "Aucun relecteur",
+        "relations": "Relations d’entité",
+        "primary": "Principale",
+        "discovery": "Destination de découverte",
+        "noRelations": "Aucune relation d’entité."
+      },
+      "missingLocale": {
+        "title": "Version {locale} non créée",
+        "description": "Cette langue n’a pas encore de version. Créez-en une pour commencer — le français n’est jamais copié automatiquement.",
+        "create": "Créer la version {locale}"
+      },
+      "readOnly": "Lecture seule"
+    },
+    "review": {
+      "title": "File de révision",
+      "description": "La révision est par langue — le français peut être publié alors que l’anglais reste en brouillon.",
+      "count": "{count} en attente de révision",
+      "empty": "Rien n’attend de révision.",
+      "reviewAction": "Réviser",
+      "readinessValue": "{done}/{total}",
+      "columns": {
+        "content": "Contenu",
+        "locale": "Langue",
+        "role": "Rôle",
+        "author": "Auteur",
+        "submitted": "Soumis",
+        "readiness": "Préparation SEO",
+        "action": "Action"
+      }
+    },
+    "pillars": {
+      "title": "Piliers",
+      "description": "Une vue filtrée des contenus au rôle de pilier et de leur arbre de clusters.",
+      "count": "{count} piliers",
+      "clusterCount": "{count} clusters",
+      "clusterTree": "Arbre de clusters",
+      "noClusters": "Aucun cluster lié pour l’instant."
+    },
+    "media": {
+      "title": "Médias",
+      "description": "Téléversez et gérez les ressources éditoriales réutilisables.",
+      "upload": "Téléverser un média",
+      "uploadTitle": "Téléverser un média",
+      "uploadClose": "Fermer le téléversement",
+      "dropzoneTitle": "Glissez-déposez des fichiers ici",
+      "dropzoneHint": "PNG, JPEG ou WebP. Les images restent réutilisables entre les guides.",
+      "browse": "Parcourir les fichiers",
+      "uploadBackendGap": "Présentation uniquement — le stockage de fichiers arrive avec le backend médias (étape 11.3B).",
+      "empty": "Aucun média ne correspond à ces filtres.",
+      "metaComplete": "Métadonnées complètes",
+      "metaMissing": "{count} manquante(s)",
+      "usageCount": "Utilisé {count}×",
+      "stats": {
+        "total": "Total des ressources",
+        "incomplete": "Métadonnées incomplètes",
+        "used": "Utilisées"
+      },
+      "filters": {
+        "label": "Filtrer les médias",
+        "search": "Recherche",
+        "searchPlaceholder": "Rechercher un nom de fichier",
+        "type": "Type",
+        "allTypes": "Tous les types",
+        "metadata": "Métadonnées",
+        "allMetadata": "Toutes les métadonnées",
+        "complete": "Complètes",
+        "incomplete": "Incomplètes",
+        "usage": "Utilisation",
+        "allUsage": "Toute utilisation",
+        "used": "Utilisées",
+        "unused": "Inutilisées"
+      },
+      "detail": {
+        "close": "Fermer les détails",
+        "type": "Type",
+        "size": "Taille",
+        "dimensions": "Dimensions",
+        "usageCount": "Utilisation",
+        "metadata": "Métadonnées localisées",
+        "alt": "Texte alternatif",
+        "caption": "Légende",
+        "attribution": "Attribution",
+        "credit": "Crédit",
+        "source": "Source",
+        "none": "—",
+        "usage": "Utilisé sur",
+        "notUsed": "Pas encore utilisé.",
+        "deleteBlocked": "Les ressources utilisées ne peuvent pas être supprimées."
+      }
+    },
+    "authors": {
+      "title": "Auteurs",
+      "description": "Identités éditoriales créditées sur les guides publiés.",
+      "profilePresent": "Profil présent",
+      "profileMissing": "Profil absent",
+      "publishedCount": "{count} publié(s)",
+      "columns": {
+        "name": "Auteur",
+        "type": "Type",
+        "profiles": "Profils",
+        "status": "Statut",
+        "published": "Publiés"
+      },
+      "type": {
+        "person": "Personne",
+        "organization": "Organisation"
+      },
+      "status": {
+        "public": "Public",
+        "private": "Privé",
+        "archived": "Archivé"
+      }
+    },
+    "categories": {
+      "title": "Catégories",
+      "description": "Une taxonomie d’organisation légère pour le contenu éditorial.",
+      "notPillars": "Les catégories organisent le contenu. Ce ne sont pas des piliers SEO et elles ne créent pas de pages d’atterrissage.",
+      "missing": "Absent",
+      "usageValue": "{count} utilisée(s)",
+      "columns": {
+        "category": "Catégorie",
+        "usage": "Utilisation",
+        "status": "Statut"
+      },
+      "status": {
+        "active": "Active",
+        "archived": "Archivée"
+      }
+    },
+    "shell": {
+      "brand": "Studio éditorial",
+      "brandSub": "Équipe interne",
+      "metaTitle": "Studio éditorial",
+      "metaDescription": "Espace de travail éditorial interne d’Annuaire Santé.",
+      "loading": "Chargement…",
+      "deniedTitle": "Accès au Studio requis",
+      "deniedBody": "Cet espace interne est réservé à l’équipe éditoriale d’Annuaire Santé.",
+      "viewPublic": "Voir le site public",
+      "account": "Compte",
+      "signOut": "Se déconnecter",
+      "primaryNav": "Navigation du Studio",
+      "openMenu": "Ouvrir le menu du Studio",
+      "closeMenu": "Fermer le menu du Studio",
+      "workspaceLabel": "Studio éditorial",
+      "skipToContent": "Aller au contenu"
+    },
+    "groups": {
+      "content": "Contenu",
+      "assets": "Ressources",
+      "organization": "Organisation"
+    }
   }
 }

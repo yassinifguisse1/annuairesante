@@ -1,13 +1,15 @@
 import { buildCanonicalUrl } from "@annuaire-sante/seo/canonical";
 import type { SeoDocument } from "@annuaire-sante/seo/contracts";
 
-import { defaultLocalePath } from "./hreflang.ts";
+import { defaultLocale, toBcp47Locale } from "../i18n/locales.ts";
 
 export function resolveMetadataAlternates(
   document: Pick<SeoDocument, "canonicalPath" | "hreflang">,
   origin: string,
 ) {
   const absolute = (path: string) => buildCanonicalUrl({ origin, path });
+
+  const fallback = document.hreflang.find(item => item.locale === toBcp47Locale(defaultLocale)) ?? document.hreflang[0];
 
   return {
     canonical: absolute(document.canonicalPath),
@@ -18,7 +20,7 @@ export function resolveMetadataAlternates(
           absolute(alternate.path),
         ]),
       ),
-      "x-default": absolute(defaultLocalePath(document.canonicalPath)),
+      ...(fallback ? { "x-default": absolute(fallback.path) } : {}),
     },
   };
 }

@@ -869,3 +869,31 @@ detail read independently.
 Step 10.3 is strictly read-only. Status mutations, notes, follow-ups, reminders,
 assignment, deletion/archive, Admin oversight, notifications, and Company
 sales/staff access are not implemented.
+
+## Editorial content domain (Step 11.2)
+
+The `editorial*` tables normalize stable Content, independent locale lifecycle,
+Categories, Authors/profiles, Contributors, Sources, typed directory relations,
+typed discovery targets, and related-content edges. Pillar/Cluster/Standalone
+invariants are enforced by internal helpers. Public queries return only
+published, locale-exact allowlisted DTOs; a published `noindex` version may
+resolve but is excluded from sitemap reads.
+
+`editorial/migration:migrateExistingGuides` is internal-only, deterministic,
+non-destructive, and idempotent. It is the only remaining runtime consumer of
+the legacy editorial fixtures. Step 11.2 exposes no browser write mutation and
+adds no speculative CMS permissions. Full details are in
+`apps/morocco/docs/editorial-domain.md`.
+
+
+### Step 11 remediation semantics
+
+The fixture importer owns only new aggregates. Existing Category, Author and
+Content records (including all children) are preserved on rerun; edits,
+archive/noindex, hierarchy and timestamps are never reset. Reviewed taxonomy
+and geography seeds are prerequisites. Public Guides use one exact-locale
+eligibility policy and native cursor traversal to exhaustion for sitemap/Author
+lists. Studio membership **and** `editorial.read` are required; bootstrap cannot
+repeat after suspension. Studio CRUD, Media storage, team/invitations and live
+publishing remain deferred. See the Editorial domain document for the tracked
+Step 11-only test harness, commands and legacy ignored-test limitations.

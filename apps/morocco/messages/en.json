@@ -1825,5 +1825,380 @@
       "won": "Won",
       "lost": "Lost"
     }
+  },
+  "studio": {
+    "fixtureNotice": "Presentation data for the Step 11.3 UI foundation only — not connected to the editorial backend.",
+    "breadcrumb": {
+      "studio": "Studio"
+    },
+    "nav": {
+      "overview": "Overview",
+      "content": "Content",
+      "review": "Review queue",
+      "pillars": "Pillars",
+      "media": "Media",
+      "authors": "Authors",
+      "categories": "Categories"
+    },
+    "status": {
+      "draft": "Draft",
+      "in_review": "In review",
+      "published": "Published",
+      "archived": "Archived"
+    },
+    "visibility": {
+      "index": "Index",
+      "noindex": "Noindex"
+    },
+    "role": {
+      "pillar": "Pillar",
+      "cluster": "Cluster",
+      "standalone": "Standalone"
+    },
+    "rolePlural": {
+      "pillar": "Pillars",
+      "cluster": "Clusters",
+      "standalone": "Standalone"
+    },
+    "readiness": {
+      "missing": "Missing"
+    },
+    "entityType": {
+      "profession": "Profession",
+      "specialty": "Specialty",
+      "service_category": "Service category",
+      "service": "Service",
+      "company_category": "Company category",
+      "equipment_category": "Equipment category",
+      "equipment_type": "Equipment type",
+      "region": "Region",
+      "province_prefecture": "Province / Prefecture",
+      "city": "City"
+    },
+    "overview": {
+      "title": "Editorial",
+      "description": "Manage Annuaire Santé’s multilingual editorial content.",
+      "reviewQueue": "Review queue",
+      "createContent": "Create content",
+      "statusHeading": "Content status",
+      "localeVersions": "Locale versions",
+      "localeReadiness": "Locale readiness",
+      "localeReadinessHint": "Published versions per language.",
+      "publishedCount": "{count} published",
+      "missingCount": "{count} missing",
+      "structure": "Content structure",
+      "structureHint": "Pillars, clusters and standalone guides.",
+      "reviewQueueTitle": "Awaiting review",
+      "reviewEmpty": "Nothing is awaiting review.",
+      "recentTitle": "Recently updated",
+      "viewAll": "View all"
+    },
+    "inventory": {
+      "title": "Content",
+      "description": "Every editorial guide, its role, locale readiness and indexability.",
+      "none": "—",
+      "empty": "No content matches these filters.",
+      "resultCount": "{count} items",
+      "selectedCount": "{count} selected",
+      "selectAll": "Select all on this page",
+      "columns": {
+        "content": "Content",
+        "role": "Role",
+        "pillar": "Pillar",
+        "locales": "FR · AR · EN",
+        "indexability": "Indexability",
+        "author": "Author",
+        "updated": "Updated",
+        "actions": "Actions"
+      },
+      "filters": {
+        "label": "Filter content",
+        "search": "Search",
+        "searchPlaceholder": "Search title or slug",
+        "role": "Role",
+        "allRoles": "All roles",
+        "status": "Workflow status",
+        "allStatuses": "All statuses",
+        "localeReadiness": "Locale readiness",
+        "allLocales": "All locales",
+        "enMissing": "English missing",
+        "frPublished": "French published",
+        "arPublished": "Arabic published",
+        "enPublished": "English published",
+        "indexability": "Indexability",
+        "allIndexability": "All indexability",
+        "author": "Author",
+        "allAuthors": "All authors"
+      },
+      "actions": {
+        "open": "Open in editor",
+        "preview": "Preview public page",
+        "previewUnavailable": "No published version to preview",
+        "more": "More actions"
+      },
+      "pagination": {
+        "label": "Content pages",
+        "showing": "{from}–{to} of {total}",
+        "previous": "Previous page",
+        "next": "Next page"
+      }
+    },
+    "editor": {
+      "editTitle": "Edit content",
+      "newTitle": "New content",
+      "description": "Each language is edited and published independently.",
+      "newSlug": "new-content",
+      "actions": {
+        "saveDraft": "Save draft",
+        "preview": "Preview",
+        "submit": "Submit for review",
+        "publish": "Publish"
+      },
+      "notices": {
+        "saved": "Presentation only — saving arrives with the editorial backend (Step 11.3B).",
+        "preview": "Presentation only — preview opens once content is served from the backend.",
+        "submitted": "Presentation only — review submission arrives with the editorial backend.",
+        "published": "Presentation only — publishing arrives with the editorial backend."
+      },
+      "canvas": {
+        "title": "Content"
+      },
+      "fields": {
+        "title": "Title",
+        "excerpt": "Excerpt",
+        "introduction": "Introduction"
+      },
+      "blocks": {
+        "title": "Body blocks",
+        "hint": "Structured, safe blocks only — no HTML, Markdown or embedded scripts.",
+        "empty": "No blocks yet. Add the first block below.",
+        "add": "Add block",
+        "moveUp": "Move block up",
+        "moveDown": "Move block down",
+        "duplicate": "Duplicate block",
+        "remove": "Remove block",
+        "headingLevel": "Heading level",
+        "listStyle": "List style",
+        "bulleted": "Bulleted",
+        "numbered": "Numbered",
+        "listItems": "List items",
+        "listHint": "One item per line.",
+        "calloutTitle": "Callout title",
+        "attribution": "Attribution (optional)",
+        "tableCaption": "Table caption",
+        "tableColumns": "Columns (comma separated)",
+        "tableRows": "Rows",
+        "tableHint": "One row per line, cells comma separated."
+      },
+      "blockTypes": {
+        "heading": "Heading",
+        "paragraph": "Paragraph",
+        "list": "List",
+        "callout": "Callout",
+        "quote": "Quote",
+        "table": "Table"
+      },
+      "sources": {
+        "title": "Sources",
+        "add": "Add source",
+        "empty": "No sources for this language yet.",
+        "sourceTitle": "Source title",
+        "url": "URL",
+        "remove": "Remove source"
+      },
+      "seo": {
+        "title": "SEO",
+        "seoTitle": "SEO title",
+        "metaDescription": "Meta description",
+        "chars": "{count}/{max} characters",
+        "visibility": "Search visibility",
+        "canonical": "Canonical URL",
+        "canonicalHint": "Generated automatically from the stable slug.",
+        "ogTitle": "OpenGraph title",
+        "ogDescription": "OpenGraph description",
+        "serpPreview": "Search preview",
+        "socialPreview": "Social preview",
+        "untitled": "Untitled",
+        "noDescription": "No description yet.",
+        "noImage": "No image"
+      },
+      "readiness": {
+        "title": "SEO readiness",
+        "summary": "{done} of {total} ready",
+        "ok": "Ready",
+        "missing": "Missing",
+        "checks": {
+          "title": "Title",
+          "metaDescription": "Meta description",
+          "canonical": "Canonical",
+          "author": "Author",
+          "featuredImage": "Featured image",
+          "imageAlt": "Image alt text",
+          "discovery": "Discovery destination",
+          "sources": "Sources",
+          "indexability": "Indexability"
+        }
+      },
+      "rail": {
+        "workflow": "Workflow",
+        "classification": "Classification",
+        "role": "Role",
+        "parentPillar": "Parent pillar",
+        "selectPillar": "Select a pillar",
+        "featured": "Featured",
+        "people": "People",
+        "author": "Author",
+        "reviewer": "Reviewer",
+        "noReviewer": "No reviewer",
+        "relations": "Entity relations",
+        "primary": "Primary",
+        "discovery": "Discovery destination",
+        "noRelations": "No entity relations."
+      },
+      "missingLocale": {
+        "title": "{locale} version not created",
+        "description": "This language has no version yet. Create one to start editing — French is never copied automatically.",
+        "create": "Create {locale} version"
+      },
+      "readOnly": "Read-only"
+    },
+    "review": {
+      "title": "Review queue",
+      "description": "Review is per language — French can publish while English stays in draft.",
+      "count": "{count} awaiting review",
+      "empty": "Nothing is awaiting review.",
+      "reviewAction": "Review",
+      "readinessValue": "{done}/{total}",
+      "columns": {
+        "content": "Content",
+        "locale": "Locale",
+        "role": "Role",
+        "author": "Author",
+        "submitted": "Submitted",
+        "readiness": "SEO readiness",
+        "action": "Action"
+      }
+    },
+    "pillars": {
+      "title": "Pillars",
+      "description": "A filtered view of content with the pillar role and its cluster tree.",
+      "count": "{count} pillars",
+      "clusterCount": "{count} clusters",
+      "clusterTree": "Cluster tree",
+      "noClusters": "No clusters linked yet."
+    },
+    "media": {
+      "title": "Media",
+      "description": "Upload and manage reusable editorial assets.",
+      "upload": "Upload media",
+      "uploadTitle": "Upload media",
+      "uploadClose": "Close upload",
+      "dropzoneTitle": "Drag and drop files here",
+      "dropzoneHint": "PNG, JPEG or WebP. Images stay reusable across guides.",
+      "browse": "Browse files",
+      "uploadBackendGap": "Presentation only — file storage arrives with the media backend (Step 11.3B).",
+      "empty": "No media matches these filters.",
+      "metaComplete": "Metadata complete",
+      "metaMissing": "{count} missing",
+      "usageCount": "Used {count}×",
+      "stats": {
+        "total": "Total assets",
+        "incomplete": "Incomplete metadata",
+        "used": "In use"
+      },
+      "filters": {
+        "label": "Filter media",
+        "search": "Search",
+        "searchPlaceholder": "Search filename",
+        "type": "Type",
+        "allTypes": "All types",
+        "metadata": "Metadata",
+        "allMetadata": "All metadata",
+        "complete": "Complete",
+        "incomplete": "Incomplete",
+        "usage": "Usage",
+        "allUsage": "All usage",
+        "used": "In use",
+        "unused": "Unused"
+      },
+      "detail": {
+        "close": "Close details",
+        "type": "Type",
+        "size": "Size",
+        "dimensions": "Dimensions",
+        "usageCount": "Usage",
+        "metadata": "Localized metadata",
+        "alt": "Alt text",
+        "caption": "Caption",
+        "attribution": "Attribution",
+        "credit": "Credit",
+        "source": "Source",
+        "none": "—",
+        "usage": "Used on",
+        "notUsed": "Not used yet.",
+        "deleteBlocked": "Assets in use cannot be deleted."
+      }
+    },
+    "authors": {
+      "title": "Authors",
+      "description": "Editorial identities credited on published guides.",
+      "profilePresent": "Profile present",
+      "profileMissing": "Profile missing",
+      "publishedCount": "{count} published",
+      "columns": {
+        "name": "Author",
+        "type": "Type",
+        "profiles": "Profiles",
+        "status": "Status",
+        "published": "Published"
+      },
+      "type": {
+        "person": "Person",
+        "organization": "Organization"
+      },
+      "status": {
+        "public": "Public",
+        "private": "Private",
+        "archived": "Archived"
+      }
+    },
+    "categories": {
+      "title": "Categories",
+      "description": "A lightweight organization taxonomy for editorial content.",
+      "notPillars": "Categories organize content. They are not SEO pillars and create no landing pages.",
+      "missing": "Missing",
+      "usageValue": "{count} in use",
+      "columns": {
+        "category": "Category",
+        "usage": "Usage",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "archived": "Archived"
+      }
+    },
+    "shell": {
+      "brand": "Editorial Studio",
+      "brandSub": "Internal team",
+      "metaTitle": "Editorial Studio",
+      "metaDescription": "Internal Annuaire Santé editorial workspace.",
+      "loading": "Loading…",
+      "deniedTitle": "Studio access required",
+      "deniedBody": "This internal workspace is limited to the Annuaire Santé editorial team.",
+      "viewPublic": "View public site",
+      "account": "Account",
+      "signOut": "Sign out",
+      "primaryNav": "Studio navigation",
+      "openMenu": "Open Studio menu",
+      "closeMenu": "Close Studio menu",
+      "workspaceLabel": "Editorial Studio",
+      "skipToContent": "Skip to content"
+    },
+    "groups": {
+      "content": "Content",
+      "assets": "Assets",
+      "organization": "Organization"
+    }
   }
 }

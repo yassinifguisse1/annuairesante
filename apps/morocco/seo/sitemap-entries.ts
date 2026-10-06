@@ -4,7 +4,7 @@ import { evaluateIndexability } from "@annuaire-sante/seo/indexability";
 import {
   listIndexableAuthors,
   listPublishedArticles,
-} from "@/config/editorial";
+} from "@/lib/editorial";
 import {
   getPublicDirectoryCatalogs,
   listPublishedCompanyEntriesForSitemap,
@@ -120,7 +120,7 @@ function buildEligibility(
   };
 }
 
-function baseDocuments(locale: AppLocale): SeoDocument[] {
+async function baseDocuments(locale: AppLocale): Promise<SeoDocument[]> {
   const documents = [
     buildHomeMetadata(locale),
     buildProfessionalsHubMetadata(locale),
@@ -130,7 +130,9 @@ function baseDocuments(locale: AppLocale): SeoDocument[] {
     buildCitiesHubMetadata(locale),
     buildGuidesHubMetadata(locale),
   ];
-  for (const article of listPublishedArticles(locale)) {
+  for (const article of (await listPublishedArticles(locale)).filter(
+    (item) => item.searchVisibility === "index",
+  )) {
     documents.push(
       buildGuideMetadata({
         locale,
@@ -142,7 +144,7 @@ function baseDocuments(locale: AppLocale): SeoDocument[] {
       }),
     );
   }
-  for (const author of listIndexableAuthors(locale)) {
+  for (const author of await listIndexableAuthors(locale)) {
     documents.push(
       buildAuthorMetadata({
         locale,
@@ -168,7 +170,7 @@ export async function getIndexableSitemapEntries(): Promise<SitemapEntry[]> {
   for (const locale of moroccoPublishedLocales) {
     const routes = createRoutes(locale);
     const catalogs = await getPublicDirectoryCatalogs(locale);
-    const documents = baseDocuments(locale);
+    const documents = await baseDocuments(locale);
 
     for (const specialty of catalogs.specialties) {
       const name = specialty.name ?? specialty.slug;

@@ -10,7 +10,7 @@ import { requireAppLocale } from "@/routing/resolve";
 export async function GuidesSection() {
   const t = await getTranslations("guides");
   const locale = requireAppLocale(await getLocale());
-  const guides = getHomeGuides(locale);
+  const guides = await getHomeGuides(locale);
 
   return (
     <section

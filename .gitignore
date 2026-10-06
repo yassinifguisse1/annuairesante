@@ -124,3 +124,12 @@ Icon?
 ._*
 Thumbs.db
 Desktop.ini
+
+# Reproducible Step 11 milestone tests (explicit scope).
+!apps/morocco/convex/editorial/editorial.test.ts
+!apps/morocco/convex/studio/studio.test.ts
+!apps/morocco/lib/studio-access.test.ts
+!apps/morocco/seo/editorial.integration.test.ts
+!apps/morocco/components/studio/studio.integration.test.tsx
+!apps/morocco/components/navigation/public-navbar.integration.test.tsx
+!apps/morocco/vitest.config.mts

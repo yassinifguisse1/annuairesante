@@ -31,6 +31,15 @@ export const pathnames = {
   workspaceAdminClaims: "/espace/admin/revendications",
   workspaceAdminVerification: "/espace/admin/verification",
   workspaceAdminProfessionals: "/espace/admin/professionnels",
+  studio: "/studio",
+  studioContent: "/studio/contenus",
+  studioContentNew: "/studio/contenus/nouveau",
+  studioContentEditor: (slug: string) => `/studio/contenus/${slug}`,
+  studioReview: "/studio/revision",
+  studioPillars: "/studio/piliers",
+  studioMedia: "/studio/media",
+  studioAuthors: "/studio/auteurs",
+  studioCategories: "/studio/categories",
   workspaceProfessional: (slug: string) => `/espace/professionnel/${slug}`,
   workspaceProfessionalLeads: (slug: string) =>
     `/espace/professionnel/${slug}/leads`,
@@ -60,11 +69,21 @@ export function isWorkspacePathname(pathname: string) {
   );
 }
 
+export function isStudioPathname(pathname: string) {
+  return pathname === pathnames.studio || pathname.startsWith(`${pathnames.studio}/`);
+}
+
 export function pathnameWithoutLocalePrefix(pathname: string) {
   return pathname.replace(/^\/(fr|ar|en)(?=\/|$)/, "") || "/";
 }
 
 export function shouldOmitPublicAlternateLinks(pathname: string) {
   const path = pathnameWithoutLocalePrefix(pathname);
-  return path === pathnames.signIn || isWorkspacePathname(path);
+  return (
+    path === pathnames.signIn ||
+    isWorkspacePathname(path) ||
+    isStudioPathname(path) ||
+    /^\/guides\/[^/]+\/?$/.test(path) ||
+    /^\/auteurs\/[^/]+\/?$/.test(path)
+  );
 }
