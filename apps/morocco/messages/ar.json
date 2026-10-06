@@ -1825,5 +1825,380 @@
       "won": "ناجح",
       "lost": "مفقود"
     }
+  },
+  "studio": {
+    "fixtureNotice": "بيانات عرض لأساس واجهة المرحلة 11.3 فقط — غير متصلة بخلفية المحتوى التحريري.",
+    "breadcrumb": {
+      "studio": "الاستوديو"
+    },
+    "nav": {
+      "overview": "نظرة عامة",
+      "content": "المحتوى",
+      "review": "قائمة المراجعة",
+      "pillars": "الركائز",
+      "media": "الوسائط",
+      "authors": "المؤلفون",
+      "categories": "الفئات"
+    },
+    "status": {
+      "draft": "مسودة",
+      "in_review": "قيد المراجعة",
+      "published": "منشور",
+      "archived": "مؤرشف"
+    },
+    "visibility": {
+      "index": "قابل للفهرسة",
+      "noindex": "غير قابل للفهرسة"
+    },
+    "role": {
+      "pillar": "ركيزة",
+      "cluster": "عنقود",
+      "standalone": "مستقل"
+    },
+    "rolePlural": {
+      "pillar": "ركائز",
+      "cluster": "عناقيد",
+      "standalone": "مستقلة"
+    },
+    "readiness": {
+      "missing": "غير موجود"
+    },
+    "entityType": {
+      "profession": "مهنة",
+      "specialty": "تخصص",
+      "service_category": "فئة خدمة",
+      "service": "خدمة",
+      "company_category": "فئة شركة",
+      "equipment_category": "فئة معدات",
+      "equipment_type": "نوع معدات",
+      "region": "جهة",
+      "province_prefecture": "إقليم / عمالة",
+      "city": "مدينة"
+    },
+    "overview": {
+      "title": "المحتوى التحريري",
+      "description": "أدر المحتوى التحريري متعدد اللغات لدليل الصحة.",
+      "reviewQueue": "قائمة المراجعة",
+      "createContent": "إنشاء محتوى",
+      "statusHeading": "حالة المحتوى",
+      "localeVersions": "نسخ اللغات",
+      "localeReadiness": "الجاهزية حسب اللغة",
+      "localeReadinessHint": "النسخ المنشورة لكل لغة.",
+      "publishedCount": "{count} منشور",
+      "missingCount": "{count} غير موجود",
+      "structure": "بنية المحتوى",
+      "structureHint": "الركائز والعناقيد والأدلة المستقلة.",
+      "reviewQueueTitle": "بانتظار المراجعة",
+      "reviewEmpty": "لا شيء بانتظار المراجعة.",
+      "recentTitle": "المحدَّثة مؤخراً",
+      "viewAll": "عرض الكل"
+    },
+    "inventory": {
+      "title": "المحتوى",
+      "description": "كل دليل تحريري ودوره وجاهزيته اللغوية وقابليته للفهرسة.",
+      "none": "—",
+      "empty": "لا يوجد محتوى يطابق عوامل التصفية هذه.",
+      "resultCount": "{count} عنصر",
+      "selectedCount": "{count} محدد",
+      "selectAll": "تحديد الكل في هذه الصفحة",
+      "columns": {
+        "content": "المحتوى",
+        "role": "الدور",
+        "pillar": "الركيزة",
+        "locales": "FR · AR · EN",
+        "indexability": "الفهرسة",
+        "author": "المؤلف",
+        "updated": "آخر تحديث",
+        "actions": "إجراءات"
+      },
+      "filters": {
+        "label": "تصفية المحتوى",
+        "search": "بحث",
+        "searchPlaceholder": "ابحث بالعنوان أو المعرف",
+        "role": "الدور",
+        "allRoles": "كل الأدوار",
+        "status": "حالة سير العمل",
+        "allStatuses": "كل الحالات",
+        "localeReadiness": "الجاهزية حسب اللغة",
+        "allLocales": "كل اللغات",
+        "enMissing": "الإنجليزية غير موجودة",
+        "frPublished": "الفرنسية منشورة",
+        "arPublished": "العربية منشورة",
+        "enPublished": "الإنجليزية منشورة",
+        "indexability": "الفهرسة",
+        "allIndexability": "كل حالات الفهرسة",
+        "author": "المؤلف",
+        "allAuthors": "كل المؤلفين"
+      },
+      "actions": {
+        "open": "فتح في المحرر",
+        "preview": "معاينة الصفحة العامة",
+        "previewUnavailable": "لا توجد نسخة منشورة للمعاينة",
+        "more": "إجراءات إضافية"
+      },
+      "pagination": {
+        "label": "صفحات المحتوى",
+        "showing": "{from}–{to} من {total}",
+        "previous": "الصفحة السابقة",
+        "next": "الصفحة التالية"
+      }
+    },
+    "editor": {
+      "editTitle": "تعديل المحتوى",
+      "newTitle": "محتوى جديد",
+      "description": "تُحرَّر كل لغة وتُنشر بشكل مستقل.",
+      "newSlug": "محتوى-جديد",
+      "actions": {
+        "saveDraft": "حفظ المسودة",
+        "preview": "معاينة",
+        "submit": "إرسال للمراجعة",
+        "publish": "نشر"
+      },
+      "notices": {
+        "saved": "عرض فقط — الحفظ يصل مع خلفية المحتوى التحريري (المرحلة 11.3B).",
+        "preview": "عرض فقط — تُفتح المعاينة عندما يُقدَّم المحتوى من الخلفية.",
+        "submitted": "عرض فقط — إرسال المراجعة يصل مع خلفية المحتوى التحريري.",
+        "published": "عرض فقط — النشر يصل مع خلفية المحتوى التحريري."
+      },
+      "canvas": {
+        "title": "المحتوى"
+      },
+      "fields": {
+        "title": "العنوان",
+        "excerpt": "المقتطف",
+        "introduction": "المقدمة"
+      },
+      "blocks": {
+        "title": "كتل المحتوى",
+        "hint": "كتل منظمة وآمنة فقط — بدون HTML أو Markdown أو نصوص برمجية.",
+        "empty": "لا توجد كتل بعد. أضف الكتلة الأولى أدناه.",
+        "add": "إضافة كتلة",
+        "moveUp": "تحريك الكتلة لأعلى",
+        "moveDown": "تحريك الكتلة لأسفل",
+        "duplicate": "تكرار الكتلة",
+        "remove": "حذف الكتلة",
+        "headingLevel": "مستوى العنوان",
+        "listStyle": "نمط القائمة",
+        "bulleted": "نقطية",
+        "numbered": "مرقمة",
+        "listItems": "عناصر القائمة",
+        "listHint": "عنصر واحد في كل سطر.",
+        "calloutTitle": "عنوان التنبيه",
+        "attribution": "الإسناد (اختياري)",
+        "tableCaption": "تسمية الجدول",
+        "tableColumns": "الأعمدة (مفصولة بفواصل)",
+        "tableRows": "الصفوف",
+        "tableHint": "صف واحد في كل سطر، والخلايا مفصولة بفواصل."
+      },
+      "blockTypes": {
+        "heading": "عنوان",
+        "paragraph": "فقرة",
+        "list": "قائمة",
+        "callout": "تنبيه",
+        "quote": "اقتباس",
+        "table": "جدول"
+      },
+      "sources": {
+        "title": "المصادر",
+        "add": "إضافة مصدر",
+        "empty": "لا توجد مصادر لهذه اللغة بعد.",
+        "sourceTitle": "عنوان المصدر",
+        "url": "الرابط",
+        "remove": "حذف المصدر"
+      },
+      "seo": {
+        "title": "تحسين محركات البحث",
+        "seoTitle": "عنوان SEO",
+        "metaDescription": "الوصف التعريفي",
+        "chars": "{count}/{max} حرف",
+        "visibility": "ظهور البحث",
+        "canonical": "الرابط الأساسي",
+        "canonicalHint": "يُنشأ تلقائياً من المعرف الثابت.",
+        "ogTitle": "عنوان OpenGraph",
+        "ogDescription": "وصف OpenGraph",
+        "serpPreview": "معاينة البحث",
+        "socialPreview": "معاينة اجتماعية",
+        "untitled": "بدون عنوان",
+        "noDescription": "لا يوجد وصف بعد.",
+        "noImage": "لا توجد صورة"
+      },
+      "readiness": {
+        "title": "جاهزية SEO",
+        "summary": "{done} من {total} جاهز",
+        "ok": "جاهز",
+        "missing": "غير موجود",
+        "checks": {
+          "title": "العنوان",
+          "metaDescription": "الوصف التعريفي",
+          "canonical": "الرابط الأساسي",
+          "author": "المؤلف",
+          "featuredImage": "الصورة البارزة",
+          "imageAlt": "النص البديل للصورة",
+          "discovery": "وجهة الاكتشاف",
+          "sources": "المصادر",
+          "indexability": "الفهرسة"
+        }
+      },
+      "rail": {
+        "workflow": "سير العمل",
+        "classification": "التصنيف",
+        "role": "الدور",
+        "parentPillar": "الركيزة الأم",
+        "selectPillar": "اختر ركيزة",
+        "featured": "مميز",
+        "people": "الأشخاص",
+        "author": "المؤلف",
+        "reviewer": "المراجع",
+        "noReviewer": "بدون مراجع",
+        "relations": "علاقات الكيانات",
+        "primary": "أساسية",
+        "discovery": "وجهة الاكتشاف",
+        "noRelations": "لا توجد علاقات كيانات."
+      },
+      "missingLocale": {
+        "title": "لم تُنشأ نسخة {locale}",
+        "description": "لا توجد نسخة لهذه اللغة بعد. أنشئ واحدة لبدء التحرير — لا يتم نسخ الفرنسية تلقائياً أبداً.",
+        "create": "إنشاء نسخة {locale}"
+      },
+      "readOnly": "للقراءة فقط"
+    },
+    "review": {
+      "title": "قائمة المراجعة",
+      "description": "المراجعة لكل لغة على حدة — يمكن نشر الفرنسية بينما تبقى الإنجليزية مسودة.",
+      "count": "{count} بانتظار المراجعة",
+      "empty": "لا شيء بانتظار المراجعة.",
+      "reviewAction": "مراجعة",
+      "readinessValue": "{done}/{total}",
+      "columns": {
+        "content": "المحتوى",
+        "locale": "اللغة",
+        "role": "الدور",
+        "author": "المؤلف",
+        "submitted": "أُرسل",
+        "readiness": "جاهزية SEO",
+        "action": "إجراء"
+      }
+    },
+    "pillars": {
+      "title": "الركائز",
+      "description": "عرض مُصفّى للمحتوى ذي دور الركيزة وشجرة عناقيده.",
+      "count": "{count} ركائز",
+      "clusterCount": "{count} عناقيد",
+      "clusterTree": "شجرة العناقيد",
+      "noClusters": "لا توجد عناقيد مرتبطة بعد."
+    },
+    "media": {
+      "title": "الوسائط",
+      "description": "ارفع وأدر الأصول التحريرية القابلة لإعادة الاستخدام.",
+      "upload": "رفع وسائط",
+      "uploadTitle": "رفع وسائط",
+      "uploadClose": "إغلاق الرفع",
+      "dropzoneTitle": "اسحب الملفات وأفلتها هنا",
+      "dropzoneHint": "PNG أو JPEG أو WebP. تبقى الصور قابلة لإعادة الاستخدام عبر الأدلة.",
+      "browse": "تصفح الملفات",
+      "uploadBackendGap": "عرض فقط — تخزين الملفات يصل مع خلفية الوسائط (المرحلة 11.3B).",
+      "empty": "لا توجد وسائط تطابق عوامل التصفية هذه.",
+      "metaComplete": "البيانات الوصفية مكتملة",
+      "metaMissing": "{count} ناقصة",
+      "usageCount": "استُخدمت {count}×",
+      "stats": {
+        "total": "إجمالي الأصول",
+        "incomplete": "بيانات وصفية ناقصة",
+        "used": "قيد الاستخدام"
+      },
+      "filters": {
+        "label": "تصفية الوسائط",
+        "search": "بحث",
+        "searchPlaceholder": "ابحث باسم الملف",
+        "type": "النوع",
+        "allTypes": "كل الأنواع",
+        "metadata": "البيانات الوصفية",
+        "allMetadata": "كل البيانات الوصفية",
+        "complete": "مكتملة",
+        "incomplete": "ناقصة",
+        "usage": "الاستخدام",
+        "allUsage": "كل الاستخدامات",
+        "used": "قيد الاستخدام",
+        "unused": "غير مستخدمة"
+      },
+      "detail": {
+        "close": "إغلاق التفاصيل",
+        "type": "النوع",
+        "size": "الحجم",
+        "dimensions": "الأبعاد",
+        "usageCount": "الاستخدام",
+        "metadata": "بيانات وصفية مترجمة",
+        "alt": "النص البديل",
+        "caption": "التسمية التوضيحية",
+        "attribution": "الإسناد",
+        "credit": "الحقوق",
+        "source": "المصدر",
+        "none": "—",
+        "usage": "مستخدمة في",
+        "notUsed": "غير مستخدمة بعد.",
+        "deleteBlocked": "لا يمكن حذف الأصول قيد الاستخدام."
+      }
+    },
+    "authors": {
+      "title": "المؤلفون",
+      "description": "هويات تحريرية منسوبة إلى الأدلة المنشورة.",
+      "profilePresent": "الملف موجود",
+      "profileMissing": "الملف غير موجود",
+      "publishedCount": "{count} منشور",
+      "columns": {
+        "name": "المؤلف",
+        "type": "النوع",
+        "profiles": "الملفات",
+        "status": "الحالة",
+        "published": "منشور"
+      },
+      "type": {
+        "person": "شخص",
+        "organization": "مؤسسة"
+      },
+      "status": {
+        "public": "عام",
+        "private": "خاص",
+        "archived": "مؤرشف"
+      }
+    },
+    "categories": {
+      "title": "الفئات",
+      "description": "تصنيف تنظيمي بسيط للمحتوى التحريري.",
+      "notPillars": "الفئات تنظم المحتوى. ليست ركائز SEO ولا تنشئ صفحات هبوط.",
+      "missing": "غير موجود",
+      "usageValue": "{count} قيد الاستخدام",
+      "columns": {
+        "category": "الفئة",
+        "usage": "الاستخدام",
+        "status": "الحالة"
+      },
+      "status": {
+        "active": "نشطة",
+        "archived": "مؤرشفة"
+      }
+    },
+    "shell": {
+      "brand": "استوديو المحتوى",
+      "brandSub": "الفريق الداخلي",
+      "metaTitle": "استوديو المحتوى",
+      "metaDescription": "مساحة عمل تحريرية داخلية لدليل الصحة.",
+      "loading": "جارٍ التحميل…",
+      "deniedTitle": "الوصول إلى الاستوديو مطلوب",
+      "deniedBody": "مساحة العمل الداخلية هذه مخصصة لفريق التحرير في دليل الصحة فقط.",
+      "viewPublic": "عرض الموقع العام",
+      "account": "الحساب",
+      "signOut": "تسجيل الخروج",
+      "primaryNav": "تنقّل الاستوديو",
+      "openMenu": "فتح قائمة الاستوديو",
+      "closeMenu": "إغلاق قائمة الاستوديو",
+      "workspaceLabel": "استوديو المحتوى",
+      "skipToContent": "تخطٍ إلى المحتوى"
+    },
+    "groups": {
+      "content": "المحتوى",
+      "assets": "الأصول",
+      "organization": "التنظيم"
+    }
   }
 }

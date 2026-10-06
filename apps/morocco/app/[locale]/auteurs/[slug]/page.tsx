@@ -7,10 +7,8 @@ import { AuthorPage } from "@/components/editorial/author-page";
 import {
   getAuthorBySlug,
   listAuthorLocales,
-  listIndexableAuthors,
   listPublishedArticlesByAuthor,
-} from "@/config/editorial";
-import { routing } from "@/i18n/routing";
+} from "@/lib/editorial";
 import { getPublishedProfessional } from "@/lib/public-directory";
 import { requireAppLocale } from "@/routing/resolve";
 import { buildAuthorMetadata } from "@/seo/builders";
@@ -19,55 +17,46 @@ import { toNextMetadata } from "@/seo/to-next-metadata";
 
 type AuthorPageProps = { params: Promise<{ locale: string; slug: string }> };
 
-function resolveAuthor(localeValue: string, slug: string) {
+async function resolveAuthor(localeValue: string, slug: string) {
   const locale = requireAppLocale(localeValue);
-  const author = getAuthorBySlug(slug, locale);
+  const author = await getAuthorBySlug(slug, locale);
   if (!author) notFound();
-  const articles = listPublishedArticlesByAuthor(author.id, locale);
+  const articles = await listPublishedArticlesByAuthor(author.id, locale);
   if (!articles.length) notFound();
   return { locale, author, articles };
-}
-
-export function generateStaticParams() {
-  return routing.locales.flatMap((locale) =>
-    listIndexableAuthors(locale).map((author) => ({
-      locale,
-      slug: author.slug,
-    })),
-  );
 }
 
 export async function generateMetadata({
   params,
 }: AuthorPageProps): Promise<Metadata> {
   const { locale: localeValue, slug } = await params;
-  const { author, locale } = resolveAuthor(localeValue, slug);
+  const { author, locale, articles } = await resolveAuthor(localeValue, slug);
   return toNextMetadata(
     buildAuthorMetadata({
       locale,
       name: author.displayName,
       description: author.biography,
       slug: author.slug,
-      indexability: "indexable",
-      hreflangLocales: listAuthorLocales(author.slug),
+      indexability: articles.some(item => item.searchVisibility === "index") ? "indexable" : "noindex",
+      hreflangLocales: await listAuthorLocales(author.slug),
     }),
   );
 }
 
 export default async function PublicAuthorPage({ params }: AuthorPageProps) {
   const { locale: localeValue, slug } = await params;
-  const { author, articles, locale } = resolveAuthor(localeValue, slug);
+  const { author, articles, locale } = await resolveAuthor(localeValue, slug);
   setRequestLocale(locale);
   const document = buildAuthorMetadata({
     locale,
     name: author.displayName,
     description: author.biography,
     slug: author.slug,
-    indexability: "indexable",
-    hreflangLocales: listAuthorLocales(author.slug),
+    indexability: articles.some(item => item.searchVisibility === "index") ? "indexable" : "noindex",
+    hreflangLocales: await listAuthorLocales(author.slug),
   });
-  const professional = author.linkedProfessionalId
-    ? await getPublishedProfessional(author.slug, locale)
+  const professional = author.linkedProfessionalSlug
+    ? await getPublishedProfessional(author.linkedProfessionalSlug, locale)
     : null;
   const t = await getTranslations("editorial.author");
   const jsonLd = buildAuthorJsonLd({

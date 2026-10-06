@@ -66,6 +66,24 @@ import {
   professionalVerificationRequestFieldsValidator,
 } from "./verification/validators";
 
+import {
+  editorialAuthorFieldsValidator,
+  editorialAuthorLocaleFieldsValidator,
+  editorialCategoryFieldsValidator,
+  editorialCategoryLocaleFieldsValidator,
+  editorialContentFieldsValidator,
+  editorialContentLocaleFieldsValidator,
+  editorialContributorFieldsValidator,
+  editorialDiscoveryLinkFieldsValidator,
+  editorialEntityRelationFieldsValidator,
+  editorialRelatedContentFieldsValidator,
+  editorialSourceFieldsValidator,
+} from "./editorial/validators";
+import {
+  internalTeamMemberFieldsValidator,
+  internalTeamPermissionFieldsValidator,
+} from "./studio/validators";
+
 export default defineSchema({
   ...authTables,
 
@@ -529,6 +547,102 @@ export default defineSchema({
       "status",
       "isPrimary",
     ]),
+
+  // Step 11.2 — Morocco-local editorial content. Structural records carry the
+  // stable slug and semantic relationships; localized records own lifecycle,
+  // copy, metadata, and indexability so no locale ever falls back implicitly.
+  editorialCategories: defineTable(editorialCategoryFieldsValidator.fields)
+    .index("by_slug", ["stablePublicSlug"])
+    .index("by_status_and_sort_order", ["status", "sortOrder"]),
+
+  editorialCategoryLocales: defineTable(
+    editorialCategoryLocaleFieldsValidator.fields,
+  )
+    .index("by_category_and_locale", ["categoryId", "locale"])
+    .index("by_locale", ["locale"]),
+
+  editorialContents: defineTable(editorialContentFieldsValidator.fields)
+    .index("by_slug", ["stablePublicSlug"])
+    .index("by_role", ["role"])
+    .index("by_primary_pillar", ["primaryPillarId"])
+    .index("by_category", ["categoryId"]),
+
+  editorialContentLocales: defineTable(
+    editorialContentLocaleFieldsValidator.fields,
+  )
+    .index("by_content_and_locale", ["contentId", "locale"])
+    .index("by_locale_status_and_published", [
+      "locale",
+      "status",
+      "publishedAt",
+    ])
+    .index("by_locale_status_visibility_and_published", [
+      "locale",
+      "status",
+      "searchVisibility",
+      "publishedAt",
+    ]),
+
+  editorialAuthors: defineTable(editorialAuthorFieldsValidator.fields)
+    .index("by_slug", ["stablePublicSlug"])
+    .index("by_status", ["status"]),
+
+  editorialAuthorLocales: defineTable(
+    editorialAuthorLocaleFieldsValidator.fields,
+  )
+    .index("by_author_and_locale", ["authorId", "locale"])
+    .index("by_locale", ["locale"]),
+
+  editorialContributors: defineTable(editorialContributorFieldsValidator.fields)
+    .index("by_content_locale", ["contentLocaleId"])
+    .index("by_author", ["authorId"])
+    .index("by_content_locale_and_role", ["contentLocaleId", "role"])
+    .index("by_content_locale_author_and_role", [
+      "contentLocaleId",
+      "authorId",
+      "role",
+    ]),
+
+  editorialSources: defineTable(editorialSourceFieldsValidator.fields).index(
+    "by_content_locale_and_sort_order",
+    ["contentLocaleId", "sortOrder"],
+  ),
+
+  editorialEntityRelations: defineTable(
+    editorialEntityRelationFieldsValidator.fields,
+  )
+    .index("by_content", ["contentId"])
+    .index("by_target_key", ["targetKey"])
+    .index("by_content_and_target_key", ["contentId", "targetKey"])
+    .index("by_content_and_relation_type", ["contentId", "relationType"]),
+
+  editorialDiscoveryLinks: defineTable(
+    editorialDiscoveryLinkFieldsValidator.fields,
+  )
+    .index("by_content_and_sort_order", ["contentId", "sortOrder"])
+    .index("by_content_and_key", ["contentId", "relationKey"]),
+
+  editorialRelatedContents: defineTable(
+    editorialRelatedContentFieldsValidator.fields,
+  )
+    .index("by_content_and_sort_order", ["contentId", "sortOrder"])
+    .index("by_related", ["relatedContentId"])
+    .index("by_content_and_related", ["contentId", "relatedContentId"]),
+
+  // Step 11.3 — Internal Editorial Studio security boundary. A SEPARATE
+  // authorization domain from Country Administration: an active internal team
+  // membership plus editorial capabilities gate `/studio`, and neither
+  // platform_owner nor any admin permission grants access. Membership is
+  // provisioned only through the env-gated internal bootstrap.
+  internalTeamMembers: defineTable(internalTeamMemberFieldsValidator.fields)
+    .index("by_country_user", ["countryUserId"])
+    .index("by_status", ["status"]),
+
+  internalTeamPermissions: defineTable(
+    internalTeamPermissionFieldsValidator.fields,
+  )
+    .index("by_member", ["memberId"])
+    .index("by_member_and_permission", ["memberId", "permissionKey"]),
 
   // Step 10.1 — private Provider CRM leads. Discriminated union on targetType
   // guarantees exactly one Provider target. Provider-scoped indexes back the

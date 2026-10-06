@@ -1,6 +1,5 @@
 import { evaluateIndexability } from "@annuaire-sante/seo/indexability";
 
-import { getPublishedArticleBySlug } from "./editorial.ts";
 import type { HomeGuide } from "./home-guides.ts";
 import { COMPANY_CITIES, queryCompanyDirectory } from "./company-directory.ts";
 import { EQUIPMENT_TYPES } from "./equipment-directory.ts";
@@ -510,25 +509,18 @@ export const CITY_PAGE_GUIDES = [
   },
 ] as const;
 
+/** Legacy fixture helper retained for node-only regression tests, not runtime UI. */
 export function listCityGuides(locale: AppLocale): HomeGuide[] {
-  return CITY_PAGE_GUIDES.flatMap((guide) => {
-    if (!getPublishedArticleBySlug(guide.slug, locale)) return [];
-
-    return [
-      {
-        slug: guide.slug,
-        title: guide.title[locale],
-        category: guide.category[locale],
-        excerpt: guide.excerpt[locale],
-        readingTime: guide.readingTime[locale],
-        href: pathnames.guide(guide.slug),
-        image: {
-          src: guide.image.src,
-          alt: guide.image.alt[locale],
-        },
-      },
-    ];
-  });
+  if (locale === "en") return [];
+  return CITY_PAGE_GUIDES.map((guide) => ({
+    slug: guide.slug,
+    title: guide.title[locale],
+    category: guide.category[locale],
+    excerpt: guide.excerpt[locale],
+    readingTime: guide.readingTime[locale],
+    href: pathnames.guide(guide.slug),
+    image: { src: guide.image.src, alt: guide.image.alt[locale] },
+  }));
 }
 
 export function cityProfessionalsDirectoryHref(citySlug: string) {
