@@ -307,3 +307,30 @@ _Avoid_: Client-set status/requester/timestamps, trusting a client `requesterCou
 **Provider Lead Inbox**:
 The private, read-only workspace in which an active Professional or Company owner/manager views the Leads addressed to that one Provider and opens their contact/request details. Professional and Company inboxes remain isolated even when one Country User manages both, and administrative capability alone never grants access.
 _Avoid_: Global Lead inbox, public CRM, Admin fallback, Company sales/staff access, status mutation, mixed-Provider feed
+
+**Editorial Content**:
+The stable, language-neutral Morocco Guide identity with one Public Slug and one
+role (`pillar`, `cluster`, or `standalone`). Localized title/body/SEO/lifecycle
+never live on this structural record. A Cluster has exactly one real Pillar; a
+Pillar and Standalone Guide have no parent.
+_Avoid_: Separate Pillar/Cluster databases, locale-specific slugs, translated columns on the structural record, fabricated Pillar parents
+
+**Editorial Content Locale**:
+One FR, AR, or EN version of Editorial Content with independent
+`draft|in_review|published|archived` lifecycle and `index|noindex` search
+visibility. Public reads require the requested locale itself to be published;
+there is no fallback.
+_Avoid_: French fallback for missing EN, published-equals-indexable assumption, arbitrary HTML/MDX, shared cross-locale status
+
+**Editorial Contributor**:
+An explicit public editorial Author or optional Reviewer attached to one
+localized content version. Editorial approval is not medical review, and a
+Country User is not automatically an Author or Reviewer.
+_Avoid_: Inferred credentials, Admin-as-reviewer, authSubject in public data, automatic “medically reviewed” claims
+
+**Editorial Entity Relation**:
+A typed, indexed relationship from Editorial Content to one real Morocco
+directory taxonomy/geography entity with minimal `primary|related` meaning.
+The target ID is validated against its expected table and a deterministic
+type/slug key supports bounded reverse lookup.
+_Avoid_: Raw URL as canonical relationship, untyped ID strings, full-table reverse scans, cross-country targets

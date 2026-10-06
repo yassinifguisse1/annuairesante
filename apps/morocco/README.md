@@ -2,6 +2,63 @@
 
 Country Application for Morocco. Isolated Next.js app, Convex deployment, and Country Configuration. Do not import from other country apps.
 
+## Internal Editorial Studio (Step 11.3)
+
+The Editorial CMS is a **fourth, separate surface** at `/{locale}/studio/**` for
+the internal Annuaire Santé editorial/SEO team. It is **not** part of Country
+Administration (`/espace/admin`), the Account/Provider Workspace (`/espace`), or
+the public site, and it has its own security boundary.
+
+**Two-layer authorization** (both required, enforced server-side):
+
+1. An **active internal team membership** — `internalTeamMembers` (a new,
+   separate table; not a Country role and not an admin permission). It stores no
+   `authSubject`, email copy, or global role strings; `countryUsers` remains the
+   sole authentication identity.
+2. A required **editorial capability** — `editorial.read` (enter/read),
+   `editorial.manage` (create/edit/submit), `editorial.publish`
+   (publish/archive/indexability), held per-member in `internalTeamPermissions`.
+
+`platform_owner`, `hasAdminAccess`, `platform.settings.manage`, and every other
+Country Admin permission grant **no** Studio access. Studio capabilities are
+never seeded into the admin `permissions` catalog, never returned by
+`getMyAuthorization`/`getSecurityCatalog`, and never grantable through admin
+delegation, so a Country Admin/Platform Owner cannot see, delegate, or
+self-assign internal-team access. `convex/studio/helpers.ts`
+(`resolveStudioAccess` / `requireStudioMember` / `requireStudioPermission`)
+enforces both layers; `lib/studio-access.ts` gates every `/studio` route and
+redirects a denied caller to the public site, never to `/espace/admin`. All
+`/studio/**` pages are `noindex, nofollow`, excluded from the sitemap and public
+hreflang.
+
+### Internal-team bootstrap (development)
+
+The first internal member is provisioned only through controlled deployment
+access — an env-gated `internalMutation`, never a public mutation or admin UI:
+
+```bash
+npx convex env set STUDIO_BOOTSTRAP_AUTH_SUBJECT "<the initial member's authSubject>"
+npx convex run studio/bootstrap:bootstrapInternalStudioOwner '{"authSubject":"<the same authSubject>"}'
+npx convex env remove STUDIO_BOOTSTRAP_AUTH_SUBJECT
+```
+
+The bootstrap refuses once any internal member exists, including suspended memberships and requires the
+configured subject to match an active `countryUsers` record. It grants the
+initial member all three editorial capabilities. Broader internal-team
+management (invite/suspend/permission grants) is deferred to a later slice.
+
+### Step 11.3 scope
+
+This step delivers the Studio **security boundary + surface + BoardUI-inspired
+UI foundation** (shell, navigation, Overview, Content inventory, Content editor
+with per-locale FR/AR/EN + SEO controls, Review queue, Pillars, Media library,
+Authors, Categories). The Studio screens currently render from clearly-marked
+presentation fixtures (`components/studio/editorial-fixtures.ts`). The real
+Studio read model, authorized editorial write mutations, the normalized Media
+storage domain, live draft preview, and the isolated Studio audit projection are
+the next slice; the Step 11.2 public editorial domain and published-only public
+reads are unchanged.
+
 ## Provider Lead Inbox (Step 10.3)
 
 Each Provider dashboard now links to a private, read-only Lead Inbox:
@@ -303,6 +360,24 @@ runs in production seeds and never invents taxonomy/geography.
 Do not seed fake providers. Create test listings only through legitimate UI and
 administrative workflows.
 
+## Editorial content domain (Step 11.2)
+
+Public Guides, Authors, homepage/city Guide cards, and sitemap Guide entries now
+read from the Morocco Convex deployment through explicit published-only DTOs.
+Localized FR/AR/EN records publish independently and never fall back. The legacy
+`config/editorial.ts` fixture is retained only as deterministic migration input
+and for fixture regression tests; it is not imported by public runtime pages.
+
+The internal development migration is:
+
+```bash
+pnpm --filter @annuaire-sante/morocco exec convex run editorial/migration:migrateExistingGuides
+```
+
+Run it only against the intended Morocco development deployment. It is
+idempotent and non-destructive. See `docs/editorial-domain.md` for the model,
+invariants, security boundary, and migration map.
+
 ## Commands
 
 ```bash
@@ -314,3 +389,16 @@ pnpm --filter @annuaire-sante/morocco test
 pnpm --filter @annuaire-sante/morocco test:backend
 pnpm --filter @annuaire-sante/morocco build
 ```
+
+
+### Step 11 remediation semantics
+
+The fixture importer owns only new aggregates. Existing Category, Author and
+Content records (including all children) are preserved on rerun; edits,
+archive/noindex, hierarchy and timestamps are never reset. Reviewed taxonomy
+and geography seeds are prerequisites. Public Guides use one exact-locale
+eligibility policy and native cursor traversal to exhaustion for sitemap/Author
+lists. Studio membership **and** `editorial.read` are required; bootstrap cannot
+repeat after suspension. Studio CRUD, Media storage, team/invitations and live
+publishing remain deferred. See the Editorial domain document for the tracked
+Step 11-only test harness, commands and legacy ignored-test limitations.

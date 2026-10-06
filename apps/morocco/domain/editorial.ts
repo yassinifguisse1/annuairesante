@@ -57,6 +57,8 @@ export type RelatedEntityLink = {
     | "equipment-city"
     | "home-care-service"
     | "specialty"
+    | "specialty-city"
+    | "home-care-service-city"
     | "professional"
     | "company"
     | "city";
@@ -125,6 +127,9 @@ export type EditorialAuthor = {
   readonly slug: string;
   readonly displayName: string;
   readonly photo: { readonly src: string };
+  readonly type?: "person" | "organization";
+  readonly linkedProfessionalSlug?: string;
+  readonly linkedCompanySlug?: string;
   readonly linkedProfessionalId?: string;
   readonly linkedCompanyId?: string;
   readonly verifiedAuthorStatus?: "verified";
@@ -134,6 +139,9 @@ export type EditorialAuthor = {
 export type LocalizedGuideArticle = Omit<GuideArticle, "translations"> &
   LocalizedArticleContent & {
     readonly category: LocalizedEditorialCategory;
+    readonly role?: "pillar" | "cluster" | "standalone";
+    readonly searchVisibility?: "index" | "noindex";
+    readonly editorialReviewedAt?: string;
   };
 
 export type LocalizedEditorialAuthor = Omit<EditorialAuthor, "translations"> &
