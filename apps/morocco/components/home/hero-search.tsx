@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, BriefcaseMedical, MapPin, Search } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { SearchField } from "@/components/home/search-field";
 import {
@@ -11,7 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { FOOTER_CITY_LINKS } from "@/config/footer";
 import { Link } from "@/i18n/navigation";
+import { isSupportedLocale } from "@/i18n/locales";
 import { pathnames } from "@/routing/pathnames";
 
 const HEALTH_SEARCH_KEYS = [
@@ -25,14 +27,6 @@ const HEALTH_SEARCH_KEYS = [
   "ambulance",
 ] as const;
 
-const CITY_NAMES = [
-  "Casablanca",
-  "Rabat",
-  "Marrakech",
-  "Agadir",
-  "Tanger",
-  "Fès",
-] as const;
 
 const POPULAR_SEARCHES = [
   { key: "cardiologist", href: pathnames.specialty("cardiologue") },
@@ -46,6 +40,9 @@ const SEARCH_CONTROL_CLASS_NAME =
 
 export function HeroSearch() {
   const t = useTranslations("hero");
+  const localeValue = useLocale();
+  const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
+  const cityNames = FOOTER_CITY_LINKS.map((city) => city.name[locale]);
 
   return (
     <div
@@ -95,7 +92,7 @@ export function HeroSearch() {
             type="search"
           />
           <datalist id="villes-maroc">
-            {CITY_NAMES.map((city) => (
+            {cityNames.map((city) => (
               <option key={city} value={city} />
             ))}
           </datalist>

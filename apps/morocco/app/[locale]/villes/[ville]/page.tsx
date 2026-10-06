@@ -1,41 +1,73 @@
+import { evaluateIndexability } from "@annuaire-sante/seo/indexability";
+import { serializeJsonLd } from "@/seo/json-ld";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { CityPage } from "@/components/cities/city-page";
+import { PublicProviderDiscoveryPage } from "@/components/public-directory/public-discovery-pages";
 import {
-  CITY_DIRECTORY,
-  findCityDirectoryEntry,
-  getCityDirectoryIndexability,
-  localizeCityDirectoryEntry,
-  queryCityDirectoryPreview,
-} from "@/config/city-directory";
-import { routing } from "@/i18n/routing";
+  getPublicCity,
+  getPublishedCompanyCards,
+  getPublishedProfessionalCards,
+} from "@/lib/public-directory";
+import type { DirectorySearchParams } from "@/routing/filters";
+import {
+  parseDiscoveryPaginationParams,
+  serializeDiscoveryPaginationParams,
+} from "@/routing/filters";
+import { pathnames } from "@/routing/pathnames";
 import { redirectCityIfNeeded, requireAppLocale } from "@/routing/resolve";
+import { withSearchParams } from "@/routing/routes";
 import { buildCityMetadata } from "@/seo/builders";
 import { buildCitiesDirectoryJsonLd } from "@/seo/cities-directory-json-ld";
 import { metadataWithFilters } from "@/seo/page-metadata";
 
 type CityPageProps = {
   params: Promise<{ locale: string; ville: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<DirectorySearchParams>;
 };
 
-export const dynamicParams = false;
+export const dynamic = "force-dynamic";
 
-export function generateStaticParams() {
-  return routing.locales.flatMap((locale) =>
-    CITY_DIRECTORY.filter((city) => city.active).map((city) => ({
+async function cityResults(
+  locale: ReturnType<typeof requireAppLocale>,
+  citySlug: string,
+  pageSize: number,
+  cursors: { professionalCursor?: string; companyCursor?: string },
+) {
+  return await Promise.all([
+    getPublishedProfessionalCards({
       locale,
-      ville: city.slug,
-    })),
-  );
+      filters: { physicalCitySlug: citySlug, verified: false },
+      pageSize,
+      ...(cursors.professionalCursor
+        ? { cursor: cursors.professionalCursor }
+        : {}),
+    }),
+    getPublishedCompanyCards({
+      locale,
+      filters: {
+        physicalCitySlug: citySlug,
+        verified: false,
+        sale: false,
+        rental: false,
+        delivery: false,
+        installation: false,
+        maintenance: false,
+      },
+      pageSize,
+      ...(cursors.companyCursor ? { cursor: cursors.companyCursor } : {}),
+    }),
+  ]);
 }
 
-function requireCity(slug: string) {
-  const city = findCityDirectoryEntry(slug);
-  if (!city) notFound();
-  return city;
+function indexability(count: number) {
+  return evaluateIndexability({
+    resultCount: count,
+    hasUniqueMetadata: true,
+    hasLocalRelevance: true,
+    hasUsefulContent: count > 0,
+  });
 }
 
 export async function generateMetadata({
@@ -45,58 +77,86 @@ export async function generateMetadata({
   const { locale: localeParam, ville } = await params;
   const locale = requireAppLocale(localeParam);
   redirectCityIfNeeded(locale, ville);
-  const city = localizeCityDirectoryEntry(requireCity(ville), locale);
-  const preview = queryCityDirectoryPreview(locale, city.slug);
-
+  const city = await getPublicCity(ville, locale);
+  if (!city) notFound();
+  const [professionals, companies] = await cityResults(locale, city.slug, 3, {});
   return metadataWithFilters(
     buildCityMetadata({
       locale,
-      name: city.name,
+      name: city.name ?? city.slug,
       slug: city.slug,
-      title: city.seoTitle,
-      description: city.seoDescription,
-      indexability: getCityDirectoryIndexability({
-        kind: "city",
-        providerTotal: preview.providerTotal,
-      }).status,
+      indexability: indexability(
+        professionals.items.length + companies.items.length,
+      ),
     }),
     searchParams,
   );
 }
 
-export default async function CityRoutePage({ params }: CityPageProps) {
+export default async function CityRoutePage({
+  params,
+  searchParams,
+}: CityPageProps) {
   const { locale: localeParam, ville } = await params;
   const locale = requireAppLocale(localeParam);
   setRequestLocale(locale);
   redirectCityIfNeeded(locale, ville);
-  const city = localizeCityDirectoryEntry(requireCity(ville), locale);
-  const preview = queryCityDirectoryPreview(locale, city.slug);
+  const city = await getPublicCity(ville, locale);
+  if (!city) notFound();
+  const resolvedSearchParams = await searchParams;
+  const cursors = parseDiscoveryPaginationParams(resolvedSearchParams);
+  const [[professionals, companies], t] = await Promise.all([
+    cityResults(locale, city.slug, 12, cursors),
+    getTranslations("citiesDirectory"),
+  ]);
+  const cityName = city.name ?? city.slug;
+  const path = pathnames.city(city.slug) as `/${string}`;
   const document = buildCityMetadata({
     locale,
-    name: city.name,
+    name: cityName,
     slug: city.slug,
-    title: city.seoTitle,
-    description: city.seoDescription,
-    indexability: getCityDirectoryIndexability({
-      kind: "city",
-      providerTotal: preview.providerTotal,
-    }).status,
+    indexability: indexability(
+      professionals.items.length + companies.items.length,
+    ),
   });
   const jsonLd = buildCitiesDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
-
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <CityPage
+      <PublicProviderDiscoveryPage
         breadcrumbs={document.breadcrumbs}
-        city={city}
-        locale={locale}
-        preview={preview}
+        companies={companies}
+        companiesNextHref={
+          companies.isDone
+            ? undefined
+            : withSearchParams(
+                path,
+                serializeDiscoveryPaginationParams({
+                  professionalCursor: cursors.professionalCursor,
+                  companyCursor: companies.continueCursor,
+                }),
+              )
+        }
+        eyebrow={t("hub.eyebrow")}
+        intro={t("hub.intro")}
+        professionals={professionals}
+        professionalsNextHref={
+          professionals.isDone
+            ? undefined
+            : withSearchParams(
+                path,
+                serializeDiscoveryPaginationParams({
+                  professionalCursor: professionals.continueCursor,
+                  companyCursor: cursors.companyCursor,
+                }),
+              )
+        }
+        title={cityName}
       />
     </>
   );
