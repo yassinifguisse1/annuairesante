@@ -1,12 +1,12 @@
 import type { GuideCardItem } from "@/components/home/guide-card";
-import { listPublishedArticles } from "@/config/editorial";
+import { listPublishedArticles } from "@/lib/editorial";
 import type { AppLocale } from "@/i18n/locales";
 import { pathnames } from "@/routing/pathnames";
 
 export type HomeGuide = GuideCardItem;
 
-export function getHomeGuides(locale: AppLocale): GuideCardItem[] {
-  return listPublishedArticles(locale)
+export async function getHomeGuides(locale: AppLocale): Promise<GuideCardItem[]> {
+  return (await listPublishedArticles(locale))
     .filter((article) =>
       [
         "comment-choisir-lit-medicalise",

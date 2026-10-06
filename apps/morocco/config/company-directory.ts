@@ -14,37 +14,63 @@ import type { AppLocale } from "../i18n/locales.ts";
 export const COMPANY_ACTIVITIES = [
   {
     slug: "materiel-medical",
-    name: { fr: "Matériel médical", ar: "التجهيزات الطبية" },
+    name: {
+      fr: "Matériel médical",
+      ar: "التجهيزات الطبية",
+      en: "Medical Equipment",
+    },
   },
   {
     slug: "location-materiel",
-    name: { fr: "Location de matériel", ar: "تأجير التجهيزات" },
+    name: {
+      fr: "Location de matériel",
+      ar: "تأجير التجهيزات",
+      en: "Medical Equipment Rental",
+    },
   },
   {
     slug: "oxygene-respiration",
-    name: { fr: "Oxygène & respiration", ar: "الأكسجين والتنفس" },
+    name: {
+      fr: "Oxygène & respiration",
+      ar: "الأكسجين والتنفس",
+      en: "Oxygen & Respiratory Equipment",
+    },
   },
   {
     slug: "soins-domicile",
-    name: { fr: "Soins à domicile", ar: "الرعاية المنزلية" },
+    name: { fr: "Soins à domicile", ar: "الرعاية المنزلية", en: "Home Care" },
   },
   {
     slug: "ambulance-transport",
-    name: { fr: "Ambulance & transport", ar: "الإسعاف والنقل الطبي" },
+    name: {
+      fr: "Ambulance & transport",
+      ar: "الإسعاف والنقل الطبي",
+      en: "Ambulance & Medical Transport",
+    },
   },
   {
     slug: "cliniques-centres",
-    name: { fr: "Cliniques & centres", ar: "المصحات والمراكز" },
+    name: {
+      fr: "Cliniques & centres",
+      ar: "المصحات والمراكز",
+      en: "Clinics & Health Centers",
+    },
   },
 ] as const satisfies readonly CompanyActivityDefinition[];
 
 export const COMPANY_CITIES = [
-  { slug: "casablanca", name: { fr: "Casablanca", ar: "الدار البيضاء" } },
-  { slug: "rabat", name: { fr: "Rabat", ar: "الرباط" } },
-  { slug: "marrakech", name: { fr: "Marrakech", ar: "مراكش" } },
-  { slug: "agadir", name: { fr: "Agadir", ar: "أكادير" } },
-  { slug: "tanger", name: { fr: "Tanger", ar: "طنجة" } },
-  { slug: "fes", name: { fr: "Fès", ar: "فاس" } },
+  {
+    slug: "casablanca",
+    name: { fr: "Casablanca", ar: "الدار البيضاء", en: "Casablanca" },
+  },
+  { slug: "rabat", name: { fr: "Rabat", ar: "الرباط", en: "Rabat" } },
+  {
+    slug: "marrakech",
+    name: { fr: "Marrakech", ar: "مراكش", en: "Marrakech" },
+  },
+  { slug: "agadir", name: { fr: "Agadir", ar: "أكادير", en: "Agadir" } },
+  { slug: "tanger", name: { fr: "Tanger", ar: "طنجة", en: "Tangier" } },
+  { slug: "fes", name: { fr: "Fès", ar: "فاس", en: "Fez" } },
 ] as const satisfies readonly CompanyCityDefinition[];
 
 function normalizeSearchValue(value: string): string {

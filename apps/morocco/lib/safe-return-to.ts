@@ -1,0 +1,121 @@
+import { defaultLocale, isSupportedLocale, type AppLocale } from "../i18n/locales.ts";
+import { pathnames } from "../routing/pathnames.ts";
+import {
+  classifyPostLoginReturnTo,
+  resolveDefaultAuthenticatedDestination as resolveCapabilityDestination,
+  sanitizeExplicitReturnTo,
+  shouldCaptureAutomaticReturnTo,
+  workspaceFallback,
+} from "../convex/workspace/postLoginDestination.ts";
+
+export {
+  classifyPostLoginReturnTo,
+  sanitizeExplicitReturnTo,
+  shouldCaptureAutomaticReturnTo,
+};
+
+export function resolveAppLocaleFromPath(pathname: string): AppLocale {
+  const first = pathname.split("/").filter(Boolean)[0] ?? "";
+  return isSupportedLocale(first) ? first : defaultLocale;
+}
+
+/** Distinguish a fresh login from a manual visit, and never redirect during sign-out. */
+export function resolveAuthRouteIntent(options: {
+  justAuthenticated: boolean;
+  requestedReturnTo: string | null;
+  isSigningOut: boolean;
+}): { kind: "wait" | "workspace" } | { kind: "resolve"; requestedReturnTo: string | null } {
+  if (options.isSigningOut) return { kind: "wait" };
+  if (!options.justAuthenticated && !options.requestedReturnTo) {
+    return { kind: "workspace" };
+  }
+  const safePath = sanitizeExplicitReturnTo(options.requestedReturnTo);
+  // Authentication cannot be a post-auth destination (including nested returnTo).
+  const isAuthRoute = safePath !== null && /^\/(fr|ar|en)\/connexion(?:[/?#]|$)/.test(safePath);
+  return {
+    kind: "resolve",
+    requestedReturnTo: isAuthRoute ? null : options.requestedReturnTo,
+  };
+}
+
+export function sanitizeReturnTo(
+  value: string | null | undefined,
+  locale: AppLocale,
+): string {
+  return sanitizeExplicitReturnTo(value) ?? workspaceFallback(locale);
+}
+
+export function resolveDefaultAuthenticatedDestination(options: {
+  locale: AppLocale;
+  hasAdminAccess: boolean;
+  providerActivityCount: number;
+}): string {
+  return resolveCapabilityDestination(options);
+}
+
+export function resolveAuthenticatedDestination(options: {
+  locale: AppLocale;
+  requestedReturnTo?: string | null;
+  hasAdminAccess: boolean;
+  providerActivityCount: number;
+}): string {
+  const classified = classifyPostLoginReturnTo(options.requestedReturnTo);
+  if (
+    classified.kind === "public" ||
+    classified.kind === "workspace" ||
+    classified.kind === "professional" ||
+    classified.kind === "company" ||
+    classified.kind === "admin"
+  ) {
+    return classified.path;
+  }
+
+  return resolveCapabilityDestination(options);
+}
+
+export function toLocaleRelativePath(
+  localizedPath: string,
+  locale: AppLocale,
+): string {
+  const prefix = `/${locale}`;
+  if (localizedPath === prefix) return "/";
+  if (localizedPath.startsWith(`${prefix}/`)) {
+    return localizedPath.slice(prefix.length);
+  }
+  return pathnames.workspaceHome;
+}
+
+export function buildLocalizedPath(
+  locale: AppLocale,
+  pathname: string,
+): string {
+  return pathname.startsWith("/")
+    ? `/${locale}${pathname}`
+    : `/${locale}/${pathname}`;
+}
+
+export function buildSignInHref(options: {
+  locale: AppLocale;
+  mode?: "register";
+  returnTo?: string;
+}): string {
+  const params = new URLSearchParams();
+  if (options.mode === "register") params.set("mode", "register");
+  if (options.returnTo) {
+    params.set("returnTo", sanitizeReturnTo(options.returnTo, options.locale));
+  }
+  const query = params.toString();
+  return query ? `${pathnames.signIn}?${query}` : pathnames.signIn;
+}
+
+export function buildAddActivityHref(options: {
+  locale: AppLocale;
+  isAuthenticated: boolean;
+}): string {
+  if (options.isAuthenticated) return pathnames.workspaceOnboarding;
+  return buildSignInHref({
+    locale: options.locale,
+    mode: "register",
+    returnTo: buildLocalizedPath(options.locale, pathnames.workspaceOnboarding),
+  });
+}

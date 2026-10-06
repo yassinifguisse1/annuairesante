@@ -1,4 +1,681 @@
-import { defineSchema } from "convex/server";
+import { authTables } from "@convex-dev/auth/server";
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
 
-// Tables are intentionally deferred until the first business-domain task.
-export default defineSchema({});
+import { leadDocumentValidator } from "./leads/validators";
+
+import {
+  countryUserStatusValidator,
+  preferredLocaleValidator,
+} from "./users/validators";
+import {
+  administrativeInvitationStatusValidator,
+  authorizationAuditActionValidator,
+  authorizationAuditSourceValidator,
+} from "./authorization/validators";
+import {
+  cityFieldsValidator,
+  locationFieldsValidator,
+  neighborhoodFieldsValidator,
+  provincePrefectureFieldsValidator,
+  regionFieldsValidator,
+} from "./geography/validators";
+import {
+  canonicalTaxonomyFieldsValidator,
+  equipmentTypeFieldsValidator,
+  professionSpecialtyFieldsValidator,
+  serviceFieldsValidator,
+} from "./taxonomies/validators";
+import {
+  branchContactMethodFieldsValidator,
+  companyBranchFieldsValidator,
+  companyCategoryLinkFieldsValidator,
+  companyContactMethodFieldsValidator,
+  companyEquipmentFieldsValidator,
+  companyFieldsValidator,
+  companyMemberFieldsValidator,
+  companyServiceAreaFieldsValidator,
+  companyServiceFieldsValidator,
+} from "./companies/validators";
+import {
+  languageFieldsValidator,
+  professionalContactMethodFieldsValidator,
+  professionalFieldsValidator,
+  professionalLanguageFieldsValidator,
+  professionalLocationFieldsValidator,
+  professionalMemberFieldsValidator,
+  professionalProfessionFieldsValidator,
+  professionalServiceAreaFieldsValidator,
+  professionalServiceFieldsValidator,
+  professionalSpecialtyFieldsValidator,
+} from "./professionals/validators";
+import {
+  professionalAffiliationBranchFieldsValidator,
+  professionalCompanyAffiliationFieldsValidator,
+} from "./affiliations/validators";
+import {
+  companyClaimFieldsValidator,
+  professionalClaimFieldsValidator,
+} from "./claims/validators";
+import {
+  companyVerificationEvidenceFieldsValidator,
+  companyVerificationEventFieldsValidator,
+  companyVerificationRequestFieldsValidator,
+  professionalVerificationEvidenceFieldsValidator,
+  professionalVerificationEventFieldsValidator,
+  professionalVerificationRequestFieldsValidator,
+} from "./verification/validators";
+
+import {
+  editorialAuthorFieldsValidator,
+  editorialAuthorLocaleFieldsValidator,
+  editorialCategoryFieldsValidator,
+  editorialCategoryLocaleFieldsValidator,
+  editorialContentFieldsValidator,
+  editorialContentLocaleFieldsValidator,
+  editorialContributorFieldsValidator,
+  editorialDiscoveryLinkFieldsValidator,
+  editorialEntityRelationFieldsValidator,
+  editorialRelatedContentFieldsValidator,
+  editorialSourceFieldsValidator,
+} from "./editorial/validators";
+import {
+  internalTeamMemberFieldsValidator,
+  internalTeamPermissionFieldsValidator,
+} from "./studio/validators";
+
+export default defineSchema({
+  ...authTables,
+
+  countryUsers: defineTable({
+    // authSubject is the provider-neutral identity boundary. authUserId remains
+    // optional during the Convex Auth migration and is not used as an
+    // authorization input supplied by clients.
+    authSubject: v.optional(v.string()),
+    authUserId: v.optional(v.id("users")),
+    displayName: v.string(),
+    email: v.string(),
+    preferredLocale: preferredLocaleValidator,
+    status: countryUserStatusValidator,
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_auth_subject", ["authSubject"])
+    .index("by_auth_user", ["authUserId"]),
+
+  roles: defineTable({
+    key: v.string(),
+    name: v.string(),
+    description: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
+
+  permissions: defineTable({
+    key: v.string(),
+    description: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
+
+  rolePermissions: defineTable({
+    roleId: v.id("roles"),
+    permissionId: v.id("permissions"),
+    createdAt: v.number(),
+  })
+    .index("by_role", ["roleId"])
+    .index("by_permission", ["permissionId"])
+    .index("by_role_and_permission", ["roleId", "permissionId"]),
+
+  roleAssignments: defineTable({
+    countryUserId: v.id("countryUsers"),
+    roleId: v.id("roles"),
+    grantedBy: v.optional(v.id("countryUsers")),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["countryUserId"])
+    .index("by_user_and_role", ["countryUserId", "roleId"])
+    .index("by_role", ["roleId"]),
+
+  permissionAssignments: defineTable({
+    countryUserId: v.id("countryUsers"),
+    permissionId: v.id("permissions"),
+    grantedBy: v.id("countryUsers"),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["countryUserId"])
+    .index("by_user_and_permission", ["countryUserId", "permissionId"])
+    .index("by_permission", ["permissionId"]),
+
+  administrativeInvitations: defineTable({
+    email: v.string(),
+    roleId: v.id("roles"),
+    status: administrativeInvitationStatusValidator,
+    invitedBy: v.id("countryUsers"),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+    acceptedBy: v.optional(v.id("countryUsers")),
+    acceptedAt: v.optional(v.number()),
+    revokedAt: v.optional(v.number()),
+  })
+    .index("by_email_and_status", ["email", "status"])
+    .index("by_invited_by", ["invitedBy"])
+    .index("by_status", ["status"]),
+
+  invitationPermissions: defineTable({
+    invitationId: v.id("administrativeInvitations"),
+    permissionId: v.id("permissions"),
+    createdAt: v.number(),
+  })
+    .index("by_invitation", ["invitationId"])
+    .index("by_invitation_and_permission", ["invitationId", "permissionId"])
+    .index("by_permission", ["permissionId"]),
+
+  authorizationAuditEvents: defineTable({
+    action: authorizationAuditActionValidator,
+    source: authorizationAuditSourceValidator,
+    actorCountryUserId: v.optional(v.id("countryUsers")),
+    targetCountryUserId: v.optional(v.id("countryUsers")),
+    roleId: v.optional(v.id("roles")),
+    permissionId: v.optional(v.id("permissions")),
+    invitationId: v.optional(v.id("administrativeInvitations")),
+    occurredAt: v.number(),
+  })
+    .index("by_occurred_at", ["occurredAt"])
+    .index("by_actor", ["actorCountryUserId"])
+    .index("by_target", ["targetCountryUserId"]),
+
+  regions: defineTable(regionFieldsValidator.fields)
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"])
+    .index("by_code", ["code"]),
+
+  provincesPrefectures: defineTable(provincePrefectureFieldsValidator.fields)
+    .index("by_region", ["regionId"])
+    .index("by_region_and_status", ["regionId", "status"])
+    .index("by_slug", ["slug"])
+    .index("by_region_and_slug", ["regionId", "slug"])
+    .index("by_code", ["code"]),
+
+  cities: defineTable(cityFieldsValidator.fields)
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"])
+    .index("by_region", ["regionId"])
+    .index("by_region_and_status", ["regionId", "status"])
+    .index("by_province_prefecture", ["provincePrefectureId"])
+    .index("by_province_prefecture_and_status", [
+      "provincePrefectureId",
+      "status",
+    ])
+    .index("by_code", ["code"])
+    .searchIndex("search_name_fr", {
+      searchField: "nameFr",
+      filterFields: ["status"],
+    })
+    .searchIndex("search_name_ar", {
+      searchField: "nameAr",
+      filterFields: ["status"],
+    })
+    .searchIndex("search_name_en", {
+      searchField: "nameEn",
+      filterFields: ["status"],
+    }),
+
+  neighborhoods: defineTable(neighborhoodFieldsValidator.fields)
+    .index("by_city", ["cityId"])
+    .index("by_city_and_status", ["cityId", "status"])
+    .index("by_city_and_slug", ["cityId", "slug"]),
+
+  locations: defineTable(locationFieldsValidator.fields)
+    .index("by_city", ["cityId"])
+    .index("by_city_and_status", ["cityId", "status"])
+    .index("by_neighborhood", ["neighborhoodId"])
+    .index("by_neighborhood_and_status", ["neighborhoodId", "status"])
+    .index("by_region", ["regionId"])
+    .index("by_region_and_status", ["regionId", "status"])
+    .index("by_province_prefecture", ["provincePrefectureId"])
+    .index("by_province_prefecture_and_status", [
+      "provincePrefectureId",
+      "status",
+    ]),
+
+  professions: defineTable(canonicalTaxonomyFieldsValidator.fields)
+    .index("by_key", ["key"])
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"]),
+
+  specialties: defineTable(canonicalTaxonomyFieldsValidator.fields)
+    .index("by_key", ["key"])
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"]),
+
+  professionSpecialties: defineTable(professionSpecialtyFieldsValidator.fields)
+    .index("by_profession", ["professionId"])
+    .index("by_specialty", ["specialtyId"])
+    .index("by_profession_and_specialty", ["professionId", "specialtyId"])
+    .index("by_profession_and_status", ["professionId", "status"])
+    .index("by_specialty_and_status", ["specialtyId", "status"]),
+
+  serviceCategories: defineTable(canonicalTaxonomyFieldsValidator.fields)
+    .index("by_key", ["key"])
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"]),
+
+  services: defineTable(serviceFieldsValidator.fields)
+    .index("by_key", ["key"])
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"])
+    .index("by_category", ["serviceCategoryId"])
+    .index("by_category_and_status", ["serviceCategoryId", "status"])
+    .index("by_category_and_slug", ["serviceCategoryId", "slug"]),
+
+  companyCategories: defineTable(canonicalTaxonomyFieldsValidator.fields)
+    .index("by_key", ["key"])
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"]),
+
+  equipmentCategories: defineTable(canonicalTaxonomyFieldsValidator.fields)
+    .index("by_key", ["key"])
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"]),
+
+  equipmentTypes: defineTable(equipmentTypeFieldsValidator.fields)
+    .index("by_key", ["key"])
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"])
+    .index("by_category", ["equipmentCategoryId"])
+    .index("by_category_and_status", ["equipmentCategoryId", "status"])
+    .index("by_category_and_slug", ["equipmentCategoryId", "slug"]),
+
+  professionals: defineTable(professionalFieldsValidator.fields)
+    .index("by_slug", ["slug"])
+    .index("by_profile_status", ["profileStatus"])
+    .index("by_profile_status_and_updated", ["profileStatus", "updatedAt"])
+    .searchIndex("search_display_name", {
+      searchField: "displayName",
+      filterFields: ["profileStatus"],
+    }),
+
+  professionalMembers: defineTable(professionalMemberFieldsValidator.fields)
+    .index("by_user", ["countryUserId"])
+    .index("by_professional", ["professionalId"])
+    .index("by_professional_and_user", ["professionalId", "countryUserId"])
+    .index("by_professional_and_role", ["professionalId", "role"])
+    .index("by_professional_and_status", ["professionalId", "status"])
+    .index("by_user_and_status", ["countryUserId", "status"]),
+
+  professionalProfessions: defineTable(
+    professionalProfessionFieldsValidator.fields,
+  )
+    .index("by_professional", ["professionalId"])
+    .index("by_profession", ["professionId"])
+    .index("by_professional_and_profession", ["professionalId", "professionId"])
+    .index("by_profession_and_status", ["professionId", "status"])
+    .index("by_professional_and_status", ["professionalId", "status"]),
+
+  professionalSpecialties: defineTable(
+    professionalSpecialtyFieldsValidator.fields,
+  )
+    .index("by_professional", ["professionalId"])
+    .index("by_specialty", ["specialtyId"])
+    .index("by_profession", ["professionId"])
+    .index("by_professional_and_specialty", ["professionalId", "specialtyId"])
+    .index("by_specialty_and_status", ["specialtyId", "status"])
+    .index("by_professional_and_status", ["professionalId", "status"])
+    .index("by_professional_and_profession", [
+      "professionalId",
+      "professionId",
+    ]),
+
+  professionalServices: defineTable(professionalServiceFieldsValidator.fields)
+    .index("by_professional", ["professionalId"])
+    .index("by_service", ["serviceId"])
+    .index("by_professional_and_service", ["professionalId", "serviceId"])
+    .index("by_service_and_status", ["serviceId", "status"])
+    .index("by_professional_and_status", ["professionalId", "status"]),
+
+  languages: defineTable(languageFieldsValidator.fields)
+    .index("by_key", ["key"])
+    .index("by_slug", ["slug"])
+    .index("by_status", ["status"]),
+
+  professionalLanguages: defineTable(professionalLanguageFieldsValidator.fields)
+    .index("by_professional", ["professionalId"])
+    .index("by_language", ["languageId"])
+    .index("by_professional_and_language", ["professionalId", "languageId"])
+    .index("by_language_and_status", ["languageId", "status"])
+    .index("by_professional_and_status", ["professionalId", "status"]),
+
+  professionalLocations: defineTable(professionalLocationFieldsValidator.fields)
+    .index("by_professional", ["professionalId"])
+    .index("by_location", ["locationId"])
+    .index("by_professional_and_location", ["professionalId", "locationId"])
+    .index("by_professional_and_status", ["professionalId", "status"])
+    .index("by_location_and_status", ["locationId", "status"]),
+
+  professionalServiceAreas: defineTable(
+    professionalServiceAreaFieldsValidator.fields,
+  )
+    .index("by_professional", ["professionalId"])
+    .index("by_professional_and_status", ["professionalId", "status"])
+    .index("by_region", ["regionId"])
+    .index("by_province_prefecture", ["provincePrefectureId"])
+    .index("by_city", ["cityId"])
+    .index("by_neighborhood", ["neighborhoodId"])
+    .index("by_professional_and_region", ["professionalId", "regionId"])
+    .index("by_professional_and_city", ["professionalId", "cityId"])
+    .index("by_region_and_status", ["regionId", "status"])
+    .index("by_province_prefecture_and_status", [
+      "provincePrefectureId",
+      "status",
+    ])
+    .index("by_city_and_status", ["cityId", "status"])
+    .index("by_neighborhood_and_status", ["neighborhoodId", "status"]),
+
+  professionalContactMethods: defineTable(
+    professionalContactMethodFieldsValidator.fields,
+  )
+    .index("by_professional", ["professionalId"])
+    .index("by_professional_and_type", ["professionalId", "type"])
+    .index("by_professional_and_status", ["professionalId", "status"]),
+
+  companies: defineTable(companyFieldsValidator.fields)
+    .index("by_slug", ["slug"])
+    .index("by_profile_status", ["profileStatus"])
+    .index("by_profile_status_and_updated", ["profileStatus", "updatedAt"])
+    .searchIndex("search_display_name", {
+      searchField: "displayName",
+      filterFields: ["profileStatus"],
+    }),
+
+  companyMembers: defineTable(companyMemberFieldsValidator.fields)
+    .index("by_user", ["countryUserId"])
+    .index("by_user_and_status", ["countryUserId", "status"])
+    .index("by_company", ["companyId"])
+    .index("by_company_and_user", ["companyId", "countryUserId"])
+    .index("by_company_and_role", ["companyId", "role"])
+    .index("by_company_and_status", ["companyId", "status"]),
+
+  companyCategoryLinks: defineTable(companyCategoryLinkFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_category", ["companyCategoryId"])
+    .index("by_company_and_category", ["companyId", "companyCategoryId"])
+    .index("by_category_and_status", ["companyCategoryId", "status"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_company_status_and_primary", [
+      "companyId",
+      "status",
+      "isPrimary",
+    ]),
+
+  companyServices: defineTable(companyServiceFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_service", ["serviceId"])
+    .index("by_company_and_service", ["companyId", "serviceId"])
+    .index("by_service_and_status", ["serviceId", "status"])
+    .index("by_company_and_status", ["companyId", "status"]),
+
+  companyEquipment: defineTable(companyEquipmentFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_equipment_type", ["equipmentTypeId"])
+    .index("by_company_and_equipment_type", ["companyId", "equipmentTypeId"])
+    .index("by_equipment_type_and_status", ["equipmentTypeId", "status"])
+    .index("by_company_and_status", ["companyId", "status"]),
+
+  companyBranches: defineTable(companyBranchFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_location", ["locationId"])
+    .index("by_company_and_location", ["companyId", "locationId"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_company_status_and_primary", [
+      "companyId",
+      "status",
+      "isPrimary",
+    ]),
+
+  professionalCompanyAffiliations: defineTable(
+    professionalCompanyAffiliationFieldsValidator.fields,
+  )
+    .index("by_professional_and_company", ["professionalId", "companyId"])
+    .index("by_professional_and_status", ["professionalId", "status"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_status", ["status"]),
+
+  professionalAffiliationBranches: defineTable(
+    professionalAffiliationBranchFieldsValidator.fields,
+  )
+    .index("by_affiliation_and_branch", ["affiliationId", "branchId"])
+    .index("by_affiliation_and_status", ["affiliationId", "status"])
+    .index("by_branch_and_status", ["branchId", "status"]),
+
+  professionalClaims: defineTable(professionalClaimFieldsValidator.fields)
+    .index("by_claimant_and_target", [
+      "claimantCountryUserId",
+      "professionalId",
+    ])
+    .index("by_claimant_and_status", ["claimantCountryUserId", "status"])
+    .index("by_target_and_status", ["professionalId", "status"])
+    .index("by_status", ["status"]),
+
+  companyClaims: defineTable(companyClaimFieldsValidator.fields)
+    .index("by_claimant_and_target", ["claimantCountryUserId", "companyId"])
+    .index("by_claimant_and_status", ["claimantCountryUserId", "status"])
+    .index("by_target_and_status", ["companyId", "status"])
+    .index("by_status", ["status"]),
+
+  professionalVerificationRequests: defineTable(
+    professionalVerificationRequestFieldsValidator.fields,
+  )
+    .index("by_professional", ["professionalId"])
+    .index("by_professional_and_status", ["professionalId", "status"])
+    .index("by_submitter_and_status", ["submittedByCountryUserId", "status"])
+    .index("by_status", ["status"]),
+
+  companyVerificationRequests: defineTable(
+    companyVerificationRequestFieldsValidator.fields,
+  )
+    .index("by_company", ["companyId"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_submitter_and_status", ["submittedByCountryUserId", "status"])
+    .index("by_status", ["status"]),
+
+  professionalVerificationEvidence: defineTable(
+    professionalVerificationEvidenceFieldsValidator.fields,
+  )
+    .index("by_request", ["requestId"])
+    .index("by_storage", ["storageId"]),
+
+  companyVerificationEvidence: defineTable(
+    companyVerificationEvidenceFieldsValidator.fields,
+  )
+    .index("by_request", ["requestId"])
+    .index("by_storage", ["storageId"]),
+
+  professionalVerificationEvents: defineTable(
+    professionalVerificationEventFieldsValidator.fields,
+  )
+    .index("by_professional", ["professionalId"])
+    .index("by_professional_and_eventType", ["professionalId", "eventType"]),
+
+  companyVerificationEvents: defineTable(
+    companyVerificationEventFieldsValidator.fields,
+  )
+    .index("by_company", ["companyId"])
+    .index("by_company_and_eventType", ["companyId", "eventType"]),
+
+  companyServiceAreas: defineTable(companyServiceAreaFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_company_and_scope", [
+      "companyId",
+      "scopeLevel",
+      "regionId",
+      "provincePrefectureId",
+      "cityId",
+      "neighborhoodId",
+    ])
+    .index("by_region", ["regionId"])
+    .index("by_region_and_status", ["regionId", "status"])
+    .index("by_province_prefecture", ["provincePrefectureId"])
+    .index("by_province_prefecture_and_status", [
+      "provincePrefectureId",
+      "status",
+    ])
+    .index("by_city", ["cityId"])
+    .index("by_city_and_status", ["cityId", "status"])
+    .index("by_neighborhood", ["neighborhoodId"])
+    .index("by_neighborhood_and_status", ["neighborhoodId", "status"]),
+
+  companyContactMethods: defineTable(companyContactMethodFieldsValidator.fields)
+    .index("by_company", ["companyId"])
+    .index("by_company_and_type", ["companyId", "type"])
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_company_type_status_and_primary", [
+      "companyId",
+      "type",
+      "status",
+      "isPrimary",
+    ]),
+
+  branchContactMethods: defineTable(branchContactMethodFieldsValidator.fields)
+    .index("by_branch", ["branchId"])
+    .index("by_branch_and_type", ["branchId", "type"])
+    .index("by_branch_and_status", ["branchId", "status"])
+    .index("by_branch_type_status_and_primary", [
+      "branchId",
+      "type",
+      "status",
+      "isPrimary",
+    ]),
+
+  // Step 11.2 — Morocco-local editorial content. Structural records carry the
+  // stable slug and semantic relationships; localized records own lifecycle,
+  // copy, metadata, and indexability so no locale ever falls back implicitly.
+  editorialCategories: defineTable(editorialCategoryFieldsValidator.fields)
+    .index("by_slug", ["stablePublicSlug"])
+    .index("by_status_and_sort_order", ["status", "sortOrder"]),
+
+  editorialCategoryLocales: defineTable(
+    editorialCategoryLocaleFieldsValidator.fields,
+  )
+    .index("by_category_and_locale", ["categoryId", "locale"])
+    .index("by_locale", ["locale"]),
+
+  editorialContents: defineTable(editorialContentFieldsValidator.fields)
+    .index("by_slug", ["stablePublicSlug"])
+    .index("by_role", ["role"])
+    .index("by_primary_pillar", ["primaryPillarId"])
+    .index("by_category", ["categoryId"]),
+
+  editorialContentLocales: defineTable(
+    editorialContentLocaleFieldsValidator.fields,
+  )
+    .index("by_content_and_locale", ["contentId", "locale"])
+    .index("by_locale_status_and_published", [
+      "locale",
+      "status",
+      "publishedAt",
+    ])
+    .index("by_locale_status_visibility_and_published", [
+      "locale",
+      "status",
+      "searchVisibility",
+      "publishedAt",
+    ]),
+
+  editorialAuthors: defineTable(editorialAuthorFieldsValidator.fields)
+    .index("by_slug", ["stablePublicSlug"])
+    .index("by_status", ["status"]),
+
+  editorialAuthorLocales: defineTable(
+    editorialAuthorLocaleFieldsValidator.fields,
+  )
+    .index("by_author_and_locale", ["authorId", "locale"])
+    .index("by_locale", ["locale"]),
+
+  editorialContributors: defineTable(editorialContributorFieldsValidator.fields)
+    .index("by_content_locale", ["contentLocaleId"])
+    .index("by_author", ["authorId"])
+    .index("by_content_locale_and_role", ["contentLocaleId", "role"])
+    .index("by_content_locale_author_and_role", [
+      "contentLocaleId",
+      "authorId",
+      "role",
+    ]),
+
+  editorialSources: defineTable(editorialSourceFieldsValidator.fields).index(
+    "by_content_locale_and_sort_order",
+    ["contentLocaleId", "sortOrder"],
+  ),
+
+  editorialEntityRelations: defineTable(
+    editorialEntityRelationFieldsValidator.fields,
+  )
+    .index("by_content", ["contentId"])
+    .index("by_target_key", ["targetKey"])
+    .index("by_content_and_target_key", ["contentId", "targetKey"])
+    .index("by_content_and_relation_type", ["contentId", "relationType"]),
+
+  editorialDiscoveryLinks: defineTable(
+    editorialDiscoveryLinkFieldsValidator.fields,
+  )
+    .index("by_content_and_sort_order", ["contentId", "sortOrder"])
+    .index("by_content_and_key", ["contentId", "relationKey"]),
+
+  editorialRelatedContents: defineTable(
+    editorialRelatedContentFieldsValidator.fields,
+  )
+    .index("by_content_and_sort_order", ["contentId", "sortOrder"])
+    .index("by_related", ["relatedContentId"])
+    .index("by_content_and_related", ["contentId", "relatedContentId"]),
+
+  // Step 11.3 — Internal Editorial Studio security boundary. A SEPARATE
+  // authorization domain from Country Administration: an active internal team
+  // membership plus editorial capabilities gate `/studio`, and neither
+  // platform_owner nor any admin permission grants access. Membership is
+  // provisioned only through the env-gated internal bootstrap.
+  internalTeamMembers: defineTable(internalTeamMemberFieldsValidator.fields)
+    .index("by_country_user", ["countryUserId"])
+    .index("by_status", ["status"]),
+
+  internalTeamPermissions: defineTable(
+    internalTeamPermissionFieldsValidator.fields,
+  )
+    .index("by_member", ["memberId"])
+    .index("by_member_and_permission", ["memberId", "permissionKey"]),
+
+  // Step 10.1 — private Provider CRM leads. Discriminated union on targetType
+  // guarantees exactly one Provider target. Provider-scoped indexes back the
+  // authenticated list reads; the requester index backs a future authenticated
+  // visitor history (Step 10.2+).
+  leads: defineTable(leadDocumentValidator)
+    .index("by_professional_and_created", ["professionalId", "createdAt"])
+    .index("by_professional_status_and_created", [
+      "professionalId",
+      "status",
+      "createdAt",
+    ])
+    .index("by_company_and_created", ["companyId", "createdAt"])
+    .index("by_company_status_and_created", [
+      "companyId",
+      "status",
+      "createdAt",
+    ])
+    .index("by_requester_and_created", ["requesterCountryUserId", "createdAt"]),
+
+  // Step 10.2 anti-abuse — kept separate from the canonical Lead record.
+  // Fixed-window counters keyed by a non-PII abuse key (account / target).
+  leadRateLimits: defineTable({
+    key: v.string(),
+    windowStart: v.number(),
+    count: v.number(),
+  }).index("by_key", ["key"]),
+
+  // Idempotency: a client-generated submission token dedups double-submits and
+  // network retries into a single Lead.
+  leadSubmissionTokens: defineTable({
+    token: v.string(),
+    leadId: v.id("leads"),
+    createdAt: v.number(),
+  }).index("by_token", ["token"]),
+});
