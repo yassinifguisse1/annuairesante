@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 
-import { AppPageLink } from "@/components/routing/app-page-link";
 import type {
   HomeCareDirectoryFilters,
   HomeCareDirectorySort,
@@ -42,7 +41,7 @@ export async function ProviderTypeToggle({
         );
 
         return (
-          <AppPageLink
+          <a
             aria-current={pressed ? "true" : undefined}
             className={cn(
               "inline-flex min-h-10 min-w-10 touch-manipulation items-center justify-center rounded-[0.7rem] px-3 text-xs font-bold no-underline transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]",
@@ -54,7 +53,7 @@ export async function ProviderTypeToggle({
             key={type}
           >
             {t(type)}
-          </AppPageLink>
+          </a>
         );
       })}
     </div>

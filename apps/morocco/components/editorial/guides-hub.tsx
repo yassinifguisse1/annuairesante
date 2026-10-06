@@ -3,7 +3,6 @@ import { BookOpen, Search } from "lucide-react";
 import { GuideFeaturedCard } from "@/components/editorial/guide-featured-card";
 import { GuidesPagination } from "@/components/editorial/guides-pagination";
 import { GuideCard } from "@/components/home/guide-card";
-import { AppPageLink } from "@/components/routing/app-page-link";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
 import type {
   LocalizedEditorialCategory,
@@ -156,21 +155,21 @@ export function GuidesHub({
           >
             <ul className="flex min-w-max list-none gap-2 p-0">
               <li>
-                <AppPageLink
+                <a
                   className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold no-underline transition-colors focus-visible:outline-3 focus-visible:outline-[#087f7875] ${selectedCategory ? "border-[#142d3220] bg-white text-[#29464b] hover:border-[#087f7859]" : "border-[#087f78] bg-[#087f78] text-white"}`}
                   href={categoryHref()}
                 >
                   {labels.allCategories}
-                </AppPageLink>
+                </a>
               </li>
               {categories.map((category) => (
                 <li key={category.id}>
-                  <AppPageLink
+                  <a
                     className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold no-underline transition-colors focus-visible:outline-3 focus-visible:outline-[#087f7875] ${selectedCategory === category.slug ? "border-[#087f78] bg-[#087f78] text-white" : "border-[#142d3220] bg-white text-[#29464b] hover:border-[#087f7859] hover:text-[#09645f]"}`}
                     href={categoryHref(category.slug)}
                   >
                     {category.name}
-                  </AppPageLink>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -213,12 +212,12 @@ export function GuidesHub({
               <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#567176]">
                 {labels.emptyDescription}
               </p>
-              <AppPageLink
+              <a
                 className="mt-5 inline-flex min-h-11 items-center rounded-full border border-[#142d3224] bg-white px-4 text-sm font-bold text-[#142d32] no-underline focus-visible:outline-3 focus-visible:outline-[#087f7875]"
                 href={routes.guidesHub()}
               >
                 {labels.clearFilters}
-              </AppPageLink>
+              </a>
             </div>
           )}
 

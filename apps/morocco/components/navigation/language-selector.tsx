@@ -5,10 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
 import {
-  buildLocaleSwitchHref,
   localeLabels,
   localeNativeNames,
-  getLocaleDirection,
   type AppLocale,
 } from "@/i18n/locales";
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -26,9 +24,9 @@ export function LanguageSelector({ compact = false }: LanguageSelectorProps) {
   const searchParams = useSearchParams();
 
   function switchLocale(nextLocale: AppLocale) {
-    router.replace(buildLocaleSwitchHref(pathname, searchParams), {
-      locale: nextLocale,
-    });
+    const query = searchParams.toString();
+    const href = query ? `${pathname}?${query}` : pathname;
+    router.replace(href, { locale: nextLocale });
   }
 
   return (
@@ -63,7 +61,7 @@ export function LanguageSelector({ compact = false }: LanguageSelectorProps) {
               type="button"
               key={option}
               lang={option}
-              dir={getLocaleDirection(option)}
+              dir={option === "ar" ? "rtl" : "ltr"}
               aria-current={current ? "true" : undefined}
               aria-label={
                 current

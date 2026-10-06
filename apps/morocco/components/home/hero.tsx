@@ -84,13 +84,13 @@ export async function HomeHero() {
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3 max-[640px]:mt-5 max-[640px]:grid max-[640px]:grid-cols-2 max-[640px]:gap-2 max-[376px]:grid-cols-1">
-              <Link
+              <a
                 className="inline-flex min-h-[3.15rem] items-center justify-center gap-2 rounded-full border border-[#142d32b8] bg-white/40 px-4.5 text-[0.85rem] font-[730] text-[#142d32] no-underline transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline-3 focus-visible:outline-[#087f7875] max-[640px]:min-w-0 max-[640px]:min-h-12 max-[640px]:px-2.5 max-[640px]:text-xs motion-reduce:transform-none motion-reduce:transition-none"
                 href="#recherche"
               >
                 <Search aria-hidden="true" size={18} strokeWidth={2} />
                 {t("explore")}
-              </Link>
+              </a>
               <Link
                 className="inline-flex min-h-[3.15rem] items-center justify-center gap-2 rounded-full bg-[#171d1f] px-4.5 text-[0.85rem] font-[730] text-white no-underline shadow-[0_12px_25px_rgba(23,29,31,0.17)] transition hover:-translate-y-0.5 hover:bg-[#09645f] hover:shadow-[0_15px_30px_rgba(8,100,95,0.22)] focus-visible:outline-3 focus-visible:outline-[#087f7875] max-[640px]:min-w-0 max-[640px]:min-h-12 max-[640px]:px-2.5 max-[640px]:text-xs motion-reduce:transform-none motion-reduce:transition-none"
                 href="#ajouter-activite"

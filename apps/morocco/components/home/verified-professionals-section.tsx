@@ -1,18 +1,18 @@
 import { ArrowRight } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
-import { PublicProfessionalCardView } from "@/components/public-directory/public-provider-cards";
-import type { PublicProfessionalCard } from "@/domain/public-directory";
+import { ProfessionalCard } from "@/components/home/professional-card";
+import { getVerifiedProfessionals } from "@/config/home-professionals";
+import { isSupportedLocale } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
 import { pathnames } from "@/routing/pathnames";
 
-export async function VerifiedProfessionalsSection({
-  professionals,
-}: {
-  professionals: readonly PublicProfessionalCard[];
-}) {
+export async function VerifiedProfessionalsSection() {
   const t = await getTranslations("professionals");
-  const directory = await getTranslations("publicDirectory");
+  const locale = await getLocale();
+  const professionals = getVerifiedProfessionals(
+    isSupportedLocale(locale) ? locale : "fr",
+  );
 
   return (
     <section
@@ -57,32 +57,19 @@ export async function VerifiedProfessionalsSection({
         >
           {professionals.map((professional) => (
             <li className="min-w-0" key={professional.slug}>
-              <PublicProfessionalCardView
+              <ProfessionalCard
                 copy={{
-                  verified: directory("verified"),
-                  viewProfile: directory("viewProfile"),
-                  physicalLocation: directory("physicalLocation"),
-                  serviceAreas: directory("serviceAreas"),
-                  services: directory("services"),
-                  equipment: directory("equipment"),
-                  capabilities: {
-                    sale: directory("capability.sale"),
-                    rental: directory("capability.rental"),
-                    delivery: directory("capability.delivery"),
-                    installation: directory("capability.installation"),
-                    maintenance: directory("capability.maintenance"),
-                  },
+                  availabilityLabel: t(
+                    `availability.${professional.availability}`,
+                  ),
+                  verifiedLabel: t("verified"),
+                  viewProfileLabel: t("viewProfile"),
                 }}
                 professional={professional}
               />
             </li>
           ))}
         </ul>
-        {professionals.length === 0 ? (
-          <p className="rounded-2xl border border-[#142d3214] bg-white p-6 text-sm text-[#567176]">
-            {directory("noProfessionals")}
-          </p>
-        ) : null}
       </div>
     </section>
   );

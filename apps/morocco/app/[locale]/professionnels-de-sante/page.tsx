@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { RealProfessionalsDirectoryPage } from "@/components/public-directory/public-directory-pages";
+import { ProfessionalsDirectoryPage } from "@/components/professionals/professionals-directory-page";
 import {
-  getPublicDirectoryCatalogs,
-  getPublishedProfessionalCards,
-} from "@/lib/public-directory";
+  PROFESSIONAL_CITIES,
+  queryProfessionalDirectory,
+} from "@/config/professional-directory";
 import {
-  parsePublicProfessionalDirectoryParams,
+  parseOptionalCitySlug,
+  parseProfessionalDirectoryParams,
   type DirectorySearchParams,
 } from "@/routing/filters";
 import { requireAppLocale } from "@/routing/resolve";
@@ -39,15 +39,19 @@ export default async function ProfessionalsHubPage({
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
   const resolvedSearchParams = await searchParams;
-  const query = parsePublicProfessionalDirectoryParams(resolvedSearchParams);
-  const [result, catalogs] = await Promise.all([
-    getPublishedProfessionalCards({
-      locale,
-      filters: query.filters,
-      ...(query.cursor ? { cursor: query.cursor } : {}),
-    }),
-    getPublicDirectoryCatalogs(locale),
-  ]);
+  const query = parseProfessionalDirectoryParams(resolvedSearchParams);
+  const citySlug = parseOptionalCitySlug(
+    resolvedSearchParams,
+    PROFESSIONAL_CITIES,
+  );
+  const result = queryProfessionalDirectory({
+    locale,
+    filters: query.filters,
+    sort: query.sort,
+    ...(query.cursor ? { cursor: query.cursor } : {}),
+    ...(citySlug ? { citySlug } : {}),
+    limit: 3,
+  });
   const document = buildProfessionalsHubMetadata(locale);
   const t = await getTranslations("professionalDirectory");
   const title = t("hubTitle");
@@ -62,16 +66,19 @@ export default async function ProfessionalsHubPage({
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         type="application/ld+json"
       />
-      <RealProfessionalsDirectoryPage
+      <ProfessionalsDirectoryPage
         breadcrumbs={document.breadcrumbs}
         canonicalPath={document.canonicalPath}
-        catalogs={catalogs}
+        context="hub"
+        {...(citySlug ? { citySlug } : {})}
         filters={query.filters}
         intro={t("hubIntro")}
+        locale={locale}
         result={result}
+        sort={query.sort}
         title={title}
       />
     </>

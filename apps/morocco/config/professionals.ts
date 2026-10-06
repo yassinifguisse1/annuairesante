@@ -21,7 +21,6 @@ const PROFESSIONAL_PROFILES = [
       alt: {
         fr: "Portrait de Dr. Salma Bennani, médecin généraliste à Casablanca",
         ar: "صورة الدكتورة سلمى بناني، طبيبة عامة في الدار البيضاء",
-        en: "Portrait of Dr. Salma Bennani, general practitioner in Casablanca",
       },
     },
     verificationStatus: "professional_verified",
@@ -125,53 +124,6 @@ const PROFESSIONAL_PROFILES = [
         seoDescription:
           "الدكتورة سلمى بناني، طبيبة عامة في الدار البيضاء. اطّلع على خدماتها ومنطقة تدخلها ومعلومات التواصل على دليل الصحة.",
       },
-      en: {
-        profession: "General practitioner",
-        specialty: "General medicine",
-        city: "Casablanca",
-        bio: "A general practitioner in Casablanca, Dr. Salma Bennani supports patients and families with routine follow-up, prevention, and referral to specialist care when needed.",
-        experience: "12 years of practice in general medicine",
-        availability:
-          "Clinic consultations Monday to Friday, by prior contact.",
-        interventionZones: ["Casablanca", "Aïn Chock", "Maarif"],
-        languages: ["French", "Arabic"],
-        services: [
-          {
-            id: "consultations",
-            name: "Consultations",
-            description:
-              "General medicine consultations for adults and families.",
-          },
-          {
-            id: "suivi-familial",
-            name: "Family follow-up",
-            description:
-              "Regular patient follow-up and care coordination.",
-          },
-          {
-            id: "prevention",
-            name: "Prevention",
-            description:
-              "Prevention advice, screening, and follow-up of risk factors.",
-          },
-        ],
-        qualifications: [
-          {
-            id: "doctorat",
-            title: "Doctor of Medicine",
-            issuer: "Faculty of Medicine and Pharmacy of Casablanca",
-            year: "2013",
-          },
-          {
-            id: "generaliste",
-            title: "General medicine",
-            issuer: "Order of Physicians",
-          },
-        ],
-        indicativePrice: "Consultations from 250 MAD",
-        seoDescription:
-          "Dr. Salma Bennani, general practitioner in Casablanca. View her services, coverage area, and contact details on Annuaire Santé.",
-      },
     },
   },
   {
@@ -188,7 +140,6 @@ const PROFESSIONAL_PROFILES = [
       alt: {
         fr: "Portrait de Youssef El Amrani, kinésithérapeute à Rabat",
         ar: "صورة يوسف العمراني، أخصائي علاج طبيعي في الرباط",
-        en: "Portrait of Youssef El Amrani, physiotherapist in Rabat",
       },
     },
     verificationStatus: "professional_verified",
@@ -281,46 +232,6 @@ const PROFESSIONAL_PROFILES = [
         seoDescription:
           "يوسف العمراني، أخصائي علاج طبيعي في الرباط. إعادة تأهيل وعلاج إصابات ورعاية منزلية على دليل الصحة.",
       },
-      en: {
-        profession: "Physiotherapist",
-        specialty: "Rehabilitation",
-        city: "Rabat",
-        bio: "A physiotherapist in Rabat, Youssef El Amrani offers rehabilitation sessions for pain, post-injury recovery, and return to mobility, in clinic or at home.",
-        experience: "9 years of practice in physiotherapy",
-        availability:
-          "Slots available this week, in clinic or at home depending on need.",
-        interventionZones: ["Rabat", "Salé", "Temara"],
-        languages: ["French", "Arabic"],
-        services: [
-          {
-            id: "reeducation",
-            name: "Rehabilitation",
-            description:
-              "Functional rehabilitation after injury or surgery.",
-          },
-          {
-            id: "traumatologie",
-            name: "Trauma care",
-            description:
-              "Support for pain and limitations related to an injury.",
-          },
-          {
-            id: "douleurs-chroniques",
-            name: "Chronic pain",
-            description:
-              "Support for persistent pain and everyday mobility.",
-          },
-        ],
-        qualifications: [
-          {
-            id: "kine",
-            title: "State diploma in physiotherapy",
-            year: "2016",
-          },
-        ],
-        seoDescription:
-          "Youssef El Amrani, physiotherapist in Rabat. Rehabilitation, trauma care, and home visits on Annuaire Santé.",
-      },
     },
   },
   {
@@ -337,7 +248,6 @@ const PROFESSIONAL_PROFILES = [
       alt: {
         fr: "Portrait de Fatima Zahra Alaoui, infirmière à Marrakech",
         ar: "صورة فاطمة الزهراء العلوي، ممرضة في مراكش",
-        en: "Portrait of Fatima Zahra Alaoui, nurse in Marrakech",
       },
     },
     verificationStatus: "professional_verified",
@@ -427,43 +337,6 @@ const PROFESSIONAL_PROFILES = [
         seoDescription:
           "فاطمة الزهراء العلوي، ممرضة في مراكش. رعاية منزلية وضمادات ومتابعة بعد العمليات على دليل الصحة.",
       },
-      en: {
-        profession: "Nurse",
-        specialty: "Home care",
-        city: "Marrakech",
-        bio: "A nurse in Marrakech, Fatima Zahra Alaoui provides home visits for routine care, dressings, and post-operative follow-up, in coordination with the prescribing clinician when needed.",
-        experience: "8 years of nursing care, including 5 at home",
-        availability:
-          "Home visits on weekdays, depending on the area and demand.",
-        interventionZones: ["Marrakech", "Gueliz", "Hivernage"],
-        languages: ["French", "Arabic"],
-        services: [
-          {
-            id: "soins-domicile",
-            name: "Home care",
-            description: "Nursing care at the patient’s home.",
-          },
-          {
-            id: "pansements",
-            name: "Dressings",
-            description: "Dressing changes and local follow-up.",
-          },
-          {
-            id: "post-op",
-            name: "Post-operative care",
-            description: "Support with care after a procedure.",
-          },
-        ],
-        qualifications: [
-          {
-            id: "infirmier",
-            title: "State nursing diploma",
-            year: "2017",
-          },
-        ],
-        seoDescription:
-          "Fatima Zahra Alaoui, nurse in Marrakech. Home care, dressings, and post-operative follow-up on Annuaire Santé.",
-      },
     },
   },
   {
@@ -480,7 +353,6 @@ const PROFESSIONAL_PROFILES = [
       alt: {
         fr: "Portrait d’Amine Idrissi, physiothérapeute à Agadir",
         ar: "صورة أمين الإدريسي، أخصائي علاج فيزيائي في أكادير",
-        en: "Portrait of Amine Idrissi, physiotherapist in Agadir",
       },
     },
     verificationStatus: "identity_verified",
@@ -567,43 +439,6 @@ const PROFESSIONAL_PROFILES = [
         seoDescription:
           "أمين الإدريسي، أخصائي علاج فيزيائي في أكادير. إعادة تأهيل رياضي وحركة ووضعية على دليل الصحة.",
       },
-      en: {
-        profession: "Physiotherapist",
-        specialty: "Sports rehabilitation",
-        city: "Agadir",
-        bio: "A physiotherapist in Agadir, Amine Idrissi supports patients with mobility, posture, and sports rehabilitation, in clinic.",
-        experience: "6 years of practice in physiotherapy",
-        availability: "Available this week for clinic sessions.",
-        interventionZones: ["Agadir", "Hay Mohammadi"],
-        languages: ["French", "Arabic", "English"],
-        services: [
-          {
-            id: "sport",
-            name: "Sports rehabilitation",
-            description: "Return to activity after a sports injury.",
-          },
-          {
-            id: "mobilite",
-            name: "Mobility",
-            description:
-              "Mobility work and functional recovery.",
-          },
-          {
-            id: "posture",
-            name: "Posture",
-            description: "Postural support and pain prevention.",
-          },
-        ],
-        qualifications: [
-          {
-            id: "physio",
-            title: "Diploma in physiotherapy",
-            year: "2019",
-          },
-        ],
-        seoDescription:
-          "Amine Idrissi, physiotherapist in Agadir. Sports rehabilitation, mobility, and posture on Annuaire Santé.",
-      },
     },
   },
   {
@@ -620,7 +455,6 @@ const PROFESSIONAL_PROFILES = [
       alt: {
         fr: "Portrait de Leila Mansouri, infirmière à Casablanca",
         ar: "صورة ليلى منصوري، ممرضة في الدار البيضاء",
-        en: "Portrait of Leila Mansouri, nurse in Casablanca",
       },
     },
     verificationStatus: "professional_verified",
@@ -709,43 +543,6 @@ const PROFESSIONAL_PROFILES = [
         seoDescription:
           "ليلى منصوري، ممرضة في الدار البيضاء. رعاية منزلية ومتابعة بعد العمليات على دليل الصحة.",
       },
-      en: {
-        profession: "Nurse",
-        specialty: "Home care",
-        city: "Casablanca",
-        bio: "A nurse in Casablanca, Leila Mansouri provides home visits for nursing care, dressings, and follow-up after a hospital stay.",
-        experience: "10 years of home nursing care",
-        availability:
-          "Home visits on weekdays, depending on the area and demand.",
-        interventionZones: ["Casablanca", "Maarif", "Aïn Chock"],
-        languages: ["French", "Arabic"],
-        services: [
-          {
-            id: "soins-domicile",
-            name: "Home care",
-            description: "Nursing care at the patient’s home.",
-          },
-          {
-            id: "pansements",
-            name: "Dressings",
-            description: "Dressing changes and local monitoring.",
-          },
-          {
-            id: "post-op",
-            name: "Post-operative care",
-            description: "Support with care after a procedure.",
-          },
-        ],
-        qualifications: [
-          {
-            id: "infirmier",
-            title: "State nursing diploma",
-            year: "2015",
-          },
-        ],
-        seoDescription:
-          "Leila Mansouri, nurse in Casablanca. Home care and post-operative follow-up on Annuaire Santé.",
-      },
     },
   },
   {
@@ -762,7 +559,6 @@ const PROFESSIONAL_PROFILES = [
       alt: {
         fr: "Portrait de Nadia Benjelloun, auxiliaire de vie à Casablanca",
         ar: "صورة نادية بنجلون، مساعدة حياة في الدار البيضاء",
-        en: "Portrait of Nadia Benjelloun, home care aide in Casablanca",
       },
     },
     verificationStatus: "identity_verified",
@@ -845,42 +641,6 @@ const PROFESSIONAL_PROFILES = [
         ],
         seoDescription:
           "نادية بنجلون، مساعدة حياة في الدار البيضاء. مساعدة لكبار السن في المنزل على دليل الصحة.",
-      },
-      en: {
-        profession: "Home care aide",
-        specialty: "Home support",
-        city: "Casablanca",
-        bio: "A home care aide in Casablanca, Nadia Benjelloun supports older adults with everyday tasks, at home.",
-        experience: "7 years of home support",
-        availability: "Available this week for home visits.",
-        interventionZones: ["Casablanca", "Maarif", "Anfa"],
-        languages: ["French", "Arabic"],
-        services: [
-          {
-            id: "aide-quotidien",
-            name: "Everyday assistance",
-            description: "Support with activities of daily living.",
-          },
-          {
-            id: "compagnie",
-            name: "Presence and companionship",
-            description: "Reassuring presence and support at home.",
-          },
-          {
-            id: "aide-personnes-agees",
-            name: "Support for older adults",
-            description: "Home support for older adults.",
-          },
-        ],
-        qualifications: [
-          {
-            id: "auxiliaire",
-            title: "Home care aide training",
-            year: "2019",
-          },
-        ],
-        seoDescription:
-          "Nadia Benjelloun, home care aide in Casablanca. Support for older adults at home on Annuaire Santé.",
       },
     },
   },

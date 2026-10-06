@@ -14,13 +14,13 @@ import {
   cityProfessionalsDirectoryHref,
   listCityDiscoveryOptions,
   listCityEquipmentLinks,
+  listCityGuides,
   listCityHomeServiceLinks,
   listCitySpecialtyLinks,
   listRelatedCities,
 } from "@/config/city-directory";
 import type { CityDirectoryPreview } from "@/domain/city-directory";
 import type { AppLocale } from "@/i18n/locales";
-import { getPublishedArticleBySlug } from "@/lib/editorial";
 import { pathnames } from "@/routing/pathnames";
 
 export type LocalizedCityPage = {
@@ -79,23 +79,6 @@ export async function CityPage({
     image: item.image,
     contextKey: item.contextKey,
   }));
-  const cityGuide = await getPublishedArticleBySlug(
-    "comment-choisir-lit-medicalise",
-    locale,
-  );
-  const cityGuides = cityGuide
-    ? [
-        {
-          slug: cityGuide.slug,
-          title: cityGuide.title,
-          category: cityGuide.category.name,
-          excerpt: cityGuide.excerpt,
-          readingTime: `${cityGuide.readingTimeMinutes} min`,
-          href: pathnames.guide(cityGuide.slug),
-          image: cityGuide.image,
-        },
-      ]
-    : [];
 
   return (
     <main className="grid gap-[clamp(2rem,4.5vw,3.5rem)]" id="contenu-principal">
@@ -164,7 +147,7 @@ export async function CityPage({
       />
 
       <CityGuidesSection
-        guides={cityGuides}
+        guides={listCityGuides(locale)}
         readGuideLabel={t("guides.readGuide")}
         title={t("guides.title")}
       />

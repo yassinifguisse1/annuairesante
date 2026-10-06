@@ -9,7 +9,7 @@ import {
   getFeaturedArticle,
   listLocalizedCategories,
   queryPublishedGuides,
-} from "@/lib/editorial";
+} from "@/config/editorial";
 import {
   hasGuidesFilters,
   parseGuidesParams,
@@ -45,7 +45,7 @@ export default async function GuidesHubPage({
   setRequestLocale(locale);
   const query = parseGuidesParams(await searchParams);
   const filtered = Boolean(query.category || query.query);
-  const result = await queryPublishedGuides({
+  const result = queryPublishedGuides({
     locale,
     limit: 3,
     excludeFeatured: !filtered,
@@ -54,10 +54,7 @@ export default async function GuidesHubPage({
     ...(query.cursor ? { cursor: query.cursor } : {}),
   });
   const document = buildGuidesHubMetadata(locale);
-  const [featured, categories] = await Promise.all([
-    getFeaturedArticle(locale),
-    listLocalizedCategories(locale),
-  ]);
+  const featured = getFeaturedArticle(locale);
   const t = await getTranslations("editorial.hub");
   const labels: GuidesHubLabels = {
     eyebrow: t("eyebrow"),
@@ -87,7 +84,7 @@ export default async function GuidesHubPage({
   return (
     <GuidesHub
       breadcrumbs={document.breadcrumbs}
-      categories={categories}
+      categories={listLocalizedCategories(locale)}
       labels={labels}
       locale={locale}
       result={result}

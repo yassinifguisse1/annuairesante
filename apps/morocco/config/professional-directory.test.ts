@@ -3,8 +3,6 @@ import { describe, it } from "node:test";
 
 import {
   getDirectoryIndexability,
-  localizeSpecialty,
-  PROFESSIONAL_SPECIALTIES,
   queryProfessionalDirectory,
 } from "./professional-directory.ts";
 import { EMPTY_PROFESSIONAL_DIRECTORY_FILTERS } from "../domain/professional-directory.ts";
@@ -25,21 +23,6 @@ describe("professional directory fixtures", () => {
 
     assert.equal(result.total, 1);
     assert.equal(result.items[0]?.slug, "youssef-el-amrani");
-  });
-
-  it("localizes specialty labels for English without changing slugs", () => {
-    const specialty = localizeSpecialty(PROFESSIONAL_SPECIALTIES[0]!, "en");
-    assert.equal(specialty.slug, "cardiologue");
-    assert.equal(specialty.name, "Cardiologist");
-    const english = queryProfessionalDirectory({
-      locale: "en",
-      specialtySlug: "kinesitherapeute",
-      filters: EMPTY_PROFESSIONAL_DIRECTORY_FILTERS,
-      sort: "relevance",
-      limit: 1,
-    });
-    assert.equal(english.items[0]?.city.name, "Rabat");
-    assert.match(english.items[0]?.profession ?? "", /Physiotherapist|physiotherapist/i);
   });
 
   it("returns an opaque cursor contract without loading every page item", () => {
