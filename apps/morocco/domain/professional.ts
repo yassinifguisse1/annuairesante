@@ -25,7 +25,7 @@ export type ProfessionalQualification = {
 
 /**
  * Locale-specific professional fields. These later map to Convex
- * `translations.fr` / `translations.ar` on Country Data records.
+ * `translations.fr` / `translations.ar` / `translations.en` on Country Data records.
  */
 export type LocalizedProfessionalCopy = {
   profession: string;

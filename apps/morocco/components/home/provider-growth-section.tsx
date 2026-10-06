@@ -32,7 +32,7 @@ export async function ProviderGrowthSection() {
               title: t("title"),
               description: t("description"),
               primaryCtaLabel: t("primaryCta"),
-              primaryCtaHref: "#inscription-activite",
+              primaryCtaHref: "/espace/onboarding",
               trustText: t("trustText"),
             }}
           />

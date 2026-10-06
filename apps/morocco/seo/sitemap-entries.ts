@@ -1,322 +1,298 @@
+import type { SeoDocument } from "@annuaire-sante/seo/contracts";
+import { evaluateIndexability } from "@annuaire-sante/seo/indexability";
+
 import {
   listIndexableAuthors,
   listPublishedArticles,
 } from "@/config/editorial";
 import {
-  EMPTY_EQUIPMENT_DIRECTORY_FILTERS,
-  type EquipmentDirectoryQuery,
-} from "@/domain/equipment-directory";
-import {
-  EMPTY_HOME_CARE_DIRECTORY_FILTERS,
-  type HomeCareDirectoryQuery,
-} from "@/domain/home-care-directory";
-import {
-  EMPTY_PROFESSIONAL_DIRECTORY_FILTERS,
-  type ProfessionalDirectoryQuery,
-} from "@/domain/professional-directory";
-
-import {
-  EQUIPMENT_CITIES,
-  EQUIPMENT_TYPES,
-  getEquipmentDirectoryIndexability,
-  localizeEquipmentCity,
-  localizeEquipmentType,
-  queryEquipmentDirectory,
-} from "@/config/equipment-directory";
-import {
-  CITY_DIRECTORY,
-  getCityDirectoryIndexability,
-  localizeCityDirectoryEntry,
-  queryCityDirectoryPreview,
-} from "@/config/city-directory";
-import {
-  getHomeCareDirectoryIndexability,
-  HOME_CARE_CITIES,
-  HOME_CARE_SERVICES,
-  localizeHomeCareCity,
-  localizeHomeCareService,
-  queryHomeCareDirectory,
-} from "@/config/home-care-directory";
-import {
-  getDirectoryIndexability,
-  localizeCity,
-  localizeSpecialty,
-  PROFESSIONAL_CITIES,
-  PROFESSIONAL_SPECIALTIES,
-  queryProfessionalDirectory,
-} from "@/config/professional-directory";
+  getPublicDirectoryCatalogs,
+  listPublishedCompanyEntriesForSitemap,
+  listPublishedProfessionalEntriesForSitemap,
+} from "@/lib/public-directory";
+import type { AppLocale } from "@/i18n/locales";
 import { moroccoPublishedLocales } from "@/routing/locales";
+import { createRoutes } from "@/routing/routes";
 import { getSiteOrigin } from "@/routing/site";
 import {
-  buildEquipmentCityMetadata,
   buildAuthorMetadata,
   buildCitiesHubMetadata,
   buildCityMetadata,
+  buildCompaniesHubMetadata,
+  buildEquipmentCityMetadata,
   buildEquipmentHubMetadata,
   buildEquipmentMetadata,
-  buildHomeCareHubMetadata,
-  buildHomeMetadata,
   buildGuideMetadata,
   buildGuidesHubMetadata,
+  buildHomeCareHubMetadata,
+  buildHomeMetadata,
   buildProfessionalsHubMetadata,
   buildServiceCityMetadata,
   buildServiceMetadata,
   buildSpecialtyCityMetadata,
   buildSpecialtyMetadata,
 } from "@/seo/builders";
-import { interpolate } from "@/seo/messages";
 
 export type SitemapEntry = {
   readonly url: string;
-  readonly path: `/${string}`;
+  readonly path: string;
 };
 
-function countProfessionalResults(
-  query: Omit<ProfessionalDirectoryQuery, "filters" | "sort" | "limit">,
-): number {
-  return queryProfessionalDirectory({
-    ...query,
-    filters: EMPTY_PROFESSIONAL_DIRECTORY_FILTERS,
-    sort: "relevance",
-    limit: 1,
-  }).total;
+type CountMap = Map<string, number>;
+
+function increment(counts: CountMap, key: string) {
+  counts.set(key, (counts.get(key) ?? 0) + 1);
 }
 
-function countEquipmentResults(
-  query: Omit<EquipmentDirectoryQuery, "filters" | "sort" | "limit">,
-): number {
-  return queryEquipmentDirectory({
-    ...query,
-    filters: EMPTY_EQUIPMENT_DIRECTORY_FILTERS,
-    sort: "relevance",
-    limit: 1,
-  }).total;
+function pairKey(left: string, right: string) {
+  return left + "|" + right;
 }
 
-function countHomeCareResults(
-  query: Omit<HomeCareDirectoryQuery, "filters" | "sort" | "limit">,
-): number {
-  return queryHomeCareDirectory({
-    ...query,
-    filters: EMPTY_HOME_CARE_DIRECTORY_FILTERS,
-    sort: "relevance",
-    limit: 1,
-  }).total;
+function localIndexability(count: number) {
+  return evaluateIndexability({
+    resultCount: count,
+    hasUniqueMetadata: true,
+    hasLocalRelevance: true,
+    hasUsefulContent: count > 0,
+  });
 }
 
-export function getIndexableSitemapEntries(): SitemapEntry[] {
-  const origin = getSiteOrigin();
+function buildEligibility(
+  professionals: Awaited<
+    ReturnType<typeof listPublishedProfessionalEntriesForSitemap>
+  >,
+  companies: Awaited<
+    ReturnType<typeof listPublishedCompanyEntriesForSitemap>
+  >,
+) {
+  const specialty = new Map<string, number>();
+  const specialtyCity = new Map<string, number>();
+  const equipment = new Map<string, number>();
+  const equipmentCity = new Map<string, number>();
+  const service = new Map<string, number>();
+  const serviceCity = new Map<string, number>();
+  const city = new Map<string, number>();
 
-  return moroccoPublishedLocales.flatMap((locale) => {
-    const documents = [
-      buildHomeMetadata(locale),
-      buildProfessionalsHubMetadata(locale),
-      buildEquipmentHubMetadata(locale),
-      buildHomeCareHubMetadata(locale),
-      buildCitiesHubMetadata(locale),
-      buildGuidesHubMetadata(locale),
-    ];
-
-    for (const article of listPublishedArticles(locale)) {
-      documents.push(
-        buildGuideMetadata({
-          locale,
-          title: article.seoTitle,
-          description: article.seoDescription,
-          categoryName: article.category.name,
-          slug: article.slug,
-          indexability: "indexable",
-        }),
-      );
+  for (const provider of professionals) {
+    for (const citySlug of provider.physicalCitySlugs) {
+      increment(city, citySlug);
     }
-
-    for (const author of listIndexableAuthors(locale)) {
-      documents.push(
-        buildAuthorMetadata({
-          locale,
-          name: author.displayName,
-          description: author.biography,
-          slug: author.slug,
-          indexability: "indexable",
-        }),
-      );
+    for (const specialtySlug of provider.specialtySlugs) {
+      increment(specialty, specialtySlug);
+      for (const citySlug of provider.physicalCitySlugs) {
+        increment(specialtyCity, pairKey(specialtySlug, citySlug));
+      }
     }
+    for (const serviceSlug of provider.serviceSlugs) {
+      increment(service, serviceSlug);
+      for (const citySlug of provider.physicalCitySlugs) {
+        increment(serviceCity, pairKey(serviceSlug, citySlug));
+      }
+    }
+  }
 
-    for (const specialtyDefinition of PROFESSIONAL_SPECIALTIES) {
-      const specialty = localizeSpecialty(specialtyDefinition, locale);
-      const specialtyCount = countProfessionalResults({
+  for (const provider of companies) {
+    for (const citySlug of provider.physicalCitySlugs) {
+      increment(city, citySlug);
+    }
+    for (const equipmentSlug of provider.equipmentTypeSlugs) {
+      increment(equipment, equipmentSlug);
+      for (const citySlug of provider.physicalCitySlugs) {
+        increment(equipmentCity, pairKey(equipmentSlug, citySlug));
+      }
+    }
+    for (const serviceSlug of provider.serviceSlugs) {
+      increment(service, serviceSlug);
+      for (const citySlug of provider.physicalCitySlugs) {
+        increment(serviceCity, pairKey(serviceSlug, citySlug));
+      }
+    }
+  }
+
+  return {
+    specialty,
+    specialtyCity,
+    equipment,
+    equipmentCity,
+    service,
+    serviceCity,
+    city,
+  };
+}
+
+function baseDocuments(locale: AppLocale): SeoDocument[] {
+  const documents = [
+    buildHomeMetadata(locale),
+    buildProfessionalsHubMetadata(locale),
+    buildCompaniesHubMetadata(locale),
+    buildEquipmentHubMetadata(locale),
+    buildHomeCareHubMetadata(locale),
+    buildCitiesHubMetadata(locale),
+    buildGuidesHubMetadata(locale),
+  ];
+  for (const article of listPublishedArticles(locale)) {
+    documents.push(
+      buildGuideMetadata({
         locale,
-        specialtySlug: specialty.slug,
-      });
-      const specialtyIndexability = getDirectoryIndexability({
-        kind: "specialty",
-        resultCount: specialtyCount,
-      });
+        title: article.seoTitle,
+        description: article.seoDescription,
+        categoryName: article.category.name,
+        slug: article.slug,
+        indexability: "indexable",
+      }),
+    );
+  }
+  for (const author of listIndexableAuthors(locale)) {
+    documents.push(
+      buildAuthorMetadata({
+        locale,
+        name: author.displayName,
+        description: author.biography,
+        slug: author.slug,
+        indexability: "indexable",
+      }),
+    );
+  }
+  return documents;
+}
 
+export async function getIndexableSitemapEntries(): Promise<SitemapEntry[]> {
+  const origin = getSiteOrigin();
+  const [professionals, companies] = await Promise.all([
+    listPublishedProfessionalEntriesForSitemap(),
+    listPublishedCompanyEntriesForSitemap(),
+  ]);
+  const eligibility = buildEligibility(professionals, companies);
+  const entries: SitemapEntry[] = [];
+
+  for (const locale of moroccoPublishedLocales) {
+    const routes = createRoutes(locale);
+    const catalogs = await getPublicDirectoryCatalogs(locale);
+    const documents = baseDocuments(locale);
+
+    for (const specialty of catalogs.specialties) {
+      const name = specialty.name ?? specialty.slug;
       documents.push(
         buildSpecialtyMetadata({
           locale,
-          name: specialty.pluralName,
-          breadcrumbName: specialty.name,
+          name,
+          breadcrumbName: name,
           slug: specialty.slug,
-          indexability: specialtyIndexability.status,
+          indexability:
+            (eligibility.specialty.get(specialty.slug) ?? 0) > 0
+              ? "indexable"
+              : "noindex",
         }),
       );
-
-      for (const cityDefinition of PROFESSIONAL_CITIES) {
-        const city = localizeCity(cityDefinition, locale);
-        const cityCount = countProfessionalResults({
-          locale,
-          specialtySlug: specialty.slug,
-          citySlug: city.slug,
-        });
-        const cityIndexability = getDirectoryIndexability({
-          kind: "specialty-city",
-          resultCount: cityCount,
-        });
-
+      for (const city of catalogs.cities) {
+        const count =
+          eligibility.specialtyCity.get(
+            pairKey(specialty.slug, city.slug),
+          ) ?? 0;
+        if (count < 3) continue;
         documents.push(
           buildSpecialtyCityMetadata({
             locale,
-            specialtyName: specialty.pluralName,
-            specialtyBreadcrumbName: specialty.name,
+            specialtyName: name,
+            specialtyBreadcrumbName: name,
             specialtySlug: specialty.slug,
-            cityName: city.name,
+            cityName: city.name ?? city.slug,
             citySlug: city.slug,
-            indexability: cityIndexability.status,
+            indexability: localIndexability(count),
           }),
         );
       }
     }
 
-    for (const typeDefinition of EQUIPMENT_TYPES) {
-      const product = localizeEquipmentType(typeDefinition, locale);
-      const productCount = countEquipmentResults({
-        locale,
-        productSlug: product.slug,
-      });
-      const productIndexability = getEquipmentDirectoryIndexability({
-        kind: "product",
-        resultCount: productCount,
-      });
-
+    for (const item of catalogs.equipmentTypes) {
+      const name = item.name ?? item.slug;
       documents.push(
         buildEquipmentMetadata({
           locale,
-          name: product.name,
-          slug: product.slug,
-          indexability: productIndexability.status,
+          name,
+          slug: item.slug,
+          indexability:
+            (eligibility.equipment.get(item.slug) ?? 0) > 0
+              ? "indexable"
+              : "noindex",
         }),
       );
-
-      for (const cityDefinition of EQUIPMENT_CITIES) {
-        const city = localizeEquipmentCity(cityDefinition, locale);
-        const cityCount = countEquipmentResults({
-          locale,
-          productSlug: product.slug,
-          citySlug: city.slug,
-        });
-        const cityIndexability = getEquipmentDirectoryIndexability({
-          kind: "product-city",
-          resultCount: cityCount,
-        });
-
+      for (const city of catalogs.cities) {
+        const count =
+          eligibility.equipmentCity.get(pairKey(item.slug, city.slug)) ?? 0;
+        if (count < 3) continue;
         documents.push(
           buildEquipmentCityMetadata({
             locale,
-            productName: product.name,
-            productSlug: product.slug,
-            cityName: city.name,
+            productName: name,
+            productSlug: item.slug,
+            cityName: city.name ?? city.slug,
             citySlug: city.slug,
-            indexability: cityIndexability.status,
+            indexability: localIndexability(count),
           }),
         );
       }
     }
 
-    for (const serviceDefinition of HOME_CARE_SERVICES) {
-      const service = localizeHomeCareService(serviceDefinition, locale);
-      const serviceCount = countHomeCareResults({
-        locale,
-        serviceSlug: service.slug,
-      });
-      const serviceIndexability = getHomeCareDirectoryIndexability({
-        kind: "service",
-        resultCount: serviceCount,
-      });
-
+    for (const item of catalogs.services) {
+      const name = item.name ?? item.slug;
       documents.push(
         buildServiceMetadata({
           locale,
-          name: service.name,
-          slug: service.slug,
-          title: service.seoTitle,
-          description: service.seoDescription,
-          indexability: serviceIndexability.status,
+          name,
+          slug: item.slug,
+          indexability:
+            (eligibility.service.get(item.slug) ?? 0) > 0
+              ? "indexable"
+              : "noindex",
         }),
       );
-
-      for (const cityDefinition of HOME_CARE_CITIES) {
-        const city = localizeHomeCareCity(cityDefinition, locale);
-        const cityCount = countHomeCareResults({
-          locale,
-          serviceSlug: service.slug,
-          citySlug: city.slug,
-        });
-        const cityIndexability = getHomeCareDirectoryIndexability({
-          kind: "service-city",
-          resultCount: cityCount,
-        });
-
+      for (const city of catalogs.cities) {
+        const count =
+          eligibility.serviceCity.get(pairKey(item.slug, city.slug)) ?? 0;
+        if (count < 3) continue;
         documents.push(
           buildServiceCityMetadata({
             locale,
-            serviceName: service.name,
-            serviceSlug: service.slug,
-            cityName: city.name,
+            serviceName: name,
+            serviceSlug: item.slug,
+            cityName: city.name ?? city.slug,
             citySlug: city.slug,
-            title: interpolate(service.seoTitleCity, { city: city.name }),
-            description: interpolate(service.seoDescriptionCity, {
-              city: city.name,
-            }),
-            indexability: cityIndexability.status,
+            indexability: localIndexability(count),
           }),
         );
       }
     }
 
-    for (const cityDefinition of CITY_DIRECTORY) {
-      if (!cityDefinition.active) {
-        continue;
-      }
-
-      const city = localizeCityDirectoryEntry(cityDefinition, locale);
-      const preview = queryCityDirectoryPreview(locale, city.slug);
-
+    for (const item of catalogs.cities) {
+      const count = eligibility.city.get(item.slug) ?? 0;
       documents.push(
         buildCityMetadata({
           locale,
-          name: city.name,
-          slug: city.slug,
-          title: city.seoTitle,
-          description: city.seoDescription,
-          indexability: getCityDirectoryIndexability({
-            kind: "city",
-            providerTotal: preview.providerTotal,
-          }).status,
+          name: item.name ?? item.slug,
+          slug: item.slug,
+          indexability: localIndexability(count),
         }),
       );
     }
 
-    return documents.flatMap((document) =>
-      document.robots.index
-        ? [
-            {
-              path: document.canonicalPath,
-              url: `${origin}${document.canonicalPath}`,
-            },
-          ]
-        : [],
-    );
-  });
+    for (const document of documents) {
+      if (document.robots.index) {
+        entries.push({
+          path: document.canonicalPath,
+          url: origin + document.canonicalPath,
+        });
+      }
+    }
+    for (const provider of professionals) {
+      const path = routes.professional(provider.slug);
+      entries.push({ path, url: origin + path });
+    }
+    for (const provider of companies) {
+      const path = routes.company(provider.slug);
+      entries.push({ path, url: origin + path });
+    }
+  }
+
+  return entries;
 }

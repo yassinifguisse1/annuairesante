@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { serializeJsonLd } from "@/seo/json-ld";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { CitiesHub } from "@/components/cities/cities-hub";
+import { PublicCatalogHub } from "@/components/public-directory/public-discovery-pages";
+import { getPublicDirectoryCatalogs } from "@/lib/public-directory";
+import type { DirectorySearchParams } from "@/routing/filters";
+import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
 import { buildCitiesHubMetadata } from "@/seo/builders";
 import { buildCitiesDirectoryJsonLd } from "@/seo/cities-directory-json-ld";
@@ -9,8 +13,10 @@ import { metadataWithFilters } from "@/seo/page-metadata";
 
 type CitiesHubPageProps = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<DirectorySearchParams>;
 };
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -23,18 +29,28 @@ export async function generateMetadata({
 export default async function CitiesHubPage({ params }: CitiesHubPageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
+  const [catalogs, t] = await Promise.all([
+    getPublicDirectoryCatalogs(locale),
+    getTranslations("citiesDirectory"),
+  ]);
   const document = buildCitiesHubMetadata(locale);
   const jsonLd = buildCitiesDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
-
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <CitiesHub breadcrumbs={document.breadcrumbs} locale={locale} />
+      <PublicCatalogHub
+        breadcrumbs={document.breadcrumbs}
+        eyebrow={t("hub.eyebrow")}
+        hrefFor={pathnames.city}
+        intro={t("hub.intro")}
+        options={catalogs.cities}
+        title={t("hub.title")}
+      />
     </>
   );
 }

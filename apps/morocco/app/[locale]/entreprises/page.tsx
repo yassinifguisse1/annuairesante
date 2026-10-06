@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { serializeJsonLd } from "@/seo/json-ld";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { CompaniesDirectoryPage } from "@/components/companies/companies-directory-page";
-import { queryCompanyDirectory } from "@/config/company-directory";
+import { RealCompaniesDirectoryPage } from "@/components/public-directory/public-directory-pages";
 import {
-  parseCompanyDirectoryParams,
+  getPublicDirectoryCatalogs,
+  getPublishedCompanyCards,
+} from "@/lib/public-directory";
+import {
+  parsePublicCompanyDirectoryParams,
   type DirectorySearchParams,
 } from "@/routing/filters";
 import { requireAppLocale } from "@/routing/resolve";
@@ -31,15 +35,17 @@ export default async function CompaniesHubPage({
 }: CompaniesHubPageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
-  const query = parseCompanyDirectoryParams(await searchParams);
-  const result = queryCompanyDirectory({
-    locale,
-    filters: query.filters,
-    sort: query.sort,
-    ...(query.cursor ? { cursor: query.cursor } : {}),
-    limit: 3,
-  });
+  const query = parsePublicCompanyDirectoryParams(await searchParams);
+  const [result, catalogs] = await Promise.all([
+    getPublishedCompanyCards({
+      locale,
+      filters: query.filters,
+      ...(query.cursor ? { cursor: query.cursor } : {}),
+    }),
+    getPublicDirectoryCatalogs(locale),
+  ]);
   const document = buildCompaniesHubMetadata(locale);
+  const t = await getTranslations("companyDirectory");
   const jsonLd = buildCompaniesDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
@@ -47,16 +53,18 @@ export default async function CompaniesHubPage({
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <CompaniesDirectoryPage
+      <RealCompaniesDirectoryPage
         breadcrumbs={document.breadcrumbs}
         canonicalPath={document.canonicalPath}
+        catalogs={catalogs}
         filters={query.filters}
-        locale={locale}
+        intro={t("intro")}
         result={result}
-        sort={query.sort}
+        support={t("support")}
+        title={t("title")}
       />
     </>
   );

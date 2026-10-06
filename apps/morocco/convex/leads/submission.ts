@@ -1,0 +1,131 @@
+import { EMAIL_PATTERN, PHONE_PATTERN } from "../providers/contactValidation";
+import { leadError } from "./helpers";
+
+/**
+ * Pure server-side validation/normalization for a public Lead submission
+ * (Step 10.2). No React or ctx dependency, so it is unit-testable and reused by
+ * the `submitPublicLead` mutation. All bounds are server-authoritative — HTML
+ * input validation is never trusted.
+ */
+
+export const MAXIMUM_LEAD_CONTACT_NAME_LENGTH = 160;
+export const MAXIMUM_LEAD_EMAIL_LENGTH = 254;
+export const MAXIMUM_LEAD_PHONE_LENGTH = 32;
+export const MAXIMUM_LEAD_MESSAGE_LENGTH = 4_000;
+export const LEAD_SUBMISSION_TOKEN_MIN_LENGTH = 8;
+export const LEAD_SUBMISSION_TOKEN_MAX_LENGTH = 128;
+
+// Fixed-window abuse limits. Kept intentionally conservative but generous enough
+// for legitimate use. Documented in convex/README.md.
+export const LEAD_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+export const LEAD_RATE_LIMIT_PER_ACCOUNT = 5; // per authenticated CountryUser / window
+export const LEAD_TARGET_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+export const LEAD_RATE_LIMIT_PER_TARGET = 30; // new leads per target / window
+
+function collapseWhitespace(value: string): string {
+  return value.trim().replaceAll(/\s+/g, " ");
+}
+
+function stripControlCharacters(value: string): string {
+  // Remove C0/C1 control characters except normal whitespace handled elsewhere.
+  return value.replaceAll(/[\u0000-\u001F\u007F-\u009F]/g, "");
+}
+
+export function normalizeContactName(value: string): string {
+  const name = collapseWhitespace(stripControlCharacters(value));
+  if (name.length === 0 || name.length > MAXIMUM_LEAD_CONTACT_NAME_LENGTH) {
+    leadError(
+      "INVALID_LEAD_CONTACT_NAME",
+      `A name between 1 and ${MAXIMUM_LEAD_CONTACT_NAME_LENGTH} characters is required.`,
+    );
+  }
+  return name;
+}
+
+export function normalizeMessage(value: string): string {
+  const message = stripControlCharacters(value).trim();
+  if (message.length === 0 || message.length > MAXIMUM_LEAD_MESSAGE_LENGTH) {
+    leadError(
+      "INVALID_LEAD_MESSAGE",
+      `A message between 1 and ${MAXIMUM_LEAD_MESSAGE_LENGTH} characters is required.`,
+    );
+  }
+  return message;
+}
+
+export function normalizeOptionalEmail(
+  value: string | undefined,
+): { display: string; normalized: string } | undefined {
+  if (value === undefined) return undefined;
+  const display = value.trim();
+  if (display.length === 0) return undefined;
+  if (
+    display.length > MAXIMUM_LEAD_EMAIL_LENGTH ||
+    display.includes(" ") ||
+    !EMAIL_PATTERN.test(display)
+  ) {
+    leadError("INVALID_LEAD_EMAIL", "A valid email address is required.");
+  }
+  return { display, normalized: display.toLowerCase() };
+}
+
+export function normalizeOptionalPhone(
+  value: string | undefined,
+): string | undefined {
+  if (value === undefined) return undefined;
+  const phone = value.trim().replaceAll(/[\s().-]/g, "");
+  if (phone.length === 0) return undefined;
+  // E.164: not Morocco-only, so future Africa numbers remain valid.
+  if (phone.length > MAXIMUM_LEAD_PHONE_LENGTH || !PHONE_PATTERN.test(phone)) {
+    leadError(
+      "INVALID_LEAD_PHONE",
+      "A valid international phone number (e.g. +2126…) is required.",
+    );
+  }
+  return phone;
+}
+
+export function assertContactChannel(
+  email: string | undefined,
+  phone: string | undefined,
+) {
+  if (email === undefined && phone === undefined) {
+    leadError(
+      "LEAD_CONTACT_CHANNEL_REQUIRED",
+      "Provide at least an email address or a phone number.",
+    );
+  }
+}
+
+export function normalizeSubmissionToken(value: string): string {
+  const token = value.trim();
+  if (
+    token.length < LEAD_SUBMISSION_TOKEN_MIN_LENGTH ||
+    token.length > LEAD_SUBMISSION_TOKEN_MAX_LENGTH ||
+    !/^[A-Za-z0-9_-]+$/.test(token)
+  ) {
+    leadError(
+      "INVALID_LEAD_SUBMISSION_TOKEN",
+      "A valid submission token is required.",
+    );
+  }
+  return token;
+}
+
+/**
+ * Non-semantic honeypot form field name. Must NOT use autofill-prone names
+ * such as `website`, `url`, `homepage`, `email`, or `phone`. Keep in sync with
+ * `lib/lead-honeypot.ts` and the Lead contact form.
+ */
+export const LEAD_HONEYPOT_FIELD_NAME = "hp_chk" as const;
+
+/**
+ * Honeypot: a hidden field real users never fill. A non-empty value is a bot
+ * signal and the submission is rejected with a generic error (no distinct
+ * honeypot leak in the public response).
+ */
+export function assertHoneypotEmpty(value: string | undefined) {
+  if (value !== undefined && value.trim().length > 0) {
+    leadError("LEAD_SUBMISSION_REJECTED", "This request could not be processed.");
+  }
+}

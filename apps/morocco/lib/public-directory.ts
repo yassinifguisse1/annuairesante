@@ -1,0 +1,291 @@
+import { fetchQuery } from "convex/nextjs";
+import { cache } from "react";
+
+import { api } from "@/convex/_generated/api";
+import type {
+  PublicCompanyDirectoryFilters,
+  PublicCompanyDirectoryPage,
+  PublicDirectoryCatalogs,
+  PublicDirectoryOption,
+  PublicProfessionalDirectoryFilters,
+  PublicProfessionalDirectoryPage,
+} from "@/domain/public-directory";
+import type { AppLocale } from "@/i18n/locales";
+
+const PUBLIC_DIRECTORY_PAGE_SIZE = 12;
+
+type LocalizedCatalogDocument = {
+  key?: string;
+  slug: string;
+  nameFr: string;
+  nameAr: string;
+  nameEn?: string;
+};
+
+function localizedName(
+  item: LocalizedCatalogDocument,
+  locale: AppLocale,
+): string | null {
+  if (locale === "fr") return item.nameFr;
+  if (locale === "ar") return item.nameAr;
+  return item.nameEn?.trim() || null;
+}
+
+function publicOption(
+  item: LocalizedCatalogDocument,
+  locale: AppLocale,
+): PublicDirectoryOption {
+  return {
+    key: item.key ?? item.slug,
+    slug: item.slug,
+    name: localizedName(item, locale),
+  };
+}
+
+export const getPublishedProfessional = cache(
+  async (slug: string, locale: AppLocale) =>
+    await fetchQuery(
+      api.professionals.queries.getPublishedProfessionalBySlug,
+      { slug, locale },
+    ),
+);
+
+export const getPublishedCompany = cache(
+  async (slug: string, locale: AppLocale) =>
+    await fetchQuery(api.companies.queries.getPublishedCompanyBySlug, {
+      slug,
+      locale,
+    }),
+);
+
+export async function getPublicDirectoryCatalogs(
+  locale: AppLocale,
+): Promise<PublicDirectoryCatalogs> {
+  const [
+    professions,
+    specialties,
+    services,
+    companyCategories,
+    equipmentTypes,
+    cities,
+    languages,
+  ] = await Promise.all([
+    fetchQuery(api.taxonomies.queries.listActiveProfessions, {}),
+    fetchQuery(api.taxonomies.queries.listActiveSpecialties, {}),
+    fetchQuery(api.taxonomies.queries.listActiveServices, {}),
+    fetchQuery(api.taxonomies.queries.listActiveCompanyCategories, {}),
+    fetchQuery(api.taxonomies.queries.listActiveEquipmentTypes, {}),
+    fetchQuery(api.geography.queries.listActiveCities, {}),
+    fetchQuery(api.professionals.queries.listSpokenLanguages, {}),
+  ]);
+
+  return {
+    professions: professions.map((item) => publicOption(item, locale)),
+    specialties: specialties.map((item) => publicOption(item, locale)),
+    services: services.map((item) => publicOption(item, locale)),
+    companyCategories: companyCategories.map((item) =>
+      publicOption(item, locale),
+    ),
+    equipmentTypes: equipmentTypes.map((item) => publicOption(item, locale)),
+    cities: cities.map((item) => publicOption(item, locale)),
+    languages: languages.map((item) => publicOption(item, locale)),
+  };
+}
+
+export const getPublicSpecialty = cache(
+  async (slug: string, locale: AppLocale): Promise<PublicDirectoryOption | null> => {
+    const specialty = await fetchQuery(
+      api.taxonomies.queries.getSpecialtyBySlug,
+      { slug },
+    );
+    return specialty ? publicOption(specialty, locale) : null;
+  },
+);
+
+export const getPublicCity = cache(
+  async (slug: string, locale: AppLocale): Promise<PublicDirectoryOption | null> => {
+    const city = await fetchQuery(api.geography.queries.getCityBySlug, { slug });
+    return city ? publicOption(city, locale) : null;
+  },
+);
+
+export const getPublicService = cache(
+  async (slug: string, locale: AppLocale): Promise<PublicDirectoryOption | null> => {
+    const service = await fetchQuery(api.taxonomies.queries.getServiceBySlug, {
+      slug,
+    });
+    return service ? publicOption(service, locale) : null;
+  },
+);
+
+export const getPublicEquipmentType = cache(
+  async (slug: string, locale: AppLocale): Promise<PublicDirectoryOption | null> => {
+    const equipment = await fetchQuery(
+      api.taxonomies.queries.getEquipmentTypeBySlug,
+      { slug },
+    );
+    return equipment ? publicOption(equipment, locale) : null;
+  },
+);
+
+export async function getPublishedProfessionalCards(options: {
+  locale: AppLocale;
+  filters: PublicProfessionalDirectoryFilters;
+  cursor?: string;
+  pageSize?: number;
+}): Promise<PublicProfessionalDirectoryPage> {
+  const { filters } = options;
+  const result = await fetchQuery(
+    api.publicDirectory.queries.listPublishedProfessionalCards,
+    {
+      locale: options.locale,
+      paginationOpts: {
+        cursor: options.cursor ?? null,
+        numItems: options.pageSize ?? PUBLIC_DIRECTORY_PAGE_SIZE,
+      },
+      ...(filters.searchText ? { searchText: filters.searchText } : {}),
+      ...(filters.professionSlug
+        ? { professionSlug: filters.professionSlug }
+        : {}),
+      ...(filters.specialtySlug
+        ? { specialtySlug: filters.specialtySlug }
+        : {}),
+      ...(filters.serviceSlug ? { serviceSlug: filters.serviceSlug } : {}),
+      ...(filters.physicalCitySlug
+        ? { physicalCitySlug: filters.physicalCitySlug }
+        : {}),
+      ...(filters.serviceAreaCitySlug
+        ? { serviceAreaCitySlug: filters.serviceAreaCitySlug }
+        : {}),
+      ...(filters.languageKey ? { languageKey: filters.languageKey } : {}),
+      ...(filters.verified ? { verified: true } : {}),
+    },
+  );
+  return {
+    items: result.page,
+    continueCursor: result.continueCursor,
+    isDone: result.isDone,
+  };
+}
+
+export async function getPublishedCompanyCards(options: {
+  locale: AppLocale;
+  filters: PublicCompanyDirectoryFilters;
+  cursor?: string;
+  pageSize?: number;
+}): Promise<PublicCompanyDirectoryPage> {
+  const { filters } = options;
+  const result = await fetchQuery(
+    api.publicDirectory.queries.listPublishedCompanyCards,
+    {
+      locale: options.locale,
+      paginationOpts: {
+        cursor: options.cursor ?? null,
+        numItems: options.pageSize ?? PUBLIC_DIRECTORY_PAGE_SIZE,
+      },
+      capabilities: {
+        sale: filters.sale,
+        rental: filters.rental,
+        delivery: filters.delivery,
+        installation: filters.installation,
+        maintenance: filters.maintenance,
+      },
+      ...(filters.searchText ? { searchText: filters.searchText } : {}),
+      ...(filters.categorySlug
+        ? { categorySlug: filters.categorySlug }
+        : {}),
+      ...(filters.serviceSlug ? { serviceSlug: filters.serviceSlug } : {}),
+      ...(filters.equipmentTypeSlug
+        ? { equipmentTypeSlug: filters.equipmentTypeSlug }
+        : {}),
+      ...(filters.physicalCitySlug
+        ? { physicalCitySlug: filters.physicalCitySlug }
+        : {}),
+      ...(filters.serviceAreaCitySlug
+        ? { serviceAreaCitySlug: filters.serviceAreaCitySlug }
+        : {}),
+      ...(filters.verified ? { verified: true } : {}),
+    },
+  );
+  return {
+    items: result.page,
+    continueCursor: result.continueCursor,
+    isDone: result.isDone,
+  };
+}
+
+const MAXIMUM_SITEMAP_PROVIDERS = 50_000;
+
+export async function listPublishedProfessionalEntriesForSitemap(): Promise<
+  Array<{
+    slug: string;
+    specialtySlugs: string[];
+    serviceSlugs: string[];
+    physicalCitySlugs: string[];
+  }>
+> {
+  const entries: Array<{
+    slug: string;
+    specialtySlugs: string[];
+    serviceSlugs: string[];
+    physicalCitySlugs: string[];
+  }> = [];
+  let cursor: string | null = null;
+  let isDone = false;
+  while (!isDone && entries.length < MAXIMUM_SITEMAP_PROVIDERS) {
+    const result: {
+      page: Array<{
+        slug: string;
+        specialtySlugs: string[];
+        serviceSlugs: string[];
+        physicalCitySlugs: string[];
+      }>;
+      continueCursor: string;
+      isDone: boolean;
+    } = await fetchQuery(
+      api.publicDirectory.queries.listPublishedProfessionalSitemapEntries,
+      { paginationOpts: { cursor, numItems: 24 } },
+    );
+    entries.push(...result.page);
+    cursor = result.continueCursor;
+    isDone = result.isDone;
+  }
+  return entries;
+}
+
+export async function listPublishedCompanyEntriesForSitemap(): Promise<
+  Array<{
+    slug: string;
+    serviceSlugs: string[];
+    equipmentTypeSlugs: string[];
+    physicalCitySlugs: string[];
+  }>
+> {
+  const entries: Array<{
+    slug: string;
+    serviceSlugs: string[];
+    equipmentTypeSlugs: string[];
+    physicalCitySlugs: string[];
+  }> = [];
+  let cursor: string | null = null;
+  let isDone = false;
+  while (!isDone && entries.length < MAXIMUM_SITEMAP_PROVIDERS) {
+    const result: {
+      page: Array<{
+        slug: string;
+        serviceSlugs: string[];
+        equipmentTypeSlugs: string[];
+        physicalCitySlugs: string[];
+      }>;
+      continueCursor: string;
+      isDone: boolean;
+    } = await fetchQuery(
+      api.publicDirectory.queries.listPublishedCompanySitemapEntries,
+      { paginationOpts: { cursor, numItems: 24 } },
+    );
+    entries.push(...result.page);
+    cursor = result.continueCursor;
+    isDone = result.isDone;
+  }
+  return entries;
+}

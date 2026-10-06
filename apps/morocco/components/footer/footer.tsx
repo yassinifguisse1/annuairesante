@@ -1,15 +1,19 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { FooterBottomBar } from "@/components/footer/footer-bottom-bar";
 import { FooterColumn } from "@/components/footer/footer-column";
 import { FooterLinkGroup } from "@/components/footer/footer-link-group";
-import { FOOTER_CITY_LINKS, getFooterPathnames } from "@/config/footer";
+import { getFooterCityLinks, getFooterPathnames } from "@/config/footer";
+import { pathnames } from "@/routing/pathnames";
+import { requireAppLocale } from "@/routing/resolve";
 
 export async function Footer() {
   const t = await getTranslations("footer");
+  const locale = requireAppLocale(await getLocale());
   const paths = getFooterPathnames();
+  const cityLinks = getFooterCityLinks(locale);
 
   const groups = [
     {
@@ -59,7 +63,7 @@ export async function Footer() {
       id: "cities",
       title: t("groups.cities.title"),
       links: [
-        ...FOOTER_CITY_LINKS.map((city) => ({
+        ...cityLinks.map((city) => ({
           label: city.name,
           href: paths.city(city.slug),
         })),
@@ -73,7 +77,7 @@ export async function Footer() {
         { label: t("groups.directory.about"), href: "#a-propos" },
         { label: t("groups.directory.guides"), href: paths.guidesHub },
         { label: t("groups.directory.addActivity"), href: paths.addActivity },
-        { label: t("groups.directory.login"), href: "#connexion" },
+        { label: t("groups.directory.login"), href: pathnames.signIn },
         { label: t("groups.directory.verification"), href: paths.verification },
         { label: t("groups.directory.contact"), href: "#contact" },
       ],

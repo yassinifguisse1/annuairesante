@@ -1,174 +1,285 @@
 import type { BreadcrumbItem } from "@annuaire-sante/seo/contracts";
+import { Building2, MapPin, Stethoscope, Wrench } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 
-import { CompanyAbout } from "@/components/company/company-about";
-import { CompanyBrands } from "@/components/company/company-brands";
-import { CompanyCapabilities } from "@/components/company/company-capabilities";
-import { CompanyContact } from "@/components/company/company-contact";
-import { CompanyCoverage } from "@/components/company/company-coverage";
-import { CompanyGallery } from "@/components/company/company-gallery";
-import { CompanyLocation } from "@/components/company/company-location";
-import { CompanyProducts } from "@/components/company/company-products";
-import { CompanyProfileHeader } from "@/components/company/company-profile-header";
-import { CompanyServices } from "@/components/company/company-services";
+import { CompanyVerifiedBadge } from "@/components/company/company-verified-badge";
+import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
+import { PublicContactList } from "@/components/public-profile/public-contact-list";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
-import type { CompanyProfile as CompanyProfileModel } from "@/domain/company";
-import type { LocalizedCompanyCopy } from "@/domain/company";
-import { formatDate } from "@/i18n/format";
-import type { AppLocale } from "@/i18n/locales";
+import type { PublicCompanyProfile as PublicCompanyProfileModel } from "@/convex/publicDirectory/validators";
+import { Link } from "@/i18n/navigation";
+import { pathnames } from "@/routing/pathnames";
 
 export type CompanyProfileProps = {
-  company: CompanyProfileModel;
-  copy: LocalizedCompanyCopy;
-  locale: AppLocale;
+  company: PublicCompanyProfileModel;
   breadcrumbs: readonly BreadcrumbItem[];
 };
 
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      className="rounded-[1.25rem] border border-[#142d3214] bg-white px-5 py-6 shadow-[0_12px_32px_rgba(20,45,50,0.05)] min-[768px]:px-7"
+    >
+      <h2
+        className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.35rem] font-semibold tracking-[-0.035em] text-[#171d1f]"
+        id={id}
+      >
+        {title}
+      </h2>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function displayArea(area: PublicCompanyProfileModel["serviceAreas"][number]) {
+  return (
+    area.neighborhood?.name ??
+    area.city?.name ??
+    area.provincePrefecture?.name ??
+    area.region.name
+  );
+}
+
 export async function CompanyProfile({
   company,
-  copy,
-  locale,
   breadcrumbs,
 }: CompanyProfileProps) {
   const t = await getTranslations("companyProfile");
-  const lastUpdatedLabel = t("lastUpdated", {
-    date: formatDate(company.lastUpdated, locale),
+  const categories = company.categories.filter((item) => item.name !== null);
+  const services = company.services.filter((item) => item.name !== null);
+  const equipment = company.equipment.filter((item) => item.name !== null);
+  const areas = company.serviceAreas.flatMap((area) => {
+    const name = displayArea(area);
+    return name ? [{ ...area, name }] : [];
   });
-  const capabilityItems = [
-    { key: "sale", label: t("sale"), available: company.saleAvailable },
-    { key: "rental", label: t("rental"), available: company.rentalAvailable },
-    {
-      key: "delivery",
-      label: t("delivery"),
-      available: company.deliveryAvailable,
-    },
-    {
-      key: "installation",
-      label: t("installation"),
-      available: company.installationAvailable,
-    },
-    {
-      key: "maintenance",
-      label: t("maintenance"),
-      available: company.maintenanceAvailable,
-    },
-    {
-      key: "homeIntervention",
-      label: t("homeIntervention"),
-      available: company.homeIntervention,
-    },
-  ];
-  const headerBadges = capabilityItems
-    .filter((item) => item.available)
-    .map((item) => ({ key: item.key, label: item.label }));
-  const contactCopy = {
-    title: t("finalCtaTitle"),
-    description: t("finalCtaDescription", { name: company.name }),
-    contactLabel: t("finalCta"),
-    callLabel: t("call"),
-    callNameLabel: t("callName", { name: company.name }),
-    websiteLabel: t("viewSite"),
-    visitWebsiteLabel: t("visitWebsite", { name: company.name }),
+  const contactLabels = {
+    phone: t("phone"),
+    whatsapp: t("whatsapp"),
+    email: t("email"),
+    website: t("website"),
   };
 
   return (
     <article>
       <Breadcrumbs items={breadcrumbs} />
-      <div className="mt-6 grid gap-8 min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)] min-[1024px]:items-start min-[1024px]:gap-10">
-        <div className="grid min-w-0 gap-10">
-          <CompanyProfileHeader
-            capabilityLabels={headerBadges}
-            company={company}
-            copy={copy}
-            coverAlt={company.coverImage.alt[locale]}
-            labels={{
-              verifiedLabel: t("verified"),
-              verifiedAria: t("verifiedAria"),
-              lastUpdatedLabel,
-              contactLabel: t("contact"),
-              callLabel: t("call"),
-              callNameLabel: t("callName", { name: company.name }),
-              viewSiteLabel: t("viewSite"),
-              visitWebsiteLabel: t("visitWebsite", { name: company.name }),
-            }}
-            logoAlt={company.logo.alt[locale]}
-          />
-          <CompanyAbout description={copy.description} title={t("about")} />
-          <CompanyServices services={copy.services} title={t("services")} />
-          <CompanyProducts products={copy.products} title={t("products")} />
-          <CompanyCapabilities
-            availableLabel={t("available")}
-            items={capabilityItems}
-            notAvailableLabel={t("notAvailable")}
-            title={t("capabilities")}
-          />
-          <CompanyCoverage
-            city={copy.city}
-            copy={{
-              title: t("coverage"),
-              mainCityLabel: t("mainCity"),
-              zonesLabel: t("interventionZones"),
-              deliveryZonesLabel: t("deliveryZones"),
-            }}
-            deliveryZones={copy.deliveryZones}
-            zones={copy.interventionZones}
-          />
-          <CompanyLocation
-            address={copy.address}
-            city={copy.city}
-            copy={{
-              title: t("location"),
-              addressLabel: t("address"),
-              openingHoursLabel: t("openingHours"),
-              hoursUnavailable: t("hoursUnavailable"),
-              mapPlaceholder: t("mapPlaceholder"),
-              mapUnavailable: t("mapUnavailable"),
-              phoneLabel: t("phone"),
-              websiteLabel: t("website"),
-              visitWebsiteLabel: t("visitWebsite", { name: company.name }),
-              callNameLabel: t("callName", { name: company.name }),
-            }}
-            openingHours={copy.openingHours}
-            {...(company.phone ? { phone: company.phone } : {})}
-            {...(company.website ? { website: company.website } : {})}
-          />
-          <CompanyBrands brands={copy.brands} title={t("brands")} />
-          <CompanyGallery
-            images={company.gallery}
-            locale={locale}
-            title={t("gallery")}
-          />
-          <section
-            aria-labelledby="contact-final"
-            className="rounded-[1.25rem] border border-[#142d3214] bg-[#eefaf7] px-5 py-6 min-[768px]:px-6"
-          >
-            <h2
-              className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.35rem] leading-snug font-medium tracking-[-0.035em] text-[#171d1f] [overflow-wrap:anywhere]"
-              id="contact-final"
+      <header className="mt-6 overflow-hidden rounded-[1.75rem] border border-[#f1d8cd] bg-[linear-gradient(120deg,#fff0df_0%,#faeeea_48%,#f8edf5_100%)] px-[clamp(1.25rem,4vw,3.25rem)] py-[clamp(1.75rem,4vw,3.5rem)] shadow-[0_18px_45px_rgba(73,65,60,0.08)]">
+        <div className="flex flex-wrap items-center gap-2">
+          {company.verified ? (
+            <CompanyVerifiedBadge
+              ariaLabel={t("verifiedAria")}
+              label={t("verified")}
+            />
+          ) : null}
+          {categories.map((category) => (
+            <span
+              className="inline-flex min-h-8 items-center rounded-full border border-white bg-white/75 px-3 text-xs font-bold text-[#29464b]"
+              key={category.key}
             >
-              {t("finalCtaTitle")}
-            </h2>
-            <p className="mt-3 max-w-[42rem] text-[0.95rem] leading-[1.65] text-[#29464b] [overflow-wrap:anywhere] [text-wrap:pretty]">
-              {t("finalCtaDescription", { name: company.name })}
-            </p>
-            <a
-              className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-[#087f78] px-5 text-[0.86rem] font-[740] text-white no-underline transition hover:-translate-y-px hover:bg-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] motion-reduce:transform-none"
-              href="#contact"
+              {category.name}
+            </span>
+          ))}
+        </div>
+        <h1 className="mt-4 max-w-[24ch] font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(2.25rem,5vw,4.25rem)] leading-[0.98] font-medium tracking-[-0.06em] text-[#171d1f] [overflow-wrap:anywhere] [text-wrap:balance]">
+          {company.displayName}
+        </h1>
+        {company.headline ? (
+          <p className="mt-4 max-w-[50rem] text-[clamp(1rem,1.5vw,1.18rem)] leading-7 text-[#29464b] [text-wrap:pretty]">
+            {company.headline}
+          </p>
+        ) : null}
+      </header>
+
+      <div className="mt-8 grid gap-8 min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(17rem,21rem)] min-[1024px]:items-start">
+        <div className="grid min-w-0 gap-6">
+          {company.description ? (
+            <Section id="company-about" title={t("about")}>
+              <p className="whitespace-pre-line text-[0.98rem] leading-7 text-[#29464b] [overflow-wrap:anywhere]">
+                {company.description}
+              </p>
+            </Section>
+          ) : null}
+
+          {services.length > 0 ? (
+            <Section id="company-services" title={t("services")}>
+              <ul className="m-0 grid list-none gap-2 p-0 min-[640px]:grid-cols-2">
+                {services.map((service) => (
+                  <li
+                    className="flex items-start gap-2 rounded-xl bg-[#f5f8f7] px-4 py-3 text-sm font-semibold text-[#29464b]"
+                    key={service.key}
+                  >
+                    <Stethoscope
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0 text-[#087f78]"
+                      size={17}
+                    />
+                    {service.name}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
+
+          {equipment.length > 0 ? (
+            <Section id="company-equipment" title={t("equipment")}>
+              <ul className="m-0 grid list-none gap-3 p-0">
+                {equipment.map((item) => {
+                  const capabilities = [
+                    item.offersSale ? t("sale") : null,
+                    item.offersRental ? t("rental") : null,
+                    item.offersDelivery ? t("delivery") : null,
+                    item.offersInstallation ? t("installation") : null,
+                    item.offersMaintenance ? t("maintenance") : null,
+                  ].filter((value): value is string => value !== null);
+                  return (
+                    <li
+                      className="rounded-xl border border-[#142d3210] bg-[#f8faf9] px-4 py-4"
+                      key={item.key}
+                    >
+                      <p className="flex items-center gap-2 font-semibold text-[#171d1f]">
+                        <Wrench
+                          aria-hidden="true"
+                          className="text-[#087f78]"
+                          size={17}
+                        />
+                        {item.name}
+                      </p>
+                      {capabilities.length > 0 ? (
+                        <p className="mt-1.5 text-sm text-[#567176]">
+                          {capabilities.join(" · ")}
+                        </p>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Section>
+          ) : null}
+
+          {company.branches.length > 0 ? (
+            <Section id="company-branches" title={t("branches")}>
+              <ul className="m-0 grid list-none gap-3 p-0">
+                {company.branches.map((branch) => (
+                  <li
+                    className="rounded-xl border border-[#142d3210] bg-[#f8faf9] px-4 py-4"
+                    key={`${branch.location.addressLine1}-${branch.location.city.slug}`}
+                  >
+                    <p className="flex items-start gap-2 font-semibold text-[#171d1f]">
+                      <MapPin
+                        aria-hidden="true"
+                        className="mt-0.5 shrink-0 text-[#087f78]"
+                        size={18}
+                      />
+                      <span>
+                        {branch.isPrimary ? (
+                          <span className="mb-0.5 block text-xs text-[#567176]">
+                            {t("primaryBranch")}
+                          </span>
+                        ) : null}
+                        {branch.branchLabel ?? branch.location.city.name}
+                      </span>
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-[#29464b]">
+                      {branch.location.addressLine1}
+                      {branch.location.addressLine2
+                        ? `, ${branch.location.addressLine2}`
+                        : ""}
+                      {branch.location.city.name
+                        ? ` — ${branch.location.city.name}`
+                        : ""}
+                    </p>
+                    {branch.contactMethods.length > 0 ? (
+                      <div className="mt-3">
+                        <PublicContactList
+                          contacts={branch.contactMethods}
+                          labels={contactLabels}
+                        />
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
+
+          {areas.length > 0 ? (
+            <Section id="company-service-areas" title={t("serviceAreas")}>
+              <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                {areas.map((area) => (
+                  <li
+                    className="rounded-full border border-[#087f7824] bg-[#eefaf7] px-3.5 py-2 text-sm font-semibold text-[#09645f]"
+                    key={`${area.scopeLevel}-${area.name}`}
+                  >
+                    {area.name}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
+
+          {company.affiliations.length > 0 ? (
+            <Section
+              id="company-affiliated-professionals"
+              title={t("affiliatedProfessionals")}
             >
-              {t("finalCta")}
-            </a>
-          </section>
+              <ul className="m-0 grid list-none gap-2 p-0">
+                {company.affiliations.map((affiliation) => (
+                  <li key={affiliation.slug}>
+                    <Link
+                      className="flex min-h-11 items-center gap-3 rounded-xl border border-[#142d3214] px-4 py-3 font-semibold text-[#09645f] no-underline transition-colors hover:border-[#087f7859] hover:bg-[#eefaf7] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
+                      href={pathnames.professional(affiliation.slug)}
+                    >
+                      <Building2 aria-hidden="true" size={18} />
+                      <span>
+                        {affiliation.displayName}
+                        {affiliation.branches.length > 0 ? (
+                          <span className="mt-0.5 block text-xs font-normal text-[#567176]">
+                            {affiliation.branches
+                              .flatMap((branch) =>
+                                branch.branchLabel ? [branch.branchLabel] : [],
+                              )
+                              .join(", ")}
+                          </span>
+                        ) : null}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
         </div>
 
-        <div className="min-[1024px]:sticky min-[1024px]:top-24">
-          <CompanyContact
-            copy={contactCopy}
-            name={company.name}
-            {...(company.phone ? { phone: company.phone } : {})}
-            {...(company.website ? { website: company.website } : {})}
-          />
-        </div>
+        {company.contactMethods.length > 0 ? (
+          <aside
+            aria-labelledby="company-public-contacts"
+            className="rounded-[1.25rem] border border-[#142d3214] bg-[#f5f8f7] px-5 py-6 min-[1024px]:sticky min-[1024px]:top-24"
+          >
+            <h2
+              className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-semibold tracking-[-0.035em] text-[#171d1f]"
+              id="company-public-contacts"
+            >
+              {t("publicContacts")}
+            </h2>
+            <div className="mt-4">
+              <PublicContactList
+                contacts={company.contactMethods}
+                labels={contactLabels}
+              />
+            </div>
+          </aside>
+        ) : null}
       </div>
+      <LeadContactForm slug={company.slug} targetType="company" />
     </article>
   );
 }

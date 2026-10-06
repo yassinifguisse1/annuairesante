@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
+import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { AuthorPage } from "@/components/editorial/author-page";
 import {
   getAuthorBySlug,
+  listAuthorLocales,
   listIndexableAuthors,
   listPublishedArticlesByAuthor,
 } from "@/config/editorial";
-import { listProfessionalProfiles } from "@/config/professionals";
+import { routing } from "@/i18n/routing";
+import { getPublishedProfessional } from "@/lib/public-directory";
 import { requireAppLocale } from "@/routing/resolve";
 import { buildAuthorMetadata } from "@/seo/builders";
 import { buildAuthorJsonLd } from "@/seo/editorial-json-ld";
@@ -26,7 +29,12 @@ function resolveAuthor(localeValue: string, slug: string) {
 }
 
 export function generateStaticParams() {
-  return listIndexableAuthors("fr").map((author) => ({ slug: author.slug }));
+  return routing.locales.flatMap((locale) =>
+    listIndexableAuthors(locale).map((author) => ({
+      locale,
+      slug: author.slug,
+    })),
+  );
 }
 
 export async function generateMetadata({
@@ -41,6 +49,7 @@ export async function generateMetadata({
       description: author.biography,
       slug: author.slug,
       indexability: "indexable",
+      hreflangLocales: listAuthorLocales(author.slug),
     }),
   );
 }
@@ -55,12 +64,11 @@ export default async function PublicAuthorPage({ params }: AuthorPageProps) {
     description: author.biography,
     slug: author.slug,
     indexability: "indexable",
+    hreflangLocales: listAuthorLocales(author.slug),
   });
   const professional = author.linkedProfessionalId
-    ? listProfessionalProfiles().find(
-        (item) => item.id === author.linkedProfessionalId,
-      )
-    : undefined;
+    ? await getPublishedProfessional(author.slug, locale)
+    : null;
   const t = await getTranslations("editorial.author");
   const jsonLd = buildAuthorJsonLd({
     author,
@@ -71,7 +79,7 @@ export default async function PublicAuthorPage({ params }: AuthorPageProps) {
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
       <AuthorPage

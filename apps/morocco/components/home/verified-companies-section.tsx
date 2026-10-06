@@ -1,18 +1,18 @@
 import { ArrowRight } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
-import { CompanyCard } from "@/components/home/company-card";
-import { getVerifiedCompanies } from "@/config/home-companies";
-import { isSupportedLocale } from "@/i18n/locales";
+import { PublicCompanyCardView } from "@/components/public-directory/public-provider-cards";
+import type { PublicCompanyCard } from "@/domain/public-directory";
 import { Link } from "@/i18n/navigation";
 import { pathnames } from "@/routing/pathnames";
 
-export async function VerifiedCompaniesSection() {
+export async function VerifiedCompaniesSection({
+  companies,
+}: {
+  companies: readonly PublicCompanyCard[];
+}) {
   const t = await getTranslations("companies");
-  const locale = await getLocale();
-  const companies = getVerifiedCompanies(
-    isSupportedLocale(locale) ? locale : "fr",
-  );
+  const directory = await getTranslations("publicDirectory");
 
   return (
     <section
@@ -57,18 +57,32 @@ export async function VerifiedCompaniesSection() {
         >
           {companies.map((company) => (
             <li className="min-w-0" key={company.slug}>
-              <CompanyCard
+              <PublicCompanyCardView
                 company={company}
                 copy={{
-                  capabilityLabel: t(`capabilities.${company.capability}`),
-                  callLabel: t("call", { name: company.name }),
-                  verifiedLabel: t("verified"),
-                  viewProfileLabel: t("viewProfile"),
+                  verified: directory("verified"),
+                  viewProfile: directory("viewProfile"),
+                  physicalLocation: directory("physicalLocation"),
+                  serviceAreas: directory("serviceAreas"),
+                  services: directory("services"),
+                  equipment: directory("equipment"),
+                  capabilities: {
+                    sale: directory("capability.sale"),
+                    rental: directory("capability.rental"),
+                    delivery: directory("capability.delivery"),
+                    installation: directory("capability.installation"),
+                    maintenance: directory("capability.maintenance"),
+                  },
                 }}
               />
             </li>
           ))}
         </ul>
+        {companies.length === 0 ? (
+          <p className="rounded-2xl border border-[#142d3214] bg-white p-6 text-sm text-[#567176]">
+            {directory("noCompanies")}
+          </p>
+        ) : null}
       </div>
     </section>
   );
