@@ -330,4 +330,17 @@ describe("authorized post-login destination", () => {
       resolveDestination(portalOnly, "/en/espace/admin/revendications"),
     ).resolves.toEqual({ destination: "/en/espace/admin" });
   });
+
+  it("requires companies.publish for a Company publication detail deep link", async () => {
+    const t = createConvexTest(schema);
+    await t.mutation(internal.authorization.seed.seedAuthorization, {});
+    const publisher = await createUser(t, "company-publisher@example.ma");
+    const manager = await createUser(t, "company-manager@example.ma");
+    await assignPermission(t, publisher.countryUser._id, "companies.publish");
+    await assignPermission(t, manager.countryUser._id, "companies.manage");
+    const destination = "/ar/espace/admin/entreprises/clinic-atlas";
+
+    await expect(resolveDestination(publisher, destination, "ar")).resolves.toEqual({ destination });
+    await expect(resolveDestination(manager, destination, "ar")).resolves.toEqual({ destination: "/ar/espace/admin" });
+  });
 });

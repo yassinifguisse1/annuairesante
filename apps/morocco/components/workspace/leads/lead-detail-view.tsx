@@ -1,14 +1,19 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ClipboardList, Info, MessageSquare, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import type { ComponentType, ReactNode } from "react";
 
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DashboardHeading } from "@/components/workspace/dashboard-section";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
-import { cardClassName } from "@/components/workspace/workspace-styles";
+import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
+import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import type { LeadDto } from "@/convex/leads/validators";
 import { leadSourceLabelKey } from "@/domain/lead-display";
 import { formatDate, formatTime } from "@/i18n/format";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 
 export function LeadDetailView({
   backHref,
@@ -34,58 +39,41 @@ export function LeadDetailView({
   );
 
   return (
-    <div className="mx-auto grid w-full max-w-[64rem] gap-6">
-      <div>
+    <div className="grid w-full min-w-0 gap-5">
+      <div className="grid justify-items-start gap-3">
         <Link
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full text-sm font-bold text-[#09645f] no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
+          className={cn(secondaryButtonClassName, "rounded-lg px-3.5 text-[#09645f]")}
           href={backHref}
         >
-          <ArrowLeft aria-hidden="true" className="rtl:-scale-x-100" size={16} />
+          <ArrowLeft aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
           {t("backToLeads")}
         </Link>
-        <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1
-              className="break-words font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(1.8rem,4vw,2.4rem)] font-medium tracking-[-0.04em] text-[#171d1f]"
-              dir="auto"
-            >
-              {lead.contactName}
-            </h1>
-            <p className="mt-1 text-sm text-[#567176]">{lead.provider.displayName}</p>
-          </div>
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
+          <DashboardHeading title={lead.contactName} type={lead.provider.displayName} />
           <LeadStatusBadge status={lead.status} />
         </div>
       </div>
 
-      <div className="grid gap-5 min-[760px]:grid-cols-[minmax(0,1fr)_19rem]">
-        <section className={cardClassName} aria-labelledby="lead-request-heading">
-          <h2 className="text-lg font-[740] text-[#171d1f]" id="lead-request-heading">
-            {t("request")}
-          </h2>
+      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <LeadDetailCard icon={MessageSquare} title={t("request")}>
           <p
-            className="mt-4 whitespace-pre-wrap break-words text-[0.95rem] leading-7 text-[#29464b]"
+            className="max-w-prose text-[0.95rem] leading-7 whitespace-pre-wrap wrap-anywhere text-[#29464b]"
             dir="auto"
           >
             {lead.message}
           </p>
-        </section>
+        </LeadDetailCard>
 
         <div className="grid content-start gap-5">
-          <section className={cardClassName} aria-labelledby="lead-contact-heading">
-            <h2 className="text-lg font-[740] text-[#171d1f]" id="lead-contact-heading">
-              {t("contact")}
-            </h2>
-            <dl className="mt-4 grid gap-4 text-sm">
+          <LeadDetailCard icon={UserRound} title={t("contact")}>
+            <dl className="grid gap-4 text-sm">
               <DetailRow label={t("email")} value={lead.contactEmail} />
               <DetailRow label={t("phone")} value={lead.contactPhone} />
             </dl>
-          </section>
+          </LeadDetailCard>
 
-          <section className={cardClassName} aria-labelledby="lead-info-heading">
-            <h2 className="text-lg font-[740] text-[#171d1f]" id="lead-info-heading">
-              {t("lead")}
-            </h2>
-            <dl className="mt-4 grid gap-4 text-sm">
+          <LeadDetailCard icon={Info} title={t("lead")}>
+            <dl className="grid gap-4 text-sm">
               <div>
                 <dt className="font-semibold text-[#567176]">{t("received")}</dt>
                 <dd className="mt-1 text-[#171d1f]">
@@ -109,23 +97,36 @@ export function LeadDetailView({
                 value={t(leadSourceLabelKey(lead.source) as never)}
               />
             </dl>
-          </section>
+          </LeadDetailCard>
 
           {context.length > 0 ? (
-            <section className={cardClassName} aria-labelledby="lead-context-heading">
-              <h2 className="text-lg font-[740] text-[#171d1f]" id="lead-context-heading">
-                {t("attribution")}
-              </h2>
-              <dl className="mt-4 grid gap-4 text-sm">
+            <LeadDetailCard icon={ClipboardList} title={t("attribution")}>
+              <dl className="grid gap-4 text-sm">
                 {context.map((item) => (
                   <DetailRow key={item.label} label={item.label} value={item.value} />
                 ))}
               </dl>
-            </section>
+            </LeadDetailCard>
           ) : null}
         </div>
       </div>
     </div>
+  );
+}
+
+function LeadDetailCard({ icon: Icon, title, children }: {
+  icon: ComponentType<{ size: number; "aria-hidden": true }>;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader className="flex items-center gap-3">
+        <span className={overviewIconClass}><Icon aria-hidden={true} size={18} /></span>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }
 
@@ -134,7 +135,7 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
   return (
     <div>
       <dt className="font-semibold text-[#567176]">{label}</dt>
-      <dd className="mt-1 break-all text-[#171d1f]" dir="auto">
+      <dd className="mt-1 wrap-anywhere text-[#171d1f]" dir="auto">
         {value ?? t("noContactValue")}
       </dd>
     </div>

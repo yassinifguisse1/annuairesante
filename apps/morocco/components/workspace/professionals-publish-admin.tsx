@@ -7,8 +7,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
-import { AdminPageHeading, AdminQueueEmpty, adminReviewPanelClass } from "@/components/workspace/admin-review-ui";
+import { AdminListingsTable } from "@/components/workspace/admin-listings-table";
+import { AdminPageHeading, AdminQueueEmpty, PublicationViewLinks, adminReviewPanelClass, type PublicationView } from "@/components/workspace/admin-review-ui";
 import { catalogLabel } from "@/components/workspace/catalog-label";
+import { ADMIN_TABLE_PAGE_SIZE, useAdminTablePages } from "@/components/workspace/use-admin-table-pages";
 import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import { formatDate } from "@/i18n/format";
@@ -18,9 +20,7 @@ import { getConvexErrorCode } from "@/lib/provider-errors";
 import { pathnames } from "@/routing/pathnames";
 
 type ReviewItem = FunctionReturnType<typeof api.professionals.queries.listProfessionalsPendingReviewAdmin>["page"][number];
-type QueueView = "pending" | "published";
 const publishedHref = { pathname: pathnames.workspaceAdminProfessionals, query: { view: "published" } };
-const viewLinkClass = "flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09645f]";
 
 function joinCatalogLabels(rows: ReadonlyArray<{ nameFr: string; nameAr: string; nameEn?: string }>, locale: AppLocale) {
   return rows.map((row) => catalogLabel(row, locale)).join(", ");
@@ -39,16 +39,19 @@ function ListingDate({ value, locale }: { value: number; locale: string }) {
   return <span className="text-sm text-[#50676b]">{t("updated", { date: formatDate(value, locale, { dateStyle: "medium", timeZone: "Africa/Casablanca" }) })}</span>;
 }
 
-export function ProfessionalsPublishAdmin({ canBrowsePublished, view }: { canBrowsePublished: boolean; view: QueueView }) {
+export function ProfessionalsPublishAdmin({ canBrowsePublished, view }: { canBrowsePublished: boolean; view: PublicationView }) {
   const t = useTranslations("professionals.admin");
   return (
     <div className="grid gap-5">
       <AdminPageHeading title={t("title")} description={t("intro")} />
       {canBrowsePublished && (
-        <nav aria-label={t("viewsLabel")} className="grid w-full max-w-md grid-cols-2 gap-1 rounded-xl border border-[#dce6e3] bg-[#edf3f1] p-1">
-          <Link aria-current={view === "pending" ? "page" : undefined} className={`${viewLinkClass} ${view === "pending" ? "bg-white text-[#09645f] shadow-sm" : "text-[#345459] hover:bg-white/70"}`} href={pathnames.workspaceAdminProfessionals} scroll={false}>{t("queueTitle")}</Link>
-          <Link aria-current={view === "published" ? "page" : undefined} className={`${viewLinkClass} ${view === "published" ? "bg-white text-[#09645f] shadow-sm" : "text-[#345459] hover:bg-white/70"}`} href={publishedHref} scroll={false}>{t("publishedTitle")}</Link>
-        </nav>
+        <PublicationViewLinks
+          label={t("viewsLabel")}
+          pathname={pathnames.workspaceAdminProfessionals}
+          pendingLabel={t("queueTitle")}
+          publishedLabel={t("publishedTitle")}
+          view={view}
+        />
       )}
       {view === "published" && canBrowsePublished ? <PublishedProfessionals /> : <PublicationQueue canBrowsePublished={canBrowsePublished} />}
     </div>
@@ -162,40 +165,41 @@ function PublicationReviewCard({ item, locale, onPublish }: { item: ReviewItem; 
 
 function PublishedProfessionals() {
   const t = useTranslations("professionals.admin");
-  const locale = useLocale();
-  const page = usePaginatedQuery(api.professionals.queries.listProfessionals, { profileStatus: "published" }, { initialNumItems: 10 });
+  const tableLabels = useTranslations("adminListingsTable");
+  const page = usePaginatedQuery(api.professionals.queries.listProfessionals, { profileStatus: "published" }, { initialNumItems: ADMIN_TABLE_PAGE_SIZE });
+  const table = useAdminTablePages(page);
 
   return (
     <section aria-labelledby="published-professionals" className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-[#172e32]" id="published-professionals">{t("publishedTitle")}</h2>
-        {page.results.length > 0 && <p className="text-sm text-[#50676b]">{t("loaded", { count: page.results.length })}</p>}
       </div>
       {page.status === "LoadingFirstPage" ? (
         <p className={`${adminReviewPanelClass} p-5 text-sm text-[#50676b]`} role="status">{t("loading")}</p>
-      ) : page.results.length === 0 ? (
+      ) : page.status === "Exhausted" && page.results.length === 0 ? (
         <AdminQueueEmpty title={t("publishedEmpty")} description={t("publishedEmptyDescription")} />
       ) : (
-        <ul className={`${adminReviewPanelClass} divide-y divide-[#dce6e3]`}>
-          {page.results.map((item) => (
-            <li className="flex flex-wrap items-center justify-between gap-3 p-4" key={item._id}>
-              <div className="flex min-w-0 items-center gap-3">
-                <ItemIcon />
-                <div className="min-w-0">
-                  <h3 className="font-semibold text-[#172e32] wrap-anywhere"><bdi>{item.displayName}</bdi></h3>
-                  <ListingDate locale={locale} value={item.updatedAt} />
-                </div>
-              </div>
-              <Link href={pathnames.professional(item.slug)} className={secondaryButtonClassName}>
-                {t("viewPublicProfile")}
-                <ArrowUpRight aria-hidden="true" className="rtl:-scale-x-100" size={16} />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <AdminListingsTable
+          label={t("publishedTitle")}
+          listings={table.rows}
+          pagination={table.pagination}
+          showPublishedDate
+          getDetailsHref={(item) => pathnames.workspaceAdminProfessionalDetail(item.slug)}
+          renderAction={(item) => (
+            <Link
+              className={`${secondaryButtonClassName} min-h-11 whitespace-nowrap`}
+              href={pathnames.professional(item.slug)}
+              prefetch={false}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {t("viewPublicProfile")}
+              <span className="sr-only"> · <bdi>{item.displayName}</bdi> · {tableLabels("opensNewTab")}</span>
+              <ArrowUpRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
+            </Link>
+          )}
+        />
       )}
-      {page.status === "CanLoadMore" && <button className={`${secondaryButtonClassName} w-fit`} onClick={() => page.loadMore(10)} type="button">{t("loadMore")}</button>}
-      {page.status === "LoadingMore" && <p className="text-sm text-[#50676b]" role="status">{t("loadingMore")}</p>}
     </section>
   );
 }

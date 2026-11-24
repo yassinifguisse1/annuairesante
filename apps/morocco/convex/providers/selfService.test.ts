@@ -131,6 +131,86 @@ async function permissionKeysFor(
 }
 
 describe("Provider self-service onboarding", () => {
+  it("finds existing published listings to claim without exposing drafts or member information", async () => {
+    const t = createConvexTest(schema);
+    const claimant = await createAuthenticatedCountryUser(
+      t,
+      "claim-search@example.ma",
+    );
+    const manager = await createAuthenticatedCountryUser(
+      t,
+      "claim-search-manager@example.ma",
+    );
+    const now = Date.now();
+
+    await t.run(async (ctx) => {
+      const published = {
+        profileStatus: "published" as const,
+        verificationStatus: "unverified" as const,
+        publishedAt: now,
+        updatedAt: now,
+      };
+      await ctx.db.insert("professionals", {
+        ...published,
+        slug: "dr-123",
+        displayName: "Dr Salma Atlas",
+      });
+      const companyId = await ctx.db.insert("companies", {
+        ...published,
+        slug: "company-123",
+        displayName: "Atlas Santé",
+      });
+      await ctx.db.insert("companies", {
+        slug: "private-company",
+        displayName: "Atlas Santé Private",
+        profileStatus: "draft",
+        verificationStatus: "unverified",
+        updatedAt: now,
+      });
+      await ctx.db.insert("companyMembers", {
+        companyId,
+        countryUserId: manager.countryUser._id,
+        role: "manager",
+        status: "active",
+        updatedAt: now,
+      });
+    });
+
+    const search = api.claims.queries.searchClaimCandidates;
+    const companySearch = { type: "company" as const, search: "Atlas" };
+    await expect(
+      t.query(search, companySearch),
+    ).rejects.toThrow("Authentication is required");
+    await expect(
+      claimant.authenticated.query(search, {
+        type: "professional",
+        search: " Salma ",
+      }),
+    ).resolves.toEqual([
+      {
+        type: "professional",
+        slug: "dr-123",
+        displayName: "Dr Salma Atlas",
+        claimable: true,
+      },
+    ]);
+    const company = {
+      type: "company",
+      slug: "company-123",
+      displayName: "Atlas Santé",
+      claimable: false,
+    };
+    await expect(
+      claimant.authenticated.query(search, companySearch),
+    ).resolves.toEqual([company]);
+    await expect(
+      claimant.authenticated.query(search, {
+        ...companySearch,
+        search: "company-123",
+      }),
+    ).resolves.toEqual([company]);
+  });
+
   it("lets an authenticated user create a Professional draft and owner membership atomically", async () => {
     const t = createConvexTest(schema);
     const user = await createAuthenticatedCountryUser(t, "ahmed@example.ma");
@@ -191,6 +271,41 @@ describe("Provider self-service onboarding", () => {
     expect(await roleKeysFor(t, user.countryUser._id)).toEqual([]);
   });
 
+  it("clears an explicitly removed profile translation and preserves the other languages", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated } = await createAuthenticatedCountryUser(
+      t,
+      "profile-edit@example.ma",
+    );
+    const { professionalId } = await authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { slug: "profile-edit", displayName: "Professional edit" },
+    );
+    const { companyId } = await authenticated.mutation(
+      api.companies.selfService.createMyCompanyProfile,
+      { slug: "company-edit", displayName: "Company edit" },
+    );
+    const updateProfessional = api.professionals.mutations.updateProfessionalProfile;
+    const updateCompany = api.companies.mutations.updateCompanyProfile;
+    await authenticated.mutation(updateProfessional, {
+      professionalId, headlineEn: "English headline", headlineFr: "Titre",
+    });
+    await authenticated.mutation(updateCompany, {
+      companyId, descriptionEn: "English description", descriptionFr: "Description française",
+    });
+
+    await authenticated.mutation(updateProfessional, { professionalId, headlineFr: null });
+    await authenticated.mutation(updateCompany, { companyId, descriptionFr: null });
+    const [professional, company] = await t.run((ctx) => Promise.all([
+      ctx.db.get("professionals", professionalId),
+      ctx.db.get("companies", companyId),
+    ]));
+    expect(professional).toMatchObject({ headlineEn: "English headline" });
+    expect(company).toMatchObject({ descriptionEn: "English description" });
+    expect(professional).not.toHaveProperty("headlineFr");
+    expect(company).not.toHaveProperty("descriptionFr");
+  });
+
   it("rejects anonymous self-creation", async () => {
     const t = createConvexTest(schema);
     await expect(
@@ -205,6 +320,42 @@ describe("Provider self-service onboarding", () => {
         slug: "atlas",
       }),
     ).rejects.toThrow();
+  });
+
+  it("preserves a contact after a failed edit and archives it after removal", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated } = await createAuthenticatedCountryUser(
+      t,
+      "contact-edit@example.ma",
+    );
+    const { professionalId } = await authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { slug: "contact-edit", displayName: "Contact edit" },
+    );
+    const contactMethodId = await authenticated.mutation(
+      api.professionals.contacts.addContactMethod,
+      { professionalId, type: "phone", value: "+212612345678", isPublic: false },
+    );
+    const edit = api.professionals.contacts.updateContactMethod;
+    await authenticated.mutation(edit, {
+      contactMethodId,
+      value: "+212612345679",
+      isPrimary: true,
+    });
+    await expect(
+      authenticated.mutation(edit, { contactMethodId, value: "0612345679" }),
+    ).rejects.toThrow("INVALID_PHONE");
+    expect(await t.run((ctx) => ctx.db.get("professionalContactMethods", contactMethodId))).toMatchObject({
+      value: "+212612345679",
+      isPrimary: true,
+      isPublic: false,
+      status: "active",
+    });
+
+    await authenticated.mutation(api.professionals.contacts.archiveContactMethod, { contactMethodId });
+    expect(await t.run((ctx) => ctx.db.get("professionalContactMethods", contactMethodId))).toMatchObject({
+      status: "archived",
+    });
   });
 
   it("does not accept another countryUser as owner", async () => {
@@ -379,6 +530,597 @@ describe("Provider review lifecycle", () => {
   });
 });
 
+describe("Professional listing overview", () => {
+  it("scopes the admin overview and paginates only activity the admin may review", async () => {
+    const t = createConvexTest(schema);
+    const admin = await createCountryAdmin(t, "professional-detail");
+    const reviewer = await createAuthenticatedCountryUser(t, "reviewer-detail@example.ma");
+    const claimsOnly = await createAuthenticatedCountryUser(t, "claims-detail@example.ma");
+    await t.run(async (ctx) => {
+      const grants = [
+        { countryUserId: reviewer.countryUser._id, key: "professionals.manage" },
+        { countryUserId: claimsOnly.countryUser._id, key: "claims.manage" },
+      ];
+      for (const { countryUserId, key } of grants) {
+        const permission = await ctx.db.query("permissions").withIndex("by_key", (index) => index.eq("key", key)).unique();
+        if (!permission) throw new Error("Missing permission " + key);
+        await ctx.db.insert("permissionAssignments", { countryUserId, permissionId: permission._id, grantedBy: admin.countryUser._id, createdAt: Date.now() });
+      }
+    });
+    const professionalId = await admin.authenticated.mutation(api.professionals.mutations.createProfessional, {
+      slug: "overview-professional", displayName: "Overview Professional", headlineEn: "Headline EN",
+    });
+    const otherId = await admin.authenticated.mutation(api.professionals.mutations.createProfessional, {
+      slug: "other-overview-professional", displayName: "Other Professional",
+    });
+    const now = Date.now();
+    const [firstClaim, secondClaim, submittedVerification] = await t.run(async (ctx) => {
+      await ctx.db.patch("professionals", professionalId, { profileStatus: "published", publishedAt: now });
+      const claim = {
+        claimantCountryUserId: claimsOnly.countryUser._id,
+        claimantSelfAttestation: true as const,
+        claimantStatement: "Applicant statement available in Claims",
+        contactEmail: "claimant@example.ma",
+        submittedAt: now,
+        updatedAt: now,
+      };
+      const first = await ctx.db.insert("professionalClaims", { ...claim, professionalId, status: "rejected" });
+      const second = await ctx.db.insert("professionalClaims", { ...claim, professionalId, status: "pending_review" });
+      await ctx.db.insert("professionalClaims", { ...claim, professionalId: otherId, status: "pending_review" });
+      const request = {
+        professionalId,
+        submittedByCountryUserId: reviewer.countryUser._id,
+        requestedLevel: "identity" as const,
+        applicantStatement: "Applicant statement available in Verification",
+        createdAt: now,
+        updatedAt: now,
+      };
+      await ctx.db.insert("professionalVerificationRequests", { ...request, status: "draft" });
+      const submitted = await ctx.db.insert("professionalVerificationRequests", { ...request, status: "pending_review", submittedAt: now });
+      return [first, second, submitted];
+    });
+
+    const overview = api.professionals.queries.getProfessionalOverviewAdmin;
+    const history = api.professionals.queries.listProfessionalHistoryAdmin;
+    const overviewArgs = { slug: "overview-professional", locale: "en" as const };
+    const historyArgs = { professionalId, kind: "claims" as const, paginationOpts: { numItems: 1, cursor: null } };
+    await expect(claimsOnly.authenticated.query(overview, overviewArgs)).rejects.toThrow("permission");
+    await expect(claimsOnly.authenticated.query(history, historyArgs)).rejects.toThrow("permission");
+    await expect(reviewer.authenticated.query(overview, overviewArgs)).resolves.toMatchObject({
+      professionalId, profileStatus: "published", headline: "Headline EN",
+      verificationStatus: "unverified", canBrowsePublished: false, historyKinds: [],
+    });
+    await expect(reviewer.authenticated.query(history, historyArgs)).rejects.toThrow("permission");
+
+    const claimsPage = await admin.authenticated.query(history, historyArgs);
+    expect(claimsPage.page).toEqual([{ _id: secondClaim, kind: "claims", status: "pending_review", updatedAt: now }]);
+    const nextClaimsPage = await admin.authenticated.query(history, {
+      ...historyArgs,
+      paginationOpts: { ...historyArgs.paginationOpts, cursor: claimsPage.continueCursor },
+    });
+    expect(nextClaimsPage.page).toEqual([{ _id: firstClaim, kind: "claims", status: "rejected", updatedAt: now, eventId: firstClaim }]);
+    await expect(admin.authenticated.query(history, {
+      professionalId, kind: "verification", paginationOpts: { numItems: 10, cursor: null },
+    })).resolves.toMatchObject({ page: [{ _id: submittedVerification, status: "pending_review", level: "identity" }] });
+  });
+});
+
+describe("Company publication review", () => {
+  it("lets a delegated publisher review public fields and publish a pending listing", async () => {
+    const t = createConvexTest(schema);
+    const admin = (await createCountryAdmin(t, "company-listings")).authenticated;
+    const owner = (await createAuthenticatedCountryUser(t, "company-owner@example.ma")).authenticated;
+    const reviewer = await createAuthenticatedCountryUser(t, "company-reviewer@example.ma");
+    await t.run(async (ctx) => {
+      const permission = await ctx.db.query("permissions")
+        .withIndex("by_key", (q) => q.eq("key", "companies.publish"))
+        .unique();
+      if (!permission) throw new Error("Missing Company publication permission");
+      await ctx.db.insert("permissionAssignments", {
+        countryUserId: reviewer.countryUser._id,
+        permissionId: permission._id,
+        grantedBy: reviewer.countryUser._id,
+        createdAt: Date.now(),
+      });
+    });
+    const publisher = reviewer.authenticated;
+
+    const slug = "atlas-review";
+    const { companyId } = await owner.mutation(api.companies.selfService.createMyCompanyProfile, {
+      displayName: "Atlas Clinic",
+      slug,
+    });
+    await owner.mutation(api.companies.selfService.createMyCompanyProfile, {
+      displayName: "Atlas Draft",
+      slug: "atlas-draft",
+    });
+    await owner.mutation(api.companies.mutations.updateCompanyProfile, {
+      companyId,
+      headlineEn: "Home healthcare",
+      headlineFr: "Soins à domicile",
+    });
+    await owner.mutation(api.companies.contacts.addCompanyContactMethod, {
+      companyId, type: "email", value: "private-office@example.ma", isPublic: false,
+    });
+    await owner.mutation(api.companies.contacts.addCompanyContactMethod, {
+      companyId, type: "email", value: "public-office@example.ma", isPublic: true,
+    });
+    await owner.mutation(api.companies.selfService.submitMyCompanyForReview, { companyId });
+
+    const paginationOpts = { numItems: 10, cursor: null };
+    const previewArgs = { slug, locale: "en" as const };
+    const list = api.companies.queries.listCompaniesPendingReviewAdmin;
+    const listPublished = api.companies.queries.listCompanies;
+    const publishedArgs = { paginationOpts, profileStatus: "published" as const };
+    const getReview = api.companies.queries.getCompanyPublicationReviewBySlug;
+    const publish = api.companies.mutations.publishCompanyFromReview;
+
+    await expect(t.query(list, { paginationOpts })).rejects.toThrow();
+    await expect(publisher.query(listPublished, { ...publishedArgs, search: "Atlas" })).rejects.toThrow();
+    await expect(admin.query(listPublished, { ...publishedArgs, search: "Atlas" })).resolves.toMatchObject({ page: [] });
+    await expect(owner.query(getReview, previewArgs)).rejects.toThrow();
+    await expect(owner.mutation(publish, { companyId })).rejects.toThrow();
+    expect((await publisher.query(list, { paginationOpts, search: "Atlas" })).page.map((row) => row.slug)).toEqual([slug]);
+    await expect(publisher.query(getReview, previewArgs)).resolves.toMatchObject({
+      companyId, slug, headline: "Home healthcare", profileStatus: "pending_review", verified: false,
+      verificationStatus: "unverified", canBrowsePublished: false, historyKinds: [],
+      contactMethods: [{ type: "email", value: "public-office@example.ma" }],
+    });
+    await expect(publisher.query(getReview, { slug, locale: "ar" })).resolves.toMatchObject({ headline: null });
+    await expect(publisher.query(getReview, { ...previewArgs, slug: "missing-review" })).resolves.toBeNull();
+    await expect(t.query(api.companies.queries.getPublishedCompanyBySlug, previewArgs)).resolves.toBeNull();
+
+    await publisher.mutation(publish, { companyId });
+    await expect(t.query(api.companies.queries.getPublishedCompanyBySlug, previewArgs)).resolves.toMatchObject({
+      slug, headline: "Home healthcare", verified: false,
+    });
+    await expect(publisher.query(list, { paginationOpts })).resolves.toMatchObject({ page: [] });
+    await expect(admin.query(listPublished, publishedArgs)).resolves.toMatchObject({
+      page: [{ slug, profileStatus: "published" }],
+    });
+    await expect(admin.query(listPublished, { ...publishedArgs, search: "  Atlas " })).resolves.toMatchObject({
+      page: [{ slug, profileStatus: "published" }],
+    });
+    await expect(admin.query(listPublished, { ...publishedArgs, search: "Draft" })).resolves.toMatchObject({ page: [] });
+    const published = await publisher.query(getReview, previewArgs);
+    expect(published?.profileStatus).toBe("published");
+    await publisher.mutation(publish, { companyId });
+    await expect(publisher.query(getReview, previewArgs)).resolves.toEqual(published);
+  });
+
+  it("paginates company activity by listing and enforces the matching review permissions", async () => {
+    const t = createConvexTest(schema);
+    const admin = await createCountryAdmin(t, "company-history");
+    const owner = await createAuthenticatedCountryUser(t, "company-history-owner@example.ma");
+    const reviewer = await createAuthenticatedCountryUser(t, "company-history-reviewer@example.ma");
+    const create = api.companies.selfService.createMyCompanyProfile;
+    const slug = "company-activity";
+    const { companyId } = await owner.authenticated.mutation(create, { displayName: "Company Activity", slug });
+    const { companyId: otherCompanyId } = await owner.authenticated.mutation(create, {
+      displayName: "Other Company", slug: "other-company-activity",
+    });
+
+    async function grant(key: "companies.publish" | "companies.manage" | "claims.manage") {
+      await t.run(async (ctx) => {
+        const permission = await ctx.db.query("permissions").withIndex("by_key", (index) => index.eq("key", key)).unique();
+        if (!permission) throw new Error("Missing permission " + key);
+        await ctx.db.insert("permissionAssignments", {
+          countryUserId: reviewer.countryUser._id, permissionId: permission._id,
+          grantedBy: admin.countryUser._id, createdAt: Date.now(),
+        });
+      });
+    }
+    await grant("companies.publish");
+    await grant("claims.manage");
+
+    const now = Date.now();
+    const { decided, pending, submitted } = await t.run(async (ctx) => {
+      const claim = {
+        claimantCountryUserId: reviewer.countryUser._id,
+        claimantRelationship: "manager" as const,
+        claimantStatement: "Private claim statement",
+        submittedAt: now,
+        updatedAt: now,
+      };
+      const decided = await ctx.db.insert("companyClaims", { ...claim, companyId, status: "approved" });
+      const pending = await ctx.db.insert("companyClaims", { ...claim, companyId, status: "pending_review" });
+      await ctx.db.insert("companyClaims", { ...claim, companyId: otherCompanyId, status: "pending_review" });
+      const request = {
+        companyId,
+        submittedByCountryUserId: owner.countryUser._id,
+        requestedLevel: "company" as const,
+        applicantStatement: "Private verification statement",
+        createdAt: now,
+        updatedAt: now,
+      };
+      await ctx.db.insert("companyVerificationRequests", { ...request, status: "draft" });
+      const submitted = await ctx.db.insert("companyVerificationRequests", { ...request, status: "pending_review", submittedAt: now });
+      return { decided, pending, submitted };
+    });
+
+    const detail = api.companies.queries.getCompanyPublicationReviewBySlug;
+    const history = api.companies.queries.listCompanyHistoryAdmin;
+    const detailArgs = { slug, locale: "en" as const };
+    const paginationOpts = { cursor: null, numItems: 1 };
+    const claims = { companyId, kind: "claims" as const, paginationOpts };
+    await expect(owner.authenticated.query(history, claims)).rejects.toThrow("permission");
+    await expect(reviewer.authenticated.query(detail, detailArgs)).resolves.toMatchObject({ historyKinds: [] });
+    await expect(reviewer.authenticated.query(history, claims)).rejects.toThrow("permission");
+    await grant("companies.manage");
+    await expect(reviewer.authenticated.query(detail, detailArgs)).resolves.toMatchObject({
+      companyId, profileStatus: "draft", canBrowsePublished: true, historyKinds: ["claims"],
+    });
+    await expect(reviewer.authenticated.query(history, { ...claims, kind: "verification" })).rejects.toThrow("permission");
+
+    const first = await reviewer.authenticated.query(history, claims);
+    expect(first.page).toEqual([{ _id: pending, kind: "claims", status: "pending_review", updatedAt: now }]);
+    const second = await reviewer.authenticated.query(history, {
+      ...claims, paginationOpts: { ...paginationOpts, cursor: first.continueCursor },
+    });
+    expect(second.page).toEqual([{ _id: decided, kind: "claims", status: "approved", updatedAt: now, eventId: decided }]);
+    await expect(admin.authenticated.query(history, {
+      companyId, kind: "verification", paginationOpts: { cursor: null, numItems: 10 },
+    })).resolves.toMatchObject({ page: [{ _id: submitted, status: "pending_review", level: "company" }] });
+    await expect(admin.authenticated.query(history, { companyId, kind: "members", paginationOpts })).resolves.toMatchObject({
+      page: [{ kind: "members", name: owner.countryUser.displayName, role: "owner", status: "active" }],
+    });
+  });
+
+  it("rejects publication from a stale review after the owner withdraws the listing", async () => {
+    const t = createConvexTest(schema);
+    const admin = (await createCountryAdmin(t, "withdraw-company-review")).authenticated;
+    const owner = (await createAuthenticatedCountryUser(t, "withdrawing-company@example.ma")).authenticated;
+    const slug = "withdrawn-company-review";
+    const { companyId } = await owner.mutation(api.companies.selfService.createMyCompanyProfile, {
+      displayName: "Withdrawn Company", slug,
+    });
+    await owner.mutation(api.companies.selfService.submitMyCompanyForReview, { companyId });
+    await owner.mutation(api.companies.selfService.withdrawMyCompanyFromReview, { companyId });
+
+    await expect(admin.mutation(api.companies.mutations.publishCompanyFromReview, { companyId }))
+      .rejects.toThrow("Only a Company awaiting review");
+    await expect(t.query(api.companies.queries.getPublishedCompanyBySlug, { slug, locale: "en" })).resolves.toBeNull();
+  });
+});
+
+describe("Professional settings assignment edits", () => {
+  it("replaces catalog selections and reuses archived assignments without creating duplicates", async () => {
+    const t = createConvexTest(schema);
+    const owner = (await createAuthenticatedCountryUser(t, "table-assignment@example.ma")).authenticated;
+    const other = (await createAuthenticatedCountryUser(t, "table-other@example.ma")).authenticated;
+    const slug = "table-assignments";
+    const { professionalId } = await owner.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Settings table", slug },
+    );
+    const { serviceCategoryId, homeCare, nursing, french, arabic } = await t.run(async (ctx) => {
+      const record = (slug: string) => ({
+        key: slug, slug, nameFr: slug, nameEn: slug, nameAr: slug,
+        status: "active" as const, updatedAt: Date.now(),
+      });
+      const serviceCategoryId = await ctx.db.insert("serviceCategories", record("care"));
+      const homeCare = await ctx.db.insert("services", { ...record("home-care"), serviceCategoryId });
+      const nursing = await ctx.db.insert("services", { ...record("nursing"), serviceCategoryId });
+      const french = await ctx.db.insert("languages", record("french"));
+      const arabic = await ctx.db.insert("languages", record("arabic"));
+      return { serviceCategoryId, homeCare, nursing, french, arabic };
+    });
+    const relations = api.professionals.relations;
+    const serviceAssignment = await owner.mutation(relations.assignService, { professionalId, serviceId: homeCare });
+    const nursingAssignment = await owner.mutation(relations.assignService, { professionalId, serviceId: nursing });
+    const languageAssignment = await owner.mutation(relations.assignLanguage, { professionalId, languageId: french });
+    const updateService = { professionalId, assignmentId: serviceAssignment, expectedServiceId: homeCare, serviceId: nursing };
+    const updateLanguage = { professionalId, assignmentId: languageAssignment, expectedLanguageId: french, languageId: arabic };
+
+    await expect(other.mutation(relations.updateServiceAssignment, updateService)).rejects.toThrow("FORBIDDEN");
+    await expect(owner.mutation(relations.updateServiceAssignment, updateService)).rejects.toThrow("DUPLICATE_PROFESSIONAL_SERVICE");
+    await owner.mutation(relations.removeService, { professionalId, serviceId: nursing });
+    await owner.mutation(relations.updateServiceAssignment, updateService);
+    await owner.mutation(relations.updateLanguageAssignment, updateLanguage);
+    await expect(owner.mutation(relations.updateLanguageAssignment, updateLanguage)).rejects.toThrow("SETTINGS_ENTRY_CHANGED");
+
+    const query = api.professionals.selfService.getProfessionalWorkspaceBySlug;
+    const table = await owner.query(query, { slug });
+    expect(table?.services).toMatchObject([{ assignmentId: nursingAssignment, serviceId: nursing, serviceCategoryId }]);
+    expect(table?.languages).toMatchObject([{ assignmentId: languageAssignment, languageId: arabic }]);
+    await owner.mutation(relations.removeLanguage, { professionalId, languageId: arabic });
+    expect((await owner.query(query, { slug }))?.languages).toEqual([]);
+  });
+
+  it("edits a service area's scope and returns the saved row in the workspace", async () => {
+    const t = createConvexTest(schema);
+    const admin = (await createCountryAdmin(t, "coverage-table")).authenticated;
+    const owner = (await createAuthenticatedCountryUser(t, "coverage-table@example.ma")).authenticated;
+    const city = await createHierarchy(admin, "coverage-place");
+    const slug = "coverage-table";
+    const { professionalId } = await owner.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Coverage table", slug },
+    );
+    const coverage = api.professionals.coverage;
+    const areaId = await owner.mutation(coverage.addServiceArea, { professionalId, ...city, scopeLevel: "city" });
+    const regionAreaId = await owner.mutation(coverage.addServiceArea, {
+      professionalId, regionId: city.regionId, scopeLevel: "region",
+    });
+    const getWorkspace = api.professionals.selfService.getProfessionalWorkspaceBySlug;
+    const initial = (await owner.query(getWorkspace, { slug }))?.serviceAreas.find(({ serviceAreaId }) => serviceAreaId === areaId);
+    if (!initial) throw new Error("Missing created service area");
+    const update = {
+      professionalId,
+      serviceAreaId: areaId,
+      expectedUpdatedAt: initial.updatedAt,
+      scopeLevel: "region" as const,
+      regionId: city.regionId,
+    };
+    await expect(owner.mutation(coverage.updateServiceArea, update)).rejects.toThrow("DUPLICATE_SERVICE_AREA");
+    await owner.mutation(coverage.removeServiceArea, { serviceAreaId: regionAreaId });
+    await owner.mutation(coverage.updateServiceArea, update);
+    await expect(owner.mutation(coverage.updateServiceArea, update)).rejects.toThrow("SETTINGS_ENTRY_CHANGED");
+    const table = await owner.query(getWorkspace, { slug });
+    expect(table?.serviceAreas).toMatchObject([{ serviceAreaId: regionAreaId, scopeLevel: "region", regionId: city.regionId }]);
+    expect(table?.serviceAreas[0]).not.toHaveProperty("cityId");
+  });
+});
+
+describe("Profession and specialty settings", () => {
+  it("replaces assignments atomically while preserving a valid profession for each specialty", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated: owner } = await createAuthenticatedCountryUser(t, "professions-table@example.ma");
+    const { authenticated: other } = await createAuthenticatedCountryUser(t, "other-professions-table@example.ma");
+    const slug = "professions-table";
+    const { professionalId } = await owner.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Profession table", slug },
+    );
+    const { nurse, doctor, therapist, nursing, cardiology } = await t.run(async (ctx) => {
+      const catalog = (slug: string) => ({
+        key: slug, slug, nameFr: slug, nameAr: slug, status: "active" as const, updatedAt: Date.now(),
+      });
+      const nurse = await ctx.db.insert("professions", catalog("nurse"));
+      const doctor = await ctx.db.insert("professions", catalog("doctor"));
+      const therapist = await ctx.db.insert("professions", catalog("therapist"));
+      const nursing = await ctx.db.insert("specialties", catalog("nursing"));
+      const cardiology = await ctx.db.insert("specialties", catalog("cardiology"));
+      await ctx.db.insert("professionSpecialties", { professionId: nurse, specialtyId: nursing, status: "active", updatedAt: Date.now() });
+      await ctx.db.insert("professionSpecialties", { professionId: doctor, specialtyId: cardiology, status: "active", updatedAt: Date.now() });
+      return { nurse, doctor, therapist, nursing, cardiology };
+    });
+    const { relations, selfService } = api.professionals;
+    const read = () => owner.query(selfService.getProfessionalWorkspaceBySlug, { slug });
+    const nurseAssignment = await owner.mutation(relations.assignProfession, { professionalId, professionId: nurse, isPrimary: true });
+    await owner.mutation(relations.assignProfession, { professionalId, professionId: doctor });
+    const therapistAssignment = await owner.mutation(relations.assignProfession, { professionalId, professionId: therapist });
+    await owner.mutation(relations.removeProfession, { professionalId, professionId: therapist });
+    const specialtyAssignment = await owner.mutation(relations.assignSpecialty, { professionalId, professionId: nurse, specialtyId: nursing });
+    const saved = await read();
+    const currentProfession = saved?.professions.find((row) => row.assignmentId === nurseAssignment);
+    const currentSpecialty = saved?.specialties.find((row) => row.assignmentId === specialtyAssignment);
+    if (!currentProfession || !currentSpecialty) throw new Error("Missing settings table rows");
+    const editProfession = { professionalId, assignmentId: nurseAssignment, expectedUpdatedAt: currentProfession.updatedAt, professionId: therapist, isPrimary: true };
+    const editSpecialty = { professionalId, assignmentId: specialtyAssignment, expectedUpdatedAt: currentSpecialty.updatedAt, professionId: doctor, specialtyId: cardiology };
+
+    await expect(other.mutation(relations.updateProfessionAssignment, editProfession)).rejects.toThrow("FORBIDDEN");
+    await expect(owner.mutation(relations.updateProfessionAssignment, editProfession)).rejects.toThrow("ACTIVE_SPECIALTY_DEPENDENTS");
+    await expect(owner.mutation(relations.updateSpecialtyAssignment, { ...editSpecialty, professionId: nurse })).rejects.toThrow("INCOMPATIBLE_SPECIALTY");
+    await owner.mutation(relations.updateSpecialtyAssignment, editSpecialty);
+    await expect(owner.mutation(relations.updateSpecialtyAssignment, editSpecialty)).rejects.toThrow("SETTINGS_ENTRY_CHANGED");
+    await owner.mutation(relations.updateProfessionAssignment, editProfession);
+    const updated = await read();
+    expect(updated?.professions).toEqual(expect.arrayContaining([
+      expect.objectContaining({ assignmentId: therapistAssignment, professionId: therapist, isPrimary: true }),
+      expect.objectContaining({ professionId: doctor, isPrimary: false }),
+    ]));
+    expect(updated?.professions).toHaveLength(2);
+    expect(updated?.specialties).toMatchObject([{ assignmentId: specialtyAssignment, professionId: doctor, specialtyId: cardiology }]);
+    await owner.mutation(relations.removeSpecialty, { professionalId, specialtyId: cardiology });
+    expect((await read())?.specialties).toEqual([]);
+  });
+});
+
+describe("Affiliation settings tables", () => {
+  it("returns affiliation and branch status changes in the professional workspace", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated: admin } = await createCountryAdmin(t, "affiliations-table");
+    const { authenticated: owner } = await createAuthenticatedCountryUser(t, "affiliations-table@example.ma");
+    const { authenticated: companyOwner } = await createAuthenticatedCountryUser(t, "affiliations-company@example.ma");
+    const { professionalId } = await owner.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Professional affiliation", slug: "affiliations-table" },
+    );
+    const { companyId } = await companyOwner.mutation(api.companies.selfService.createMyCompanyProfile, {
+      displayName: "Organization",
+      slug: "affiliations-company",
+    });
+    const geo = await createHierarchy(admin, "affiliations-table");
+    const branchId = await companyOwner.mutation(api.companies.selfService.createMyCompanyBranch, {
+      companyId,
+      ...geo,
+      addressLine1: "Organization address",
+      branchLabel: "Main branch",
+      isPublic: true,
+    });
+    await t.run(async (ctx) => {
+      const publication = { profileStatus: "published" as const, publishedAt: Date.now() };
+      await ctx.db.patch("companies", companyId, publication);
+      await ctx.db.patch("professionals", professionalId, publication);
+    });
+
+    const { mutations, queries } = api.affiliations;
+    const getRows = async () =>
+      (await owner.query(queries.getProfessionalAffiliationWorkspace, { professionalId })).rows;
+    const affiliationId = await owner.mutation(mutations.requestAffiliationFromProfessional, { professionalId, companyId });
+    expect(await getRows()).toMatchObject([
+      { id: affiliationId, companyName: "Organization", status: "pending_company" },
+    ]);
+
+    await companyOwner.mutation(mutations.acceptAffiliationAsCompany, { affiliationId });
+    expect(await getRows()).toMatchObject([
+      { id: affiliationId, status: "active", availableBranches: [{ id: branchId }] },
+    ]);
+    const branchLinkId = await owner.mutation(mutations.requestBranchFromProfessional, { affiliationId, branchId });
+    expect(await getRows()).toMatchObject([
+      { id: affiliationId, branches: [{ id: branchLinkId, status: "pending_company" }] },
+    ]);
+    await companyOwner.mutation(mutations.acceptBranchAsCompany, { branchLinkId });
+    await owner.mutation(mutations.endBranchAsProfessional, { branchLinkId });
+    expect(await getRows()).toMatchObject([
+      { id: affiliationId, status: "active", branches: [{ id: branchLinkId, status: "ended" }] },
+    ]);
+    await owner.mutation(mutations.endAffiliationAsProfessional, { affiliationId });
+    expect(await getRows()).toMatchObject([{ id: affiliationId, status: "ended" }]);
+    const getCompanyRows = async () =>
+      (await companyOwner.query(queries.getCompanyAffiliationWorkspace, { companyId })).rows;
+    await companyOwner.mutation(mutations.rerequestAffiliationFromCompany, { professionalId, companyId });
+    expect(await getCompanyRows()).toMatchObject([
+      { id: affiliationId, professionalName: "Professional affiliation", status: "pending_professional" },
+    ]);
+    await owner.mutation(mutations.acceptAffiliationAsProfessional, { affiliationId });
+    await companyOwner.mutation(mutations.rerequestBranchFromCompany, { affiliationId, branchId });
+    expect(await getCompanyRows()).toMatchObject([
+      { id: affiliationId, status: "active", branches: [{ id: branchLinkId, status: "pending_professional" }] },
+    ]);
+    await companyOwner.mutation(mutations.endAffiliationAsCompany, { affiliationId });
+    expect(await getCompanyRows()).toMatchObject([{ id: affiliationId, status: "ended" }]);
+  });
+});
+
+describe("Company settings table edits", () => {
+  it("updates catalog assignments and shows the saved rows in the company workspace", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated: owner } = await createAuthenticatedCountryUser(t, "company-tables@example.ma");
+    const { authenticated: other } = await createAuthenticatedCountryUser(t, "company-tables-other@example.ma");
+    const slug = "company-tables";
+    const { companyId } = await owner.mutation(
+      api.companies.selfService.createMyCompanyProfile,
+      { displayName: "Company tables", slug },
+    );
+    const { firstCategory, secondCategory, firstService, secondService, firstType, secondType } = await t.run(async (ctx) => {
+      const record = (slug: string) => ({
+        key: slug, slug, nameFr: slug, nameAr: slug, nameEn: slug,
+        status: "active" as const, updatedAt: Date.now(),
+      });
+      const serviceCategoryId = await ctx.db.insert("serviceCategories", record("care"));
+      const equipmentCategoryId = await ctx.db.insert("equipmentCategories", record("mobility"));
+      return {
+        firstCategory: await ctx.db.insert("companyCategories", record("first-category")),
+        secondCategory: await ctx.db.insert("companyCategories", record("second-category")),
+        firstService: await ctx.db.insert("services", { ...record("first-service"), serviceCategoryId }),
+        secondService: await ctx.db.insert("services", { ...record("second-service"), serviceCategoryId }),
+        firstType: await ctx.db.insert("equipmentTypes", { ...record("first-type"), equipmentCategoryId }),
+        secondType: await ctx.db.insert("equipmentTypes", { ...record("second-type"), equipmentCategoryId }),
+      };
+    });
+    const { equipment, relations, selfService } = api.companies;
+    const getWorkspace = () => owner.query(selfService.getCompanyWorkspaceBySlug, { slug });
+    const categoryId = await owner.mutation(relations.assignCompanyCategory, { companyId, companyCategoryId: firstCategory });
+    const serviceId = await owner.mutation(relations.assignCompanyService, { companyId, serviceId: firstService });
+    const capabilities = {
+      offersSale: true, offersRental: false, offersDelivery: false,
+      offersInstallation: false, offersMaintenance: false,
+    };
+    const addEquipment = { companyId, equipmentTypeId: firstType, ...capabilities, createOnly: true };
+    const equipmentId = await owner.mutation(equipment.upsertCompanyEquipment, addEquipment);
+    await expect(owner.mutation(equipment.upsertCompanyEquipment, addEquipment)).rejects.toThrow("DUPLICATE_COMPANY_EQUIPMENT");
+    const initial = await getWorkspace();
+    const category = initial?.categories.find((row) => row.assignmentId === categoryId);
+    const entry = initial?.equipment.find((row) => row.equipmentId === equipmentId);
+    if (!category || !entry) throw new Error("Missing newly added table rows");
+
+    const updateCategory = {
+      companyId, assignmentId: categoryId, expectedUpdatedAt: category.updatedAt,
+      companyCategoryId: secondCategory, isPrimary: true,
+    };
+    await expect(other.mutation(relations.updateCompanyCategoryAssignment, updateCategory)).rejects.toThrow("FORBIDDEN");
+    await owner.mutation(relations.assignCompanyCategory, { companyId, companyCategoryId: secondCategory, isPrimary: true });
+    await expect(owner.mutation(relations.updateCompanyCategoryAssignment, updateCategory)).rejects.toThrow("DUPLICATE_COMPANY_CATEGORY");
+    await owner.mutation(relations.removeCompanyCategory, { companyId, companyCategoryId: secondCategory });
+    await owner.mutation(relations.updateCompanyCategoryAssignment, updateCategory);
+    await owner.mutation(relations.updateCompanyServiceAssignment, {
+      companyId, assignmentId: serviceId, expectedServiceId: firstService, serviceId: secondService,
+    });
+    const updateEquipment = {
+      companyId, equipmentId, expectedUpdatedAt: entry.updatedAt, equipmentTypeId: secondType,
+      capabilities: { ...capabilities, offersSale: false, offersRental: true },
+    };
+    await expect(owner.mutation(equipment.updateCompanyEquipment, {
+      ...updateEquipment, capabilities: { ...capabilities, offersSale: false },
+    })).rejects.toThrow("EMPTY_EQUIPMENT_CAPABILITIES");
+    await owner.mutation(equipment.updateCompanyEquipment, updateEquipment);
+    await expect(owner.mutation(equipment.updateCompanyEquipment, updateEquipment)).rejects.toThrow("SETTINGS_ENTRY_CHANGED");
+
+    const saved = await getWorkspace();
+    expect(saved?.categories).toMatchObject([{ companyCategoryId: secondCategory, isPrimary: true }]);
+    expect(saved?.services).toMatchObject([{ assignmentId: serviceId, serviceId: secondService }]);
+    expect(saved?.equipment).toMatchObject([{ equipmentId, equipmentTypeId: secondType, offersSale: false, offersRental: true }]);
+    await owner.mutation(equipment.archiveCompanyEquipment, { companyId, equipmentTypeId: secondType });
+    expect((await getWorkspace())?.equipment).toEqual([]);
+  });
+
+  it("edits a service area and clears the old narrower scope from the table", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated: admin } = await createCountryAdmin(t, "company-area-table");
+    const { authenticated: owner } = await createAuthenticatedCountryUser(t, "company-area-table@example.ma");
+    const geo = await createHierarchy(admin, "company-area");
+    const slug = "company-area-table";
+    const { coverage, selfService } = api.companies;
+    const { companyId } = await owner.mutation(selfService.createMyCompanyProfile, { displayName: "Area table", slug });
+    const serviceAreaId = await owner.mutation(coverage.addCompanyServiceArea, { companyId, ...geo, scopeLevel: "city" });
+    const getWorkspace = () => owner.query(selfService.getCompanyWorkspaceBySlug, { slug });
+    const area = (await getWorkspace())?.serviceAreas[0];
+    if (!area) throw new Error("Missing newly added service area");
+    await owner.mutation(coverage.updateCompanyServiceArea, {
+      companyId, serviceAreaId, expectedUpdatedAt: area.updatedAt, scopeLevel: "region", regionId: geo.regionId,
+    });
+    const saved = (await getWorkspace())?.serviceAreas[0];
+    expect(saved).toMatchObject({ serviceAreaId, scopeLevel: "region", regionId: geo.regionId });
+    expect(saved).not.toHaveProperty("cityId");
+    expect(saved).not.toHaveProperty("provincePrefectureId");
+    await owner.mutation(coverage.archiveCompanyServiceArea, { companyId, serviceAreaId });
+    expect((await getWorkspace())?.serviceAreas).toEqual([]);
+  });
+
+  it("updates a branch in place and preserves contacts and shared addresses", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated: admin } = await createCountryAdmin(t, "company-branch-table");
+    const { authenticated: owner } = await createAuthenticatedCountryUser(t, "company-branch-table@example.ma");
+    const { authenticated: other } = await createAuthenticatedCountryUser(t, "company-other-branch@example.ma");
+    const geo = await createHierarchy(admin, "company-branch");
+    const slug = "company-branch-table";
+    const { branches, contacts, selfService } = api.companies;
+    const { companyId } = await owner.mutation(selfService.createMyCompanyProfile, { displayName: "Branch table", slug });
+    const otherListing = await other.mutation(selfService.createMyCompanyProfile, { displayName: "Other company", slug: "other-branch-table" });
+    const branchId = await owner.mutation(selfService.createMyCompanyBranch, {
+      companyId, ...geo, addressLine1: "Shared address", branchLabel: "Main branch", isPublic: true, isPrimary: true,
+    });
+    const contactId = await owner.mutation(contacts.addBranchContactMethod, {
+      companyId, branchId, type: "phone", value: "+212612345678", isPublic: true,
+    });
+    const getWorkspace = () => owner.query(selfService.getCompanyWorkspaceBySlug, { slug });
+    const before = (await getWorkspace())?.branches[0];
+    if (!before) throw new Error("Missing newly added branch");
+    const otherBranch = await admin.mutation(branches.createCompanyBranch, {
+      companyId: otherListing.companyId, locationId: before.locationId, isPublic: true,
+    });
+    const update = {
+      companyId, branchId, expectedUpdatedAt: before.updatedAt, branchLabel: "New branch name", isPublic: false,
+      address: { ...geo, expectedLocationId: before.locationId, expectedUpdatedAt: before.addressUpdatedAt, addressLine1: "New address" },
+    };
+    await expect(other.mutation(selfService.updateMyCompanyBranch, update)).rejects.toThrow("FORBIDDEN");
+    await owner.mutation(selfService.updateMyCompanyBranch, update);
+    await expect(owner.mutation(selfService.updateMyCompanyBranch, update)).rejects.toThrow("SETTINGS_ENTRY_CHANGED");
+    const saved = (await getWorkspace())?.branches[0];
+    expect(saved).toMatchObject({
+      _id: branchId, addressLine1: "New address", branchLabel: "New branch name", isPublic: false,
+      isPrimary: true, contactMethods: [{ _id: contactId }],
+    });
+    expect(saved?.locationId).not.toBe(before.locationId);
+    expect(await t.run((ctx) => ctx.db.get("companyBranches", otherBranch))).toMatchObject({ locationId: before.locationId });
+    expect(await t.run((ctx) => ctx.db.get("locations", before.locationId))).toMatchObject({ addressLine1: "Shared address" });
+    await owner.mutation(selfService.archiveMyCompanyBranch, { companyId, branchId });
+    expect((await getWorkspace())?.branches).toEqual([]);
+  });
+});
+
 describe("Safe provider locations and branches", () => {
   it("lets a Professional member create a new linked Physical Location without geography.manage", async () => {
     const t = createConvexTest(schema);
@@ -434,6 +1176,130 @@ describe("Safe provider locations and branches", () => {
     ).rejects.toThrow();
   });
 
+  it("edits the workspace address while preserving the primary location and rejecting stale edits", async () => {
+    const t = createConvexTest(schema);
+    const admin = await createCountryAdmin(t, "edit-loc");
+    const { authenticated } = await createAuthenticatedCountryUser(t, "edit-loc@example.ma");
+    const currentCity = await createHierarchy(admin.authenticated, "old");
+    const newCity = await createHierarchy(admin.authenticated, "new");
+    const slug = "edit-address";
+    const { professionalId } = await authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Edit address", slug },
+    );
+    const professionalLocationId = await authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalLocation,
+      {
+        professionalId,
+        ...currentCity,
+        addressLine1: "12 Rue des Cliniques",
+        addressLine2: "Second floor",
+        postalCode: "10000",
+        latitude: 34,
+        longitude: -6,
+        isPrimary: true,
+      },
+    );
+    const getWorkspace = api.professionals.selfService.getProfessionalWorkspaceBySlug;
+    const before = (await authenticated.query(getWorkspace, { slug }))?.locations[0];
+    expect(before?.professionalLocationId).toBe(professionalLocationId);
+    if (!before) throw new Error("Missing created location");
+    const edit = api.professionals.selfService.updateMyProfessionalLocation;
+    const update = {
+      professionalId,
+      professionalLocationId,
+      expectedLocationId: before.locationId,
+      expectedUpdatedAt: before.addressUpdatedAt,
+      ...newCity,
+      addressLine1: " 24 Rue des Médecins ",
+    };
+    await expect(authenticated.mutation(edit, {
+      ...update,
+      cityId: currentCity.cityId,
+    })).rejects.toThrow("INCONSISTENT_LOCATION_HIERARCHY");
+    await authenticated.mutation(edit, update);
+    await expect(authenticated.mutation(edit, {
+      ...update,
+      addressLine1: "Stale address",
+    })).rejects.toThrow("PROFESSIONAL_LOCATION_CHANGED");
+
+    const workspace = await authenticated.query(getWorkspace, { slug });
+    expect(workspace?.locations).toHaveLength(1);
+    expect(workspace?.locations[0]).toMatchObject({
+      professionalLocationId,
+      locationId: before.locationId,
+      isPrimary: true,
+      cityId: newCity.cityId,
+      addressLine1: "24 Rue des Médecins",
+    });
+    const place = await t.run((ctx) => ctx.db.get("locations", before.locationId));
+    expect(place).not.toHaveProperty("addressLine2");
+    expect(place).not.toHaveProperty("postalCode");
+    expect(place).not.toHaveProperty("latitude");
+    expect(place).not.toHaveProperty("longitude");
+  });
+
+  it("isolates edits to a shared address and verifies the Professional assignment", async () => {
+    const t = createConvexTest(schema);
+    const admin = (await createCountryAdmin(t, "shared-loc")).authenticated;
+    const owner = (await createAuthenticatedCountryUser(t, "shared-loc@example.ma")).authenticated;
+    const other = (await createAuthenticatedCountryUser(t, "other-shared-loc@example.ma")).authenticated;
+    const geo = await createHierarchy(admin, "shared");
+    const createProfessional = api.professionals.selfService.createMyProfessionalProfile;
+    const { professionalId } = await owner.mutation(createProfessional, { displayName: "Owner", slug: "shared-location" });
+    const otherListing = await other.mutation(createProfessional, { displayName: "Other", slug: "other-shared-location" });
+    const { companyId } = await other.mutation(
+      api.companies.selfService.createMyCompanyProfile,
+      { displayName: "Shared branch", slug: "shared-branch" },
+    );
+    const professionalLocationId = await owner.mutation(
+      api.professionals.selfService.createMyProfessionalLocation,
+      { professionalId, ...geo, addressLine1: "Shared address", isPrimary: true },
+    );
+    const getWorkspace = api.professionals.selfService.getProfessionalWorkspaceBySlug;
+    const before = (await owner.query(getWorkspace, { slug: "shared-location" }))?.locations[0];
+    if (!before) throw new Error("Missing shared location");
+    const branchId = await admin.mutation(api.companies.branches.createCompanyBranch, {
+      companyId,
+      locationId: before.locationId,
+      isPublic: true,
+    });
+
+    const edit = api.professionals.selfService.updateMyProfessionalLocation;
+    const update = {
+      professionalId,
+      professionalLocationId,
+      expectedLocationId: before.locationId,
+      expectedUpdatedAt: before.addressUpdatedAt,
+      ...geo,
+      addressLine1: "Professional address",
+    };
+    await expect(other.mutation(edit, { ...update, professionalId: otherListing.professionalId }))
+      .rejects.toThrow("PROFESSIONAL_LOCATION_NOT_FOUND");
+    await expect(other.mutation(edit, update)).rejects.toThrow("FORBIDDEN");
+    await owner.mutation(edit, update);
+
+    const after = (await owner.query(getWorkspace, { slug: "shared-location" }))?.locations[0];
+    expect(after).toMatchObject({ professionalLocationId, addressLine1: "Professional address", isPrimary: true });
+    if (!after) throw new Error("Missing edited location");
+    expect(after.locationId).not.toBe(before.locationId);
+    expect(await t.run((ctx) => ctx.db.get("companyBranches", branchId))).toMatchObject({ locationId: before.locationId });
+    expect(await t.run((ctx) => ctx.db.get("locations", before.locationId))).toMatchObject({ addressLine1: "Shared address" });
+
+    await admin.mutation(api.professionals.coverage.linkProfessionalLocation, {
+      professionalId: otherListing.professionalId,
+      locationId: after.locationId,
+    });
+    await owner.mutation(edit, {
+      ...update,
+      expectedLocationId: after.locationId,
+      expectedUpdatedAt: after.addressUpdatedAt,
+      addressLine1: "Updated again",
+    });
+    const otherWorkspace = await other.query(getWorkspace, { slug: "other-shared-location" });
+    expect(otherWorkspace?.locations[0]).toMatchObject({ locationId: after.locationId, addressLine1: "Professional address" });
+  });
+
   it("rejects an invalid geography hierarchy for a Professional location", async () => {
     const t = createConvexTest(schema);
     const admin = await createCountryAdmin(t, "badgeo");
@@ -485,6 +1351,7 @@ describe("Safe provider locations and branches", () => {
         provincePrefectureId: geo.provincePrefectureId,
         cityId: geo.cityId,
         addressLine1: "Agence Maarif",
+        branchLabel: "Maarif",
         isPublic: true,
         isPrimary: true,
       },
@@ -493,6 +1360,13 @@ describe("Safe provider locations and branches", () => {
     expect(await permissionKeysFor(t, owner.countryUser._id)).not.toContain(
       "geography.manage",
     );
+
+    await owner.authenticated.mutation(api.companies.selfService.updateMyCompanyBranch, {
+      companyId: mine.companyId, branchId, branchLabel: null,
+    });
+    const savedBranch = await t.run((ctx) => ctx.db.get("companyBranches", branchId));
+    expect(savedBranch).toMatchObject({ isPublic: true, isPrimary: true });
+    expect(savedBranch).not.toHaveProperty("branchLabel");
 
     await expect(
       other.authenticated.mutation(

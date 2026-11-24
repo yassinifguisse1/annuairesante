@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { ClaimsWorkspace } from "@/components/workspace/claims-workspace";
-import { AccountWorkspaceShell } from "@/components/workspace/account-workspace-shell";
 import { requireAppLocale } from "@/routing/resolve";
 
 type ClaimsPageProps = {
@@ -24,9 +23,5 @@ export async function generateMetadata({
 export default async function ClaimsPage({ params }: ClaimsPageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
-  return (
-    <AccountWorkspaceShell>
-      <ClaimsWorkspace />
-    </AccountWorkspaceShell>
-  );
+  return <ClaimsWorkspace />;
 }

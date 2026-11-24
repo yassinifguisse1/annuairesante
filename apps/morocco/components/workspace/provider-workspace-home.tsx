@@ -1,26 +1,10 @@
 "use client";
 
-import { AccountDashboard } from "@/components/workspace/account-dashboard";
-import {
-  AccountWorkspaceShell,
-  useAccountWorkspace,
-} from "@/components/workspace/account-workspace-shell";
+import { useAccountWorkspace } from "@/components/workspace/account-workspace-shell";
+import type { AppLocale } from "@/i18n/locales";
+import { redirect } from "@/i18n/navigation";
 
-export function ProviderWorkspaceHome() {
-  return (
-    <AccountWorkspaceShell>
-      <AccountOverview />
-    </AccountWorkspaceShell>
-  );
-}
-
-function AccountOverview() {
-  const { currentUser, activities, accountContext } = useAccountWorkspace();
-  return (
-    <AccountDashboard
-      accountContext={accountContext}
-      activities={activities}
-      currentUser={currentUser}
-    />
-  );
+export function ProviderWorkspaceHome({ locale }: Readonly<{ locale: AppLocale }>) {
+  const { landingHref } = useAccountWorkspace();
+  return redirect({ href: landingHref, locale });
 }

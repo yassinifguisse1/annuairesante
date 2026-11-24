@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import type { Doc } from "../_generated/dataModel";
+import { mutation, type MutationCtx } from "../_generated/server";
 import {
   MAXIMUM_COMPANY_DESCRIPTION_LENGTH,
   MAXIMUM_COMPANY_HEADLINE_LENGTH,
@@ -30,43 +31,36 @@ const companyNarrativeArgs = {
   descriptionEn: v.optional(v.string()),
 };
 
-function narrativePatch(args: {
-  headlineFr?: string;
-  headlineAr?: string;
-  headlineEn?: string;
-  descriptionFr?: string;
-  descriptionAr?: string;
-  descriptionEn?: string;
-}) {
-  const patch: {
-    headlineFr?: string;
-    headlineAr?: string;
-    headlineEn?: string;
-    descriptionFr?: string;
-    descriptionAr?: string;
-    descriptionEn?: string;
-  } = {};
+const companyNarrativeUpdateArgs = {
+  headlineFr: v.optional(v.union(v.string(), v.null())),
+  headlineAr: v.optional(v.union(v.string(), v.null())),
+  headlineEn: v.optional(v.union(v.string(), v.null())),
+  descriptionFr: v.optional(v.union(v.string(), v.null())),
+  descriptionAr: v.optional(v.union(v.string(), v.null())),
+  descriptionEn: v.optional(v.union(v.string(), v.null())),
+};
 
-  for (const locale of ["Fr", "Ar", "En"] as const) {
-    const headlineKey = ("headline" + locale) as
-      "headlineFr" | "headlineAr" | "headlineEn";
-    const descriptionKey = ("description" + locale) as
-      "descriptionFr" | "descriptionAr" | "descriptionEn";
-    if (args[headlineKey] !== undefined) {
-      const value = sanitizeOptionalCompanyNarrative(
-        args[headlineKey],
-        headlineKey,
-        MAXIMUM_COMPANY_HEADLINE_LENGTH,
-      );
-      if (value !== undefined) patch[headlineKey] = value;
-    }
-    if (args[descriptionKey] !== undefined) {
-      const value = sanitizeOptionalCompanyNarrative(
-        args[descriptionKey],
-        descriptionKey,
-        MAXIMUM_COMPANY_DESCRIPTION_LENGTH,
-      );
-      if (value !== undefined) patch[descriptionKey] = value;
+type NarrativeField = keyof typeof companyNarrativeArgs;
+const narrativeFields = Object.keys(companyNarrativeArgs) as NarrativeField[];
+
+function narrativePatch(
+  args: Partial<Record<NarrativeField, string>>,
+): Partial<Record<NarrativeField, string>>;
+function narrativePatch(
+  args: Partial<Record<NarrativeField, string | null>>,
+): Partial<Record<NarrativeField, string | undefined>>;
+function narrativePatch(args: Partial<Record<NarrativeField, string | null>>) {
+  const patch: Partial<Record<NarrativeField, string | undefined>> = {};
+  for (const key of narrativeFields) {
+    const input = args[key];
+    if (input === null) {
+      patch[key] = undefined;
+    } else if (input !== undefined) {
+      const maxLength = key.startsWith("headline")
+        ? MAXIMUM_COMPANY_HEADLINE_LENGTH
+        : MAXIMUM_COMPANY_DESCRIPTION_LENGTH;
+      const value = sanitizeOptionalCompanyNarrative(input, key, maxLength);
+      if (value !== undefined) patch[key] = value;
     }
   }
   return patch;
@@ -98,7 +92,7 @@ export const updateCompanyProfile = mutation({
   args: {
     companyId: v.id("companies"),
     displayName: v.optional(v.string()),
-    ...companyNarrativeArgs,
+    ...companyNarrativeUpdateArgs,
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -135,6 +129,18 @@ export const submitCompanyForReview = mutation({
   },
 });
 
+async function publishCompanyProfile(
+  ctx: MutationCtx,
+  company: Doc<"companies">,
+) {
+  const now = Date.now();
+  await ctx.db.patch("companies", company._id, {
+    profileStatus: "published",
+    publishedAt: company.publishedAt ?? now,
+    updatedAt: now,
+  });
+}
+
 export const publishCompany = mutation({
   args: { companyId: v.id("companies") },
   returns: v.null(),
@@ -142,12 +148,25 @@ export const publishCompany = mutation({
     await requireCompanyPublisher(ctx);
     const company = await requireCompany(ctx, args.companyId);
     assertCompanyMutable(company);
-    const now = Date.now();
-    await ctx.db.patch("companies", company._id, {
-      profileStatus: "published",
-      publishedAt: company.publishedAt ?? now,
-      updatedAt: now,
-    });
+    await publishCompanyProfile(ctx, company);
+    return null;
+  },
+});
+
+export const publishCompanyFromReview = mutation({
+  args: { companyId: v.id("companies") },
+  returns: v.null(),
+  handler: async (ctx, { companyId }) => {
+    await requireCompanyPublisher(ctx);
+    const company = await requireCompany(ctx, companyId);
+    if (company.profileStatus === "published") return null;
+    if (company.profileStatus !== "pending_review") {
+      companyError(
+        "INVALID_COMPANY_STATUS_TRANSITION",
+        "Only a Company awaiting review can be published from the review queue.",
+      );
+    }
+    await publishCompanyProfile(ctx, company);
     return null;
   },
 });

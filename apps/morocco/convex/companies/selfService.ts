@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 
 import { mutation, query } from "../_generated/server";
-import { insertPhysicalLocation } from "../geography/helpers";
+import { insertPhysicalLocation, updateLinkedPhysicalLocation } from "../geography/helpers";
 import {
   duplicateSlugError,
   findAvailableSlugVariant,
@@ -180,16 +180,20 @@ export const withdrawMyCompanyFromReview = mutation({
   },
 });
 
+const branchAddressArgs = {
+  regionId: v.id("regions"),
+  provincePrefectureId: v.id("provincesPrefectures"),
+  cityId: v.id("cities"),
+  neighborhoodId: v.optional(v.id("neighborhoods")),
+  addressLine1: v.string(),
+  addressLine2: v.optional(v.string()),
+  postalCode: v.optional(v.string()),
+};
+
 export const createMyCompanyBranch = mutation({
   args: {
     companyId: v.id("companies"),
-    regionId: v.id("regions"),
-    provincePrefectureId: v.id("provincesPrefectures"),
-    cityId: v.id("cities"),
-    neighborhoodId: v.optional(v.id("neighborhoods")),
-    addressLine1: v.string(),
-    addressLine2: v.optional(v.string()),
-    postalCode: v.optional(v.string()),
+    ...branchAddressArgs,
     latitude: v.optional(v.number()),
     longitude: v.optional(v.number()),
     branchLabel: v.optional(v.string()),
@@ -211,21 +215,7 @@ export const createMyCompanyBranch = mutation({
       );
     }
 
-    const locationId = await insertPhysicalLocation(ctx, {
-      regionId: args.regionId,
-      provincePrefectureId: args.provincePrefectureId,
-      cityId: args.cityId,
-      ...(args.neighborhoodId === undefined
-        ? {}
-        : { neighborhoodId: args.neighborhoodId }),
-      addressLine1: args.addressLine1,
-      ...(args.addressLine2 === undefined
-        ? {}
-        : { addressLine2: args.addressLine2 }),
-      ...(args.postalCode === undefined ? {} : { postalCode: args.postalCode }),
-      ...(args.latitude === undefined ? {} : { latitude: args.latitude }),
-      ...(args.longitude === undefined ? {} : { longitude: args.longitude }),
-    });
+    const locationId = await insertPhysicalLocation(ctx, args);
 
     const branchLabel = sanitizeBranchLabel(args.branchLabel);
     const branchId = await ctx.db.insert("companyBranches", {
@@ -253,7 +243,15 @@ export const updateMyCompanyBranch = mutation({
   args: {
     companyId: v.id("companies"),
     branchId: v.id("companyBranches"),
-    branchLabel: v.optional(v.string()),
+    expectedUpdatedAt: v.optional(v.number()),
+    address: v.optional(
+      v.object({
+        expectedLocationId: v.id("locations"),
+        expectedUpdatedAt: v.number(),
+        ...branchAddressArgs,
+      }),
+    ),
+    branchLabel: v.optional(v.union(v.string(), v.null())),
     isPrimary: v.optional(v.boolean()),
     isPublic: v.optional(v.boolean()),
     status: v.optional(editableBranchStatusValidator),
@@ -273,16 +271,54 @@ export const updateMyCompanyBranch = mutation({
         "Archived Company Branches cannot be updated.",
       );
     }
-    const branchLabel = sanitizeBranchLabel(args.branchLabel);
+    if (
+      args.expectedUpdatedAt !== undefined &&
+      branch.updatedAt !== args.expectedUpdatedAt
+    ) {
+      companyError(
+        "SETTINGS_ENTRY_CHANGED",
+        "This Company Branch has changed.",
+      );
+    }
+    const branchLabel = sanitizeBranchLabel(args.branchLabel ?? undefined);
     const nextStatus = args.status ?? branch.status;
     const nextIsPrimary =
       nextStatus === "active" ? (args.isPrimary ?? branch.isPrimary) : false;
+    let locationId = branch.locationId;
+    if (args.address) {
+      const location = await ctx.db.get("locations", branch.locationId);
+      if (location?.status !== "active") {
+        companyError(
+          "COMPANY_BRANCH_LOCATION_UNAVAILABLE",
+          "The Branch address is no longer available.",
+        );
+      }
+      if (
+        location._id !== args.address.expectedLocationId ||
+        location.updatedAt !== args.address.expectedUpdatedAt
+      ) {
+        companyError(
+          "SETTINGS_ENTRY_CHANGED",
+          "This Branch address has changed.",
+        );
+      }
+      const updated = await updateLinkedPhysicalLocation(
+        ctx,
+        location,
+        branch._id,
+        args.address,
+      );
+      locationId = updated?.locationId ?? locationId;
+    }
     await ctx.db.patch("companyBranches", branch._id, {
-      ...(branchLabel === undefined ? {} : { branchLabel }),
+      ...(args.branchLabel === null || branchLabel !== undefined
+        ? { branchLabel }
+        : {}),
       isPrimary: nextIsPrimary,
+      locationId,
       ...(args.isPublic === undefined ? {} : { isPublic: args.isPublic }),
       ...(args.status === undefined ? {} : { status: args.status }),
-      updatedAt: Date.now(),
+      updatedAt: Math.max(Date.now(), branch.updatedAt + 1),
     });
     if (nextIsPrimary) {
       await clearOtherPrimaryCompanyBranches(ctx, args.companyId, branch._id);
@@ -358,6 +394,8 @@ export const getCompanyWorkspaceBySlug = query({
       }),
       categories: v.array(
         catalogNameValidator.extend({
+          assignmentId: v.id("companyCategoryLinks"),
+          updatedAt: v.number(),
           companyCategoryId: v.id("companyCategories"),
           key: v.string(),
           isPrimary: v.boolean(),
@@ -365,12 +403,16 @@ export const getCompanyWorkspaceBySlug = query({
       ),
       services: v.array(
         catalogNameValidator.extend({
+          assignmentId: v.id("companyServices"),
           serviceId: v.id("services"),
+          serviceCategoryId: v.id("serviceCategories"),
           key: v.string(),
         }),
       ),
       equipment: v.array(
         catalogNameValidator.extend({
+          equipmentId: v.id("companyEquipment"),
+          updatedAt: v.number(),
           equipmentTypeId: v.id("equipmentTypes"),
           equipmentCategoryId: v.id("equipmentCategories"),
           key: v.string(),
@@ -384,6 +426,7 @@ export const getCompanyWorkspaceBySlug = query({
       serviceAreas: v.array(
         v.object({
           serviceAreaId: v.id("companyServiceAreas"),
+          updatedAt: v.number(),
           scopeLevel: companyServiceAreaScopeLevelValidator,
           regionId: v.id("regions"),
           provincePrefectureId: v.optional(v.id("provincesPrefectures")),
@@ -400,6 +443,11 @@ export const getCompanyWorkspaceBySlug = query({
         v.object({
           _id: v.id("companyBranches"),
           locationId: v.id("locations"),
+          addressUpdatedAt: v.number(),
+          regionId: v.id("regions"),
+          provincePrefectureId: v.id("provincesPrefectures"),
+          cityId: v.id("cities"),
+          neighborhoodId: v.optional(v.id("neighborhoods")),
           branchLabel: v.optional(v.string()),
           isPrimary: v.boolean(),
           isPublic: v.boolean(),
@@ -485,6 +533,8 @@ export const getCompanyWorkspaceBySlug = query({
           );
           if (category === null || category.status !== "active") return null;
           return {
+            assignmentId: row._id,
+            updatedAt: row.updatedAt,
             companyCategoryId: category._id,
             key: category.key,
             slug: category.slug,
@@ -503,7 +553,9 @@ export const getCompanyWorkspaceBySlug = query({
           const service = await ctx.db.get("services", row.serviceId);
           if (service === null || service.status !== "active") return null;
           return {
+            assignmentId: row._id,
             serviceId: service._id,
+            serviceCategoryId: service.serviceCategoryId,
             key: service.key,
             slug: service.slug,
             nameFr: service.nameFr,
@@ -525,6 +577,8 @@ export const getCompanyWorkspaceBySlug = query({
             return null;
           }
           return {
+            equipmentId: row._id,
+            updatedAt: row.updatedAt,
             equipmentTypeId: equipmentType._id,
             equipmentCategoryId: equipmentType.equipmentCategoryId,
             key: equipmentType.key,
@@ -566,6 +620,7 @@ export const getCompanyWorkspaceBySlug = query({
               : await ctx.db.get("neighborhoods", row.neighborhoodId);
           return {
             serviceAreaId: row._id,
+            updatedAt: row.updatedAt,
             scopeLevel: row.scopeLevel,
             regionId: row.regionId,
             ...(row.provincePrefectureId === undefined
@@ -654,6 +709,11 @@ export const getCompanyWorkspaceBySlug = query({
             return {
               _id: branch._id,
               locationId: branch.locationId,
+              addressUpdatedAt: location.updatedAt,
+              regionId: region._id,
+              provincePrefectureId: provincePrefecture._id,
+              cityId: city._id,
+              ...(neighborhood ? { neighborhoodId: neighborhood._id } : {}),
               ...(branch.branchLabel === undefined
                 ? {}
                 : { branchLabel: branch.branchLabel }),

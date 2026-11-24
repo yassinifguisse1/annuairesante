@@ -61,7 +61,7 @@ export default async function AdminLayout({ children, params }: {
           items={buildAdminNavigation(access.permissionKeys)}
         />
       </div>
-      <div className="@container/admin w-full min-w-0 max-w-[80rem]">{children}</div>
+      <div className="@container/admin w-full min-w-0">{children}</div>
     </div>
   );
 }

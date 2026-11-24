@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { insertPhysicalLocation } from "../geography/helpers";
+import { insertPhysicalLocation, updateLinkedPhysicalLocation } from "../geography/helpers";
 import {
   duplicateSlugError,
   findAvailableSlugVariant,
@@ -180,16 +180,20 @@ export const withdrawMyProfessionalFromReview = mutation({
   },
 });
 
+const addressArgs = {
+  regionId: v.id("regions"),
+  provincePrefectureId: v.id("provincesPrefectures"),
+  cityId: v.id("cities"),
+  neighborhoodId: v.optional(v.id("neighborhoods")),
+  addressLine1: v.string(),
+  addressLine2: v.optional(v.string()),
+  postalCode: v.optional(v.string()),
+};
+
 export const createMyProfessionalLocation = mutation({
   args: {
     professionalId: v.id("professionals"),
-    regionId: v.id("regions"),
-    provincePrefectureId: v.id("provincesPrefectures"),
-    cityId: v.id("cities"),
-    neighborhoodId: v.optional(v.id("neighborhoods")),
-    addressLine1: v.string(),
-    addressLine2: v.optional(v.string()),
-    postalCode: v.optional(v.string()),
+    ...addressArgs,
     latitude: v.optional(v.number()),
     longitude: v.optional(v.number()),
     isPrimary: v.optional(v.boolean()),
@@ -211,19 +215,7 @@ export const createMyProfessionalLocation = mutation({
       );
     }
 
-    const locationId = await insertPhysicalLocation(ctx, {
-      regionId: args.regionId,
-      provincePrefectureId: args.provincePrefectureId,
-      cityId: args.cityId,
-      ...(args.neighborhoodId === undefined
-        ? {}
-        : { neighborhoodId: args.neighborhoodId }),
-      addressLine1: args.addressLine1,
-      ...(args.addressLine2 === undefined ? {} : { addressLine2: args.addressLine2 }),
-      ...(args.postalCode === undefined ? {} : { postalCode: args.postalCode }),
-      ...(args.latitude === undefined ? {} : { latitude: args.latitude }),
-      ...(args.longitude === undefined ? {} : { longitude: args.longitude }),
-    });
+    const locationId = await insertPhysicalLocation(ctx, args);
 
     const assignmentId = await ctx.db.insert("professionalLocations", {
       professionalId: args.professionalId,
@@ -236,6 +228,63 @@ export const createMyProfessionalLocation = mutation({
       await clearOtherPrimaryLocations(ctx, args.professionalId, assignmentId);
     }
     return assignmentId;
+  },
+});
+
+export const updateMyProfessionalLocation = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    professionalLocationId: v.id("professionalLocations"),
+    expectedLocationId: v.id("locations"),
+    expectedUpdatedAt: v.number(),
+    ...addressArgs,
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const professional = await requireProfessional(ctx, args.professionalId);
+    if (professional.profileStatus === "archived") {
+      professionalError(
+        "FORBIDDEN",
+        "Archived Professional listings cannot be edited.",
+      );
+    }
+
+    const assignment = await ctx.db.get(
+      "professionalLocations",
+      args.professionalLocationId,
+    );
+    if (
+      assignment?.professionalId !== args.professionalId ||
+      assignment.status !== "active"
+    ) {
+      professionalError(
+        "PROFESSIONAL_LOCATION_NOT_FOUND",
+        "This Professional location is no longer available.",
+      );
+    }
+    const location = await ctx.db.get("locations", assignment.locationId);
+    if (location?.status !== "active") {
+      professionalError(
+        "PROFESSIONAL_LOCATION_NOT_FOUND",
+        "This Professional location is no longer available.",
+      );
+    }
+    if (
+      location._id !== args.expectedLocationId ||
+      location.updatedAt !== args.expectedUpdatedAt
+    ) {
+      professionalError(
+        "PROFESSIONAL_LOCATION_CHANGED",
+        "The Physical Location changed after the editor was opened.",
+      );
+    }
+
+    const updated = await updateLinkedPhysicalLocation(ctx, location, assignment._id, args);
+    if (updated) {
+      await ctx.db.patch("professionalLocations", assignment._id, updated);
+    }
+    return null;
   },
 });
 
@@ -310,34 +359,47 @@ export const getProfessionalWorkspaceBySlug = query({
       }),
       professions: v.array(
         catalogNameValidator.extend({
+          assignmentId: v.id("professionalProfessions"),
           professionId: v.id("professions"),
+          updatedAt: v.number(),
           key: v.string(),
           isPrimary: v.boolean(),
         }),
       ),
       specialties: v.array(
         catalogNameValidator.extend({
+          assignmentId: v.id("professionalSpecialties"),
           specialtyId: v.id("specialties"),
           professionId: v.id("professions"),
+          updatedAt: v.number(),
           key: v.string(),
           isPrimary: v.boolean(),
         }),
       ),
       services: v.array(
         catalogNameValidator.extend({
+          assignmentId: v.id("professionalServices"),
           serviceId: v.id("services"),
+          serviceCategoryId: v.id("serviceCategories"),
           key: v.string(),
         }),
       ),
       languages: v.array(
         catalogNameValidator.extend({
+          assignmentId: v.id("professionalLanguages"),
           languageId: v.id("languages"),
           key: v.string(),
         }),
       ),
       locations: v.array(
         v.object({
+          professionalLocationId: v.id("professionalLocations"),
           locationId: v.id("locations"),
+          addressUpdatedAt: v.number(),
+          regionId: v.id("regions"),
+          provincePrefectureId: v.id("provincesPrefectures"),
+          cityId: v.id("cities"),
+          neighborhoodId: v.optional(v.id("neighborhoods")),
           isPrimary: v.boolean(),
           addressLine1: v.string(),
           addressLine2: v.optional(v.string()),
@@ -351,6 +413,7 @@ export const getProfessionalWorkspaceBySlug = query({
       serviceAreas: v.array(
         v.object({
           serviceAreaId: v.id("professionalServiceAreas"),
+          updatedAt: v.number(),
           scopeLevel: serviceAreaScopeLevelValidator,
           regionId: v.id("regions"),
           provincePrefectureId: v.optional(v.id("provincesPrefectures")),
@@ -445,7 +508,9 @@ export const getProfessionalWorkspaceBySlug = query({
           const profession = await ctx.db.get("professions", row.professionId);
           if (profession === null || profession.status !== "active") return null;
           return {
+            assignmentId: row._id,
             professionId: profession._id,
+            updatedAt: row.updatedAt,
             key: profession.key,
             slug: profession.slug,
             nameFr: profession.nameFr,
@@ -463,8 +528,10 @@ export const getProfessionalWorkspaceBySlug = query({
           const specialty = await ctx.db.get("specialties", row.specialtyId);
           if (specialty === null || specialty.status !== "active") return null;
           return {
+            assignmentId: row._id,
             specialtyId: specialty._id,
             professionId: row.professionId,
+            updatedAt: row.updatedAt,
             key: specialty.key,
             slug: specialty.slug,
             nameFr: specialty.nameFr,
@@ -482,7 +549,9 @@ export const getProfessionalWorkspaceBySlug = query({
           const service = await ctx.db.get("services", row.serviceId);
           if (service === null || service.status !== "active") return null;
           return {
+            assignmentId: row._id,
             serviceId: service._id,
+            serviceCategoryId: service.serviceCategoryId,
             key: service.key,
             slug: service.slug,
             nameFr: service.nameFr,
@@ -499,6 +568,7 @@ export const getProfessionalWorkspaceBySlug = query({
           const language = await ctx.db.get("languages", row.languageId);
           if (language === null || language.status !== "active") return null;
           return {
+            assignmentId: row._id,
             languageId: language._id,
             key: language.key,
             slug: language.slug,
@@ -532,7 +602,13 @@ export const getProfessionalWorkspaceBySlug = query({
             return null;
           }
           return {
+            professionalLocationId: row._id,
             locationId: location._id,
+            addressUpdatedAt: location.updatedAt,
+            regionId: region._id,
+            provincePrefectureId: provincePrefecture._id,
+            cityId: city._id,
+            ...(neighborhood ? { neighborhoodId: neighborhood._id } : {}),
             isPrimary: row.isPrimary,
             addressLine1: location.addressLine1,
             ...(location.addressLine2 === undefined
@@ -597,6 +673,7 @@ export const getProfessionalWorkspaceBySlug = query({
               : await ctx.db.get("neighborhoods", row.neighborhoodId);
           return {
             serviceAreaId: row._id,
+            updatedAt: row.updatedAt,
             scopeLevel: row.scopeLevel,
             regionId: row.regionId,
             ...(row.provincePrefectureId === undefined

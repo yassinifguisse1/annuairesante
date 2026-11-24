@@ -2,11 +2,16 @@ import { isValidSlug } from "@annuaire-sante/seo/slug";
 import {
   paginationOptsValidator,
   paginationResultValidator,
+  type PaginationResult,
 } from "convex/server";
-import { v } from "convex/values";
+import { ConvexError, v, type Infer } from "convex/values";
 
+import type { Doc } from "../_generated/dataModel";
 import { query } from "../_generated/server";
-import { requirePermission } from "../authorization/helpers";
+import { affiliationStatusValidator } from "../affiliations/validators";
+import { ADMIN_ACTIVITY_PERMISSIONS, type PermissionKey } from "../authorization/catalog";
+import { requireAnyPermission, requirePermission } from "../authorization/helpers";
+import { claimStatusValidator } from "../claims/validators";
 import { appLocaleValidator } from "../localization";
 import {
   loadPublicCompanyCard,
@@ -17,13 +22,16 @@ import {
   publicCompanyProfileValidator,
 } from "../publicDirectory/validators";
 import { requireActiveCountryUser } from "../users/helpers";
+import { companyVerificationLevelValidator, verificationRequestStatusValidator } from "../verification/validators";
 import {
   MAXIMUM_BRANCH_CONTACTS,
   MAXIMUM_COMPANY_BRANCHES,
   MAXIMUM_COMPANY_CONTACTS,
+  MAXIMUM_COMPANY_DISPLAY_NAME_LENGTH,
   MAXIMUM_COMPANY_MEMBERS,
   requireCompany,
   requireCompanyManageAccess,
+  requireCompanyPublisher,
 } from "./helpers";
 import { loadPublicCompany, presentManagedCompany } from "./present";
 import {
@@ -130,9 +138,77 @@ const adminListItemValidator = v.object({
   slug: v.string(),
   displayName: v.string(),
   profileStatus: companyProfileStatusValidator,
+  verificationStatus: companyVerificationStatusValidator,
   updatedAt: v.number(),
   publishedAt: v.optional(v.number()),
 });
+
+const historyKindValidator = v.union(
+  v.literal("claims"),
+  v.literal("verification"),
+  v.literal("revocations"),
+  v.literal("affiliations"),
+  v.literal("members"),
+);
+type HistoryKind = Infer<typeof historyKindValidator>;
+
+const historyPermissions = {
+  claims: ADMIN_ACTIVITY_PERMISSIONS.claim,
+  verification: ADMIN_ACTIVITY_PERMISSIONS.verification,
+  revocations: ADMIN_ACTIVITY_PERMISSIONS.verification,
+  affiliations: "affiliations.manage",
+  members: "companies.members.manage",
+} as const satisfies Record<HistoryKind, PermissionKey>;
+
+const companyPublicationReviewValidator = publicCompanyProfileValidator.extend({
+  companyId: v.id("companies"),
+  profileStatus: companyProfileStatusValidator,
+  verificationStatus: companyVerificationStatusValidator,
+  createdAt: v.number(),
+  updatedAt: v.number(),
+  publishedAt: v.optional(v.number()),
+  canBrowsePublished: v.boolean(),
+  historyKinds: v.array(historyKindValidator),
+});
+
+const historyMetadata = v.object({
+  updatedAt: v.number(),
+  eventId: v.optional(v.union(
+    v.id("companyClaims"),
+    v.id("companyVerificationRequests"),
+    v.id("companyVerificationEvents"),
+  )),
+});
+const historyItemValidator = v.union(
+  historyMetadata.extend({ kind: v.literal("claims"), _id: v.id("companyClaims"), status: claimStatusValidator }),
+  historyMetadata.extend({
+    kind: v.literal("verification"), _id: v.id("companyVerificationRequests"),
+    status: verificationRequestStatusValidator, level: companyVerificationLevelValidator,
+  }),
+  historyMetadata.extend({
+    kind: v.literal("revocations"), _id: v.id("companyVerificationEvents"),
+    status: v.literal("revoked"), previousStatus: companyVerificationStatusValidator,
+  }),
+  historyMetadata.extend({
+    kind: v.literal("affiliations"), _id: v.id("professionalCompanyAffiliations"),
+    status: affiliationStatusValidator, name: v.union(v.string(), v.null()),
+  }),
+  historyMetadata.extend({
+    kind: v.literal("members"), _id: v.id("companyMembers"),
+    status: companyRelationshipStatusValidator, name: v.union(v.string(), v.null()), role: companyMemberRoleValidator,
+  }),
+);
+
+async function mapHistoryPage<Row>(
+  result: PaginationResult<Row>,
+  present: (row: Row) => Infer<typeof historyItemValidator> | Promise<Infer<typeof historyItemValidator>>,
+) {
+  return { ...result, page: await Promise.all(result.page.map(present)) };
+}
+
+function presentAdminListItem({ _id, slug, displayName, profileStatus, verificationStatus, updatedAt, publishedAt }: Doc<"companies">) {
+  return { _id, slug, displayName, profileStatus, verificationStatus, updatedAt, ...(publishedAt === undefined ? {} : { publishedAt }) };
+}
 
 const managedContactValidator = v.object({
   _id: v.id("companyContactMethods"),
@@ -213,38 +289,144 @@ export const getPublishedCompanyCardBySlug = query({
 export const listCompanies = query({
   args: {
     profileStatus: v.optional(companyProfileStatusValidator),
+    search: v.optional(v.string()),
     paginationOpts: paginationOptsValidator,
   },
   returns: paginationResultValidator(adminListItemValidator),
-  handler: async (ctx, args) => {
+  handler: async (ctx, { profileStatus, search, paginationOpts }) => {
     await requirePermission(ctx, "companies.manage");
-    const result =
-      args.profileStatus === undefined
-        ? await ctx.db
-            .query("companies")
-            .order("desc")
-            .paginate(args.paginationOpts)
-        : await ctx.db
-            .query("companies")
-            .withIndex("by_profile_status_and_updated", (index) =>
-              index.eq("profileStatus", args.profileStatus!),
-            )
-            .order("desc")
-            .paginate(args.paginationOpts);
+    const term = search?.trim().slice(0, MAXIMUM_COMPANY_DISPLAY_NAME_LENGTH);
+    const companies = ctx.db.query("companies");
+    const listings = term
+      ? companies.withSearchIndex("search_display_name", (index) => {
+          const matches = index.search("displayName", term);
+          return profileStatus === undefined ? matches : matches.eq("profileStatus", profileStatus);
+        })
+      : profileStatus === undefined
+        ? companies.order("desc")
+        : companies.withIndex("by_profile_status_and_updated", (index) =>
+            index.eq("profileStatus", profileStatus),
+          ).order("desc");
+    const result = await listings.paginate(paginationOpts);
 
     return {
       ...result,
-      page: result.page.map((company) => ({
-        _id: company._id,
-        slug: company.slug,
-        displayName: company.displayName,
-        profileStatus: company.profileStatus,
-        updatedAt: company.updatedAt,
-        ...(company.publishedAt === undefined
-          ? {}
-          : { publishedAt: company.publishedAt }),
-      })),
+      page: result.page.map(presentAdminListItem),
     };
+  },
+});
+
+export const listCompaniesPendingReviewAdmin = query({
+  args: { paginationOpts: paginationOptsValidator, search: v.optional(v.string()) },
+  returns: paginationResultValidator(adminListItemValidator),
+  handler: async (ctx, { paginationOpts, search }) => {
+    await requireCompanyPublisher(ctx);
+    const term = search?.trim().slice(0, MAXIMUM_COMPANY_DISPLAY_NAME_LENGTH);
+    const pending = ctx.db.query("companies");
+    const result = await (term
+      ? pending.withSearchIndex("search_display_name", (q) =>
+          q.search("displayName", term).eq("profileStatus", "pending_review"),
+        )
+      : pending.withIndex("by_profile_status_and_updated", (q) =>
+          q.eq("profileStatus", "pending_review"),
+        )
+    ).paginate(paginationOpts);
+
+    return {
+      ...result,
+      page: result.page.map(presentAdminListItem),
+    };
+  },
+});
+
+export const getCompanyPublicationReviewBySlug = query({
+  args: { slug: v.string(), locale: appLocaleValidator },
+  returns: v.union(companyPublicationReviewValidator, v.null()),
+  handler: async (ctx, { slug, locale }) => {
+    const { permissionKeys } = await requireAnyPermission(ctx, ["companies.publish"]);
+    if (!isValidSlug(slug)) return null;
+    const company = await ctx.db.query("companies")
+      .withIndex("by_slug", (q) => q.eq("slug", slug))
+      .unique();
+    if (!company) return null;
+
+    const canBrowsePublished = permissionKeys.has("companies.manage");
+    return {
+      ...await loadPublicCompanyProfile(ctx, company, locale),
+      companyId: company._id,
+      profileStatus: company.profileStatus,
+      verificationStatus: company.verificationStatus,
+      createdAt: company._creationTime,
+      updatedAt: company.updatedAt,
+      ...(company.publishedAt === undefined ? {} : { publishedAt: company.publishedAt }),
+      canBrowsePublished,
+      historyKinds: canBrowsePublished
+        ? (Object.keys(historyPermissions) as HistoryKind[]).filter((kind) => permissionKeys.has(historyPermissions[kind]))
+        : [],
+    };
+  },
+});
+
+export const listCompanyHistoryAdmin = query({
+  args: {
+    companyId: v.id("companies"),
+    kind: historyKindValidator,
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: paginationResultValidator(historyItemValidator),
+  handler: async (ctx, { companyId, kind, paginationOpts }) => {
+    const { permissionKeys } = await requireAnyPermission(ctx, ["companies.publish"]);
+    if (!permissionKeys.has("companies.manage") || !permissionKeys.has(historyPermissions[kind])) {
+      throw new ConvexError({ code: "FORBIDDEN", message: "You do not have permission to view this listing history." });
+    }
+    await requireCompany(ctx, companyId);
+    const options = { ...paginationOpts, numItems: Math.min(25, paginationOpts.numItems) };
+
+    switch (kind) {
+      case "claims": {
+        const result = await ctx.db.query("companyClaims")
+          .withIndex("by_company", (index) => index.eq("companyId", companyId))
+          .order("desc").paginate(options);
+        return await mapHistoryPage(result, ({ _id, status, updatedAt }) => ({
+          _id, kind, status, updatedAt,
+          ...(status === "approved" || status === "rejected" ? { eventId: _id } : {}),
+        }));
+      }
+      case "verification": {
+        const result = await ctx.db.query("companyVerificationRequests")
+          .withIndex("by_company_and_submitted_at", (index) =>
+            index.eq("companyId", companyId).gt("submittedAt", undefined),
+          ).order("desc").paginate(options);
+        return await mapHistoryPage(result, ({ _id, status, requestedLevel, updatedAt }) => ({
+          _id, kind, status, level: requestedLevel, updatedAt,
+          ...(status === "approved" || status === "rejected" ? { eventId: _id } : {}),
+        }));
+      }
+      case "revocations": {
+        const result = await ctx.db.query("companyVerificationEvents")
+          .withIndex("by_company", (index) => index.eq("companyId", companyId))
+          .order("desc").paginate(options);
+        return await mapHistoryPage(result, ({ _id, previousStatus, createdAt }) => ({
+          _id, kind, status: "revoked", previousStatus, updatedAt: createdAt, eventId: _id,
+        }));
+      }
+      case "affiliations": {
+        const result = await ctx.db.query("professionalCompanyAffiliations")
+          .withIndex("by_company", (index) => index.eq("companyId", companyId))
+          .order("desc").paginate(options);
+        return await mapHistoryPage(result, async ({ _id, professionalId, status, updatedAt }) => ({
+          _id, kind, status, updatedAt, name: (await ctx.db.get("professionals", professionalId))?.displayName ?? null,
+        }));
+      }
+      case "members": {
+        const result = await ctx.db.query("companyMembers")
+          .withIndex("by_company", (index) => index.eq("companyId", companyId))
+          .order("desc").paginate(options);
+        return await mapHistoryPage(result, async ({ _id, countryUserId, role, status, updatedAt }) => ({
+          _id, kind, status, role, updatedAt, name: (await ctx.db.get("countryUsers", countryUserId))?.displayName ?? null,
+        }));
+      }
+    }
   },
 });
 

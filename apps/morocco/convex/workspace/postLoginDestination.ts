@@ -9,6 +9,7 @@ const ADMIN_WORKSPACE = "/espace/admin";
 const ADMIN_VERIFICATION = "/espace/admin/verification";
 const ADMIN_CLAIMS = "/espace/admin/revendications";
 const ADMIN_PROFESSIONALS = "/espace/admin/professionnels";
+const ADMIN_COMPANIES = "/espace/admin/entreprises";
 
 export type ClassifiedPostLoginReturnTo =
   | { kind: "missing" }
@@ -20,7 +21,7 @@ export type ClassifiedPostLoginReturnTo =
   | {
       kind: "admin";
       path: string;
-      section: "portal" | "verification" | "claims" | "professionals";
+      section: "portal" | "verification" | "claims" | "professionals" | "companies";
     };
 
 export function isPostLoginLocale(value: string): value is PostLoginLocale {
@@ -127,6 +128,12 @@ export function classifyPostLoginReturnTo(
     relative.startsWith(`${ADMIN_PROFESSIONALS}/`)
   ) {
     return { kind: "admin", path, section: "professionals" };
+  }
+  if (
+    relative === ADMIN_COMPANIES ||
+    relative.startsWith(`${ADMIN_COMPANIES}/`)
+  ) {
+    return { kind: "admin", path, section: "companies" };
   }
   if (
     relative === ADMIN_WORKSPACE ||

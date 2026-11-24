@@ -1,11 +1,15 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { ChevronDown, LoaderCircle, Menu } from "lucide-react";
+import type { FunctionReturnType } from "convex/server";
+import { LoaderCircle } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   createContext,
+  Suspense,
   useContext,
+  useState,
   type ReactNode,
 } from "react";
 
@@ -19,26 +23,30 @@ import {
   workspaceSidebarSurfaceClassName,
 } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
-import type {
-  AccountDashboardActivity,
-  AccountDashboardContext,
-  AccountDashboardUser,
-} from "@/components/workspace/account-dashboard";
-import { buildAccountNavigation } from "@/domain/account-navigation";
+import {
+  buildAccountNavigation,
+  getAccountEditorActivity,
+  getProviderWorkspaceRoute,
+  type AccountNavActivityItem,
+} from "@/domain/account-navigation";
 import { usePathname } from "@/i18n/navigation";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
-import { attachNavigationDisclosure } from "@/lib/navigation-disclosure";
+import { cn } from "@/lib/utils";
+import { pathnames } from "@/routing/pathnames";
 
 type AccountWorkspaceData = {
-  currentUser: AccountDashboardUser;
-  activities: readonly AccountDashboardActivity[];
-  accountContext: AccountDashboardContext;
+  currentUser: NonNullable<FunctionReturnType<typeof api.users.queries.getCurrentUser>>;
+  landingHref: string;
+  activities: readonly AccountNavActivityItem[];
+  selectedActivity: AccountNavActivityItem | undefined;
+  editorActivity: Pick<AccountNavActivityItem, "type" | "slug"> | undefined;
+  editorSection: string | null;
 };
 
 const AccountWorkspaceContext = createContext<AccountWorkspaceData | null>(null);
 
 /**
- * Data for the account dashboard, fetched once by the shell and shared with the
+ * Account workspace data, fetched once by the shell and shared with the
  * page content so it is not re-queried per section.
  */
 export function useAccountWorkspace(): AccountWorkspaceData {
@@ -52,16 +60,15 @@ export function useAccountWorkspace(): AccountWorkspaceData {
 }
 
 /**
- * Universal authenticated dashboard shell: a persistent account sidebar on
- * desktop and a collapsible menu on mobile. Wraps
- * `/espace`, `/espace/compte`, and `/espace/revendications` so the account
- * navigation stays visible across them. Navigation only — server-side
- * authorization remains the source of truth for every route it links to.
+ * Persistent layout for account pages and Provider Member tools.
+ * Each private data operation still enforces its own permissions.
  */
 export function AccountWorkspaceShell({ children }: { children: ReactNode }) {
   return (
     <RequireAuth>
-      <AccountWorkspaceShellInner>{children}</AccountWorkspaceShellInner>
+      <Suspense fallback={<ShellLoading />}>
+        <AccountWorkspaceShellInner>{children}</AccountWorkspaceShellInner>
+      </Suspense>
     </RequireAuth>
   );
 }
@@ -87,7 +94,6 @@ function ShellLoading() {
 }
 
 function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
-  const provider = useTranslations("provider");
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { isSigningOut } = useAuthTransition();
   const shouldLoadPrivateData = shouldSubscribeToPrivateQuery({
@@ -106,6 +112,8 @@ function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
     queryArgs,
   );
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [lastActivityHref, setLastActivityHref] = useState<string>();
 
   if (
     currentUser === undefined ||
@@ -120,32 +128,48 @@ function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
     activities,
     hasAdminAccess: accountContext.hasAdminAccess,
   });
-  const data: AccountWorkspaceData = { currentUser, activities, accountContext };
+  const requestedEditorActivity = pathname === pathnames.workspaceAccount ? getAccountEditorActivity(searchParams) : undefined;
+  const activityRoute = requestedEditorActivity ?? getProviderWorkspaceRoute(pathname);
+  const linkedActivity = model.activities.find((activity) => activity.href === activityRoute?.href);
+  if (linkedActivity && linkedActivity.href !== lastActivityHref) {
+    setLastActivityHref(linkedActivity.href);
+  }
+  const selectedActivity = activityRoute ? linkedActivity : model.activities.find((activity) => activity.href === lastActivityHref)
+    ?? (model.activities.length === 1 ? model.activities[0] : undefined);
+  const data: AccountWorkspaceData = {
+    currentUser,
+    landingHref: model.landingHref,
+    activities: model.activities,
+    selectedActivity,
+    editorActivity: requestedEditorActivity,
+    editorSection: searchParams?.get("section") ?? null,
+  };
+  const fullWidth = pathname === pathnames.workspaceClaims || (
+    activityRoute !== undefined && (
+      pathname === activityRoute.href ||
+      pathname === `${activityRoute.href}/leads` ||
+      pathname.startsWith(`${activityRoute.href}/leads/`)
+    )
+  );
+
   return (
     <AccountWorkspaceContext.Provider value={data}>
       <div className={workspaceSidebarLayoutClassName} data-workspace-sidebar>
         <div className="min-w-0">
           <aside className={`rounded-2xl p-2 shadow-[0_12px_36px_rgba(18,50,54,0.12)] ${workspaceSidebarSurfaceClassName} ${workspaceFixedSidebarClassName}`}>
-            <div className="hidden h-full min-[960px]:block">
-              <AccountSidebar currentPath={pathname} displayName={currentUser.displayName} model={model} />
-            </div>
-            <details
-              className="group min-[960px]:hidden"
-              ref={attachNavigationDisclosure}
-            >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold touch-manipulation hover:bg-[#1c4245] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8aead7] [&::-webkit-details-marker]:hidden">
-                <Menu aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={19} />
-                {provider("dashboardNav")}
-                <ChevronDown aria-hidden="true" className="ms-auto shrink-0 group-open:rotate-180" size={18} />
-              </summary>
-              <div className="mt-2 border-t border-white/15 px-1 pt-3 pb-1">
-                <AccountSidebar currentPath={pathname} displayName={currentUser.displayName} model={model} />
-              </div>
-            </details>
+            <Suspense>
+              <AccountSidebar
+                activityRoute={activityRoute}
+                currentPath={pathname}
+                displayName={currentUser.displayName}
+                model={model}
+                selectedActivity={selectedActivity}
+              />
+            </Suspense>
           </aside>
         </div>
 
-        <div className="w-full min-w-0 max-w-[80rem]">{children}</div>
+        <div className={cn("w-full min-w-0", !fullWidth && "max-w-[80rem]")}>{children}</div>
       </div>
     </AccountWorkspaceContext.Provider>
   );

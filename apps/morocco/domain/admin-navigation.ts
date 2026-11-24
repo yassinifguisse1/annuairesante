@@ -8,6 +8,11 @@ export const ADMIN_REVIEW_MODULES = {
     href: pathnames.workspaceAdminProfessionals,
     permission: "professionals.publish",
   },
+  companyModeration: {
+    key: "companies",
+    href: pathnames.workspaceAdminCompanies,
+    permission: "companies.publish",
+  },
   verification: {
     key: "verification",
     href: pathnames.workspaceAdminVerification,

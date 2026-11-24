@@ -2,45 +2,41 @@
 
 import { useTranslations } from "next-intl";
 
-import {
-  cardClassName,
-  secondaryButtonClassName,
-} from "@/components/workspace/workspace-styles";
+import { Card, CardContent, CardDescription } from "@/components/ui/card";
+import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 
 export function LeadRouteLoading() {
   const t = useTranslations("leadsInbox");
   return (
-    <div className="mx-auto w-full max-w-[64rem]" role="status">
-      <div className={`${cardClassName} min-h-36`}>
-        <p className="text-sm text-[#567176]">{t("loading")}</p>
-      </div>
-    </div>
+    <Card className="min-h-36" role="status">
+      <CardContent><CardDescription>{t("loading")}</CardDescription></CardContent>
+    </Card>
   );
 }
 
 export function LeadAccessDenied() {
   const t = useTranslations("leadsInbox");
   return (
-    <div className={`mx-auto max-w-[36rem] ${cardClassName}`}>
-      <h1 className="text-2xl font-medium text-[#171d1f]">{t("accessDenied")}</h1>
-      <p className="mt-2 text-sm leading-6 text-[#567176]">
-        {t("accessDeniedDescription")}
-      </p>
-    </div>
+    <Card>
+      <CardContent>
+        <h1 className="text-xl font-semibold">{t("accessDenied")}</h1>
+        <CardDescription className="mt-2">{t("accessDeniedDescription")}</CardDescription>
+      </CardContent>
+    </Card>
   );
 }
 
 export function LeadRouteError({ reset }: { reset: () => void }) {
   const t = useTranslations("leadsInbox");
   return (
-    <div className={`mx-auto max-w-[36rem] ${cardClassName}`} role="alert">
-      <h1 className="text-2xl font-medium text-[#171d1f]">{t("errorTitle")}</h1>
-      <p className="mt-2 text-sm leading-6 text-[#567176]">
-        {t("error")}
-      </p>
-      <button className={`${secondaryButtonClassName} mt-5`} onClick={reset} type="button">
-        {t("tryAgain")}
-      </button>
-    </div>
+    <Card role="alert">
+      <CardContent>
+        <h1 className="text-xl font-semibold">{t("errorTitle")}</h1>
+        <CardDescription className="mt-2">{t("error")}</CardDescription>
+        <button className={`${secondaryButtonClassName} mt-4 rounded-lg`} onClick={reset} type="button">
+          {t("tryAgain")}
+        </button>
+      </CardContent>
+    </Card>
   );
 }

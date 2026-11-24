@@ -19,6 +19,15 @@ export type GeographySelection = {
   neighborhoodId?: Id<"neighborhoods"> | undefined;
 };
 
+type PlaceName = { nameFr: string; nameAr: string; nameEn?: string };
+type GeographyOption = PlaceName & { _id: string };
+type CurrentGeographyOptions = {
+  region: GeographyOption;
+  province?: GeographyOption;
+  city?: GeographyOption;
+  neighborhood?: GeographyOption;
+};
+
 function catalogLabel(
   record: { nameFr: string; nameAr: string; nameEn?: string },
   locale: AppLocale,
@@ -39,14 +48,34 @@ function selection(partial: GeographySelection): GeographySelection {
   return next;
 }
 
+function withCurrentOption(
+  options: readonly GeographyOption[] | undefined,
+  selectedId: string | undefined,
+  currentOption: GeographyOption | undefined,
+) {
+  const rows = options ?? [];
+  if (
+    currentOption &&
+    currentOption._id === selectedId &&
+    !rows.some(({ _id }) => _id === selectedId)
+  ) {
+    return [currentOption, ...rows];
+  }
+  return rows;
+}
+
 export function GeographyScopeSelector({
   mode,
   value,
   onChange,
+  currentOptions,
+  className,
 }: {
   mode: "location" | "coverage";
   value: GeographySelection;
   onChange: (value: GeographySelection) => void;
+  currentOptions?: CurrentGeographyOptions | undefined;
+  className?: string | undefined;
 }) {
   const t = useTranslations("provider");
   const localeValue = useLocale();
@@ -83,7 +112,7 @@ export function GeographyScopeSelector({
   const scope = mode === "location" ? "city" : value.scopeLevel;
 
   return (
-    <div className="grid gap-3">
+    <div className={`grid gap-3 ${className ?? ""}`}>
       {mode === "coverage" ? (
         <label className="grid gap-1.5">
           <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
@@ -93,7 +122,8 @@ export function GeographyScopeSelector({
             className={fieldClassName}
             onChange={(event) =>
               onChange({
-                scopeLevel: event.target.value as GeographySelection["scopeLevel"],
+                scopeLevel: event.target
+                  .value as GeographySelection["scopeLevel"],
               })
             }
             value={scope}
@@ -112,21 +142,33 @@ export function GeographyScopeSelector({
           {t("region")}
         </span>
         <select
+          aria-busy={regions === undefined}
           className={fieldClassName}
-            onChange={(event) =>
-              onChange(
-                selection({
-                  scopeLevel: scope,
-                  ...(event.target.value
-                    ? { regionId: event.target.value as Id<"regions"> }
-                    : {}),
-                }),
-              )
-            }
+          disabled={regions === undefined}
+          onChange={(event) =>
+            onChange(
+              selection({
+                scopeLevel: scope,
+                ...(event.target.value
+                  ? { regionId: event.target.value as Id<"regions"> }
+                  : {}),
+              }),
+            )
+          }
           value={value.regionId ?? ""}
         >
-          <option value="">{t("selectPlaceholder")}</option>
-          {(regions ?? []).map((region) => (
+          <option value="">
+            {regions === undefined
+              ? t("settings.loadingOptions")
+              : regions?.length === 0
+                ? t("settings.noOptions")
+                : t("selectPlaceholder")}
+          </option>
+          {withCurrentOption(
+            regions,
+            value.regionId,
+            currentOptions?.region,
+          ).map((region) => (
             <option key={region._id} value={region._id}>
               {catalogLabel(region, locale)}
             </option>
@@ -140,8 +182,9 @@ export function GeographyScopeSelector({
             {t("province")}
           </span>
           <select
+            aria-busy={Boolean(value.regionId) && provinces === undefined}
             className={fieldClassName}
-            disabled={!value.regionId}
+            disabled={!value.regionId || provinces === undefined}
             onChange={(event) =>
               onChange(
                 selection({
@@ -149,8 +192,8 @@ export function GeographyScopeSelector({
                   regionId: value.regionId,
                   ...(event.target.value
                     ? {
-                        provincePrefectureId:
-                          event.target.value as Id<"provincesPrefectures">,
+                        provincePrefectureId: event.target
+                          .value as Id<"provincesPrefectures">,
                       }
                     : {}),
                 }),
@@ -158,8 +201,18 @@ export function GeographyScopeSelector({
             }
             value={value.provincePrefectureId ?? ""}
           >
-            <option value="">{t("selectPlaceholder")}</option>
-            {(provinces?.page ?? []).map((province) => (
+            <option value="">
+              {Boolean(value.regionId) && provinces === undefined
+                ? t("settings.loadingOptions")
+                : provinces?.page.length === 0
+                  ? t("settings.noOptions")
+                  : t("selectPlaceholder")}
+            </option>
+            {withCurrentOption(
+              provinces?.page,
+              value.provincePrefectureId,
+              currentOptions?.province,
+            ).map((province) => (
               <option key={province._id} value={province._id}>
                 {catalogLabel(province, locale)}
               </option>
@@ -174,8 +227,11 @@ export function GeographyScopeSelector({
             {t("city")}
           </span>
           <select
+            aria-busy={
+              Boolean(value.provincePrefectureId) && cities === undefined
+            }
             className={fieldClassName}
-            disabled={!value.provincePrefectureId}
+            disabled={!value.provincePrefectureId || cities === undefined}
             onChange={(event) =>
               onChange(
                 selection({
@@ -190,8 +246,18 @@ export function GeographyScopeSelector({
             }
             value={value.cityId ?? ""}
           >
-            <option value="">{t("selectPlaceholder")}</option>
-            {(cities?.page ?? []).map((city) => (
+            <option value="">
+              {Boolean(value.provincePrefectureId) && cities === undefined
+                ? t("settings.loadingOptions")
+                : cities?.page.length === 0
+                  ? t("settings.noOptions")
+                  : t("selectPlaceholder")}
+            </option>
+            {withCurrentOption(
+              cities?.page,
+              value.cityId,
+              currentOptions?.city,
+            ).map((city) => (
               <option key={city._id} value={city._id}>
                 {catalogLabel(city, locale)}
               </option>
@@ -206,8 +272,9 @@ export function GeographyScopeSelector({
             {t("neighborhood")} {mode === "location" ? t("optional") : ""}
           </span>
           <select
+            aria-busy={Boolean(value.cityId) && neighborhoods === undefined}
             className={fieldClassName}
-            disabled={!value.cityId}
+            disabled={!value.cityId || neighborhoods === undefined}
             onChange={(event) =>
               onChange(
                 selection({
@@ -217,8 +284,8 @@ export function GeographyScopeSelector({
                   cityId: value.cityId,
                   ...(event.target.value
                     ? {
-                        neighborhoodId:
-                          event.target.value as Id<"neighborhoods">,
+                        neighborhoodId: event.target
+                          .value as Id<"neighborhoods">,
                       }
                     : {}),
                 }),
@@ -226,8 +293,18 @@ export function GeographyScopeSelector({
             }
             value={value.neighborhoodId ?? ""}
           >
-            <option value="">{t("selectPlaceholder")}</option>
-            {(neighborhoods?.page ?? []).map((neighborhood) => (
+            <option value="">
+              {Boolean(value.cityId) && neighborhoods === undefined
+                ? t("settings.loadingOptions")
+                : neighborhoods?.page.length === 0
+                  ? t("settings.noOptions")
+                  : t("selectPlaceholder")}
+            </option>
+            {withCurrentOption(
+              neighborhoods?.page,
+              value.neighborhoodId,
+              currentOptions?.neighborhood,
+            ).map((neighborhood) => (
               <option key={neighborhood._id} value={neighborhood._id}>
                 {catalogLabel(neighborhood, locale)}
               </option>
