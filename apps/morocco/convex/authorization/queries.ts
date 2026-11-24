@@ -39,7 +39,7 @@ export const getMyAdminAccess = query({
 
     return {
       displayName: countryUser.displayName,
-      permissionKeys: [...permissionKeys].sort(),
+      permissionKeys: [...permissionKeys].sort((a, b) => a.localeCompare(b, "en")),
       accessLevel: isPlatformOwner
         ? ("platform_owner" as const)
         : ("admin_worker" as const),
