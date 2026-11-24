@@ -18,6 +18,13 @@ import { pathnames } from "@/routing/pathnames";
 
 const publishedHref = { pathname: pathnames.workspaceAdminCompanies, query: { view: "published" } };
 
+function companyDetailHref(slug: string, published: boolean) {
+  return {
+    pathname: pathnames.workspaceAdminCompanyDetail(slug),
+    query: published ? { view: "published" } : undefined,
+  };
+}
+
 export function CompaniesPublicationQueue({ canBrowsePublished, view }: Readonly<{
   canBrowsePublished: boolean;
   view: PublicationView;
@@ -82,14 +89,9 @@ function CompanyQueueResults({ canBrowsePublished, search, title, view, onClear 
   onClear: () => void;
 }>) {
   const t = useTranslations("companyPublication");
-  const tableLabels = useTranslations("adminListingsTable");
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { isSigningOut } = useAuthTransition();
   const published = view === "published";
-  const detailHref = (slug: string) => ({
-    pathname: pathnames.workspaceAdminCompanyDetail(slug),
-    query: published ? { view: "published" } : undefined,
-  });
   const canQuery = shouldSubscribeToPrivateQuery({ isAuthenticated, isAuthLoading: isLoading, isSigningOut });
   const args = {
     ...(published ? { profileStatus: "published" as const } : {}),
@@ -107,49 +109,78 @@ function CompanyQueueResults({ canBrowsePublished, search, title, view, onClear 
   }
 
   if (page.status === "Exhausted" && page.results.length === 0) {
-    const emptyTitle = published ? "publishedEmptyTitle" : "emptyTitle";
-    const emptyDescription = published ? "publishedEmptyDescription" : "emptyDescription";
     return (
-      <AdminQueueEmpty
-        title={t(search ? "noMatches" : emptyTitle)}
-        description={t(search ? "noMatchesDescription" : emptyDescription)}
-      >
-        {search ? (
-          <button className={`${secondaryButtonClassName} mt-2`} onClick={onClear} type="button">
-            {t("clearSearch")}
-          </button>
-        ) : !published && canBrowsePublished && (
-          <Link className={`${secondaryButtonClassName} mt-2`} href={publishedHref} scroll={false}>
-            {t("browsePublished")}
-          </Link>
-        )}
-      </AdminQueueEmpty>
+      <EmptyCompanyQueue
+        canBrowsePublished={canBrowsePublished}
+        isSearching={Boolean(search)}
+        onClear={onClear}
+        published={published}
+      />
     );
   }
 
   return (
     <AdminListingsTable
-      getDetailsHref={(company) => detailHref(company.slug)}
+      getDetailsHref={(company) => companyDetailHref(company.slug, published)}
       label={title}
       listings={table.rows}
       pagination={table.pagination}
       showPublishedDate={published}
       renderAction={(company) => (
-        <Link
-          className={`${secondaryButtonClassName} min-h-11 whitespace-nowrap`}
-          href={published ? pathnames.company(company.slug) : detailHref(company.slug)}
-          prefetch={false}
-          {...(published ? { rel: "noopener noreferrer", target: "_blank" } : {})}
-        >
-          {t(published ? "viewPublished" : "review")}
-          <span className="sr-only">
-            {" · "}<bdi>{company.displayName}</bdi>{published && ` · ${tableLabels("opensNewTab")}`}
-          </span>
-          {published
-            ? <ArrowUpRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
-            : <ChevronRight aria-hidden="true" className="shrink-0 rtl:rotate-180" size={17} />}
-        </Link>
+        <CompanyQueueAction name={company.displayName} published={published} slug={company.slug} />
       )}
     />
+  );
+}
+
+function EmptyCompanyQueue({ canBrowsePublished, isSearching, onClear, published }: Readonly<{
+  canBrowsePublished: boolean;
+  isSearching: boolean;
+  onClear: () => void;
+  published: boolean;
+}>) {
+  const t = useTranslations("companyPublication");
+  const emptyTitle = published ? "publishedEmptyTitle" : "emptyTitle";
+  const emptyDescription = published ? "publishedEmptyDescription" : "emptyDescription";
+  return (
+    <AdminQueueEmpty
+      title={t(isSearching ? "noMatches" : emptyTitle)}
+      description={t(isSearching ? "noMatchesDescription" : emptyDescription)}
+    >
+      {isSearching ? (
+        <button className={`${secondaryButtonClassName} mt-2`} onClick={onClear} type="button">
+          {t("clearSearch")}
+        </button>
+      ) : !published && canBrowsePublished && (
+        <Link className={`${secondaryButtonClassName} mt-2`} href={publishedHref} scroll={false}>
+          {t("browsePublished")}
+        </Link>
+      )}
+    </AdminQueueEmpty>
+  );
+}
+
+function CompanyQueueAction({ name, published, slug }: Readonly<{
+  name: string;
+  published: boolean;
+  slug: string;
+}>) {
+  const t = useTranslations("companyPublication");
+  const tableLabels = useTranslations("adminListingsTable");
+  return (
+    <Link
+      className={`${secondaryButtonClassName} min-h-11 whitespace-nowrap`}
+      href={published ? pathnames.company(slug) : companyDetailHref(slug, published)}
+      prefetch={false}
+      {...(published ? { rel: "noopener noreferrer", target: "_blank" } : {})}
+    >
+      {t(published ? "viewPublished" : "review")}
+      <span className="sr-only">
+        {" · "}<bdi>{name}</bdi>{published && ` · ${tableLabels("opensNewTab")}`}
+      </span>
+      {published
+        ? <ArrowUpRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
+        : <ChevronRight aria-hidden="true" className="shrink-0 rtl:rotate-180" size={17} />}
+    </Link>
   );
 }

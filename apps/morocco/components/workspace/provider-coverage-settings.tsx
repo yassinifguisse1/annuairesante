@@ -110,6 +110,40 @@ type CoverageRow = CoverageSelection & {
   neighborhood?: PlaceName;
 };
 
+function getCoverageDraft(
+  selection: GeographySelection,
+  initial?: CoverageRow | null,
+): CoverageSelection | null {
+  const { scopeLevel, regionId, provincePrefectureId, cityId, neighborhoodId } =
+    selection;
+  if (!regionId) return null;
+
+  const complete = {
+    region: true,
+    province_prefecture: Boolean(provincePrefectureId),
+    city: Boolean(provincePrefectureId && cityId),
+    neighborhood: Boolean(provincePrefectureId && cityId && neighborhoodId),
+  };
+  if (!complete[scopeLevel]) return null;
+
+  const changed =
+    !initial ||
+    scopeLevel !== initial.scopeLevel ||
+    regionId !== initial.regionId ||
+    provincePrefectureId !== initial.provincePrefectureId ||
+    cityId !== initial.cityId ||
+    neighborhoodId !== initial.neighborhoodId;
+  if (!changed) return null;
+
+  return {
+    scopeLevel,
+    regionId,
+    ...(provincePrefectureId ? { provincePrefectureId } : {}),
+    ...(cityId ? { cityId } : {}),
+    ...(neighborhoodId ? { neighborhoodId } : {}),
+  };
+}
+
 export function CoverageSelectionForm({
   initial,
   onCancel,
@@ -127,24 +161,7 @@ export function CoverageSelectionForm({
   const [geo, setGeo] = useState<GeographySelection>(
     () => initial ?? { scopeLevel: "city" },
   );
-  const { scopeLevel, regionId, provincePrefectureId, cityId, neighborhoodId } =
-    geo;
-  const requiredGeography = {
-    region: Boolean(regionId),
-    province_prefecture: Boolean(regionId && provincePrefectureId),
-    city: Boolean(regionId && provincePrefectureId && cityId),
-    neighborhood: Boolean(
-      regionId && provincePrefectureId && cityId && neighborhoodId,
-    ),
-  };
-  const changed =
-    !initial ||
-    scopeLevel !== initial.scopeLevel ||
-    regionId !== initial.regionId ||
-    provincePrefectureId !== initial.provincePrefectureId ||
-    cityId !== initial.cityId ||
-    neighborhoodId !== initial.neighborhoodId;
-  const ready = changed && requiredGeography[scopeLevel];
+  const draft = getCoverageDraft(geo, initial);
   const currentOptions = initial
     ? {
         region: { ...initial.region, _id: initial.regionId },
@@ -176,15 +193,9 @@ export function CoverageSelectionForm({
       className="grid gap-3 rounded-xl bg-[#f5f9f7] p-3 sm:p-4"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!ready || !regionId || pending) return;
-        const saved = await onSubmit({
-          scopeLevel,
-          regionId,
-          ...(provincePrefectureId ? { provincePrefectureId } : {}),
-          ...(cityId ? { cityId } : {}),
-          ...(neighborhoodId ? { neighborhoodId } : {}),
-        });
-        if (saved && !initial) setGeo({ scopeLevel });
+        if (!draft || pending) return;
+        const saved = await onSubmit(draft);
+        if (saved && !initial) setGeo({ scopeLevel: draft.scopeLevel });
       }}
     >
       <fieldset className="min-w-0" disabled={pending}>
@@ -212,7 +223,7 @@ export function CoverageSelectionForm({
         )}
         <SettingsActionButton
           action={initial ? "save" : "add"}
-          disabled={!ready}
+          disabled={draft === null}
           pending={pending}
           type="submit"
         >
