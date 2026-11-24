@@ -34,7 +34,7 @@ export async function Navbar() {
       >
         {t("skipToContent")}
       </Link>
-      <div className="mx-auto grid min-h-[4.25rem] max-w-[1800px] grid-cols-[auto_1fr_auto] items-center gap-2 px-3x min-[641px]:min-h-[4.65rem] min-[641px]:gap-6 min-[641px]:px-[clamp(1rem,3vw,2.25rem)]x">
+      <div className="mx-auto grid min-h-[4.25rem] max-w-[1800px] grid-cols-[auto_1fr_auto] items-center gap-2 px-3 min-[641px]:min-h-[4.65rem] min-[641px]:gap-6 min-[641px]:px-[clamp(1rem,3vw,2.25rem)]">
         <BrandLogo />
         <MainNavigation variant="desktop" />
         <div className="hidden items-center justify-end gap-2 min-[1280px]:flex">
@@ -45,7 +45,7 @@ export async function Navbar() {
           <AddActivityLink />
         </div>
 
-        <details className="group/menu relative justify-self-end min-[1280px]:hidden">
+        <details className="group/menu relative col-start-3 justify-self-end min-[1280px]:hidden">
           <summary
             className="grid size-[46px] list-none place-items-center rounded-full border border-[#142d321c] bg-white text-[#142d32] focus-visible:outline-3 focus-visible:outline-[#087f7875] [&::-webkit-details-marker]:hidden"
             aria-label={t("openMenu")}
@@ -61,7 +61,7 @@ export async function Navbar() {
               size={22}
             />
           </summary>
-          <div className="absolute top-[calc(100%+0.7rem)] w-[min(23rem,calc(100vw-2rem))] rounded-[1.25rem] border border-[#142d321c] bg-white/98 p-3 shadow-[0_18px_45px_rgba(35,65,67,0.14)] inset-inline-end-0">
+          <div className="absolute inset-e-0 top-[calc(100%+0.7rem)] max-h-[calc(100dvh-6rem)] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-[1.25rem] border border-[#142d321c] bg-white/98 p-3 shadow-[0_18px_45px_rgba(35,65,67,0.14)]">
             <MainNavigation variant="mobile" />
             <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2 border-t border-[#142d321c] pt-2.5">
               <Suspense>

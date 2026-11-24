@@ -380,6 +380,10 @@ invariants, security boundary, and migration map.
 
 ## Commands
 
+Run `pnpm install --frozen-lockfile` from the repository root. Use the Morocco
+development deployment in `apps/morocco/.env.local` for `dev` and `build`.
+The test commands use tracked suites and run without Convex credentials.
+
 ```bash
 pnpm --filter @annuaire-sante/morocco dev
 pnpm --filter @annuaire-sante/morocco convex:dev
@@ -390,6 +394,18 @@ pnpm --filter @annuaire-sante/morocco test:backend
 pnpm --filter @annuaire-sante/morocco build
 ```
 
+`typecheck` generates Next.js route declarations and checks both the app and
+the Convex source. `test` runs the Node suites. `test:backend` runs the Convex
+and UI integration suites in Vitest.
+
+### Vercel Preview
+
+The Morocco Vercel project uses `apps/morocco` as its root. A frontend-only
+Preview build needs a non-empty `NEXT_PUBLIC_CONVEX_URL` for a compatible
+Morocco nonproduction deployment. A build that synchronizes Convex uses
+`pnpm build:vercel` with a Morocco Preview deploy key scoped to Preview. Set
+the production deploy key separately for Production. See
+[Convex's Vercel Preview guide](https://docs.convex.dev/production/hosting/vercel#preview-deployments).
 
 ### Step 11 remediation semantics
 
@@ -400,5 +416,5 @@ and geography seeds are prerequisites. Public Guides use one exact-locale
 eligibility policy and native cursor traversal to exhaustion for sitemap/Author
 lists. Studio membership **and** `editorial.read` are required; bootstrap cannot
 repeat after suspension. Studio CRUD, Media storage, team/invitations and live
-publishing remain deferred. See the Editorial domain document for the tracked
-Step 11-only test harness, commands and legacy ignored-test limitations.
+publishing remain deferred. See the Editorial domain document for the Step 11
+validation commands.

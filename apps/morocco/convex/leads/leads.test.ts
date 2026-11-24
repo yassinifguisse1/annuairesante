@@ -1,0 +1,852 @@
+/// <reference types="vite/client" />
+
+import type { FunctionReturnType } from "convex/server";
+import { describe, expect, it } from "vitest";
+
+import { api, internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
+import type { RoleKey } from "../authorization/catalog";
+import schema from "../schema";
+import { createConvexTest } from "../test.setup";
+
+type TestBackend = ReturnType<typeof createConvexTest<typeof schema.tables>>;
+
+const PAGE = { numItems: 10, cursor: null };
+
+async function createUser(t: TestBackend, email: string) {
+  const authUserId = await t.run((ctx) =>
+    ctx.db.insert("users", { email, name: email.split("@")[0] }),
+  );
+  const issuer = "https://test.convex.local";
+  const authenticated = t.withIdentity({
+    issuer,
+    subject: `${authUserId}|session`,
+    tokenIdentifier: `${issuer}|${authUserId}|session`,
+  });
+  const countryUser = await authenticated.mutation(
+    api.users.mutations.ensureCurrentUser,
+    {},
+  );
+  return { authenticated, countryUser };
+}
+
+async function assignRole(
+  t: TestBackend,
+  countryUserId: Id<"countryUsers">,
+  roleKey: RoleKey,
+) {
+  await t.run(async (ctx) => {
+    const role = await ctx.db
+      .query("roles")
+      .withIndex("by_key", (index) => index.eq("key", roleKey))
+      .unique();
+    if (role === null) throw new Error("Missing role " + roleKey);
+    await ctx.db.insert("roleAssignments", {
+      countryUserId,
+      roleId: role._id,
+      createdAt: Date.now(),
+    });
+  });
+}
+
+async function createAdmin(t: TestBackend, email: string) {
+  await t.mutation(internal.authorization.seed.seedAuthorization, {});
+  const admin = await createUser(t, email);
+  await assignRole(t, admin.countryUser._id, "country_admin");
+  return admin;
+}
+
+function createProfessional(t: TestBackend, slug: string) {
+  return t.run((ctx) =>
+    ctx.db.insert("professionals", {
+      slug,
+      displayName: "Dr " + slug,
+      profileStatus: "published",
+      verificationStatus: "unverified",
+      publishedAt: Date.now(),
+      updatedAt: Date.now(),
+    }),
+  );
+}
+
+function createCompany(t: TestBackend, slug: string) {
+  return t.run((ctx) =>
+    ctx.db.insert("companies", {
+      slug,
+      displayName: "Company " + slug,
+      profileStatus: "published",
+      verificationStatus: "unverified",
+      publishedAt: Date.now(),
+      updatedAt: Date.now(),
+    }),
+  );
+}
+
+function addProfessionalMember(
+  t: TestBackend,
+  professionalId: Id<"professionals">,
+  countryUserId: Id<"countryUsers">,
+  role: "owner" | "manager",
+  status: "active" | "archived" = "active",
+) {
+  return t.run((ctx) =>
+    ctx.db.insert("professionalMembers", {
+      professionalId,
+      countryUserId,
+      role,
+      status,
+      updatedAt: Date.now(),
+    }),
+  );
+}
+
+function addCompanyMember(
+  t: TestBackend,
+  companyId: Id<"companies">,
+  countryUserId: Id<"countryUsers">,
+  role: "owner" | "manager" | "sales" | "staff",
+  status: "active" | "archived" = "active",
+) {
+  return t.run((ctx) =>
+    ctx.db.insert("companyMembers", {
+      companyId,
+      countryUserId,
+      role,
+      status,
+      updatedAt: Date.now(),
+    }),
+  );
+}
+
+function insertProfessionalLead(
+  t: TestBackend,
+  professionalId: Id<"professionals">,
+  overrides: Record<string, unknown> = {},
+) {
+  const now = Date.now();
+  return t.run((ctx) =>
+    ctx.db.insert("leads", {
+      targetType: "professional",
+      professionalId,
+      contactName: "Visitor Ahmed",
+      message: "I would like an appointment.",
+      source: "professional_profile",
+      status: "new",
+      createdAt: now,
+      updatedAt: now,
+      ...overrides,
+    } as never),
+  );
+}
+
+function insertCompanyLead(
+  t: TestBackend,
+  companyId: Id<"companies">,
+  overrides: Record<string, unknown> = {},
+) {
+  const now = Date.now();
+  return t.run((ctx) =>
+    ctx.db.insert("leads", {
+      targetType: "company",
+      companyId,
+      contactName: "Visitor Sara",
+      message: "Do you deliver hospital beds?",
+      source: "medical_equipment",
+      status: "new",
+      createdAt: now,
+      updatedAt: now,
+      ...overrides,
+    } as never),
+  );
+}
+
+// A raw insert that bypasses TypeScript so the runtime schema validator is what
+// accepts or rejects the document shape.
+function rawInsertLead(t: TestBackend, doc: Record<string, unknown>) {
+  return t.run((ctx) => ctx.db.insert("leads", doc as never));
+}
+
+describe("Lead domain invariants", () => {
+  it("accepts a valid Professional-target lead", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "target-pro");
+    const leadId = await insertProfessionalLead(t, professionalId);
+    const lead = await t.run((ctx) => ctx.db.get("leads", leadId));
+    expect(lead?.targetType).toBe("professional");
+    expect(lead?.status).toBe("new");
+  });
+
+  it("accepts a valid Company-target lead", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "target-co");
+    const leadId = await insertCompanyLead(t, companyId);
+    const lead = await t.run((ctx) => ctx.db.get("leads", leadId));
+    expect(lead?.targetType).toBe("company");
+  });
+
+  it("rejects a lead carrying both a Professional and Company target", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "both-pro");
+    const companyId = await createCompany(t, "both-co");
+    const now = Date.now();
+    await expect(
+      rawInsertLead(t, {
+        targetType: "professional",
+        professionalId,
+        companyId,
+        contactName: "X",
+        message: "y",
+        source: "other",
+        status: "new",
+        createdAt: now,
+        updatedAt: now,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("rejects a lead with no Provider target", async () => {
+    const t = createConvexTest(schema);
+    const now = Date.now();
+    await expect(
+      rawInsertLead(t, {
+        targetType: "professional",
+        contactName: "X",
+        message: "y",
+        source: "other",
+        status: "new",
+        createdAt: now,
+        updatedAt: now,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("validates every allowed status and rejects arbitrary status", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "status-pro");
+    for (const status of [
+      "new",
+      "contacted",
+      "qualified",
+      "in_progress",
+      "won",
+      "lost",
+    ]) {
+      await expect(
+        insertProfessionalLead(t, professionalId, { status }),
+      ).resolves.toBeDefined();
+    }
+    await expect(
+      insertProfessionalLead(t, professionalId, { status: "banana" }),
+    ).rejects.toThrow();
+  });
+
+  it("supports anonymous and authenticated requester models", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "requester-pro");
+    const requester = await createUser(t, "requester@example.ma");
+    await expect(
+      insertProfessionalLead(t, professionalId),
+    ).resolves.toBeDefined();
+    await expect(
+      insertProfessionalLead(t, professionalId, {
+        requesterCountryUserId: requester.countryUser._id,
+      }),
+    ).resolves.toBeDefined();
+  });
+
+  it("validates supported sources and rejects arbitrary source", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "source-pro");
+    for (const source of [
+      "professional_profile",
+      "company_profile",
+      "professional_directory",
+      "company_directory",
+      "home_care_service",
+      "medical_equipment",
+      "city",
+      "other",
+    ]) {
+      await expect(
+        insertProfessionalLead(t, professionalId, { source }),
+      ).resolves.toBeDefined();
+    }
+    await expect(
+      insertProfessionalLead(t, professionalId, { source: "facebook" }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("Professional lead authorization", () => {
+  it("lets an active owner and manager list and read their leads", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "auth-pro");
+    const owner = await createUser(t, "pro-owner@example.ma");
+    const manager = await createUser(t, "pro-manager@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalId,
+      owner.countryUser._id,
+      "owner",
+    );
+    await addProfessionalMember(
+      t,
+      professionalId,
+      manager.countryUser._id,
+      "manager",
+    );
+    const leadId = await insertProfessionalLead(t, professionalId);
+
+    for (const member of [owner, manager]) {
+      const list = await member.authenticated.query(
+        api.leads.queries.listProfessionalLeads,
+        { professionalId, locale: "fr", paginationOpts: PAGE },
+      );
+      expect(list.page).toHaveLength(1);
+      const detail = await member.authenticated.query(
+        api.leads.queries.getProfessionalLead,
+        { professionalId, leadId, locale: "fr" },
+      );
+      expect(detail.id).toBe(leadId);
+    }
+  });
+
+  it("denies unrelated visitors, other Providers, and admins without membership", async () => {
+    const t = createConvexTest(schema);
+    const professionalA = await createProfessional(t, "iso-pro-a");
+    const professionalB = await createProfessional(t, "iso-pro-b");
+    const companyId = await createCompany(t, "iso-co");
+    await insertProfessionalLead(t, professionalA);
+
+    const visitor = await createUser(t, "visitor@example.ma");
+    const proBOwner = await createUser(t, "prob-owner@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalB,
+      proBOwner.countryUser._id,
+      "owner",
+    );
+    const coOwner = await createUser(t, "co-owner@example.ma");
+    await addCompanyMember(t, companyId, coOwner.countryUser._id, "owner");
+    const admin = await createAdmin(t, "admin-nomember@example.ma");
+
+    for (const caller of [visitor, proBOwner, coOwner, admin]) {
+      await expect(
+        caller.authenticated.query(api.leads.queries.listProfessionalLeads, {
+          professionalId: professionalA,
+          locale: "fr",
+          paginationOpts: PAGE,
+        }),
+      ).rejects.toThrow("access");
+    }
+    // Anonymous is rejected at authentication.
+    await expect(
+      t.query(api.leads.queries.listProfessionalLeads, {
+        professionalId: professionalA,
+        locale: "fr",
+        paginationOpts: PAGE,
+      }),
+    ).rejects.toThrow("Authentication is required");
+  });
+
+  it("denies inactive and archived memberships", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "inactive-pro");
+    const archived = await createUser(t, "archived-pro@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalId,
+      archived.countryUser._id,
+      "owner",
+      "archived",
+    );
+    await insertProfessionalLead(t, professionalId);
+    await expect(
+      archived.authenticated.query(api.leads.queries.listProfessionalLeads, {
+        professionalId,
+        locale: "fr",
+        paginationOpts: PAGE,
+      }),
+    ).rejects.toThrow("access");
+  });
+
+  it("keeps membership authoritative for an owner who is also an admin", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "owner-admin-pro");
+    const admin = await createAdmin(t, "owner-admin@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalId,
+      admin.countryUser._id,
+      "owner",
+    );
+    const leadId = await insertProfessionalLead(t, professionalId);
+    const detail = await admin.authenticated.query(
+      api.leads.queries.getProfessionalLead,
+      { professionalId, leadId, locale: "fr" },
+    );
+    expect(detail.id).toBe(leadId);
+  });
+});
+
+describe("Company lead authorization", () => {
+  it("lets an active owner and manager list and read their leads", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "auth-co");
+    const owner = await createUser(t, "co-owner2@example.ma");
+    const manager = await createUser(t, "co-manager@example.ma");
+    await addCompanyMember(t, companyId, owner.countryUser._id, "owner");
+    await addCompanyMember(t, companyId, manager.countryUser._id, "manager");
+    const leadId = await insertCompanyLead(t, companyId);
+
+    for (const member of [owner, manager]) {
+      const list = await member.authenticated.query(
+        api.leads.queries.listCompanyLeads,
+        { companyId, locale: "fr", paginationOpts: PAGE },
+      );
+      expect(list.page).toHaveLength(1);
+      const detail = await member.authenticated.query(
+        api.leads.queries.getCompanyLead,
+        { companyId, leadId, locale: "fr" },
+      );
+      expect(detail.id).toBe(leadId);
+    }
+  });
+
+  it("denies sales and staff access to the Company inbox", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "roles-co");
+    const sales = await createUser(t, "co-sales@example.ma");
+    const staff = await createUser(t, "co-staff@example.ma");
+    await addCompanyMember(t, companyId, sales.countryUser._id, "sales");
+    await addCompanyMember(t, companyId, staff.countryUser._id, "staff");
+    await insertCompanyLead(t, companyId);
+
+    for (const member of [sales, staff]) {
+      await expect(
+        member.authenticated.query(api.leads.queries.listCompanyLeads, {
+          companyId,
+          locale: "fr",
+          paginationOpts: PAGE,
+        }),
+      ).rejects.toThrow("access");
+    }
+  });
+
+  it("denies other companies, professionals, archived membership, and admins", async () => {
+    const t = createConvexTest(schema);
+    const companyA = await createCompany(t, "iso-co-a");
+    const companyB = await createCompany(t, "iso-co-b");
+    const professionalId = await createProfessional(t, "iso-pro-2");
+    await insertCompanyLead(t, companyA);
+
+    const coBOwner = await createUser(t, "cob-owner@example.ma");
+    await addCompanyMember(t, companyB, coBOwner.countryUser._id, "owner");
+    const proOwner = await createUser(t, "pro-owner2@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalId,
+      proOwner.countryUser._id,
+      "owner",
+    );
+    const archived = await createUser(t, "co-archived@example.ma");
+    await addCompanyMember(
+      t,
+      companyA,
+      archived.countryUser._id,
+      "owner",
+      "archived",
+    );
+    const admin = await createAdmin(t, "co-admin-nomember@example.ma");
+
+    for (const caller of [coBOwner, proOwner, archived, admin]) {
+      await expect(
+        caller.authenticated.query(api.leads.queries.listCompanyLeads, {
+          companyId: companyA,
+          locale: "fr",
+          paginationOpts: PAGE,
+        }),
+      ).rejects.toThrow("access");
+    }
+  });
+});
+
+describe("Lead IDOR protection", () => {
+  it("blocks cross-provider and cross-API lead detail reads", async () => {
+    const t = createConvexTest(schema);
+    const professionalA = await createProfessional(t, "idor-pro-a");
+    const professionalB = await createProfessional(t, "idor-pro-b");
+    const companyId = await createCompany(t, "idor-co");
+
+    const proAOwner = await createUser(t, "idor-proa@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalA,
+      proAOwner.countryUser._id,
+      "owner",
+    );
+    const proBOwner = await createUser(t, "idor-prob@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalB,
+      proBOwner.countryUser._id,
+      "owner",
+    );
+    const coOwner = await createUser(t, "idor-co@example.ma");
+    await addCompanyMember(t, companyId, coOwner.countryUser._id, "owner");
+
+    const proLead = await insertProfessionalLead(t, professionalA);
+    const coLead = await insertCompanyLead(t, companyId);
+
+    // Professional B owner cannot read Professional A's lead even with the id.
+    await expect(
+      proBOwner.authenticated.query(api.leads.queries.getProfessionalLead, {
+        professionalId: professionalB,
+        leadId: proLead,
+        locale: "fr",
+      }),
+    ).rejects.toThrow("not found");
+
+    // A Company lead cannot be read through the Professional API.
+    await expect(
+      coOwner.authenticated.query(api.leads.queries.getProfessionalLead, {
+        professionalId: professionalA,
+        leadId: coLead,
+        locale: "fr",
+      }),
+    ).rejects.toThrow("access");
+
+    // A Professional lead cannot be read through the Company API.
+    await expect(
+      coOwner.authenticated.query(api.leads.queries.getCompanyLead, {
+        companyId,
+        leadId: proLead,
+        locale: "fr",
+      }),
+    ).rejects.toThrow("not found");
+
+    // Proper owner + wrong lead id shape is a safe not-found (no oracle).
+    await expect(
+      proAOwner.authenticated.query(api.leads.queries.getProfessionalLead, {
+        professionalId: professionalA,
+        leadId: coLead,
+        locale: "fr",
+      }),
+    ).rejects.toThrow("not found");
+  });
+});
+
+describe("Lead privacy DTO and pagination", () => {
+  it("returns only safe operational fields", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "dto-pro");
+    const owner = await createUser(t, "dto-owner@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalId,
+      owner.countryUser._id,
+      "owner",
+    );
+    const requester = await createUser(t, "dto-requester@example.ma");
+    const leadId = await insertProfessionalLead(t, professionalId, {
+      requesterCountryUserId: requester.countryUser._id,
+      contactEmail: "visitor@example.ma",
+      contactEmailNormalized: "visitor@example.ma",
+      contactPhone: "+212600000000",
+      message: "<script>alert('lead')</script>",
+    });
+
+    const detail = await owner.authenticated.query(
+      api.leads.queries.getProfessionalLead,
+      { professionalId, leadId, locale: "fr" },
+    );
+    expect(new Set(Object.keys(detail))).toEqual(
+      new Set([
+        "id",
+        "targetType",
+        "provider",
+        "contactName",
+        "contactEmail",
+        "contactPhone",
+        "message",
+        "source",
+        "sourcePath",
+        "context",
+        "requesterIsAuthenticated",
+        "status",
+        "createdAt",
+        "updatedAt",
+      ]),
+    );
+    expect(detail.requesterIsAuthenticated).toBe(true);
+    expect(detail.message).toBe("<script>alert('lead')</script>");
+    const serialized = JSON.stringify(detail);
+    expect(serialized).not.toContain("countryUser");
+    expect(serialized).not.toContain("contactEmailNormalized");
+    expect(serialized).not.toContain(requester.countryUser._id);
+  });
+
+  it("paginates a provider's leads without duplicates or cross-provider leakage", async () => {
+    const t = createConvexTest(schema);
+    const professionalA = await createProfessional(t, "page-pro-a");
+    const professionalB = await createProfessional(t, "page-pro-b");
+    const owner = await createUser(t, "page-owner@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalA,
+      owner.countryUser._id,
+      "owner",
+    );
+    await addProfessionalMember(
+      t,
+      professionalB,
+      owner.countryUser._id,
+      "owner",
+    );
+    for (let index = 0; index < 5; index += 1) {
+      await insertProfessionalLead(t, professionalA, {
+        createdAt: Date.now() + index,
+        contactName: `A-${index}`,
+      });
+      await insertProfessionalLead(t, professionalB, {
+        contactName: `B-${index}`,
+      });
+    }
+
+    const seen = new Set<string>();
+    let cursor: string | null = null;
+    let pages = 0;
+    for (;;) {
+      const result: FunctionReturnType<
+        typeof api.leads.queries.listProfessionalLeads
+      > = await owner.authenticated.query(
+        api.leads.queries.listProfessionalLeads,
+        {
+          professionalId: professionalA,
+          locale: "fr",
+          paginationOpts: { numItems: 2, cursor },
+        },
+      );
+      for (const lead of result.page) {
+        expect(seen.has(lead.id)).toBe(false);
+        seen.add(lead.id);
+        expect(lead.provider.slug).toBe("page-pro-a");
+        expect(lead.contactName.startsWith("A-")).toBe(true);
+      }
+      pages += 1;
+      if (result.isDone || pages > 10) break;
+      cursor = result.continueCursor;
+    }
+    expect(seen.size).toBe(5);
+  });
+
+  it("rejects an out-of-range page size", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "pagesize-pro");
+    const owner = await createUser(t, "pagesize-owner@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalId,
+      owner.countryUser._id,
+      "owner",
+    );
+    await expect(
+      owner.authenticated.query(api.leads.queries.listProfessionalLeads, {
+        professionalId,
+        locale: "fr",
+        paginationOpts: { numItems: 200, cursor: null },
+      }),
+    ).rejects.toThrow("between 1 and 24");
+  });
+
+  it("supports status-filtered pagination", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "statusfilter-pro");
+    const owner = await createUser(t, "statusfilter-owner@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalId,
+      owner.countryUser._id,
+      "owner",
+    );
+    await insertProfessionalLead(t, professionalId, { status: "new" });
+    await insertProfessionalLead(t, professionalId, { status: "won" });
+    await insertProfessionalLead(t, professionalId, { status: "won" });
+
+    const wonLeads = await owner.authenticated.query(
+      api.leads.queries.listProfessionalLeads,
+      { professionalId, locale: "fr", status: "won", paginationOpts: PAGE },
+    );
+    expect(wonLeads.page).toHaveLength(2);
+    expect(wonLeads.page.every((lead) => lead.status === "won")).toBe(true);
+  });
+});
+
+describe("Lead workspace route context", () => {
+  it("resolves only the active Professional owner or manager context", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "route-context-pro");
+    const owner = await createUser(t, "route-context-owner@example.ma");
+    const manager = await createUser(t, "route-context-manager@example.ma");
+    const unrelated = await createUser(t, "route-context-other@example.ma");
+    const admin = await createAdmin(t, "route-context-admin@example.ma");
+    await addProfessionalMember(
+      t,
+      professionalId,
+      owner.countryUser._id,
+      "owner",
+    );
+    await addProfessionalMember(
+      t,
+      professionalId,
+      manager.countryUser._id,
+      "manager",
+    );
+
+    for (const member of [owner, manager]) {
+      const context = await member.authenticated.query(
+        api.leads.queries.getProfessionalLeadContextBySlug,
+        { slug: "route-context-pro" },
+      );
+      expect(context).toEqual({
+        professionalId,
+        slug: "route-context-pro",
+        displayName: "Dr route-context-pro",
+      });
+    }
+    for (const caller of [unrelated, admin]) {
+      expect(
+        await caller.authenticated.query(
+          api.leads.queries.getProfessionalLeadContextBySlug,
+          { slug: "route-context-pro" },
+        ),
+      ).toBeNull();
+    }
+    expect(
+      await owner.authenticated.query(
+        api.leads.queries.getProfessionalLeadContextBySlug,
+        { slug: "missing-professional" },
+      ),
+    ).toBeNull();
+  });
+
+  it("resolves Company inbox context only for owners and managers", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "route-context-co");
+    const owner = await createUser(t, "route-co-owner@example.ma");
+    const manager = await createUser(t, "route-co-manager@example.ma");
+    const sales = await createUser(t, "route-co-sales@example.ma");
+    const staff = await createUser(t, "route-co-staff@example.ma");
+    const admin = await createAdmin(t, "route-co-admin@example.ma");
+    await addCompanyMember(t, companyId, owner.countryUser._id, "owner");
+    await addCompanyMember(t, companyId, manager.countryUser._id, "manager");
+    await addCompanyMember(t, companyId, sales.countryUser._id, "sales");
+    await addCompanyMember(t, companyId, staff.countryUser._id, "staff");
+
+    for (const member of [owner, manager]) {
+      const context = await member.authenticated.query(
+        api.leads.queries.getCompanyLeadContextBySlug,
+        { slug: "route-context-co" },
+      );
+      expect(context).toEqual({
+        companyId,
+        slug: "route-context-co",
+        displayName: "Company route-context-co",
+      });
+    }
+    for (const caller of [sales, staff, admin]) {
+      expect(
+        await caller.authenticated.query(
+          api.leads.queries.getCompanyLeadContextBySlug,
+          { slug: "route-context-co" },
+        ),
+      ).toBeNull();
+    }
+  });
+
+  it("requires authentication before resolving a missing route slug", async () => {
+    const t = createConvexTest(schema);
+    await expect(
+      t.query(api.leads.queries.getProfessionalLeadContextBySlug, {
+        slug: "missing-professional",
+      }),
+    ).rejects.toThrow("Authentication is required");
+  });
+});
+
+describe("Company Lead inbox pagination", () => {
+  it("keeps Company pages isolated, newest-first, duplicate-free, and status-indexed", async () => {
+    const t = createConvexTest(schema);
+    const companyA = await createCompany(t, "page-company-a");
+    const companyB = await createCompany(t, "page-company-b");
+    const owner = await createUser(t, "page-company-owner@example.ma");
+    await addCompanyMember(t, companyA, owner.countryUser._id, "owner");
+    await addCompanyMember(t, companyB, owner.countryUser._id, "owner");
+
+    for (let index = 0; index < 5; index += 1) {
+      await insertCompanyLead(t, companyA, {
+        contactName: `Company A ${index}`,
+        createdAt: 10_000 + index,
+        status: index % 2 === 0 ? "new" : "contacted",
+      });
+      await insertCompanyLead(t, companyB, {
+        contactName: `Company B ${index}`,
+        createdAt: 20_000 + index,
+      });
+    }
+
+    const seen = new Set<string>();
+    const names: string[] = [];
+    let cursor: string | null = null;
+    for (;;) {
+      const result: FunctionReturnType<
+        typeof api.leads.queries.listCompanyLeads
+      > = await owner.authenticated.query(api.leads.queries.listCompanyLeads, {
+        companyId: companyA,
+        locale: "en",
+        paginationOpts: { numItems: 2, cursor },
+      });
+      for (const lead of result.page) {
+        expect(seen.has(lead.id)).toBe(false);
+        seen.add(lead.id);
+        names.push(lead.contactName);
+        expect(lead.provider.slug).toBe("page-company-a");
+      }
+      if (result.isDone) break;
+      cursor = result.continueCursor;
+    }
+    expect(seen.size).toBe(5);
+    expect(names).toEqual([
+      "Company A 4",
+      "Company A 3",
+      "Company A 2",
+      "Company A 1",
+      "Company A 0",
+    ]);
+
+    const newOnly = await owner.authenticated.query(
+      api.leads.queries.listCompanyLeads,
+      {
+        companyId: companyA,
+        locale: "en",
+        status: "new",
+        paginationOpts: PAGE,
+      },
+    );
+    expect(newOnly.page).toHaveLength(3);
+    expect(newOnly.page.every((lead) => lead.status === "new")).toBe(true);
+  });
+
+  it("returns an empty page for a Company without Leads", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "empty-company-leads");
+    const owner = await createUser(t, "empty-company-owner@example.ma");
+    await addCompanyMember(t, companyId, owner.countryUser._id, "owner");
+    const result = await owner.authenticated.query(
+      api.leads.queries.listCompanyLeads,
+      { companyId, locale: "ar", paginationOpts: PAGE },
+    );
+    expect(result.page).toEqual([]);
+    expect(result.isDone).toBe(true);
+  });
+});

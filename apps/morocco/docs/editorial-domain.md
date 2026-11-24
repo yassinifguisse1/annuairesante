@@ -193,7 +193,7 @@ without deriving their identity from the first Author displayed on a Guide.
 
 ## Reproducible milestone validation
 
-The milestone candidate includes `vitest.config.mts`,
+The baseline includes `vitest.config.mts`,
 `convex/step11.test-harness.ts` and explicit Editorial, Studio, server guard,
 public SEO, Studio presentation, and navbar regression suites. The harness loads
 only Step 11 and existing seed/auth dependencies; it has no aggregate/Admin
@@ -202,18 +202,17 @@ bundling. No ignored generic harness is required.
 
 ```sh
 pnpm --filter @annuaire-sante/morocco test:backend
-pnpm --filter @annuaire-sante/morocco exec node --experimental-strip-types --test routing/routes.test.ts i18n/locales.test.ts i18n/format.test.ts seo/hreflang.test.ts config/editorial.test.ts config/city-directory.test.ts
+pnpm --filter @annuaire-sante/morocco test
 pnpm --filter @annuaire-sante/morocco lint
 pnpm --filter @annuaire-sante/morocco typecheck
 pnpm --filter @annuaire-sante/morocco convex:codegen
 pnpm --filter @annuaire-sante/morocco build
 ```
 
-Old ignored local tests are outside this milestone. Do not restore excluded
-Admin/CRM infrastructure or weaken production tsconfig to satisfy them. The
-legacy default Node test script also names ignored files absent from the base
-Git tree. In the clean-source validation, it runs the 58 tracked tests and passes;
-the current checkout additionally runs old ignored tests that fail on excluded
-Admin/CRM contracts. The explicit commands above reproduce the Step 11 checks.
-Build and remote codegen require the Country Application's development
-configuration; it remains app-local and is not part of the source copy.
+The Node and Vitest commands list their supported suites explicitly. Convex
+checks all backend source and the test files listed in `convex/tsconfig.json`.
+When adding a maintained backend suite, include it there, in the Vitest
+configuration, and in the app's test file exceptions in `.gitignore`.
+
+Build and remote codegen use the Country Application's app-local development
+configuration.

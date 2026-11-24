@@ -13,7 +13,7 @@
     "start": "next start",
     "test": "node --experimental-strip-types --test routing/routes.test.ts routing/pathnames.test.ts i18n/locales.test.ts i18n/format.test.ts i18n/messages.test.ts seo/hreflang.test.ts seo/metadata-origin.test.ts seo/english.test.ts seo/json-ld.test.ts seo/profile-description.test.ts config/navigation.test.ts config/professionals.test.ts config/professional-directory.test.ts config/companies.test.ts config/company-directory.test.ts config/equipment-directory.test.ts config/home-care-directory.test.ts config/city-directory.test.ts config/editorial.test.ts domain/directory-view.test.ts domain/workspace.test.ts domain/account-navigation.test.ts domain/provider-workspace.test.ts domain/claims.test.ts domain/verification.test.ts domain/lead-display.test.ts lib/safe-return-to.test.ts lib/auth-transition.test.ts lib/lead-honeypot.test.ts",
     "test:backend": "vitest run --config vitest.config.mts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit && tsc --project convex/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@annuaire-sante/config": "workspace:*",

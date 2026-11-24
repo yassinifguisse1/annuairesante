@@ -1,20 +1,41 @@
 .env.local
+next-env.d.ts
 .agents/
 .claude/
 skills-lock.json
 convex/_generated/ai/
 *.test.ts
 *.test.tsx
-!components/navigation/public-navbar.integration.test.tsx
-convex/test.setup.ts
 convex/devQa.ts
-vitest.config.mts
 
-# Reproducible Step 11 milestone tests (explicit scope).
+# Supported suites. Keep this list aligned with the test commands.
+!components/auth/auth-transition.integration.test.tsx
+!components/auth/private-query-transition.integration.test.tsx
+!components/footer/public-footer.integration.test.tsx
+!components/public-directory/public-provider-cards.integration.test.tsx
 !convex/editorial/editorial.test.ts
+!convex/leads/leads.test.ts
+!convex/leads/submitPublicLead.test.ts
+!convex/providers/selfService.test.ts
 !convex/studio/studio.test.ts
+!convex/test.setup.ts
+!domain/account-navigation.test.ts
+!domain/claims.test.ts
+!domain/lead-display.test.ts
+!domain/provider-workspace.test.ts
+!domain/verification.test.ts
+!domain/workspace.test.ts
+!i18n/messages.test.ts
+!lib/auth-transition.test.ts
+!lib/lead-honeypot.test.ts
+!lib/safe-return-to.test.ts
 !lib/studio-access.test.ts
+!routing/pathnames.test.ts
 !seo/editorial.integration.test.ts
+!seo/english.test.ts
+!seo/json-ld.test.ts
+!seo/metadata-origin.test.ts
+!seo/profile-description.test.ts
 !components/studio/studio.integration.test.tsx
 !components/navigation/public-navbar.integration.test.tsx
 !vitest.config.mts
