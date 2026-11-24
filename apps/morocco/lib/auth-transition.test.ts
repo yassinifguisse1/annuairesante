@@ -20,14 +20,18 @@ function signOutHarness(convexSignOut: () => Promise<void>): {
   calls: string[];
   phases: AuthTransitionPhase[];
   getInFlight: () => boolean;
+  completedWhenIdle: () => number | undefined;
 } {
   let inFlight = false;
+  let completedSignOuts = 0;
+  let completedAtIdle: number | undefined;
   const calls: string[] = [];
   const phases: AuthTransitionPhase[] = [];
   return {
     calls,
     phases,
     getInFlight: () => inFlight,
+    completedWhenIdle: () => completedAtIdle,
     deps: {
       isInFlight: () => inFlight,
       setInFlight: (value) => {
@@ -35,6 +39,7 @@ function signOutHarness(convexSignOut: () => Promise<void>): {
       },
       setPhase: (phase) => {
         phases.push(phase);
+        if (phase === "idle") completedAtIdle = completedSignOuts;
       },
       navigateToSignIn: () => {
         calls.push("navigate");
@@ -42,6 +47,9 @@ function signOutHarness(convexSignOut: () => Promise<void>): {
       convexSignOut: async () => {
         calls.push("convexSignOut");
         await convexSignOut();
+      },
+      onSignOutComplete: () => {
+        completedSignOuts += 1;
       },
     },
   };
@@ -183,6 +191,7 @@ describe("runSignOutTransition", () => {
     // Ends idle with the guard released so a later session can sign out again.
     assert.equal(harness.phases.at(-1), "idle");
     assert.equal(harness.getInFlight(), false);
+    assert.equal(harness.completedWhenIdle(), 1);
   });
 
   it("ignores re-entrant calls while a sign-out is in flight", async () => {
@@ -208,6 +217,7 @@ describe("runSignOutTransition", () => {
       harness.calls.filter((call) => call === "convexSignOut").length,
       1,
     );
+    assert.equal(harness.completedWhenIdle(), 1);
   });
 
   it("recovers without leaving the overlay stuck when sign-out fails", async () => {
@@ -220,6 +230,7 @@ describe("runSignOutTransition", () => {
 
     assert.equal(harness.phases.at(-1), "idle");
     assert.equal(harness.getInFlight(), false);
+    assert.equal(harness.completedWhenIdle(), 0);
     // A retry is possible after recovery.
     await runSignOutTransition(harness.deps);
     assert.equal(

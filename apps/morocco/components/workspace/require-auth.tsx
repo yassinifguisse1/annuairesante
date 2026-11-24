@@ -3,7 +3,7 @@
 import { useQuery } from "convex/react";
 import { LoaderCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { useAuthTransition } from "@/components/auth/auth-transition";
@@ -11,10 +11,7 @@ import { useIsConvexConfigured } from "@/components/providers/convex-client-prov
 import { api } from "@/convex/_generated/api";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { isSupportedLocale } from "@/i18n/locales";
-import {
-  buildSignInHref,
-  getAutomaticReturnTo,
-} from "@/lib/safe-return-to";
+import { buildSignInHref, getAutomaticReturnTo } from "@/lib/safe-return-to";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
@@ -24,11 +21,14 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isConfigured = useIsConvexConfigured();
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
-  const { isSigningOut } = useAuthTransition();
+  const { isSigningOut, completedSignOuts } = useAuthTransition();
+  const [signOutsAtMount] = useState(completedSignOuts);
+  // Convex may finish signing out before Next has replaced the private page.
+  const afterExplicitSignOut = completedSignOuts !== signOutsAtMount;
   const shouldLoadPrivateData = shouldSubscribeToPrivateQuery({
     isAuthenticated,
     isAuthLoading: isLoading,
-    isSigningOut,
+    isSigningOut: isSigningOut || afterExplicitSignOut,
   });
   const currentUser = useQuery(
     api.users.queries.getCurrentUser,
@@ -37,20 +37,28 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    if (!isConfigured || isLoading) return;
-    if (!isAuthenticated) {
-      const returnTo = getAutomaticReturnTo(
-        `/${locale}${pathname}`,
-        new URLSearchParams(window.location.search),
-      );
-      router.replace(
-        buildSignInHref({
-          locale,
-          ...(returnTo ? { returnTo } : {}),
-        }),
-      );
-    }
-  }, [isAuthenticated, isConfigured, isLoading, locale, pathname, router]);
+    if (!isConfigured || isLoading || isSigningOut || isAuthenticated) return;
+    const returnTo = getAutomaticReturnTo(
+      `/${locale}${pathname}`,
+      new URLSearchParams(window.location.search),
+      { afterExplicitSignOut },
+    );
+    router.replace(
+      buildSignInHref({
+        locale,
+        ...(returnTo ? { returnTo } : {}),
+      }),
+    );
+  }, [
+    afterExplicitSignOut,
+    isAuthenticated,
+    isConfigured,
+    isLoading,
+    isSigningOut,
+    locale,
+    pathname,
+    router,
+  ]);
 
   if (!isConfigured) {
     return (
@@ -63,6 +71,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (
     isLoading ||
     isSigningOut ||
+    afterExplicitSignOut ||
     !isAuthenticated ||
     currentUser === undefined
   ) {

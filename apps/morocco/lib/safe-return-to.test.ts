@@ -96,6 +96,24 @@ describe("sanitizeReturnTo", () => {
     );
   });
 
+  it("omits provider bookmark parameters after explicit sign-out", () => {
+    const path = "/en/espace/compte";
+    const params = new URLSearchParams("company=clinic-atlas&section=equipment");
+    const returnTo = getAutomaticReturnTo(path, params, {
+      afterExplicitSignOut: true,
+    });
+
+    assert.equal(returnTo, undefined);
+    assert.equal(
+      buildSignInHref({ locale: "en", ...(returnTo ? { returnTo } : {}) }),
+      "/connexion",
+    );
+    assert.equal(
+      getAutomaticReturnTo(path, params),
+      `${path}?company=clinic-atlas&section=equipment`,
+    );
+  });
+
   it("drops ambiguous or invalid automatic provider settings destinations", () => {
     const pathname = "/en/espace/compte";
     for (const query of [

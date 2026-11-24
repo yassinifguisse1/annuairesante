@@ -111,7 +111,9 @@ export function buildSignInHref(options: {
 export function getAutomaticReturnTo(
   localizedPathname: string,
   searchParams: URLSearchParams,
+  { afterExplicitSignOut = false }: { afterExplicitSignOut?: boolean } = {},
 ): string | undefined {
+  if (afterExplicitSignOut) return undefined;
   const editorDestination = getAccountEditorReturnTo(
     localizedPathname,
     searchParams,

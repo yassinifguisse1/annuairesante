@@ -27,6 +27,7 @@ const cardLinkClass = cn("mt-1 inline-flex min-h-11 w-fit items-center gap-2 rou
 
 type OverviewHref = ComponentProps<typeof Link>["href"];
 type OverviewRowProps = { href: OverviewHref; label: string; detail?: string; done?: boolean };
+type ReviewAction = "submit" | "withdraw";
 
 export function useOverviewNameSummary(locale: AppLocale) {
   const t = useTranslations("provider.listingOverview");
@@ -39,27 +40,26 @@ export function useOverviewNameSummary(locale: AppLocale) {
   };
 }
 
-export function ListingPublicationCard({ listing, membershipRole, publicHref, locale, onReviewChange }: {
+export function ListingPublicationCard({ listing, membershipRole, publicHref, locale, onReviewChange }: Readonly<{
   listing: { profileStatus: ProviderProfileStatus; publishedAt?: number; updatedAt: number };
   membershipRole: "owner" | "manager" | "sales" | "staff" | null;
   publicHref: string;
   locale: AppLocale;
-  onReviewChange: (action: "submit" | "withdraw") => Promise<null>;
-}) {
+  onReviewChange: (action: ReviewAction) => Promise<null>;
+}>) {
   const t = useTranslations("provider");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ message: string; error: boolean } | null>(null);
   const status = listing.profileStatus;
   const published = status === "published";
-  const isDraft = status === "draft";
 
-  async function changeReviewStatus() {
+  async function changeReviewStatus(action: ReviewAction) {
     if (busy) return;
     setBusy(true);
     setResult(null);
     try {
-      await onReviewChange(isDraft ? "submit" : "withdraw");
-      setResult({ error: false, message: t(isDraft ? "submitted" : "withdrawn") });
+      await onReviewChange(action);
+      setResult({ error: false, message: t(action === "submit" ? "submitted" : "withdrawn") });
     } catch (error) {
       setResult({ error: true, message: t(providerErrorMessageKey(error)) });
     } finally {
@@ -81,22 +81,7 @@ export function ListingPublicationCard({ listing, membershipRole, publicHref, lo
           </div>
         </div>
 
-        {published ? (
-          <Link className={cn(secondaryButtonClassName, "rounded-lg px-3.5 text-[#09645f]")} href={publicHref}>
-            {t("listingOverview.viewPublicProfile")}
-            <ArrowUpRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
-          </Link>
-        ) : isDraft || status === "pending_review" ? (
-          <button
-            aria-busy={busy || undefined}
-            className={cn(isDraft ? primaryButtonClassName : secondaryButtonClassName, "rounded-lg px-3.5")}
-            disabled={busy}
-            onClick={() => void changeReviewStatus()}
-            type="button"
-          >
-            {busy ? t("saving") : t(isDraft ? "submitForReview" : "withdrawReview")}
-          </button>
-        ) : null}
+        <PublicationAction busy={busy} onReviewChange={changeReviewStatus} publicHref={publicHref} status={status} />
       </div>
 
       <dl className="flex flex-wrap gap-x-8 gap-y-2.5 border-t border-[#dce9e3] px-4 py-3 text-sm sm:px-6">
@@ -116,6 +101,40 @@ export function ListingPublicationCard({ listing, membershipRole, publicHref, lo
         </p>
       ) : null}
     </Card>
+  );
+}
+
+function PublicationAction({ busy, onReviewChange, publicHref, status }: Readonly<{
+  busy: boolean;
+  onReviewChange: (action: ReviewAction) => Promise<void>;
+  publicHref: string;
+  status: ProviderProfileStatus;
+}>) {
+  const t = useTranslations("provider");
+  if (status === "published") {
+    return (
+      <Link className={cn(secondaryButtonClassName, "rounded-lg px-3.5 text-[#09645f]")} href={publicHref}>
+        {t("listingOverview.viewPublicProfile")}
+        <ArrowUpRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
+      </Link>
+    );
+  }
+
+  const isDraft = status === "draft";
+  if (!isDraft && status !== "pending_review") return null;
+
+  const action = isDraft ? "submit" : "withdraw";
+  const label = isDraft ? "submitForReview" : "withdrawReview";
+  return (
+    <button
+      aria-busy={busy || undefined}
+      className={cn(isDraft ? primaryButtonClassName : secondaryButtonClassName, "rounded-lg px-3.5")}
+      disabled={busy}
+      onClick={() => void onReviewChange(action)}
+      type="button"
+    >
+      {t(busy ? "saving" : label)}
+    </button>
   );
 }
 

@@ -27,6 +27,7 @@ import { pathnames } from "@/routing/pathnames";
 
 type AuthTransitionContextValue = SignOutWithoutReturnToResult & {
   phase: AuthTransitionPhase;
+  completedSignOuts: number;
 };
 
 const AuthTransitionContext = createContext<AuthTransitionContextValue | null>(
@@ -37,6 +38,7 @@ export function AuthTransitionProvider({ children }: { children: ReactNode }) {
   const { signOut: convexSignOut } = useAuthActions();
   const router = useRouter();
   const [phase, setPhase] = useState<AuthTransitionPhase>("idle");
+  const [completedSignOuts, setCompletedSignOuts] = useState(0);
   // Ref-based guard so double clicks are rejected synchronously, before React
   // has re-rendered with the new phase.
   const inFlight = useRef(false);
@@ -60,13 +62,19 @@ export function AuthTransitionProvider({ children }: { children: ReactNode }) {
         },
         navigateToSignIn: () => router.replace(pathnames.signIn),
         convexSignOut,
+        onSignOutComplete: () => setCompletedSignOuts((count) => count + 1),
       }),
     [convexSignOut, router],
   );
 
   const value = useMemo<AuthTransitionContextValue>(
-    () => ({ phase, isSigningOut: phase === "signingOut", signOut }),
-    [phase, signOut],
+    () => ({
+      phase,
+      isSigningOut: phase === "signingOut",
+      signOut,
+      completedSignOuts,
+    }),
+    [phase, signOut, completedSignOuts],
   );
 
   return (
