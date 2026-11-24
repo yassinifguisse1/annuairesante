@@ -1,6 +1,7 @@
 {
   "extends": "@annuaire-sante/typescript-config/library.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "lib": ["DOM", "ES2022"],
     "types": ["node"]
   },

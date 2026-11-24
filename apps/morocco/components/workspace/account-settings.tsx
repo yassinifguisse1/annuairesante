@@ -1,7 +1,15 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
-import { ArrowLeft, Building2, Check, Globe2, LoaderCircle, Stethoscope, UserRound } from "lucide-react";
+import {
+  ArrowLeft,
+  Building2,
+  Check,
+  Globe2,
+  LoaderCircle,
+  Stethoscope,
+  UserRound,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 
@@ -10,72 +18,182 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAccountWorkspace } from "@/components/workspace/account-workspace-shell";
 import { CompanyProfileEditor } from "@/components/workspace/company-profile-editor";
 import { ProfessionalProfileEditor } from "@/components/workspace/professional-profile-editor";
-import { SettingsFeedback, SettingsLoading } from "@/components/workspace/settings-controls";
-import { fieldClassName, primaryButtonClassName } from "@/components/workspace/workspace-styles";
+import {
+  SettingsFeedback,
+  SettingsLoading,
+} from "@/components/workspace/settings-controls";
+import {
+  fieldClassName,
+  primaryButtonClassName,
+} from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
-import { providerEditorHref, providerWorkspacePaths, resolveProviderEditorSection, type ProviderActivityType } from "@/domain/account-navigation";
+import {
+  providerEditorHref,
+  providerWorkspacePaths,
+  resolveProviderEditorSection,
+  type ProviderActivityType,
+} from "@/domain/account-navigation";
 import { isSupportedLocale } from "@/i18n/locales";
 import { Link, useRouter } from "@/i18n/navigation";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 import { cn } from "@/lib/utils";
 import { pathnames } from "@/routing/pathnames";
 
-const actionLinkClass = "inline-flex min-h-11 w-fit items-center gap-2 rounded-md text-sm font-semibold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09645f]";
+const actionLinkClass =
+  "inline-flex min-h-11 w-fit items-center gap-2 rounded-md text-sm font-semibold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09645f]";
 const listingSettings = [
   { type: "professional", Icon: Stethoscope, label: "professionalSettings" },
   { type: "company", Icon: Building2, label: "companySettings" },
 ] as const;
 
-export function AccountSettings() {
-  const t = useTranslations("account");
-  const provider = useTranslations("provider");
-  const localeValue = useLocale();
-  const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
-  const router = useRouter();
-  const listingId = useId();
-  const [recentListingSlugs, setRecentListingSlugs] = useState<Partial<Record<ProviderActivityType, string>>>({});
-  const { activities, landingHref, selectedActivity, editorActivity, editorSection } = useAccountWorkspace();
+const scopeDescriptions = {
+  personal: "description",
+  professional: "professionalSettingsDescription",
+  company: "companySettingsDescription",
+} as const;
+
+type AccountWorkspaceData = ReturnType<typeof useAccountWorkspace>;
+type ListingOption = {
+  type: ProviderActivityType;
+  slug: string;
+  label: string;
+};
+type RecentListingSlugs = Partial<Record<ProviderActivityType, string>>;
+
+function useProviderSettingsEditor(
+  activity: AccountWorkspaceData["editorActivity"],
+) {
   const professional = useQuery(
     api.professionals.selfService.getProfessionalWorkspaceBySlug,
-    editorActivity?.type === "professional" ? { slug: editorActivity.slug } : "skip",
+    activity?.type === "professional" ? { slug: activity.slug } : "skip",
   );
   const company = useQuery(
     api.companies.selfService.getCompanyWorkspaceBySlug,
-    editorActivity?.type === "company" ? { slug: editorActivity.slug } : "skip",
+    activity?.type === "company" ? { slug: activity.slug } : "skip",
   );
-  const workspace = editorActivity?.type === "company" ? company : professional;
-  const currentListing = editorActivity && workspace ? {
-    type: editorActivity.type,
-    slug: workspace.managed.slug,
-    label: workspace.managed.displayName,
-  } : undefined;
-  if (currentListing && recentListingSlugs[currentListing.type] !== currentListing.slug) {
-    setRecentListingSlugs({ ...recentListingSlugs, [currentListing.type]: currentListing.slug });
+  if (!activity) return undefined;
+  return activity.type === "company"
+    ? { type: "company" as const, slug: activity.slug, workspace: company }
+    : {
+        type: "professional" as const,
+        slug: activity.slug,
+        workspace: professional,
+      };
+}
+
+type SettingsEditor = NonNullable<ReturnType<typeof useProviderSettingsEditor>>;
+
+function getCurrentListing(
+  editor: SettingsEditor | undefined,
+): ListingOption | undefined {
+  if (!editor?.workspace) return undefined;
+  return {
+    type: editor.type,
+    slug: editor.workspace.managed.slug,
+    label: editor.workspace.managed.displayName,
+  };
+}
+
+function getListingOptions(
+  activities: AccountWorkspaceData["activities"],
+  current: ListingOption | undefined,
+): readonly ListingOption[] {
+  if (
+    !current ||
+    activities.some(
+      ({ type, slug }) => type === current.type && slug === current.slug,
+    )
+  ) {
+    return activities;
+  }
+  return [...activities, current];
+}
+
+function getTabSlug(
+  type: ProviderActivityType,
+  current: ListingOption | undefined,
+  selected: AccountWorkspaceData["selectedActivity"],
+  recent: RecentListingSlugs,
+  options: readonly ListingOption[],
+) {
+  if (current?.type === type) return current.slug;
+  if (selected?.type === type) return selected.slug;
+  return recent[type] ?? options.find((entry) => entry.type === type)?.slug;
+}
+
+function buildSettingsTabs({
+  editor,
+  editorSection,
+  current,
+  selected,
+  recent,
+  options,
+}: {
+  editor: SettingsEditor | undefined;
+  editorSection: string | null;
+  current: ListingOption | undefined;
+  selected: AccountWorkspaceData["selectedActivity"];
+  recent: RecentListingSlugs;
+  options: readonly ListingOption[];
+}) {
+  const recentForTabs = { ...recent };
+  if (editor?.workspace === null) delete recentForTabs[editor.type];
+  const providerTabs = listingSettings.flatMap(({ type, Icon, label }) => {
+    const slug = getTabSlug(type, current, selected, recentForTabs, options);
+    if (!slug) return [];
+    const section =
+      type === editor?.type
+        ? resolveProviderEditorSection(type, editorSection)
+        : undefined;
+    return [
+      {
+        scope: type,
+        Icon,
+        label,
+        href: providerEditorHref(type, slug, section),
+      },
+    ];
+  });
+  return [
+    {
+      scope: "personal",
+      Icon: UserRound,
+      label: "accountSettings",
+      href: pathnames.workspaceAccount,
+    } as const,
+    ...providerTabs,
+  ];
+}
+
+export function AccountSettings() {
+  const t = useTranslations("account");
+  const {
+    activities,
+    landingHref,
+    selectedActivity,
+    editorActivity,
+    editorSection,
+  } = useAccountWorkspace();
+  const editor = useProviderSettingsEditor(editorActivity);
+  const current = getCurrentListing(editor);
+  const [recent, setRecent] = useState<RecentListingSlugs>({});
+  if (current && recent[current.type] !== current.slug) {
+    setRecent({ ...recent, [current.type]: current.slug });
   }
 
-  const listingOptions = currentListing && !activities.some(({ type, slug }) => type === currentListing.type && slug === currentListing.slug)
-    ? [...activities, currentListing]
-    : activities;
-  const activeScope = editorActivity?.type ?? "personal";
-  const tabs = [
-    { scope: "personal", Icon: UserRound, label: "accountSettings", href: pathnames.workspaceAccount } as const,
-    ...listingSettings.flatMap(({ type, Icon, label }) => {
-      const selected = selectedActivity?.type === type ? selectedActivity.slug : undefined;
-      const recent = type === editorActivity?.type && workspace === null ? undefined : recentListingSlugs[type];
-      const slug = currentListing?.type === type ? currentListing.slug
-        : selected ?? recent ?? listingOptions.find((entry) => entry.type === type)?.slug;
-      if (!slug) return [];
-      const section = type === activeScope ? resolveProviderEditorSection(type, editorSection) : undefined;
-      return [{ scope: type, Icon, label, href: providerEditorHref(type, slug, section) }];
-    }),
-  ];
-  const activeListings = listingOptions.filter(({ type }) => type === activeScope);
-  const activeListingSlug = editorActivity && activeListings.some(({ slug }) => slug === editorActivity.slug) ? editorActivity.slug : "";
-  const backHref = workspace && editorActivity
-    ? providerWorkspacePaths[editorActivity.type](workspace.managed.slug)
-    : selectedActivity?.href ?? landingHref;
-  const descriptionKey = activeScope === "company" ? "companySettingsDescription"
-    : activeScope === "professional" ? "professionalSettingsDescription" : "description";
+  const options = getListingOptions(activities, current);
+  const activeScope = editor?.type ?? "personal";
+  const backHref = current
+    ? providerWorkspacePaths[current.type](current.slug)
+    : (selectedActivity?.href ?? landingHref);
+  const tabs = buildSettingsTabs({
+    editor,
+    editorSection,
+    current,
+    selected: selectedActivity,
+    recent,
+    options,
+  });
 
   return (
     <div className="grid w-full min-w-0 gap-5 sm:gap-6">
@@ -89,17 +207,24 @@ export function AccountSettings() {
         <h1 className="ltr:font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(1.85rem,4vw,2.6rem)] leading-tight font-semibold text-[#142d32] ltr:tracking-tight">
           {t("settingsTitle")}
         </h1>
-        <p className="text-sm leading-6 text-[#50676b]">{t(descriptionKey)}</p>
+        <p className="text-sm leading-6 text-[#50676b]">
+          {t(scopeDescriptions[activeScope])}
+        </p>
       </header>
 
       {tabs.length > 1 && (
-        <nav aria-label={t("settingsTitle")} className="grid max-w-5xl gap-1 rounded-2xl border border-[#dce6e3] bg-[#edf3f1] p-1.5 sm:grid-flow-col sm:auto-cols-fr">
+        <nav
+          aria-label={t("settingsTitle")}
+          className="grid max-w-5xl gap-1 rounded-2xl border border-[#dce6e3] bg-[#edf3f1] p-1.5 sm:grid-flow-col sm:auto-cols-fr"
+        >
           {tabs.map(({ scope, Icon, label, href }) => (
             <Link
               aria-current={activeScope === scope ? "page" : undefined}
               className={cn(
                 "flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09645f]",
-                activeScope === scope ? "bg-white text-[#09645f] shadow-sm" : "text-[#345459] hover:bg-white/70",
+                activeScope === scope
+                  ? "bg-white text-[#09645f] shadow-sm"
+                  : "text-[#345459] hover:bg-white/70",
               )}
               href={href}
               key={scope}
@@ -112,43 +237,157 @@ export function AccountSettings() {
         </nav>
       )}
 
-      {editorActivity ? (
-        <section aria-label={t(editorActivity.type === "company" ? "companySettings" : "professionalSettings")} className="grid min-w-0 gap-4">
-          {activeListings.length > 1 || (activeListings.length === 1 && !activeListingSlug) ? (
-            <div className="grid w-full max-w-md gap-1.5">
-              <label className="text-sm font-semibold text-[#29464b]" htmlFor={listingId}>
-                {t(editorActivity.type === "company" ? "companyListing" : "professionalListing")}
-              </label>
-              <select
-                className={fieldClassName}
-                id={listingId}
-                onChange={(event) => {
-                  const listing = activeListings.find(({ slug }) => slug === event.target.value);
-                  if (listing) router.push(providerEditorHref(listing.type, listing.slug, resolveProviderEditorSection(listing.type, editorSection)), { scroll: false });
-                }}
-                value={activeListingSlug}
-              >
-                {!activeListingSlug && <option disabled value="">{t("chooseActivityProfile")}</option>}
-                {activeListings.map(({ slug, label }) => <option key={slug} value={slug}>{label}</option>)}
-              </select>
-            </div>
-          ) : workspace ? (
-            <h2 className="text-xl leading-tight font-semibold text-[#142d32] wrap-anywhere"><bdi>{workspace.managed.displayName}</bdi></h2>
-          ) : null}
-          {workspace === undefined ? (
-            <SettingsLoading />
-          ) : workspace === null ? (
-            <Card><CardContent><p className="text-sm text-[#50676b]" role="status">{provider("accessDeniedDescription")}</p></CardContent></Card>
-          ) : null}
-          {editorActivity.type === "professional" && professional && (
-            <ProfessionalProfileEditor key={professional.managed._id} locale={locale} section={resolveProviderEditorSection("professional", editorSection) ?? "profile"} workspace={professional} />
-          )}
-          {editorActivity.type === "company" && company && (
-            <CompanyProfileEditor key={company.managed._id} locale={locale} section={resolveProviderEditorSection("company", editorSection) ?? "profile"} workspace={company} />
-          )}
-        </section>
-      ) : <PersonalAccountSettings />}
+      {editor ? (
+        <ProviderSettingsPanel
+          editor={editor}
+          editorSection={editorSection}
+          options={options}
+        />
+      ) : (
+        <PersonalAccountSettings />
+      )}
     </div>
+  );
+}
+
+function ProviderSettingsPanel({
+  editor,
+  editorSection,
+  options,
+}: Readonly<{
+  editor: SettingsEditor;
+  editorSection: string | null;
+  options: readonly ListingOption[];
+}>) {
+  const t = useTranslations("account");
+  const activeListings = options.filter(({ type }) => type === editor.type);
+
+  return (
+    <section
+      aria-label={t(
+        editor.type === "company" ? "companySettings" : "professionalSettings",
+      )}
+      className="grid min-w-0 gap-4"
+    >
+      <ProviderSettingsListingPicker
+        editor={editor}
+        editorSection={editorSection}
+        listings={activeListings}
+      />
+      <ProviderSettingsEditor editor={editor} editorSection={editorSection} />
+    </section>
+  );
+}
+
+function ProviderSettingsListingPicker({
+  editor,
+  editorSection,
+  listings,
+}: Readonly<{
+  editor: SettingsEditor;
+  editorSection: string | null;
+  listings: readonly ListingOption[];
+}>) {
+  const t = useTranslations("account");
+  const router = useRouter();
+  const id = useId();
+  const selectedSlug = listings.some(({ slug }) => slug === editor.slug)
+    ? editor.slug
+    : "";
+  const showPicker =
+    listings.length > 1 || (listings.length === 1 && !selectedSlug);
+  if (!showPicker) {
+    return editor.workspace ? (
+      <h2 className="text-xl leading-tight font-semibold text-[#142d32] wrap-anywhere">
+        <bdi>{editor.workspace.managed.displayName}</bdi>
+      </h2>
+    ) : null;
+  }
+
+  return (
+    <div className="grid w-full max-w-md gap-1.5">
+      <label className="text-sm font-semibold text-[#29464b]" htmlFor={id}>
+        {t(
+          editor.type === "company" ? "companyListing" : "professionalListing",
+        )}
+      </label>
+      <select
+        className={fieldClassName}
+        id={id}
+        onChange={(event) => {
+          const listing = listings.find(
+            ({ slug }) => slug === event.target.value,
+          );
+          if (!listing) return;
+          const section = resolveProviderEditorSection(
+            listing.type,
+            editorSection,
+          );
+          router.push(providerEditorHref(listing.type, listing.slug, section), {
+            scroll: false,
+          });
+        }}
+        value={selectedSlug}
+      >
+        {!selectedSlug && (
+          <option disabled value="">
+            {t("chooseActivityProfile")}
+          </option>
+        )}
+        {listings.map(({ slug, label }) => (
+          <option key={slug} value={slug}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function ProviderSettingsEditor({
+  editor,
+  editorSection,
+}: Readonly<{
+  editor: SettingsEditor;
+  editorSection: string | null;
+}>) {
+  const provider = useTranslations("provider");
+  const localeValue = useLocale();
+  const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
+  if (editor.workspace === undefined) return <SettingsLoading />;
+  if (editor.workspace === null) {
+    return (
+      <Card>
+        <CardContent>
+          <output className="text-sm text-[#50676b]">
+            {provider("accessDeniedDescription")}
+          </output>
+        </CardContent>
+      </Card>
+    );
+  }
+  if (editor.type === "professional") {
+    return (
+      <ProfessionalProfileEditor
+        key={editor.workspace.managed._id}
+        locale={locale}
+        section={
+          resolveProviderEditorSection("professional", editorSection) ??
+          "profile"
+        }
+        workspace={editor.workspace}
+      />
+    );
+  }
+  return (
+    <CompanyProfileEditor
+      key={editor.workspace.managed._id}
+      locale={locale}
+      section={
+        resolveProviderEditorSection("company", editorSection) ?? "profile"
+      }
+      workspace={editor.workspace}
+    />
   );
 }
 
@@ -253,9 +492,9 @@ function PersonalAccountSettings() {
           </fieldset>
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#dce6e3] pt-4">
             {status === "error" && <SettingsFeedback feedback={{ kind: "error", message: error }} />}
-            <p role="status" className="me-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#09645f]">
+            <output className="me-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#09645f]">
               {status === "saved" && <><Check aria-hidden="true" size={16} />{t("saved")}</>}
-            </p>
+            </output>
             <button className={`${primaryButtonClassName} w-full sm:w-auto`} disabled={status === "saving"} type="submit">
               {status === "saving" && <LoaderCircle aria-hidden="true" size={18} className="animate-spin motion-reduce:animate-none" />}
               {status === "saving" ? t("saving") : t("saveChanges")}

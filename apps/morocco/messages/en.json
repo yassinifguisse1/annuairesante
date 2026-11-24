@@ -912,6 +912,7 @@
     "fallbackLocation": "Morocco"
   },
   "adminListingsTable": {
+    "emptyPage": "No listings on this page.",
     "listing": "Listing",
     "updated": "Last updated",
     "actions": "Actions",
@@ -988,6 +989,7 @@
     "cancel": "Cancel",
     "viewPublished": "View public listing",
     "statusChanged": "This company is no longer awaiting review. Reload the page to see its current status.",
+    "reviewChanged": "This company changed after you opened the review. Reload the page to review the latest version before publishing.",
     "publishError": "The company could not be published. Try again."
   },
   "companyProfile": {

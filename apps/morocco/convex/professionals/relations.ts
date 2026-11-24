@@ -104,7 +104,7 @@ export const updateProfessionAssignment = mutation({
     professionId: v.id("professions"),
     isPrimary: v.boolean(),
   },
-  returns: v.null(),
+  returns: v.id("professionalProfessions"),
   handler: async (ctx, args) => {
     await requireProfessionalManageAccess(ctx, args.professionalId);
     const assignment = await ctx.db.get(
@@ -125,7 +125,7 @@ export const updateProfessionAssignment = mutation({
       assignment.professionId === args.professionId &&
       assignment.isPrimary === args.isPrimary
     )
-      return null;
+      return assignment._id;
 
     const profession = await requireProfession(ctx, args.professionId);
     if (profession.status !== "active") {
@@ -175,7 +175,7 @@ export const updateProfessionAssignment = mutation({
     if (args.isPrimary) {
       await clearOtherPrimaryProfessions(ctx, args.professionalId, nextId);
     }
-    return null;
+    return nextId;
   },
 });
 
@@ -282,7 +282,7 @@ export const updateSpecialtyAssignment = mutation({
     professionId: v.id("professions"),
     specialtyId: v.id("specialties"),
   },
-  returns: v.null(),
+  returns: v.id("professionalSpecialties"),
   handler: async (ctx, args) => {
     await requireProfessionalManageAccess(ctx, args.professionalId);
     const assignment = await ctx.db.get(
@@ -303,7 +303,7 @@ export const updateSpecialtyAssignment = mutation({
       assignment.professionId === args.professionId &&
       assignment.specialtyId === args.specialtyId
     )
-      return null;
+      return assignment._id;
     await requireActiveProfessionalProfession(
       ctx,
       args.professionalId,
@@ -346,7 +346,7 @@ export const updateSpecialtyAssignment = mutation({
       status: "active",
       updatedAt,
     });
-    return null;
+    return nextId;
   },
 });
 
@@ -433,7 +433,7 @@ export const updateServiceAssignment = mutation({
     expectedServiceId: v.id("services"),
     serviceId: v.id("services"),
   },
-  returns: v.null(),
+  returns: v.id("professionalServices"),
   handler: async (ctx, args) => {
     await requireProfessionalManageAccess(ctx, args.professionalId);
     const assignment = await ctx.db.get(
@@ -450,7 +450,7 @@ export const updateServiceAssignment = mutation({
         "This service assignment has changed.",
       );
     }
-    if (assignment.serviceId === args.serviceId) return null;
+    if (assignment.serviceId === args.serviceId) return assignment._id;
 
     await requireAssignableService(ctx, args.serviceId);
     const target = await ctx.db
@@ -484,7 +484,7 @@ export const updateServiceAssignment = mutation({
         updatedAt,
       });
     }
-    return null;
+    return target?._id ?? assignment._id;
   },
 });
 
@@ -574,7 +574,7 @@ export const updateLanguageAssignment = mutation({
     expectedLanguageId: v.id("languages"),
     languageId: v.id("languages"),
   },
-  returns: v.null(),
+  returns: v.id("professionalLanguages"),
   handler: async (ctx, args) => {
     await requireProfessionalManageAccess(ctx, args.professionalId);
     const assignment = await ctx.db.get(
@@ -591,7 +591,7 @@ export const updateLanguageAssignment = mutation({
         "This language assignment has changed.",
       );
     }
-    if (assignment.languageId === args.languageId) return null;
+    if (assignment.languageId === args.languageId) return assignment._id;
 
     await requireActiveLanguage(ctx, args.languageId);
     const target = await ctx.db
@@ -625,7 +625,7 @@ export const updateLanguageAssignment = mutation({
         updatedAt,
       });
     }
-    return null;
+    return target?._id ?? assignment._id;
   },
 });
 

@@ -1,7 +1,12 @@
-import { defaultLocale, isSupportedLocale, type AppLocale } from "../i18n/locales.ts";
+import {
+  defaultLocale,
+  isSupportedLocale,
+  type AppLocale,
+} from "../i18n/locales.ts";
 import { pathnames } from "../routing/pathnames.ts";
 import {
   classifyPostLoginReturnTo,
+  getAccountEditorReturnTo,
   resolveDefaultAuthenticatedDestination as resolveCapabilityDestination,
   sanitizeExplicitReturnTo,
   shouldCaptureAutomaticReturnTo,
@@ -27,7 +32,8 @@ export function resolveAuthRouteIntent(options: {
   if (options.isSigningOut) return { kind: "wait" };
   const safePath = sanitizeExplicitReturnTo(options.requestedReturnTo);
   // Authentication cannot be a post-auth destination (including nested returnTo).
-  const isAuthRoute = safePath !== null && /^\/(fr|ar|en)\/connexion(?:[/?#]|$)/.test(safePath);
+  const isAuthRoute =
+    safePath !== null && /^\/(fr|ar|en)\/connexion(?:[/?#]|$)/.test(safePath);
   return {
     kind: "resolve",
     requestedReturnTo: isAuthRoute ? null : options.requestedReturnTo,
@@ -100,6 +106,20 @@ export function buildSignInHref(options: {
   }
   const query = params.toString();
   return query ? `${pathnames.signIn}?${query}` : pathnames.signIn;
+}
+
+export function getAutomaticReturnTo(
+  localizedPathname: string,
+  searchParams: URLSearchParams,
+): string | undefined {
+  const editorDestination = getAccountEditorReturnTo(
+    localizedPathname,
+    searchParams,
+  );
+  if (editorDestination !== null) return editorDestination.path;
+  return shouldCaptureAutomaticReturnTo(localizedPathname)
+    ? localizedPathname
+    : undefined;
 }
 
 export function buildAddActivityHref(options: {

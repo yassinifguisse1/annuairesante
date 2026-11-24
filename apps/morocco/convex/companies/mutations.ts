@@ -2,6 +2,7 @@ import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
+import { appLocaleValidator } from "../localization";
 import {
   MAXIMUM_COMPANY_DESCRIPTION_LENGTH,
   MAXIMUM_COMPANY_HEADLINE_LENGTH,
@@ -20,6 +21,7 @@ import {
   sanitizeCompanySlug,
   sanitizeOptionalCompanyNarrative,
 } from "./helpers";
+import { loadCompanyPublicationReview } from "./publicationReview";
 import { companyMemberRoleValidator } from "./validators";
 
 const companyNarrativeArgs = {
@@ -103,7 +105,7 @@ export const updateCompanyProfile = mutation({
         ? {}
         : { displayName: sanitizeCompanyDisplayName(args.displayName) }),
       ...narrativePatch(args),
-      updatedAt: Date.now(),
+      updatedAt: Math.max(Date.now(), company.updatedAt + 1),
     });
     return null;
   },
@@ -123,7 +125,7 @@ export const submitCompanyForReview = mutation({
     }
     await ctx.db.patch("companies", company._id, {
       profileStatus: "pending_review",
-      updatedAt: Date.now(),
+      updatedAt: Math.max(Date.now(), company.updatedAt + 1),
     });
     return null;
   },
@@ -154,20 +156,29 @@ export const publishCompany = mutation({
 });
 
 export const publishCompanyFromReview = mutation({
-  args: { companyId: v.id("companies") },
-  returns: v.null(),
-  handler: async (ctx, { companyId }) => {
+  args: {
+    companyId: v.id("companies"),
+    locale: appLocaleValidator,
+    expectedRevision: v.string(),
+  },
+  returns: v.union(v.literal("published"), v.literal("already_published")),
+  handler: async (ctx, { companyId, locale, expectedRevision }) => {
     await requireCompanyPublisher(ctx);
     const company = await requireCompany(ctx, companyId);
-    if (company.profileStatus === "published") return null;
+    if (company.profileStatus === "published") return "already_published" as const;
     if (company.profileStatus !== "pending_review") {
       companyError(
         "INVALID_COMPANY_STATUS_TRANSITION",
         "Only a Company awaiting review can be published from the review queue.",
       );
     }
+
+    const { revision } = await loadCompanyPublicationReview(ctx, company, locale);
+    if (revision !== expectedRevision) {
+      companyError("COMPANY_REVIEW_CHANGED", "The Company changed after the review was opened.");
+    }
     await publishCompanyProfile(ctx, company);
-    return null;
+    return "published" as const;
   },
 });
 

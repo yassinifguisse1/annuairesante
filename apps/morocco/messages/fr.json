@@ -912,6 +912,7 @@
     "fallbackLocation": "Maroc"
   },
   "adminListingsTable": {
+    "emptyPage": "Aucune fiche sur cette page.",
     "listing": "Fiche",
     "updated": "Dernière mise à jour",
     "actions": "Actions",
@@ -988,6 +989,7 @@
     "cancel": "Annuler",
     "viewPublished": "Voir la fiche publique",
     "statusChanged": "Cette entreprise n’est plus en attente d’examen. Actualisez la page pour consulter son statut.",
+    "reviewChanged": "Cette entreprise a été modifiée depuis l’ouverture de la fiche. Actualisez la page pour examiner la dernière version avant de publier.",
     "publishError": "La publication de cette fiche a échoué. Réessayez."
   },
   "companyProfile": {

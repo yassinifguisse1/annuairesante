@@ -659,9 +659,12 @@ describe("Company publication review", () => {
     await expect(publisher.query(listPublished, { ...publishedArgs, search: "Atlas" })).rejects.toThrow();
     await expect(admin.query(listPublished, { ...publishedArgs, search: "Atlas" })).resolves.toMatchObject({ page: [] });
     await expect(owner.query(getReview, previewArgs)).rejects.toThrow();
-    await expect(owner.mutation(publish, { companyId })).rejects.toThrow();
     expect((await publisher.query(list, { paginationOpts, search: "Atlas" })).page.map((row) => row.slug)).toEqual([slug]);
-    await expect(publisher.query(getReview, previewArgs)).resolves.toMatchObject({
+    const manyTerms = ["Atlas", ...Array.from({ length: 17 }, (_, i) => `word${i}`)].join(" ");
+    await expect(publisher.query(list, { paginationOpts, search: manyTerms })).resolves.toHaveProperty("page");
+    await expect(publisher.query(list, { paginationOpts, search: "…" })).resolves.toMatchObject({ page: [] });
+    const originalReview = await publisher.query(getReview, previewArgs);
+    expect(originalReview).toMatchObject({
       companyId, slug, headline: "Home healthcare", profileStatus: "pending_review", verified: false,
       verificationStatus: "unverified", canBrowsePublished: false, historyKinds: [],
       contactMethods: [{ type: "email", value: "public-office@example.ma" }],
@@ -670,7 +673,17 @@ describe("Company publication review", () => {
     await expect(publisher.query(getReview, { ...previewArgs, slug: "missing-review" })).resolves.toBeNull();
     await expect(t.query(api.companies.queries.getPublishedCompanyBySlug, previewArgs)).resolves.toBeNull();
 
-    await publisher.mutation(publish, { companyId });
+    const originalPublishArgs = { companyId, locale: previewArgs.locale, expectedRevision: originalReview!.revision };
+    await expect(owner.mutation(publish, originalPublishArgs)).rejects.toThrow();
+    await owner.mutation(api.companies.contacts.addCompanyContactMethod, {
+      companyId, type: "phone", value: "+212611222333", isPublic: true,
+    });
+    await expect(publisher.mutation(publish, originalPublishArgs)).rejects.toThrow("COMPANY_REVIEW_CHANGED");
+    await expect(t.query(api.companies.queries.getPublishedCompanyBySlug, previewArgs)).resolves.toBeNull();
+
+    const currentReview = await publisher.query(getReview, previewArgs);
+    const publishArgs = { ...originalPublishArgs, expectedRevision: currentReview!.revision };
+    await expect(publisher.mutation(publish, publishArgs)).resolves.toBe("published");
     await expect(t.query(api.companies.queries.getPublishedCompanyBySlug, previewArgs)).resolves.toMatchObject({
       slug, headline: "Home healthcare", verified: false,
     });
@@ -682,9 +695,11 @@ describe("Company publication review", () => {
       page: [{ slug, profileStatus: "published" }],
     });
     await expect(admin.query(listPublished, { ...publishedArgs, search: "Draft" })).resolves.toMatchObject({ page: [] });
+    await expect(admin.query(listPublished, { ...publishedArgs, search: manyTerms })).resolves.toHaveProperty("page");
+    await expect(admin.query(listPublished, { ...publishedArgs, search: "…" })).resolves.toMatchObject({ page: [] });
     const published = await publisher.query(getReview, previewArgs);
     expect(published?.profileStatus).toBe("published");
-    await publisher.mutation(publish, { companyId });
+    await expect(publisher.mutation(publish, publishArgs)).resolves.toBe("already_published");
     await expect(publisher.query(getReview, previewArgs)).resolves.toEqual(published);
   });
 
@@ -766,7 +781,7 @@ describe("Company publication review", () => {
     });
   });
 
-  it("rejects publication from a stale review after the owner withdraws the listing", async () => {
+  it("rejects publication after an edit or withdrawal and resubmission", async () => {
     const t = createConvexTest(schema);
     const admin = (await createCountryAdmin(t, "withdraw-company-review")).authenticated;
     const owner = (await createAuthenticatedCountryUser(t, "withdrawing-company@example.ma")).authenticated;
@@ -774,11 +789,22 @@ describe("Company publication review", () => {
     const { companyId } = await owner.mutation(api.companies.selfService.createMyCompanyProfile, {
       displayName: "Withdrawn Company", slug,
     });
-    await owner.mutation(api.companies.selfService.submitMyCompanyForReview, { companyId });
-    await owner.mutation(api.companies.selfService.withdrawMyCompanyFromReview, { companyId });
+    const locale = "en" as const;
+    const getReview = api.companies.queries.getCompanyPublicationReviewBySlug;
+    const publish = api.companies.mutations.publishCompanyFromReview;
+    const submit = api.companies.selfService.submitMyCompanyForReview;
+    await owner.mutation(submit, { companyId });
+    const original = await admin.query(getReview, { slug, locale });
+    await owner.mutation(api.companies.mutations.updateCompanyProfile, { companyId, headlineEn: "Updated headline" });
+    await expect(admin.mutation(publish, { companyId, locale, expectedRevision: original!.revision }))
+      .rejects.toThrow("COMPANY_REVIEW_CHANGED");
 
-    await expect(admin.mutation(api.companies.mutations.publishCompanyFromReview, { companyId }))
-      .rejects.toThrow("Only a Company awaiting review");
+    const edited = await admin.query(getReview, { slug, locale });
+    const editedArgs = { companyId, locale, expectedRevision: edited!.revision };
+    await owner.mutation(api.companies.selfService.withdrawMyCompanyFromReview, { companyId });
+    await expect(admin.mutation(publish, editedArgs)).rejects.toThrow("Only a Company awaiting review");
+    await owner.mutation(submit, { companyId });
+    await expect(admin.mutation(publish, editedArgs)).rejects.toThrow("COMPANY_REVIEW_CHANGED");
     await expect(t.query(api.companies.queries.getPublishedCompanyBySlug, { slug, locale: "en" })).resolves.toBeNull();
   });
 });

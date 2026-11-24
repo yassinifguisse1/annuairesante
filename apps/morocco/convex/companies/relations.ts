@@ -91,7 +91,7 @@ export const updateCompanyCategoryAssignment = mutation({
     companyCategoryId: v.id("companyCategories"),
     isPrimary: v.boolean(),
   },
-  returns: v.null(),
+  returns: v.id("companyCategoryLinks"),
   handler: async (ctx, args) => {
     const { company } = await requireCompanyManageAccess(ctx, args.companyId);
     assertCompanyMutable(company);
@@ -115,7 +115,7 @@ export const updateCompanyCategoryAssignment = mutation({
       assignment.companyCategoryId === args.companyCategoryId &&
       assignment.isPrimary === args.isPrimary
     )
-      return null;
+      return assignment._id;
     const target = await ctx.db
       .query("companyCategoryLinks")
       .withIndex("by_company_and_category", (q) =>
@@ -153,7 +153,7 @@ export const updateCompanyCategoryAssignment = mutation({
     if (args.isPrimary) {
       await clearOtherPrimaryCompanyCategories(ctx, args.companyId, nextId);
     }
-    return null;
+    return nextId;
   },
 });
 
@@ -241,7 +241,7 @@ export const updateCompanyServiceAssignment = mutation({
     expectedServiceId: v.id("services"),
     serviceId: v.id("services"),
   },
-  returns: v.null(),
+  returns: v.id("companyServices"),
   handler: async (ctx, args) => {
     const { company } = await requireCompanyManageAccess(ctx, args.companyId);
     assertCompanyMutable(company);
@@ -256,7 +256,7 @@ export const updateCompanyServiceAssignment = mutation({
         "This Service assignment has changed.",
       );
     }
-    if (assignment.serviceId === args.serviceId) return null;
+    if (assignment.serviceId === args.serviceId) return assignment._id;
 
     await requireActiveCompanyService(ctx, args.serviceId);
     const target = await ctx.db
@@ -288,7 +288,7 @@ export const updateCompanyServiceAssignment = mutation({
         updatedAt,
       });
     }
-    return null;
+    return target?._id ?? assignment._id;
   },
 });
 

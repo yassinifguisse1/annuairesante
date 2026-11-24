@@ -79,7 +79,7 @@ export const updateCompanyServiceArea = mutation({
     expectedUpdatedAt: v.number(),
     ...serviceAreaArgs,
   },
-  returns: v.null(),
+  returns: v.id("companyServiceAreas"),
   handler: async (ctx, args) => {
     const { company } = await requireCompanyManageAccess(ctx, args.companyId);
     assertCompanyMutable(company);
@@ -94,7 +94,7 @@ export const updateCompanyServiceArea = mutation({
 
     await validateCompanyServiceAreaHierarchy(ctx, args);
     const target = await findCompanyServiceArea(ctx, args.companyId, args);
-    if (target?._id === area._id) return null;
+    if (target?._id === area._id) return area._id;
     if (target?.status === "active") {
       companyError(
         "DUPLICATE_COMPANY_SERVICE_AREA",
@@ -125,7 +125,7 @@ export const updateCompanyServiceArea = mutation({
         updatedAt,
       });
     }
-    return null;
+    return target?._id ?? area._id;
   },
 });
 

@@ -204,6 +204,35 @@ describe("authorized post-login destination", () => {
     await expect(
       resolveDestination(staff, "/en/espace/entreprise/staff-company"),
     ).resolves.toEqual({ destination: "/en/espace" });
+    await expect(
+      resolveDestination(staff, "/en/espace/compte?company=staff-company&section=equipment"),
+    ).resolves.toEqual({ destination: "/en/espace" });
+  });
+
+  it("checks provider settings destinations against the selected listing and capability", async () => {
+    const t = createConvexTest(schema);
+    await t.mutation(internal.authorization.seed.seedAuthorization, {});
+    const member = await createUser(t, "provider-settings-owner@example.ma");
+    const reviewer = await createUser(t, "provider-settings-reviewer@example.ma");
+    const manager = await createUser(t, "provider-settings-manager@example.ma");
+    await member.authenticated.mutation(
+      api.companies.selfService.createMyCompanyProfile,
+      { displayName: "Atlas Clinic", slug: "atlas-clinic" },
+    );
+    await member.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Atlas Practitioner", slug: "atlas-practitioner" },
+    );
+    await assignPermission(t, reviewer.countryUser._id, "companies.publish");
+    await assignPermission(t, manager.countryUser._id, "companies.manage");
+
+    const companyPath = "/fr/espace/compte?company=atlas-clinic&section=equipment";
+    const professionalPath = "/en/espace/compte?professional=atlas-practitioner&section=profession";
+    await expect(resolveDestination(member, companyPath)).resolves.toEqual({ destination: companyPath });
+    await expect(resolveDestination(member, professionalPath)).resolves.toEqual({ destination: professionalPath });
+    await expect(resolveDestination(manager, companyPath)).resolves.toEqual({ destination: companyPath });
+    await expect(resolveDestination(manager, professionalPath)).resolves.toEqual({ destination: "/en/espace/admin" });
+    await expect(resolveDestination(reviewer, companyPath)).resolves.toEqual({ destination: "/en/espace/admin" });
   });
 
   it("allows authorized Admin verification deep links and rejects others", async () => {

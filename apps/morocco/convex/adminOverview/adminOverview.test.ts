@@ -480,8 +480,15 @@ describe("Admin Overview", () => {
         updatedAt: 110,
       }),
     );
+    const locale = "en" as const;
+    const review = await owner.authed.query(api.companies.queries.getCompanyPublicationReviewBySlug, {
+      slug: "pending-company",
+      locale,
+    });
     await owner.authed.mutation(api.companies.mutations.publishCompanyFromReview, {
       companyId: records.pendingCompanyId,
+      locale,
+      expectedRevision: review!.revision,
     });
     const afterReview = await owner.authed.query(
       api.adminOverview.queries.getOverview,

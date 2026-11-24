@@ -154,7 +154,7 @@ export const submitMyCompanyForReview = mutation({
     }
     await ctx.db.patch("companies", company._id, {
       profileStatus: "pending_review",
-      updatedAt: Date.now(),
+      updatedAt: Math.max(Date.now(), company.updatedAt + 1),
     });
     return null;
   },
@@ -174,7 +174,7 @@ export const withdrawMyCompanyFromReview = mutation({
     }
     await ctx.db.patch("companies", company._id, {
       profileStatus: "draft",
-      updatedAt: Date.now(),
+      updatedAt: Math.max(Date.now(), company.updatedAt + 1),
     });
     return null;
   },

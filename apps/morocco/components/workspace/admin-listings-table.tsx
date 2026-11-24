@@ -1,12 +1,12 @@
 "use client";
 
-import { createColumnHelper, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
+import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, type ComponentProps, type ReactNode } from "react";
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { adminReviewPanelClass } from "@/components/workspace/admin-review-ui";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
+import { WorkspaceDataTable } from "@/components/workspace/workspace-data-table";
 import { formatDate } from "@/i18n/format";
 import { Link } from "@/i18n/navigation";
 
@@ -79,12 +79,12 @@ export function AdminListingsTable({ listings, label, renderAction, getDetailsHr
     column.display({
       id: "actions",
       header: t("actions"),
-      cell: ({ row }) => renderAction(row.original),
     }),
-  ], [getDetailsHref, locale, renderAction, showPublishedDate, t, verification]);
+  ], [getDetailsHref, locale, showPublishedDate, t, verification]);
   // The Convex query supplies the ordered, paginated rows.
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
+    autoResetPageIndex: false,
     columns,
     data: listings,
     getCoreRowModel: getCoreRowModel(),
@@ -94,30 +94,15 @@ export function AdminListingsTable({ listings, label, renderAction, getDetailsHr
   return (
     <div className="grid min-w-0 gap-3">
       <div className={`${adminReviewPanelClass} overflow-hidden`}>
-        <Table aria-label={label} className="min-w-[40rem]" scrollLabel={label}>
-          <TableHeader className="bg-[#f4f8f7]">
-            {table.getHeaderGroups().map((group) => (
-              <TableRow key={group.id}>
-                {group.headers.map((header) => (
-                  <TableHead className={header.column.id === "actions" ? "w-px text-end" : undefined} key={header.id} scope="col">
-                    {flexRender(header.column.columnDef.header, header.getContext())}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.map((row) => (
-              <TableRow className={getDetailsHref ? "relative cursor-pointer focus-within:bg-[#f4f8f7]" : undefined} key={row.id}>
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell className={cell.column.id === "actions" ? "text-end [&_a]:relative [&_a]:z-10" : undefined} key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <WorkspaceDataTable
+          columnClasses={{ actions: "w-px text-end [&_a]:relative [&_a]:z-10" }}
+          empty={<p className="text-center text-[#50676b]">{t("emptyPage")}</p>}
+          label={label}
+          renderRowActions={renderAction}
+          {...(getDetailsHref ? { rowClassName: "relative cursor-pointer" } : {})}
+          table={table}
+          tableClassName="min-w-[40rem]"
+        />
       </div>
       <AdminTablePagination {...pagination} />
     </div>

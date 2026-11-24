@@ -141,7 +141,7 @@ export async function CompanyPublicationDetail({ company, locale, returnToPublis
       <div className="flex flex-wrap items-start justify-between gap-4 [&_h1]:wrap-anywhere">
         <AdminPageHeading title={company.displayName} {...(company.headline ? { description: company.headline } : {})} />
         {profileStatus === "pending_review" && (
-          <CompanyPublishAction companyId={company.companyId} name={company.displayName} />
+          <CompanyPublishAction companyId={company.companyId} locale={locale} name={company.displayName} revision={company.revision} />
         )}
         {profileStatus === "published" && (
           <Link className={secondaryButtonClassName} href={pathnames.company(company.slug)} prefetch={false} rel="noopener noreferrer" target="_blank">

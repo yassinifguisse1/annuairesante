@@ -4,7 +4,7 @@ import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/re
 import { useMutation, useQuery } from "convex/react";
 import { ChevronDown, FileCheck, History, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
@@ -197,12 +197,11 @@ function VerificationPanel({
             <span className={overviewIconClass}><FileCheck aria-hidden="true" size={18} /></span>
             <CardTitle>{t(open ? "activeRequest" : "startRequest")}</CardTitle>
           </CardHeader>
-          <CardContent>
-            {open ? (
-              <RequestCard key={open.requestId} kind={kind} request={open} showActions={canSubmit}>
-                {evidenceForm}
-              </RequestCard>
-            ) : evidenceForm}
+          <CardContent className="grid gap-4">
+            {evidenceForm}
+            {open && (
+              <RequestCard key={open.requestId} kind={kind} request={open} showActions={canSubmit} />
+            )}
           </CardContent>
         </Card>
       ) : null}
@@ -258,24 +257,26 @@ function VerificationHistory({ kind, requests }: {
     requestColumn.display({
       id: "actions",
       header: () => <span className="sr-only">{t("viewRequest")}</span>,
-      cell: ({ row }) => {
-        const expanded = expandedId === row.id;
-        return (
-          <button
-            aria-controls={expanded ? `verification-details-${row.id}` : undefined}
-            aria-describedby={`verification-level-${row.id}`}
-            aria-expanded={expanded}
-            className={workspaceTableActionClass}
-            onClick={() => setExpandedId(expanded ? null : row.id)}
-            type="button"
-          >
-            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">{t(expanded ? "hideRequest" : "viewRequest")}</span>
-            <ChevronDown aria-hidden="true" className={cn("shrink-0", expanded && "rotate-180")} size={16} />
-          </button>
-        );
-      },
     }),
-  ], [expandedId, locale, t]);
+  ], [locale, t]);
+
+  function renderRowActions(request: VerificationRequest) {
+    const id = request.requestId;
+    const expanded = expandedId === id;
+    return (
+      <button
+        aria-controls={expanded ? `verification-details-${id}` : undefined}
+        aria-describedby={`verification-level-${id}`}
+        aria-expanded={expanded}
+        className={workspaceTableActionClass}
+        onClick={() => setExpandedId(expanded ? null : id)}
+        type="button"
+      >
+        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">{t(expanded ? "hideRequest" : "viewRequest")}</span>
+        <ChevronDown aria-hidden="true" className={cn("shrink-0", expanded && "rotate-180")} size={16} />
+      </button>
+    );
+  }
 
   // The workspace query supplies the history in most-recently-updated order.
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -296,6 +297,7 @@ function VerificationHistory({ kind, requests }: {
         columnClasses={historyColumnClasses}
         empty={<p className="text-center text-sm text-[#50676b]">{t("emptyHistory")}</p>}
         label={t("requestHistory")}
+        renderRowActions={renderRowActions}
         renderRowDetails={(request) => expandedId === request.requestId ? (
           <div className="rounded-xl border border-[#dce6e3] bg-white p-4" id={`verification-details-${request.requestId}`}>
             <RequestCard kind={kind} request={request} showActions={false} />
@@ -525,12 +527,10 @@ function RequestCard({
   kind,
   request,
   showActions,
-  children,
 }: {
   kind: "professional" | "company";
   request: VerificationRequest;
   showActions: boolean;
-  children?: ReactNode;
 }) {
   const t = useTranslations("verification");
   const submitProfessional = useMutation(
@@ -658,7 +658,6 @@ function RequestCard({
           ))}
         </ul>
       ) : null}
-      {children}
       {showActions && request.status === "draft" ? (
         <button
           className={cn(primaryButtonClassName, "justify-self-start rounded-lg")}

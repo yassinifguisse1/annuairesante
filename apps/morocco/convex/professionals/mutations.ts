@@ -90,6 +90,33 @@ export const createProfessional = mutation({
   },
 });
 
+const narrativeFieldLimits = {
+  headlineFr: MAXIMUM_HEADLINE_LENGTH,
+  headlineAr: MAXIMUM_HEADLINE_LENGTH,
+  headlineEn: MAXIMUM_HEADLINE_LENGTH,
+  bioFr: MAXIMUM_BIO_LENGTH,
+  bioAr: MAXIMUM_BIO_LENGTH,
+  bioEn: MAXIMUM_BIO_LENGTH,
+};
+type NarrativeField = keyof typeof narrativeFieldLimits;
+const narrativeFields = Object.keys(narrativeFieldLimits) as NarrativeField[];
+
+function professionalNarrativePatch(
+  args: Partial<Record<NarrativeField, string | null>>,
+) {
+  const patch: Partial<Record<NarrativeField, string | undefined>> = {};
+  for (const field of narrativeFields) {
+    const input = args[field];
+    if (input === null) {
+      patch[field] = undefined;
+    } else if (input !== undefined) {
+      const value = sanitizeOptionalNarrative(input, field, narrativeFieldLimits[field]);
+      if (value !== undefined) patch[field] = value;
+    }
+  }
+  return patch;
+}
+
 export const updateProfessionalProfile = mutation({
   args: {
     professionalId: v.id("professionals"),
@@ -114,51 +141,16 @@ export const updateProfessionalProfile = mutation({
       );
     }
 
-    const patch: {
-      displayName?: string;
-      firstName?: string;
-      lastName?: string;
-      headlineFr?: string | undefined;
-      headlineAr?: string | undefined;
-      headlineEn?: string | undefined;
-      bioFr?: string | undefined;
-      bioAr?: string | undefined;
-      bioEn?: string | undefined;
-      updatedAt: number;
-    } = { updatedAt: Date.now() };
-
-    if (args.displayName !== undefined) {
-      patch.displayName = sanitizeDisplayName(args.displayName);
-    }
-    if (args.firstName !== undefined) {
-      const firstName = sanitizeOptionalPersonName(args.firstName, "firstName");
-      if (firstName !== undefined) patch.firstName = firstName;
-    }
-    if (args.lastName !== undefined) {
-      const lastName = sanitizeOptionalPersonName(args.lastName, "lastName");
-      if (lastName !== undefined) patch.lastName = lastName;
-    }
-    for (const key of [
-      "headlineFr",
-      "headlineAr",
-      "headlineEn",
-      "bioFr",
-      "bioAr",
-      "bioEn",
-    ] as const) {
-      const input = args[key];
-      if (input === null) {
-        patch[key] = undefined;
-      } else if (input !== undefined) {
-        const maxLength = key.startsWith("headline")
-          ? MAXIMUM_HEADLINE_LENGTH
-          : MAXIMUM_BIO_LENGTH;
-        const value = sanitizeOptionalNarrative(input, key, maxLength);
-        if (value !== undefined) patch[key] = value;
-      }
-    }
-
-    await ctx.db.patch("professionals", professional._id, patch);
+    const displayName = args.displayName === undefined ? undefined : sanitizeDisplayName(args.displayName);
+    const firstName = sanitizeOptionalPersonName(args.firstName, "firstName");
+    const lastName = sanitizeOptionalPersonName(args.lastName, "lastName");
+    await ctx.db.patch("professionals", professional._id, {
+      ...(displayName === undefined ? {} : { displayName }),
+      ...(firstName === undefined ? {} : { firstName }),
+      ...(lastName === undefined ? {} : { lastName }),
+      ...professionalNarrativePatch(args),
+      updatedAt: Date.now(),
+    });
     return null;
   },
 });

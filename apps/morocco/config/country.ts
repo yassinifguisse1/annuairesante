@@ -4,7 +4,7 @@ import {
   defaultLocale,
   publishedLocales,
   supportedLocales,
-} from "@/i18n/locales";
+} from "../i18n/locales";
 
 export const countryConfig = defineCountryConfig({
   countryCode: "MA",
@@ -15,4 +15,5 @@ export const countryConfig = defineCountryConfig({
   publishedLocales,
   siteName: "Annuaire Santé — Maroc",
   supportedLocales,
+  timeZone: "Africa/Casablanca",
 } as const);

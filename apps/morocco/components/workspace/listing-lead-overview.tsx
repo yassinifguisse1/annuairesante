@@ -14,15 +14,13 @@ import { api } from "@/convex/_generated/api";
 import { formatDate, formatNumber } from "@/i18n/format";
 import type { AppLocale } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
+import { leadMonthKey } from "@/lib/lead-calendar";
 
 type OverviewQuery = typeof api.leads.queries.getLeadOverview;
 type LeadOverview = FunctionReturnType<OverviewQuery>;
 
 export function useListingLeadOverview(provider: FunctionArgs<OverviewQuery>["provider"] | null) {
-  const [monthStart] = useState(() => {
-    const now = new Date();
-    return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
-  });
+  const [monthStart] = useState(() => leadMonthKey(Date.now()));
   return useQuery(api.leads.queries.getLeadOverview, provider ? { provider, monthStart } : "skip");
 }
 

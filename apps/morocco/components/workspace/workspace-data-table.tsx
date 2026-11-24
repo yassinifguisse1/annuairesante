@@ -11,18 +11,24 @@ export function WorkspaceDataTable<TData>({
   label,
   empty,
   columnClasses,
+  tableClassName,
+  rowClassName,
+  renderRowActions,
   renderRowDetails,
 }: {
   table: DataTable<TData>;
   label: string;
   empty: ReactNode;
   columnClasses?: Record<string, string>;
+  tableClassName?: string | undefined;
+  rowClassName?: string | undefined;
+  renderRowActions?: (row: TData) => ReactNode;
   renderRowDetails?: (row: TData) => ReactNode;
 }) {
   const rows = table.getRowModel().rows;
 
   return (
-    <Table aria-label={label} scrollLabel={label}>
+    <Table aria-label={label} className={tableClassName} scrollLabel={label}>
       <TableHeader className="bg-[#f4f8f7]">
         {table.getHeaderGroups().map((group) => (
           <TableRow className="hover:bg-transparent" key={group.id}>
@@ -47,10 +53,12 @@ export function WorkspaceDataTable<TData>({
 
           return (
             <Fragment key={row.id}>
-              <TableRow className={cn("focus-within:bg-[#f4f8f7]", details && "bg-[#f4f8f7]")}>
+              <TableRow className={cn("focus-within:bg-[#f4f8f7]", details && "bg-[#f4f8f7]", rowClassName)}>
                 {cells.map((cell) => (
                   <TableCell className={cn("px-3 sm:px-5", columnClasses?.[cell.column.id])} key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    {cell.column.id === "actions" && renderRowActions
+                      ? renderRowActions(row.original)
+                      : flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
               </TableRow>

@@ -864,8 +864,8 @@ describe("Listing Lead overview", () => {
     const monthStart = Date.UTC(2026, 0, 1);
     await Promise.all([
       insertProfessionalLead(t, professionalId, { createdAt: Date.UTC(2025, 6, 31) }),
-      insertProfessionalLead(t, professionalId, { createdAt: Date.UTC(2025, 11, 31, 23, 59), status: "won" }),
-      insertProfessionalLead(t, professionalId, { createdAt: monthStart }),
+      insertProfessionalLead(t, professionalId, { createdAt: Date.UTC(2025, 11, 31, 22, 59), status: "won" }),
+      insertProfessionalLead(t, professionalId, { createdAt: Date.UTC(2025, 11, 31, 23) }),
       insertCompanyLead(t, companyId, { createdAt: monthStart }),
       insertCompanyLead(t, companyId, { createdAt: Date.UTC(2026, 1, 1), status: "lost" }),
       insertCompanyLead(t, otherCompanyId, { createdAt: monthStart }),
@@ -884,6 +884,28 @@ describe("Listing Lead overview", () => {
     await expect(authenticated.query(api.leads.queries.getLeadOverview, {
       provider: { kind: "company", id: otherCompanyId }, monthStart,
     })).rejects.toThrow("FORBIDDEN");
+  });
+
+  it("aligns counts with Casablanca month boundaries when the UTC offset changes", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated, countryUser } = await createUser(t, "overview-timezone@example.com");
+    const companyId = await createCompany(t, "overview-timezone");
+    await addCompanyMember(t, companyId, countryUser._id, "owner");
+
+    await Promise.all([
+      insertCompanyLead(t, companyId, { createdAt: Date.UTC(2026, 0, 31, 23, 30) }),
+      insertCompanyLead(t, companyId, { createdAt: Date.UTC(2026, 1, 28, 23, 30) }),
+      insertCompanyLead(t, companyId, { createdAt: Date.UTC(2026, 2, 1) }),
+      insertCompanyLead(t, companyId, { createdAt: Date.UTC(2026, 2, 31, 23, 30) }),
+    ]);
+
+    const monthStart = Date.UTC(2026, 3, 1);
+    const result = await authenticated.query(api.leads.queries.getLeadOverview, {
+      provider: { kind: "company", id: companyId },
+      monthStart,
+    });
+    expect(result.months.map(({ count }) => count)).toEqual([0, 0, 0, 2, 1, 1]);
+    expect(result.months.at(-1)?.monthStart).toBe(monthStart);
   });
 
   it("marks counts as a lower bound when a listing exceeds the read limit", async () => {

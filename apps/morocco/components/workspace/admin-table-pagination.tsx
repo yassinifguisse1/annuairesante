@@ -14,9 +14,9 @@ export function AdminTablePagination({ page, totalPages, previous, next, loading
   const t = useTranslations("adminListingsTable");
   return (
     <nav aria-label={t("pagination")} className="flex flex-wrap items-center justify-end gap-2 text-sm text-[#50676b]">
-      <p className="me-1 tabular-nums" role="status">
+      <output className="me-1 tabular-nums">
         {loading ? t("loading") : totalPages === undefined ? t("page", { page }) : t("pageOf", { page, total: totalPages })}
-      </p>
+      </output>
       <button className={secondaryButtonClassName} disabled={!previous} onClick={previous} type="button">{t("previous")}</button>
       <button className={secondaryButtonClassName} disabled={!next} onClick={next} type="button">{t("next")}</button>
     </nav>

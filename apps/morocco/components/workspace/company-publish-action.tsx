@@ -8,11 +8,14 @@ import { useTransition } from "react";
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import type { AppLocale } from "@/i18n/locales";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 
-export function CompanyPublishAction({ companyId, name }: Readonly<{
+export function CompanyPublishAction({ companyId, locale, name, revision }: Readonly<{
   companyId: Id<"companies">;
+  locale: AppLocale;
   name: string;
+  revision: string;
 }>) {
   const t = useTranslations("companyPublication");
   const publish = useMutation(api.companies.mutations.publishCompanyFromReview);
@@ -25,11 +28,14 @@ export function CompanyPublishAction({ companyId, name }: Readonly<{
       confirmLabel={t("publish")}
       description={t("publishDescription", { name })}
       disabled={refreshing}
-      getErrorMessage={(error) => t(getConvexErrorCode(error) === "INVALID_COMPANY_STATUS_TRANSITION"
-        ? "statusChanged"
-        : "publishError")}
+      getErrorMessage={(error) => {
+        const code = getConvexErrorCode(error);
+        if (code === "COMPANY_REVIEW_CHANGED") return t("reviewChanged");
+        if (code === "INVALID_COMPANY_STATUS_TRANSITION") return t("statusChanged");
+        return t("publishError");
+      }}
       onConfirm={async () => {
-        await publish({ companyId });
+        await publish({ companyId, locale, expectedRevision: revision });
         startTransition(() => router.refresh());
       }}
       title={t("publishTitle")}

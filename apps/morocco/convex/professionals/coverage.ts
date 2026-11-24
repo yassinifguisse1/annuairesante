@@ -237,7 +237,7 @@ export const updateServiceArea = mutation({
     expectedUpdatedAt: v.number(),
     ...serviceAreaArgs,
   },
-  returns: v.null(),
+  returns: v.id("professionalServiceAreas"),
   handler: async (ctx, args) => {
     await requireProfessionalManageAccess(ctx, args.professionalId);
     const area = await ctx.db.get("professionalServiceAreas", args.serviceAreaId);
@@ -251,7 +251,7 @@ export const updateServiceArea = mutation({
 
     await validateServiceAreaHierarchy(ctx, args);
     const target = await findDuplicateServiceArea(ctx, args.professionalId, args);
-    if (target?._id === area._id) return null;
+    if (target?._id === area._id) return area._id;
     if (target?.status === "active") {
       professionalError("DUPLICATE_SERVICE_AREA", "This service area is already assigned to the Professional.");
     }
@@ -270,7 +270,7 @@ export const updateServiceArea = mutation({
         updatedAt,
       });
     }
-    return null;
+    return target?._id ?? area._id;
   },
 });
 

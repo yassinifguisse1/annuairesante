@@ -1,15 +1,15 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
 import {
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { LoaderCircle, Pencil, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -32,31 +32,171 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { providerErrorMessageKey } from "@/lib/provider-errors";
 
-type Props =
+type Owner =
   | { side: "professional"; professionalId: Id<"professionals"> }
   | { side: "company"; companyId: Id<"companies"> };
-type SuccessKey =
+type Side = Owner["side"];
+type Workspace =
+  | FunctionReturnType<
+      typeof api.affiliations.queries.getProfessionalAffiliationWorkspace
+    >
+  | FunctionReturnType<
+      typeof api.affiliations.queries.getCompanyAffiliationWorkspace
+    >;
+type Affiliation = Workspace["rows"][number];
+type CandidateId = Workspace["managedCandidates"][number]["id"];
+type Status = Affiliation["status"];
+type Group = "incoming" | "active" | "outgoing" | "history";
+type Success =
   | "requestSaved"
   | "accepted"
   | "declined"
   | "cancelled"
   | "ended"
   | "branchRequested";
-type ConfirmKey =
-  "confirmDecline" | "confirmCancel" | "confirmEnd" | "confirmEndBranch";
-type AffiliationRow = FunctionReturnType<
-  typeof api.affiliations.queries.getProfessionalAffiliationWorkspace
->["rows"][number];
-type AffiliationId = AffiliationRow["id"];
-
-type AffiliationTableRow = {
-  affiliation: AffiliationRow;
-  name: string;
-  statusLabel: string;
-  actions: ReactNode;
-};
+type Operation = () => Promise<unknown>;
 
 const groupOrder = ["incoming", "active", "outgoing", "history"] as const;
+const pendingFor = {
+  professional: "pending_professional",
+  company: "pending_company",
+} as const;
+
+function affiliationGroup(status: Status, side: Side): Group {
+  if (status === "active") return "active";
+  if (status === pendingFor[side]) return "incoming";
+  if (status === "pending_company" || status === "pending_professional")
+    return "outgoing";
+  return "history";
+}
+
+function counterpartId(affiliation: Affiliation, side: Side) {
+  return side === "professional"
+    ? affiliation.companyId
+    : affiliation.professionalId;
+}
+
+function counterpartName(affiliation: Affiliation, side: Side) {
+  return side === "professional"
+    ? affiliation.companyName
+    : affiliation.professionalName;
+}
+
+const mutations = api.affiliations.mutations;
+const operations = {
+  professional: {
+    request: mutations.requestAffiliationFromProfessional,
+    rerequest: mutations.rerequestAffiliationFromProfessional,
+    accept: mutations.acceptAffiliationAsProfessional,
+    decline: mutations.declineAffiliationAsProfessional,
+    cancel: mutations.cancelAffiliationAsProfessional,
+    end: mutations.endAffiliationAsProfessional,
+    requestBranch: mutations.requestBranchFromProfessional,
+    rerequestBranch: mutations.rerequestBranchFromProfessional,
+    acceptBranch: mutations.acceptBranchAsProfessional,
+    declineBranch: mutations.declineBranchAsProfessional,
+    cancelBranch: mutations.cancelBranchAsProfessional,
+    endBranch: mutations.endBranchAsProfessional,
+  },
+  company: {
+    request: mutations.requestAffiliationFromCompany,
+    rerequest: mutations.rerequestAffiliationFromCompany,
+    accept: mutations.acceptAffiliationAsCompany,
+    decline: mutations.declineAffiliationAsCompany,
+    cancel: mutations.cancelAffiliationAsCompany,
+    end: mutations.endAffiliationAsCompany,
+    requestBranch: mutations.requestBranchFromCompany,
+    rerequestBranch: mutations.rerequestBranchFromCompany,
+    acceptBranch: mutations.acceptBranchAsCompany,
+    declineBranch: mutations.declineBranchAsCompany,
+    cancelBranch: mutations.cancelBranchAsCompany,
+    endBranch: mutations.endBranchAsCompany,
+  },
+} as const;
+
+function useAffiliationMutations(side: Side) {
+  const refs = operations[side];
+  return {
+    request: useMutation(refs.request),
+    rerequest: useMutation(refs.rerequest),
+    accept: useMutation(refs.accept),
+    decline: useMutation(refs.decline),
+    cancel: useMutation(refs.cancel),
+    end: useMutation(refs.end),
+    requestBranch: useMutation(refs.requestBranch),
+    rerequestBranch: useMutation(refs.rerequestBranch),
+    acceptBranch: useMutation(refs.acceptBranch),
+    declineBranch: useMutation(refs.declineBranch),
+    cancelBranch: useMutation(refs.cancelBranch),
+    endBranch: useMutation(refs.endBranch),
+  };
+}
+
+function useAffiliationFeedback() {
+  const t = useTranslations("provider.affiliations");
+  const providerT = useTranslations("provider");
+  const [busy, setBusy] = useState(false);
+  const working = useRef(false);
+  const [feedback, setFeedback] = useState<{
+    kind: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  async function complete(action: Operation, success: Success) {
+    setFeedback(null);
+    await action();
+    setFeedback({ kind: "success", message: t(success) });
+  }
+
+  async function run(action: Operation, success: Success) {
+    if (working.current) return false;
+    working.current = true;
+    setBusy(true);
+    try {
+      await complete(action, success);
+      return true;
+    } catch (error) {
+      setFeedback({
+        kind: "error",
+        message: providerT(providerErrorMessageKey(error)),
+      });
+      return false;
+    } finally {
+      working.current = false;
+      setBusy(false);
+    }
+  }
+
+  return { busy, feedback, clear: () => setFeedback(null), complete, run };
+}
+
+type RequestFeedback = ReturnType<typeof useAffiliationFeedback>;
+type AffiliationMutations = ReturnType<typeof useAffiliationMutations>;
+
+export function AffiliationsPanel(owner: Readonly<Owner>) {
+  const professional = useQuery(
+    api.affiliations.queries.getProfessionalAffiliationWorkspace,
+    owner.side === "professional"
+      ? { professionalId: owner.professionalId }
+      : "skip",
+  );
+  const company = useQuery(
+    api.affiliations.queries.getCompanyAffiliationWorkspace,
+    owner.side === "company" ? { companyId: owner.companyId } : "skip",
+  );
+  const workspace = owner.side === "professional" ? professional : company;
+  if (workspace === undefined) return <SettingsLoading />;
+  const key =
+    owner.side === "professional" ? owner.professionalId : owner.companyId;
+  return <AffiliationTable key={key} owner={owner} workspace={workspace} />;
+}
+
+type TableRow = {
+  affiliation: Affiliation;
+  group: Group;
+  name: string;
+  statusLabel: string;
+};
 
 const tableColumns = [
   {
@@ -72,7 +212,7 @@ const tableColumns = [
     cell: ({ row: { original } }) => (
       <Badge
         className={
-          original.affiliation.status === "active"
+          original.group === "active"
             ? "border-[#bddfd5] bg-[#edf8f4] text-[#126044]"
             : "border-[#dce6e3] bg-[#f4f8f7] text-[#345459]"
         }
@@ -81,188 +221,60 @@ const tableColumns = [
       </Badge>
     ),
   },
-  {
-    id: "actions",
-    cell: ({ row: { original } }) => (
-      <div className="flex flex-wrap justify-end gap-1">{original.actions}</div>
-    ),
-  },
-] as const satisfies readonly ColumnDef<AffiliationTableRow>[];
+  { id: "actions" },
+] as const satisfies readonly ColumnDef<TableRow>[];
 
-export function AffiliationsPanel(props: Props) {
+function AffiliationTable({
+  owner,
+  workspace,
+}: Readonly<{ owner: Owner; workspace: Workspace }>) {
   const t = useTranslations("provider.affiliations");
   const providerT = useTranslations("provider");
-  const professionalWorkspace = useQuery(
-    api.affiliations.queries.getProfessionalAffiliationWorkspace,
-    props.side === "professional"
-      ? { professionalId: props.professionalId }
-      : "skip",
-  );
-  const companyWorkspace = useQuery(
-    api.affiliations.queries.getCompanyAffiliationWorkspace,
-    props.side === "company" ? { companyId: props.companyId } : "skip",
-  );
-  const workspace =
-    props.side === "professional" ? professionalWorkspace : companyWorkspace;
+  const actions = useAffiliationMutations(owner.side);
+  const state = useAffiliationFeedback();
   const [adding, setAdding] = useState(false);
-  const [editingId, setEditingId] = useState<AffiliationId | null>(null);
+  const [editingId, setEditingId] = useState<Affiliation["id"] | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const requestInput = useRef<HTMLInputElement>(null);
-  const editButton = useRef<HTMLButtonElement | null>(null);
-  const editHeading = useRef<HTMLHeadingElement>(null);
-  const [slug, setSlug] = useState("");
-  const normalizedSlug = slug.trim().toLowerCase();
-  const companyCandidate = useQuery(
-    api.affiliations.queries.findPublishedCompanyCandidateBySlug,
-    props.side === "professional" && normalizedSlug.length > 1
-      ? { professionalId: props.professionalId, slug: normalizedSlug }
-      : "skip",
+  const editButton = useRef<HTMLButtonElement>(null);
+  const professional = owner.side === "professional";
+  const title = t(professional ? "professionalTitle" : "companyTitle");
+  const rows = useMemo(
+    () =>
+      workspace.rows
+        .map((affiliation) => ({
+          affiliation,
+          group: affiliationGroup(affiliation.status, owner.side),
+          name: counterpartName(affiliation, owner.side),
+          statusLabel: t(`status.${affiliation.status}`),
+        }))
+        .sort(
+          (a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group),
+        ),
+    [owner.side, t, workspace.rows],
   );
-  const professionalCandidate = useQuery(
-    api.affiliations.queries.findPublishedProfessionalCandidateBySlug,
-    props.side === "company" && normalizedSlug.length > 1
-      ? { companyId: props.companyId, slug: normalizedSlug }
-      : "skip",
-  );
-  const externalCandidate =
-    props.side === "professional" ? companyCandidate : professionalCandidate;
-  const [busy, setBusy] = useState(false);
-  const working = useRef(false);
-  const [feedback, setFeedback] = useState<{
-    kind: "success" | "error";
-    message: string;
-  } | null>(null);
+  const headers = {
+    counterpart: t(professional ? "organization" : "healthcareProfessional"),
+    status: t("statusColumn"),
+    actions: providerT("settings.actions"),
+  };
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const table = useReactTable({
+    autoResetPageIndex: false,
+    data: rows,
+    columns: tableColumns.map((column) => ({
+      ...column,
+      header: headers[column.id],
+    })),
+    getRowId: ({ affiliation }) => affiliation.id,
+    getCoreRowModel: getCoreRowModel(),
+  });
 
-  const mutations = api.affiliations.mutations;
-  const isProfessional = props.side === "professional";
-  const requestAffiliation = useMutation(
-    isProfessional
-      ? mutations.requestAffiliationFromProfessional
-      : mutations.requestAffiliationFromCompany,
-  );
-  const rerequestAffiliation = useMutation(
-    isProfessional
-      ? mutations.rerequestAffiliationFromProfessional
-      : mutations.rerequestAffiliationFromCompany,
-  );
-  const acceptAffiliation = useMutation(
-    isProfessional
-      ? mutations.acceptAffiliationAsProfessional
-      : mutations.acceptAffiliationAsCompany,
-  );
-  const declineAffiliation = useMutation(
-    isProfessional
-      ? mutations.declineAffiliationAsProfessional
-      : mutations.declineAffiliationAsCompany,
-  );
-  const cancelAffiliation = useMutation(
-    isProfessional
-      ? mutations.cancelAffiliationAsProfessional
-      : mutations.cancelAffiliationAsCompany,
-  );
-  const endAffiliation = useMutation(
-    isProfessional
-      ? mutations.endAffiliationAsProfessional
-      : mutations.endAffiliationAsCompany,
-  );
-  const requestBranch = useMutation(
-    isProfessional
-      ? mutations.requestBranchFromProfessional
-      : mutations.requestBranchFromCompany,
-  );
-  const rerequestBranch = useMutation(
-    isProfessional
-      ? mutations.rerequestBranchFromProfessional
-      : mutations.rerequestBranchFromCompany,
-  );
-  const acceptBranch = useMutation(
-    isProfessional
-      ? mutations.acceptBranchAsProfessional
-      : mutations.acceptBranchAsCompany,
-  );
-  const declineBranch = useMutation(
-    isProfessional
-      ? mutations.declineBranchAsProfessional
-      : mutations.declineBranchAsCompany,
-  );
-  const cancelBranch = useMutation(
-    isProfessional
-      ? mutations.cancelBranchAsProfessional
-      : mutations.cancelBranchAsCompany,
-  );
-  const endBranch = useMutation(
-    isProfessional
-      ? mutations.endBranchAsProfessional
-      : mutations.endBranchAsCompany,
-  );
-
-  const groups = useMemo(() => {
-    const rows = workspace?.rows ?? [];
-    const incomingStatus =
-      props.side === "professional"
-        ? "pending_professional"
-        : "pending_company";
-    const outgoingStatus =
-      props.side === "professional"
-        ? "pending_company"
-        : "pending_professional";
-    return {
-      active: rows.filter((row) => row.status === "active"),
-      incoming: rows.filter((row) => row.status === incomingStatus),
-      outgoing: rows.filter((row) => row.status === outgoingStatus),
-      history: rows.filter((row) =>
-        ["declined", "cancelled", "ended"].includes(row.status),
-      ),
-    };
-  }, [props.side, workspace?.rows]);
-
-  async function run(action: () => Promise<unknown>, success: SuccessKey) {
-    if (working.current) return false;
-    working.current = true;
-    setBusy(true);
-    setFeedback(null);
-    try {
-      await action();
-      setFeedback({ kind: "success", message: t(success) });
-      return true;
-    } catch (error) {
-      setFeedback({
-        kind: "error",
-        message: providerT(providerErrorMessageKey(error)),
-      });
-      return false;
-    } finally {
-      working.current = false;
-      setBusy(false);
-    }
-  }
-
-  async function request(
-    candidateId: Id<"professionals"> | Id<"companies">,
-    rerequest = false,
-  ) {
-    const args =
-      props.side === "professional"
-        ? {
-            professionalId: props.professionalId,
-            companyId: candidateId as Id<"companies">,
-          }
-        : {
-            professionalId: candidateId as Id<"professionals">,
-            companyId: props.companyId,
-          };
-    const submit = rerequest ? rerequestAffiliation : requestAffiliation;
-    const saved = await run(() => submit(args), "requestSaved");
-    if (saved && !rerequest) closeAddForm();
-  }
-
-  function closeAddForm() {
+  function closeAdd() {
     setAdding(false);
-    setSlug("");
     requestAnimationFrame(() => addButton.current?.focus());
   }
 
-  function closeBranchEditor() {
+  function closeEditor() {
     setEditingId(null);
     requestAnimationFrame(() => {
       (editButton.current?.isConnected
@@ -272,310 +284,190 @@ export function AffiliationsPanel(props: Props) {
     });
   }
 
-  function renderConfirmation(
-    label: string,
-    title: string,
-    description: ConfirmKey,
-    operation: () => Promise<unknown>,
-    success: SuccessKey,
-  ) {
-    return (
-      <ApprovalDialog
-        cancelLabel={providerT("settings.cancel")}
-        confirmLabel={label}
-        description={t(description)}
-        destructive
-        disabled={busy}
-        getErrorMessage={(error) => providerT(providerErrorMessageKey(error))}
-        onConfirm={async () => {
-          setFeedback(null);
-          await operation();
-          setFeedback({ kind: "success", message: t(success) });
-        }}
-        pendingLabel={providerT("saving")}
-        title={title}
-        triggerAriaLabel={title}
-        triggerLabel={label}
-      />
-    );
+  async function request(id: CandidateId, rerequest = false) {
+    const submit = rerequest ? actions.rerequest : actions.request;
+    const args =
+      owner.side === "professional"
+        ? {
+            professionalId: owner.professionalId,
+            companyId: id as Id<"companies">,
+          }
+        : {
+            professionalId: id as Id<"professionals">,
+            companyId: owner.companyId,
+          };
+    const saved = await state.run(() => submit(args), "requestSaved");
+    if (saved && !rerequest) closeAdd();
   }
 
-  function counterpartName(row: AffiliationRow) {
-    return isProfessional ? row.companyName : row.professionalName;
-  }
-
-  function renderActions(row: AffiliationRow, kind: keyof typeof groups) {
-    const args = { affiliationId: row.id };
-
-    switch (kind) {
-      case "incoming":
-        return (
-          <>
-            <button
-              className={workspaceTableActionClass}
-              disabled={busy}
-              onClick={() =>
-                void run(() => acceptAffiliation(args), "accepted")
-              }
-              type="button"
-            >
-              {t("accept")}
-            </button>
-            {renderConfirmation(
-              t("decline"),
-              t("confirmDecline"),
-              "confirmDecline",
-              () => declineAffiliation(args),
-              "declined",
-            )}
-          </>
-        );
-      case "outgoing":
-        return renderConfirmation(
-          t("cancel"),
-          t("cancel"),
-          "confirmCancel",
-          () => cancelAffiliation(args),
-          "cancelled",
-        );
-      case "active":
-        return (
-          <>
-            <button
-              aria-expanded={editingId === row.id}
-              aria-label={providerT("settings.editItem", {
-                name: counterpartName(row),
-              })}
-              className={workspaceTableActionClass}
-              disabled={busy || adding}
-              onClick={(event) => {
-                setFeedback(null);
-                editButton.current = event.currentTarget;
-                if (editingId === row.id) {
-                  closeBranchEditor();
-                } else {
-                  setEditingId(row.id);
-                  requestAnimationFrame(() => editHeading.current?.focus());
-                }
+  return (
+    <DashboardSection
+      description={t(
+        professional ? "professionalDescription" : "companyDescription",
+      )}
+      title={title}
+    >
+      <div className="flex justify-end">
+        <button
+          aria-expanded={adding}
+          className={primaryButtonClassName}
+          disabled={state.busy || adding}
+          onClick={() => {
+            setEditingId(null);
+            setAdding(true);
+            state.clear();
+          }}
+          ref={addButton}
+          type="button"
+        >
+          <Plus aria-hidden="true" size={17} />
+          {t("addTitle")}
+        </button>
+      </div>
+      {adding && (
+        <AffiliationRequestForm
+          busy={state.busy}
+          onCancel={() => {
+            closeAdd();
+            state.clear();
+          }}
+          onChange={state.clear}
+          onRequest={request}
+          owner={owner}
+          workspace={workspace}
+        />
+      )}
+      {state.busy && (
+        <output className="flex items-center gap-2 text-sm text-[#50676b]">
+          <LoaderCircle
+            aria-hidden="true"
+            className="animate-spin motion-reduce:animate-none"
+            size={16}
+          />
+          {providerT("saving")}
+        </output>
+      )}
+      <SettingsFeedback feedback={state.feedback} />
+      <div className="min-w-0 overflow-hidden rounded-xl border border-[#dce6e3]">
+        <WorkspaceDataTable
+          columnClasses={{ actions: "text-end" }}
+          empty={
+            <p className="text-center text-[#50676b]">
+              {t("emptyAffiliations")}
+            </p>
+          }
+          label={title}
+          renderRowActions={(row) => (
+            <AffiliationRowActions
+              actions={actions}
+              editing={editingId === row.affiliation.id}
+              editDisabled={adding}
+              onCloseEditor={closeEditor}
+              onEdit={(button) => {
+                editButton.current = button;
+                state.clear();
+                setEditingId(row.affiliation.id);
               }}
-              type="button"
-            >
-              <Pencil
-                aria-hidden="true"
-                className="hidden sm:block"
-                size={15}
+              onRerequest={() =>
+                request(counterpartId(row.affiliation, owner.side), true)
+              }
+              row={row}
+              state={state}
+            />
+          )}
+          renderRowDetails={({ affiliation, group, name }) =>
+            group === "active" && editingId === affiliation.id ? (
+              <AffiliationBranchEditor
+                actions={actions}
+                affiliation={affiliation}
+                name={name}
+                onClose={closeEditor}
+                side={owner.side}
+                state={state}
               />
-              {providerT("settings.edit")}
-            </button>
-            {renderConfirmation(
-              providerT("remove"),
-              t("removeAffiliationTitle", { name: counterpartName(row) }),
-              "confirmEnd",
-              async () => {
-                await endAffiliation(args);
-                if (editingId === row.id) closeBranchEditor();
-              },
-              "ended",
-            )}
-          </>
-        );
-      case "history":
-        return (
-          <button
-            className={workspaceTableActionClass}
-            disabled={busy}
-            onClick={() =>
-              void request(
-                isProfessional ? row.companyId : row.professionalId,
-                true,
-              )
-            }
-            type="button"
-          >
-            {t("requestAgain")}
-          </button>
-        );
-    }
-  }
-
-  function renderBranches(row: AffiliationRow) {
-    const incoming = isProfessional
-      ? "pending_professional"
-      : "pending_company";
-    const outgoing = isProfessional
-      ? "pending_company"
-      : "pending_professional";
-    const linkByBranch = new Map(
-      row.branches.map((link) => [link.branchId, link]),
-    );
-    const available = row.availableBranches.filter((branch) => {
-      const status = linkByBranch.get(branch.id)?.status;
-      return (
-        status === undefined ||
-        status === "declined" ||
-        status === "cancelled" ||
-        status === "ended"
-      );
-    });
-
-    return (
-      <>
-        {row.branches.length > 0 && (
-          <ul className="grid gap-2">
-            {row.branches.map((link) => {
-              const args = { branchLinkId: link.id };
-              const name = link.branchLabel ?? t("unnamedBranch");
-
-              return (
-                <li
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e3] bg-white px-3 py-2"
-                  key={link.id}
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold wrap-anywhere">
-                      <bdi>{name}</bdi>
-                    </p>
-                    <p className="text-xs text-[#50676b]">
-                      {t(`status.${link.status}`)}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {link.status === incoming && (
-                      <>
-                        <button
-                          className={workspaceTableActionClass}
-                          disabled={busy}
-                          onClick={() =>
-                            void run(() => acceptBranch(args), "accepted")
-                          }
-                          type="button"
-                        >
-                          {t("accept")}
-                        </button>
-                        {renderConfirmation(
-                          t("decline"),
-                          t("confirmDecline"),
-                          "confirmDecline",
-                          () => declineBranch(args),
-                          "declined",
-                        )}
-                      </>
-                    )}
-                    {link.status === outgoing &&
-                      renderConfirmation(
-                        t("cancel"),
-                        t("cancel"),
-                        "confirmCancel",
-                        () => cancelBranch(args),
-                        "cancelled",
-                      )}
-                    {link.status === "active" &&
-                      renderConfirmation(
-                        providerT("remove"),
-                        t("removeAffiliationTitle", { name }),
-                        "confirmEndBranch",
-                        () => endBranch(args),
-                        "ended",
-                      )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {available.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {available.map((branch) => {
-              const args = { affiliationId: row.id, branchId: branch.id };
-              const submit = linkByBranch.has(branch.id)
-                ? rerequestBranch
-                : requestBranch;
-              return (
-                <button
-                  className={secondaryButtonClassName}
-                  disabled={busy}
-                  key={branch.id}
-                  onClick={() =>
-                    void run(() => submit(args), "branchRequested")
-                  }
-                  type="button"
-                >
-                  {t("addBranch", {
-                    name: branch.branchLabel ?? t("unnamedBranch"),
-                  })}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {row.branches.length === 0 && available.length === 0 && (
-          <p className="text-sm text-[#50676b]">{t("noBranches")}</p>
-        )}
-      </>
-    );
-  }
-
-  const tableRows = groupOrder.flatMap((kind) =>
-    groups[kind].map((affiliation) => ({
-      affiliation,
-      name: counterpartName(affiliation),
-      statusLabel: t(`status.${affiliation.status}`),
-      actions: renderActions(affiliation, kind),
-    })),
+            ) : null
+          }
+          table={table}
+        />
+      </div>
+    </DashboardSection>
   );
-  const tableHeaders = {
-    counterpart: t(isProfessional ? "organization" : "healthcareProfessional"),
-    status: t("statusColumn"),
-    actions: providerT("settings.actions"),
-  };
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable<AffiliationTableRow>({
-    autoResetPageIndex: false,
-    data: tableRows,
-    columns: tableColumns.map((column) => ({
-      ...column,
-      header: tableHeaders[column.id],
-    })),
-    getRowId: ({ affiliation }) => affiliation.id,
-    getCoreRowModel: getCoreRowModel(),
-  });
+}
 
-  if (workspace === undefined) return <SettingsLoading />;
+function AffiliationRequestForm({
+  busy,
+  owner,
+  workspace,
+  onCancel,
+  onChange,
+  onRequest,
+}: Readonly<{
+  busy: boolean;
+  owner: Owner;
+  workspace: Workspace;
+  onCancel: () => void;
+  onChange: () => void;
+  onRequest: (id: CandidateId) => Promise<void>;
+}>) {
+  const t = useTranslations("provider.affiliations");
+  const providerT = useTranslations("provider");
+  const [slug, setSlug] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
 
-  const title = t(isProfessional ? "professionalTitle" : "companyTitle");
-  const listed = new Set<string>(
-    workspace.rows.map((row) =>
-      isProfessional ? row.companyId : row.professionalId,
-    ),
+  const normalizedSlug = slug.trim().toLowerCase();
+  const canLookup = normalizedSlug.length > 1;
+  const company = useQuery(
+    api.affiliations.queries.findPublishedCompanyCandidateBySlug,
+    owner.side === "professional" && canLookup
+      ? { professionalId: owner.professionalId, slug: normalizedSlug }
+      : "skip",
   );
-  const managedCandidates = workspace.managedCandidates.filter(
+  const professional = useQuery(
+    api.affiliations.queries.findPublishedProfessionalCandidateBySlug,
+    owner.side === "company" && canLookup
+      ? { companyId: owner.companyId, slug: normalizedSlug }
+      : "skip",
+  );
+  const candidate = owner.side === "professional" ? company : professional;
+  const listed = new Set(
+    workspace.rows.map((row) => counterpartId(row, owner.side)),
+  );
+  const managed = workspace.managedCandidates.filter(
     ({ id }) => !listed.has(id),
   );
-  const candidateListed = externalCandidate && listed.has(externalCandidate.id);
-  const requestForm = (
+  const duplicate = candidate && listed.has(candidate.id);
+  const available = duplicate ? null : candidate;
+
+  return (
     <form
       aria-busy={busy}
       className="grid gap-3 rounded-xl border border-[#dce6e3] bg-[#f7faf9] p-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!busy && externalCandidate && !candidateListed)
-          void request(externalCandidate.id);
+        if (!busy && available) void onRequest(available.id);
       }}
     >
       <p className="text-sm text-[#50676b]">
-        {t(isProfessional ? "professionalAddHelp" : "companyAddHelp")}
+        {t(
+          owner.side === "professional"
+            ? "professionalAddHelp"
+            : "companyAddHelp",
+        )}
       </p>
-      {managedCandidates.length > 0 && (
+      {managed.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {managedCandidates.map((candidate) => (
+          {managed.map((item) => (
             <button
               className={secondaryButtonClassName}
               disabled={busy}
-              key={candidate.id}
-              onClick={() => void request(candidate.id)}
+              key={item.id}
+              onClick={() => void onRequest(item.id)}
               type="button"
             >
-              <bdi>{candidate.displayName}</bdi>
+              <bdi>{item.displayName}</bdi>
             </button>
           ))}
         </div>
@@ -589,135 +481,301 @@ export function AffiliationsPanel(props: Props) {
           disabled={busy}
           onChange={(event) => {
             setSlug(event.target.value);
-            setFeedback(null);
+            onChange();
           }}
           placeholder={t("slugPlaceholder")}
-          ref={requestInput}
+          ref={input}
           value={slug}
         />
       </label>
-      {normalizedSlug.length > 1 && (!externalCandidate || candidateListed) && (
-        <p className="text-sm text-[#50676b]" role="status">
-          {t(
-            candidateListed
-              ? "alreadyListed"
-              : externalCandidate === undefined
-                ? "loading"
-                : "notFound",
-          )}
-        </p>
+      {canLookup && !available && (
+        <output className="text-sm text-[#50676b]">
+          {t(lookupMessage(duplicate, candidate))}
+        </output>
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <button
           className={secondaryButtonClassName}
           disabled={busy}
-          onClick={() => {
-            closeAddForm();
-            setFeedback(null);
-          }}
+          onClick={onCancel}
           type="button"
         >
           {providerT("settings.cancel")}
         </button>
-        {externalCandidate && !candidateListed && (
+        {available && (
           <SettingsActionButton action="add" pending={busy} type="submit">
-            {t("request", { name: externalCandidate.displayName })}
+            {t("request", { name: available.displayName })}
           </SettingsActionButton>
         )}
       </div>
     </form>
   );
-  const status = (
-    <>
-      {busy && (
-        <p
-          className="flex items-center gap-2 text-sm text-[#50676b]"
-          role="status"
-        >
-          <LoaderCircle
-            className="animate-spin motion-reduce:animate-none"
-            size={16}
-            aria-hidden="true"
-          />
-          {providerT("saving")}
-        </p>
-      )}
-      <SettingsFeedback feedback={feedback} />
-    </>
-  );
+}
 
-  function renderBranchEditor(row: AffiliationRow): ReactNode {
-    if (row.id !== editingId || row.status !== "active") return null;
-    return (
-      <div className="grid min-w-0 gap-3 rounded-xl border border-[#dce6e3] bg-[#f7faf9] p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h3
-              className="font-semibold wrap-anywhere"
-              ref={editHeading}
-              tabIndex={-1}
-            >
-              {t("editBranches", { name: counterpartName(row) })}
-            </h3>
-            <p className="mt-1 text-sm text-[#50676b]">
-              {t("editBranchesHelp")}
-            </p>
-          </div>
-          <button
-            className={secondaryButtonClassName}
-            onClick={closeBranchEditor}
-            type="button"
-          >
-            {t("done")}
-          </button>
-        </div>
-        {renderBranches(row)}
-      </div>
-    );
-  }
+function lookupMessage(
+  duplicate: boolean | undefined | null,
+  candidate: unknown,
+) {
+  if (duplicate) return "alreadyListed";
+  return candidate === undefined ? "loading" : "notFound";
+}
 
+function AffiliationRowActions({
+  actions,
+  editDisabled,
+  editing,
+  onCloseEditor,
+  onEdit,
+  onRerequest,
+  row,
+  state,
+}: Readonly<{
+  actions: AffiliationMutations;
+  editDisabled: boolean;
+  editing: boolean;
+  onCloseEditor: () => void;
+  onEdit: (button: HTMLButtonElement) => void;
+  onRerequest: () => Promise<void>;
+  row: TableRow;
+  state: RequestFeedback;
+}>) {
+  const t = useTranslations("provider.affiliations");
+  const providerT = useTranslations("provider");
+  const args = { affiliationId: row.affiliation.id };
   return (
-    <DashboardSection
-      description={t(
-        isProfessional ? "professionalDescription" : "companyDescription",
-      )}
-      title={title}
-    >
-      <div className="flex justify-end">
+    <div className="flex flex-wrap justify-end gap-1">
+      {row.group === "active" && (
         <button
-          aria-expanded={adding}
-          className={primaryButtonClassName}
-          disabled={busy || adding}
-          onClick={() => {
-            setEditingId(null);
-            setAdding(true);
-            setFeedback(null);
-            requestAnimationFrame(() => requestInput.current?.focus());
-          }}
-          ref={addButton}
+          aria-expanded={editing}
+          aria-label={providerT("settings.editItem", { name: row.name })}
+          className={workspaceTableActionClass}
+          disabled={state.busy || editDisabled}
+          onClick={(event) =>
+            editing ? onCloseEditor() : onEdit(event.currentTarget)
+          }
           type="button"
         >
-          <Plus aria-hidden="true" size={17} />
-          {t("addTitle")}
+          <Pencil aria-hidden="true" className="hidden sm:block" size={15} />
+          {providerT("settings.edit")}
+        </button>
+      )}
+      {row.group === "history" ? (
+        <button
+          className={workspaceTableActionClass}
+          disabled={state.busy}
+          onClick={() => void onRerequest()}
+          type="button"
+        >
+          {t("requestAgain")}
+        </button>
+      ) : (
+        <RequestActions
+          group={row.group}
+          name={row.name}
+          onAccept={() => actions.accept(args)}
+          onCancel={() => actions.cancel(args)}
+          onDecline={() => actions.decline(args)}
+          onEnd={async () => {
+            await actions.end(args);
+            if (editing) onCloseEditor();
+          }}
+          state={state}
+        />
+      )}
+    </div>
+  );
+}
+
+function AffiliationBranchEditor({
+  actions,
+  affiliation,
+  name,
+  onClose,
+  side,
+  state,
+}: Readonly<{
+  actions: AffiliationMutations;
+  affiliation: Affiliation;
+  name: string;
+  onClose: () => void;
+  side: Side;
+  state: RequestFeedback;
+}>) {
+  const t = useTranslations("provider.affiliations");
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+  const branchLinks = new Map(
+    affiliation.branches.map((link) => [link.branchId, link.status]),
+  );
+  const available = affiliation.availableBranches.filter(({ id }) => {
+    const status = branchLinks.get(id);
+    return status === undefined || affiliationGroup(status, side) === "history";
+  });
+
+  return (
+    <div className="grid min-w-0 gap-3 rounded-xl border border-[#dce6e3] bg-[#f7faf9] p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3
+            className="font-semibold wrap-anywhere"
+            ref={heading}
+            tabIndex={-1}
+          >
+            {t("editBranches", { name })}
+          </h3>
+          <p className="mt-1 text-sm text-[#50676b]">{t("editBranchesHelp")}</p>
+        </div>
+        <button
+          className={secondaryButtonClassName}
+          onClick={onClose}
+          type="button"
+        >
+          {t("done")}
         </button>
       </div>
-      {adding && requestForm}
-      {status}
-      <div className="min-w-0 overflow-hidden rounded-xl border border-[#dce6e3]">
-        <WorkspaceDataTable
-          columnClasses={{ actions: "text-end" }}
-          empty={
-            <p className="text-center text-[#50676b]">
-              {t("emptyAffiliations")}
-            </p>
-          }
-          label={title}
-          renderRowDetails={({ affiliation }) =>
-            renderBranchEditor(affiliation)
-          }
-          table={table}
-        />
-      </div>
-    </DashboardSection>
+      {affiliation.branches.length > 0 && (
+        <ul className="grid gap-2">
+          {affiliation.branches.map((link) => {
+            const args = { branchLinkId: link.id };
+            const label = link.branchLabel ?? t("unnamedBranch");
+            const group = affiliationGroup(link.status, side);
+            return (
+              <li
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e3] bg-white px-3 py-2"
+                key={link.id}
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold wrap-anywhere">
+                    <bdi>{label}</bdi>
+                  </p>
+                  <p className="text-xs text-[#50676b]">
+                    {t(`status.${link.status}`)}
+                  </p>
+                </div>
+                {group !== "history" && (
+                  <div className="flex flex-wrap gap-1">
+                    <RequestActions
+                      branch
+                      group={group}
+                      name={label}
+                      onAccept={() => actions.acceptBranch(args)}
+                      onCancel={() => actions.cancelBranch(args)}
+                      onDecline={() => actions.declineBranch(args)}
+                      onEnd={() => actions.endBranch(args)}
+                      state={state}
+                    />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {available.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {available.map((branch) => {
+            const args = { affiliationId: affiliation.id, branchId: branch.id };
+            const submit = branchLinks.has(branch.id)
+              ? actions.rerequestBranch
+              : actions.requestBranch;
+            return (
+              <button
+                className={secondaryButtonClassName}
+                disabled={state.busy}
+                key={branch.id}
+                onClick={() =>
+                  void state.run(() => submit(args), "branchRequested")
+                }
+                type="button"
+              >
+                {t("addBranch", {
+                  name: branch.branchLabel ?? t("unnamedBranch"),
+                })}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {affiliation.branches.length === 0 && available.length === 0 && (
+        <p className="text-sm text-[#50676b]">{t("noBranches")}</p>
+      )}
+    </div>
+  );
+}
+
+function RequestActions({
+  branch,
+  group,
+  name,
+  onAccept,
+  onCancel,
+  onDecline,
+  onEnd,
+  state,
+}: Readonly<{
+  branch?: boolean;
+  group: Exclude<Group, "history">;
+  name: string;
+  onAccept: Operation;
+  onCancel: Operation;
+  onDecline: Operation;
+  onEnd: Operation;
+  state: RequestFeedback;
+}>) {
+  const t = useTranslations("provider.affiliations");
+  const providerT = useTranslations("provider");
+  const confirmation = {
+    incoming: {
+      label: t("decline"),
+      title: t("confirmDecline"),
+      description: t("confirmDecline"),
+      operation: onDecline,
+      success: "declined",
+    },
+    outgoing: {
+      label: t("cancel"),
+      title: t("cancel"),
+      description: t("confirmCancel"),
+      operation: onCancel,
+      success: "cancelled",
+    },
+    active: {
+      label: providerT("remove"),
+      title: t("removeAffiliationTitle", { name }),
+      description: t(branch ? "confirmEndBranch" : "confirmEnd"),
+      operation: onEnd,
+      success: "ended",
+    },
+  } as const;
+  const { label, title, description, operation, success } = confirmation[group];
+
+  return (
+    <>
+      {group === "incoming" && (
+        <button
+          className={workspaceTableActionClass}
+          disabled={state.busy}
+          onClick={() => void state.run(onAccept, "accepted")}
+          type="button"
+        >
+          {t("accept")}
+        </button>
+      )}
+      <ApprovalDialog
+        cancelLabel={providerT("settings.cancel")}
+        confirmLabel={label}
+        description={description}
+        destructive
+        disabled={state.busy}
+        getErrorMessage={(error) => providerT(providerErrorMessageKey(error))}
+        onConfirm={() => state.complete(operation, success)}
+        pendingLabel={providerT("saving")}
+        title={title}
+        triggerAriaLabel={title}
+        triggerLabel={label}
+      />
+    </>
   );
 }

@@ -50,7 +50,7 @@ export function SettingsDataTable<Row extends object, Draft>({
   rowId: (row: Row) => string;
   rowName: (row: Row) => string;
   label: string;
-  empty: string;
+  empty: ReactNode;
   addLabel: string;
   columns: ColumnDef<Row>[];
   columnClasses?: Record<string, string>;
@@ -115,16 +115,14 @@ export function SettingsDataTable<Row extends object, Draft>({
     );
   }
 
-  const actionsColumn: ColumnDef<Row> = {
-    id: "actions",
-    header: t("settings.actions"),
-    cell: ({ row: { original } }) => (
+  function renderRowActions(row: Row) {
+    return (
       <div className="flex flex-wrap justify-end gap-x-1">
         <button
-          aria-label={t("settings.editItem", { name: rowName(original) })}
+          aria-label={t("settings.editItem", { name: rowName(row) })}
           className={`${workspaceTableActionClass} px-2 disabled:opacity-50`}
           disabled={formOpen}
-          onClick={(event) => openEditor(original, event.currentTarget)}
+          onClick={(event) => openEditor(row, event.currentTarget)}
           type="button"
         >
           <Pencil aria-hidden="true" className="hidden sm:block" size={15} />
@@ -132,17 +130,17 @@ export function SettingsDataTable<Row extends object, Draft>({
         </button>
         <SettingsRemoveButton
           disabled={formOpen}
-          name={rowName(original)}
-          onRemove={() => onRemove(original)}
+          name={rowName(row)}
+          onRemove={() => onRemove(row)}
           onRemoved={action.removed}
         />
       </div>
-    ),
-  };
+    );
+  }
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: rows,
-    columns: [...columns, actionsColumn],
+    columns: [...columns, { id: "actions", header: t("settings.actions") }],
     getRowId: rowId,
     getCoreRowModel: getCoreRowModel(),
   });
@@ -183,8 +181,15 @@ export function SettingsDataTable<Row extends object, Draft>({
       <div className="min-w-0 overflow-hidden rounded-xl border border-[#dce6e3]">
         <WorkspaceDataTable
           columnClasses={{ ...columnClasses, actions: "text-end" }}
-          empty={<p className="text-center text-[#50676b]">{empty}</p>}
+          empty={
+            typeof empty === "string" ? (
+              <p className="text-center text-[#50676b]">{empty}</p>
+            ) : (
+              empty
+            )
+          }
           label={label}
+          renderRowActions={renderRowActions}
           renderRowDetails={(row) =>
             editing && rowId(row) === editingId
               ? editorFor(editing)

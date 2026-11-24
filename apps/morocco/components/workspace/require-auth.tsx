@@ -13,7 +13,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { isSupportedLocale } from "@/i18n/locales";
 import {
   buildSignInHref,
-  shouldCaptureAutomaticReturnTo,
+  getAutomaticReturnTo,
 } from "@/lib/safe-return-to";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 
@@ -39,13 +39,14 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isConfigured || isLoading) return;
     if (!isAuthenticated) {
-      const localizedPath = `/${locale}${pathname}`;
+      const returnTo = getAutomaticReturnTo(
+        `/${locale}${pathname}`,
+        new URLSearchParams(window.location.search),
+      );
       router.replace(
         buildSignInHref({
           locale,
-          ...(shouldCaptureAutomaticReturnTo(localizedPath)
-            ? { returnTo: localizedPath }
-            : {}),
+          ...(returnTo ? { returnTo } : {}),
         }),
       );
     }

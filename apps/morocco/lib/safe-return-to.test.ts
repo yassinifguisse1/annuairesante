@@ -5,6 +5,7 @@ import {
   buildAddActivityHref,
   buildSignInHref,
   classifyPostLoginReturnTo,
+  getAutomaticReturnTo,
   resolveAppLocaleFromPath,
   resolveAuthRouteIntent,
   resolveAuthenticatedDestination,
@@ -76,6 +77,35 @@ describe("sanitizeReturnTo", () => {
       ),
       true,
     );
+  });
+
+  it("preserves only the selected provider and its settings section for sign-in", () => {
+    const pathname = "/fr/espace/compte";
+    const params = new URLSearchParams("company=clinic-atlas&section=equipment&tab=other");
+    const returnTo = getAutomaticReturnTo(pathname, params);
+
+    assert.equal(returnTo, "/fr/espace/compte?company=clinic-atlas&section=equipment");
+    assert.deepEqual(classifyPostLoginReturnTo(returnTo), {
+      kind: "company",
+      slug: "clinic-atlas",
+      path: "/fr/espace/compte?company=clinic-atlas&section=equipment",
+    });
+    assert.equal(
+      getAutomaticReturnTo(pathname, new URLSearchParams("professional=dr-atlas&section=equipment")),
+      "/fr/espace/compte?professional=dr-atlas&section=profile",
+    );
+  });
+
+  it("drops ambiguous or invalid automatic provider settings destinations", () => {
+    const pathname = "/en/espace/compte";
+    for (const query of [
+      "company=first-clinic&company=second-clinic",
+      "company=clinic-atlas&professional=dr-atlas",
+      "company=other%2Fclinic",
+    ]) {
+      assert.equal(getAutomaticReturnTo(pathname, new URLSearchParams(query)), pathname);
+      assert.equal(classifyPostLoginReturnTo(`${pathname}?${query}`).kind, "unsafe");
+    }
   });
 
   it("builds a sign-in href without leftover private destination state", () => {

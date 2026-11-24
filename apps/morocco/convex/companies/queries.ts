@@ -34,6 +34,7 @@ import {
   requireCompanyPublisher,
 } from "./helpers";
 import { loadPublicCompany, presentManagedCompany } from "./present";
+import { loadCompanyPublicationReview } from "./publicationReview";
 import {
   companyBranchStatusValidator,
   companyContactTypeValidator,
@@ -162,6 +163,7 @@ const historyPermissions = {
 
 const companyPublicationReviewValidator = publicCompanyProfileValidator.extend({
   companyId: v.id("companies"),
+  revision: v.string(),
   profileStatus: companyProfileStatusValidator,
   verificationStatus: companyVerificationStatusValidator,
   createdAt: v.number(),
@@ -208,6 +210,12 @@ async function mapHistoryPage<Row>(
 
 function presentAdminListItem({ _id, slug, displayName, profileStatus, verificationStatus, updatedAt, publishedAt }: Doc<"companies">) {
   return { _id, slug, displayName, profileStatus, verificationStatus, updatedAt, ...(publishedAt === undefined ? {} : { publishedAt }) };
+}
+
+function normalizeCompanySearch(search?: string) {
+  const input = search?.trim().slice(0, MAXIMUM_COMPANY_DISPLAY_NAME_LENGTH);
+  if (!input) return undefined;
+  return input.match(/[\p{L}\p{N}]+/gu)?.slice(0, 16).join(" ") ?? "";
 }
 
 const managedContactValidator = v.object({
@@ -295,7 +303,8 @@ export const listCompanies = query({
   returns: paginationResultValidator(adminListItemValidator),
   handler: async (ctx, { profileStatus, search, paginationOpts }) => {
     await requirePermission(ctx, "companies.manage");
-    const term = search?.trim().slice(0, MAXIMUM_COMPANY_DISPLAY_NAME_LENGTH);
+    const term = normalizeCompanySearch(search);
+    if (term === "") return { page: [], isDone: true, continueCursor: "" };
     const companies = ctx.db.query("companies");
     const listings = term
       ? companies.withSearchIndex("search_display_name", (index) => {
@@ -321,7 +330,8 @@ export const listCompaniesPendingReviewAdmin = query({
   returns: paginationResultValidator(adminListItemValidator),
   handler: async (ctx, { paginationOpts, search }) => {
     await requireCompanyPublisher(ctx);
-    const term = search?.trim().slice(0, MAXIMUM_COMPANY_DISPLAY_NAME_LENGTH);
+    const term = normalizeCompanySearch(search);
+    if (term === "") return { page: [], isDone: true, continueCursor: "" };
     const pending = ctx.db.query("companies");
     const result = await (term
       ? pending.withSearchIndex("search_display_name", (q) =>
@@ -351,9 +361,11 @@ export const getCompanyPublicationReviewBySlug = query({
     if (!company) return null;
 
     const canBrowsePublished = permissionKeys.has("companies.manage");
+    const { profile, revision } = await loadCompanyPublicationReview(ctx, company, locale);
     return {
-      ...await loadPublicCompanyProfile(ctx, company, locale),
+      ...profile,
       companyId: company._id,
+      revision,
       profileStatus: company.profileStatus,
       verificationStatus: company.verificationStatus,
       createdAt: company._creationTime,

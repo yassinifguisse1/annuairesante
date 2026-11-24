@@ -4,6 +4,7 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 
+import { leadMonthBoundary } from "../../lib/lead-calendar";
 import { query } from "../_generated/server";
 import { appLocaleValidator } from "../localization";
 import { requireActiveCountryUser } from "../users/helpers";
@@ -54,7 +55,7 @@ export const getLeadOverview = query({
     const year = month.getUTCFullYear();
     const monthIndex = month.getUTCMonth();
     if (year < 1970 || year > 9999 || monthStart !== Date.UTC(year, monthIndex, 1)) {
-      leadError("INVALID_MONTH", "Provide the start of a UTC calendar month.");
+      leadError("INVALID_MONTH", "Provide a calendar month key.");
     }
 
     const readLimit = overviewCountLimit + 1;
@@ -66,10 +67,14 @@ export const getLeadOverview = query({
           q.eq("companyId", provider.id).eq("status", "new"),
         ).take(readLimit);
 
-    const months = Array.from({ length: overviewMonthCount }, (_, index) => {
+    const monthKeys = Array.from({ length: overviewMonthCount + 1 }, (_, index) => {
       const offset = index - overviewMonthCount + 1;
-      const start = Date.UTC(year, monthIndex + offset, 1);
-      const end = Date.UTC(year, monthIndex + offset + 1, 1);
+      return Date.UTC(year, monthIndex + offset, 1);
+    });
+    const starts = monthKeys.map(leadMonthBoundary);
+    const months = monthKeys.slice(0, overviewMonthCount).map((key, index) => {
+      const start = starts[index]!;
+      const end = starts[index + 1]!;
       const rows = provider.kind === "professional"
         ? ctx.db.query("leads").withIndex("by_professional_and_created", (q) =>
             q.eq("professionalId", provider.id).gte("createdAt", start).lt("createdAt", end),
@@ -77,7 +82,7 @@ export const getLeadOverview = query({
         : ctx.db.query("leads").withIndex("by_company_and_created", (q) =>
             q.eq("companyId", provider.id).gte("createdAt", start).lt("createdAt", end),
           ).take(readLimit);
-      return rows.then((page) => ({ ...overviewCount(page), monthStart: start }));
+      return rows.then((page) => ({ ...overviewCount(page), monthStart: key }));
     });
 
     const [newRows, monthCounts] = await Promise.all([newLeads, Promise.all(months)]);
