@@ -16,7 +16,6 @@ import {
   UserRound,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef, type MouseEvent } from "react";
 
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
@@ -25,6 +24,7 @@ import { api } from "@/convex/_generated/api";
 import type { AdminNavigationItem } from "@/domain/admin-navigation";
 import { Link, usePathname } from "@/i18n/navigation";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
+import { attachNavigationDisclosure } from "@/lib/navigation-disclosure";
 import { cn } from "@/lib/utils";
 import { pathnames } from "@/routing/pathnames";
 
@@ -57,14 +57,6 @@ export function AdminSidebar({
   const canLoadAccount = shouldSubscribeToPrivateQuery({ isAuthenticated, isAuthLoading: isLoading, isSigningOut });
   const accountContext = useQuery(api.workspace.queries.getMyAccountContext, canLoadAccount ? {} : "skip");
   const hasProviderActivities = (accountContext?.providerActivityCount ?? 0) > 0;
-  const disclosure = useRef<HTMLDetailsElement>(null);
-  const trigger = useRef<HTMLElement>(null);
-
-  function closeMobileNavigation(restoreFocus = false) {
-    if (!disclosure.current?.open) return;
-    disclosure.current.open = false;
-    if (restoreFocus) trigger.current?.focus();
-  }
 
   function navigation() {
     return (
@@ -84,11 +76,6 @@ export function AdminSidebar({
                     active ? "bg-[#23504e] text-white" : "text-[#d6e8e6] hover:bg-[#1c4245] hover:text-white",
                   )}
                   href={href}
-                  onClick={(event) => {
-                    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                      closeMobileNavigation(true);
-                    }
-                  }}
                 >
                   <Icon aria-hidden="true" className={cn("shrink-0", active && "text-[#a0eadb]")} size={18} />
                   {t(`sections.${key}`)}
@@ -101,23 +88,11 @@ export function AdminSidebar({
     );
   }
 
-  function closeProfileOnNavigate(event: MouseEvent<HTMLAnchorElement>) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.currentTarget.closest("details")?.removeAttribute("open");
-    closeMobileNavigation(true);
-  }
-
   function profileMenu() {
     return (
       <details
         className="group/profile"
-        onKeyDown={(event) => {
-          if (event.key !== "Escape" || !event.currentTarget.open) return;
-          event.preventDefault();
-          event.stopPropagation();
-          event.currentTarget.open = false;
-          event.currentTarget.querySelector("summary")?.focus();
-        }}
+        ref={attachNavigationDisclosure}
       >
         <summary className={cn("flex min-h-11 min-w-0 cursor-pointer list-none items-center gap-2.5 rounded-xl px-2 py-2 touch-manipulation hover:bg-[#1c4245] [&::-webkit-details-marker]:hidden", focusClass)}>
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#21504f] text-[#a0eadb]">
@@ -132,12 +107,12 @@ export function AdminSidebar({
           <ChevronDown aria-hidden="true" className="shrink-0 group-open/profile:rotate-180" size={16} />
         </summary>
         <div className="mt-1 grid gap-1">
-          <Link className={profileLinkClass} href={pathnames.workspaceAccount} onClick={closeProfileOnNavigate}>
+          <Link className={profileLinkClass} href={pathnames.workspaceAccount}>
             <Settings aria-hidden="true" className="shrink-0" size={17} />
             {nav("accountSettings")}
           </Link>
           {hasProviderActivities && (
-            <Link className={profileLinkClass} href={pathnames.workspaceHome} onClick={closeProfileOnNavigate}>
+            <Link className={profileLinkClass} href={pathnames.workspaceHome}>
               <BriefcaseBusiness aria-hidden="true" className="shrink-0" size={17} />
               {nav("providerWorkspace")}
             </Link>
@@ -181,15 +156,9 @@ export function AdminSidebar({
 
       <details
         className="group min-[960px]:hidden"
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && disclosure.current?.open) {
-            event.preventDefault();
-            closeMobileNavigation(true);
-          }
-        }}
-        ref={disclosure}
+        ref={attachNavigationDisclosure}
       >
-        <summary className={cn("flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold touch-manipulation hover:bg-[#1c4245] [&::-webkit-details-marker]:hidden", focusClass)} ref={trigger}>
+        <summary className={cn("flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold touch-manipulation hover:bg-[#1c4245] [&::-webkit-details-marker]:hidden", focusClass)}>
           <Menu aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={19} />
           {t("dashboard.navigation")}
           <ChevronDown aria-hidden="true" className="ms-auto shrink-0 group-open:rotate-180" size={18} />

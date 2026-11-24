@@ -23,13 +23,11 @@ function SidebarLink({
   href,
   label,
   active,
-  onNavigate,
   children,
 }: {
   href: string;
   label: string;
   active: boolean;
-  onNavigate?: (() => void) | undefined;
   children?: ReactNode;
 }) {
   return (
@@ -37,7 +35,6 @@ function SidebarLink({
       aria-current={active ? "page" : undefined}
       className={cn(itemBase, active ? itemActive : itemIdle)}
       href={href}
-      onClick={onNavigate}
     >
       {children}
       <span className="min-w-0 wrap-anywhere" dir="auto">{label}</span>
@@ -67,12 +64,10 @@ export function AccountSidebar({
   model,
   currentPath,
   displayName,
-  onNavigate,
 }: {
   model: AccountNavModel;
   currentPath: string;
   displayName: string;
-  onNavigate?: (() => void) | undefined;
 }) {
   const t = useTranslations();
   const provider = useTranslations("provider");
@@ -91,7 +86,6 @@ export function AccountSidebar({
               href={item.href}
               key={item.key}
               label={t(item.labelKey as never)}
-              onNavigate={onNavigate}
             />
           ))}
         </div>
@@ -107,7 +101,6 @@ export function AccountSidebar({
                 active={isAccountNavItemActive(currentPath, item)}
                 href={item.href}
                 label={t(item.labelKey as never)}
-                onNavigate={onNavigate}
               />
             </li>
           ))}
@@ -124,7 +117,6 @@ export function AccountSidebar({
                 active={isAccountNavItemActive(currentPath, activity)}
                 href={activity.href}
                 label={activity.label}
-                onNavigate={onNavigate}
               >
                 <span aria-hidden="true" className="inline-block size-1.5 shrink-0 rounded-full bg-[#a0eadb]" />
               </SidebarLink>
@@ -135,7 +127,6 @@ export function AccountSidebar({
               active={isAddingActivity}
               href={model.addActivityHref}
               label={nav("addActivity")}
-              onNavigate={onNavigate}
             >
               <Plus aria-hidden="true" className="shrink-0" size={15} strokeWidth={2.2} />
             </SidebarLink>
@@ -150,7 +141,6 @@ export function AccountSidebar({
               })}
               href={model.administrationHref}
               label={nav("administration")}
-              onNavigate={onNavigate}
             >
               <ShieldCheck aria-hidden="true" className="shrink-0" size={15} strokeWidth={2} />
             </SidebarLink>

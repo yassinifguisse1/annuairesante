@@ -71,14 +71,9 @@ export function ReasonConfirmDialog({
       <dialog
         aria-describedby={descriptionId}
         aria-labelledby={titleId}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overscroll-contain rounded-[1.35rem] border border-[#142d3220] bg-white p-0 text-[#142d32] shadow-[0_28px_90px_rgba(20,45,50,0.3)] backdrop:bg-[#142d3266]"
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none place-items-center overflow-hidden bg-transparent p-4 text-[#142d32] open:grid backdrop:bg-[#142d3266]"
         onCancel={(event) => {
           if (busy) event.preventDefault();
-        }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) {
-            close();
-          }
         }}
         onClose={() => {
           setReason("");
@@ -88,7 +83,7 @@ export function ReasonConfirmDialog({
         ref={dialogRef}
       >
         <form
-          className="p-6 min-[560px]:p-7"
+          className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-[1.35rem] border border-[#142d3220] bg-white p-6 shadow-[0_28px_90px_rgba(20,45,50,0.3)] min-[560px]:p-7"
           onSubmit={(event) => {
             event.preventDefault();
             if (busy) return;
@@ -170,6 +165,14 @@ export function ReasonConfirmDialog({
             </button>
           </div>
         </form>
+        <button
+          aria-label={cancelLabel}
+          className="absolute inset-0 size-full bg-transparent"
+          disabled={busy}
+          onClick={close}
+          tabIndex={-1}
+          type="button"
+        />
       </dialog>
     </>
   );

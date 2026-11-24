@@ -3,25 +3,13 @@
 import { Menu, X } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { attachNavigationDisclosure } from "@/lib/navigation-disclosure";
+
 export function MobileSiteMenu({ label, children }: { label: string; children: ReactNode }) {
   return (
     <details
       className="group/menu col-start-3 justify-self-end min-[1440px]:hidden"
-      onClick={(event) => {
-        if (!(event.target instanceof Element) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        if (event.target.closest("a[href]")) {
-          event.currentTarget.open = false;
-          event.currentTarget.querySelector("summary")?.focus();
-        }
-      }}
-      onKeyDown={(event) => {
-        const menu = event.currentTarget;
-        if (event.key !== "Escape" || !menu.open || !(event.target instanceof Element)) return;
-        if (event.target.closest("details") !== menu) return;
-        event.preventDefault();
-        menu.open = false;
-        menu.querySelector("summary")?.focus();
-      }}
+      ref={attachNavigationDisclosure}
     >
       <summary
         aria-label={label}
