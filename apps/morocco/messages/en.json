@@ -15,6 +15,7 @@
     "mainNav": "Main Navigation",
     "openMenu": "Open Main Menu",
     "myWorkspace": "My workspace",
+    "providerWorkspace": "My provider workspace",
     "accountSettings": "Account settings",
     "accountMenu": "Account",
     "accountNavigation": "Account navigation",
@@ -121,6 +122,51 @@
       "deniedEyebrow": "Access Denied",
       "deniedTitle": "You Don’t Have Access to Administration",
       "deniedDescription": "This account is authenticated, but it has not been granted any active administrative permission.",
+      "dashboard": {
+        "title": "Admin Overview",
+        "description": "Track pending reviews and publication queues in Morocco.",
+        "workspace": "Morocco workspace",
+        "navigation": "Admin navigation",
+        "metrics": "Review statistics",
+        "cappedDisplay": "{count}+",
+        "cappedAccessible": "More than {count}",
+        "stats": {
+          "moderation": "Awaiting publication",
+          "verification": "Verification requests pending",
+          "claims": "Claims pending",
+          "published": "Published professionals"
+        },
+        "reviewTitle": "Pending Reviews",
+        "reviewDescription": "Oldest updates first, with up to three items per queue.",
+        "queueEmpty": "Nothing is awaiting review.",
+        "queues": {
+          "moderation": "Professional publication",
+          "verification": "Verification requests",
+          "claims": "Ownership claims"
+        },
+        "links": {
+          "moderation": "Review professionals",
+          "verification": "Review requests",
+          "claims": "Review claims"
+        },
+        "filteredLinks": {
+          "verification": {
+            "professional": "Review professional verifications",
+            "company": "Review company verifications"
+          },
+          "claims": {
+            "professional": "Review professional claims",
+            "company": "Review company claims"
+          }
+        },
+        "targets": {
+          "professional": "Professional listing",
+          "company": "Company listing"
+        },
+        "unavailableTitle": "Administration data is unavailable",
+        "unavailableDescription": "Reload this page to try again.",
+        "noQueues": "No review queues are available for your permissions."
+      },
       "sections": {
         "overview": "Overview",
         "professionals": "Professionals",
@@ -130,7 +176,92 @@
         "content": "Content",
         "claims": "Claims",
         "teamAccess": "Team & Access",
-        "audit": "Audit"
+        "audit": "Audit",
+        "activity": "Activity"
+      },
+      "activity": {
+        "title": "Recent Activity",
+        "description": "Browse up to the latest {limit, number} events in the areas you can access.",
+        "search": "Search activity",
+        "searchPlaceholder": "Event or listing name",
+        "category": "Category",
+        "allCategories": "All categories",
+        "columns": {
+          "event": "Event",
+          "kind": "Category",
+          "target": "Listing",
+          "date": "Date and time"
+        },
+        "kinds": {
+          "claim": "Claims",
+          "verification": "Verification",
+          "authorization": "Access and permissions"
+        },
+        "noTarget": "—",
+        "noMatches": "No events match these filters.",
+        "results": "{count, plural, one {# event} other {# events}}",
+        "page": "Page {current, number} of {total, number}",
+        "previous": "Previous",
+        "next": "Next",
+        "empty": "No recent activity in the areas you can access.",
+        "authorizationActivity": "Authorization change recorded",
+        "claimActivity": {
+          "approved": "Claim approved",
+          "rejected": "Claim rejected"
+        },
+        "verificationActivity": {
+          "approved": "Verification approved",
+          "rejected": "Verification rejected",
+          "revoked": "Verification revoked"
+        },
+        "detail": {
+          "metadataTitle": "Activity details",
+          "back": "Back to Activity",
+          "summary": "Event details",
+          "actor": "Reviewed or recorded by",
+          "notRecorded": "Not recorded",
+          "account": "Affected account",
+          "source": "Source",
+          "role": "Role",
+          "permission": "Permission",
+          "reason": "Decision reason",
+          "previousVerification": "Previous verification",
+          "nextVerification": "Verification after revocation",
+          "openClaims": "Open Claims",
+          "openVerification": "Open Verification",
+          "sources": {
+            "trusted_bootstrap": "Initial setup",
+            "owner_api": "Administration",
+            "invitation_acceptance": "Invitation acceptance"
+          },
+          "auditActions": {
+            "worker": {
+              "invited": "Staff member invited",
+              "activated": "Staff account activated",
+              "suspended": "Staff account suspended",
+              "reactivated": "Staff account reactivated"
+            },
+            "country_access": {
+              "granted": "Country access granted",
+              "revoked": "Country access revoked"
+            },
+            "invitation": {
+              "revoked": "Invitation revoked"
+            },
+            "role": {
+              "granted": "Role granted",
+              "revoked": "Role revoked"
+            },
+            "permission": {
+              "granted": "Permission granted",
+              "revoked": "Permission revoked"
+            },
+            "ownership": {
+              "granted": "Ownership granted",
+              "revoked": "Ownership revoked"
+            }
+          }
+        }
       }
     }
   },
@@ -258,10 +389,10 @@
       "metaDescription": "Private publication queue for Professional listings awaiting review.",
       "backToAdmin": "Back to administration",
       "eyebrow": "Professional publication",
-      "title": "Publish professionals",
+      "title": "Professional Listings",
       "lead": "{name}, review pending Professional listings and publish those that are ready for the public directory.",
       "queueTitle": "Pending review",
-      "queueHelp": "Only listings submitted for review appear here. Publication does not verify the listing.",
+      "queueHelp": "Check the listing details before publishing.",
       "loading": "Loading queue…",
       "empty": "No professionals are awaiting publication.",
       "loadMore": "Load more",
@@ -292,7 +423,18 @@
         "forbidden": "You do not have permission to publish professionals.",
         "archived": "Archived professionals cannot be published.",
         "generic": "Publication failed. Refresh the queue and try again."
-      }
+      },
+      "intro": "Review professional listings and publish those ready for the public directory.",
+      "viewsLabel": "Professional listings view",
+      "publishedTitle": "Published",
+      "browsePublished": "Browse published listings",
+      "emptyDescription": "Profiles submitted for publication will appear here.",
+      "publishedEmpty": "No published professionals",
+      "publishedEmptyDescription": "Published profiles will appear here once they are visible in the directory.",
+      "loaded": "{count, plural, one {# listing loaded} other {# listings loaded}}",
+      "updated": "Updated {date}",
+      "listingDetails": "Listing details",
+      "viewPublicProfile": "View public profile"
     }
   },
   "publicDirectory": {
@@ -1303,6 +1445,27 @@
         "unavailable": "The published listing is no longer available.",
         "inactive": "The claimant account must be active.",
         "generic": "The action failed. Check the status and try again."
+      },
+      "intro": "Review ownership requests for existing listings. Confirm the claimant’s identity or authority before granting access.",
+      "queueSelection": "{type} · {status}",
+      "loaded": "{count, plural, one {# claim loaded} other {# claims loaded}}",
+      "emptyAll": "No claims submitted",
+      "emptyDescription": "Ownership requests for this listing type will appear here.",
+      "filteredEmptyDescription": "Check other statuses for this listing type.",
+      "showAllStatuses": "Show all statuses",
+      "claimDetails": "Claim details",
+      "listingSlug": "Listing slug",
+      "submissionDate": "Submitted {date}",
+      "decisionReason": "Decision reason",
+      "informationDialogTitle": "Request more information",
+      "informationDialogDescription": "Tell the claimant what information is needed to verify their identity or authority.",
+      "rejectDialogDescription": "The claimant will see the reason for this decision.",
+      "reasonLength": "Enter 5 to 2,000 characters.",
+      "notices": {
+        "approved": "Claim approved. Owner access was granted.",
+        "superseded": "The listing is already managed. The claim was superseded.",
+        "rejected": "Claim rejected.",
+        "informationRequested": "More information requested."
       }
     }
   },
@@ -1386,7 +1549,7 @@
       "metaDescription": "Private review queue for professional and company verification requests.",
       "backToAdmin": "Back to administration",
       "eyebrow": "Private administration",
-      "title": "Review verifications",
+      "title": "Verification Reviews",
       "lead": "{name}, review the private documents before changing verification status.",
       "filters": "Verification queue filters",
       "typeFilter": "Listing type",
@@ -1465,7 +1628,21 @@
         "inactive": "The submitter account must be active.",
         "owner": "Only the owner can manage this request.",
         "generic": "The action failed. Check the status and try again."
-      }
+      },
+      "intro": "Review identity and professional documents for professionals and companies.",
+      "queueSelection": "{type} · {status}",
+      "loaded": "{count, plural, one {# request loaded} other {# requests loaded}}",
+      "filteredEmptyDescription": "Check other statuses for this listing type.",
+      "emptyDescription": "Submitted verification requests for this listing type will appear here.",
+      "showAllStatuses": "Show all statuses",
+      "revocationHistory": "Revocation history",
+      "requestDetails": "Request details",
+      "submissionDate": "Submitted {date}",
+      "documents": "Supporting documents",
+      "noDocuments": "No documents attached.",
+      "informationDialogTitle": "Request more information",
+      "informationDialogDescription": "Tell the submitter which details or documents to provide.",
+      "rejectDialogDescription": "The submitter will see the reason for this decision."
     }
   },
   "provider": {
@@ -1487,6 +1664,7 @@
     "accessDeniedDescription": "This profile is not available in your workspace, or you are not allowed to manage it.",
     "hubEyebrow": "Account space",
     "hubGreeting": "Hello {name}",
+    "overviewLead": "Find care, manage your account, and follow your claims.",
     "hubTitle": "Your Annuaire Santé space",
     "hubLead": "These are the activities you manage on Annuaire Santé.",
     "emptyLead": "You haven’t added an activity yet.",
@@ -1497,12 +1675,15 @@
     "accountSettings": "Account settings",
     "activitiesEmptyLead": "You do not manage a healthcare activity yet.",
     "activitiesOptional": "Adding an activity is optional. You can do it at any time.",
+    "activityOverviewLead": "Create a listing for your healthcare practice or company whenever you’re ready.",
     "addProfessionalActivity": "Add a professional profile",
     "addCompanyActivity": "Add a company",
     "addAnotherActivity": "Add another activity",
     "alreadyListed": "Already listed on Annuaire Santé?",
     "overview": "Overview",
     "myClaims": "My claims",
+    "claimsOverviewLead": "Request access to an existing listing or track your claims.",
+    "viewMyClaims": "View my claims",
     "navPersonal": "Personal",
     "navDiscover": "Discover",
     "quickAccess": "Quick access",

@@ -6,7 +6,7 @@ import {
 import { v } from "convex/values";
 
 import { query } from "../_generated/server";
-import { requirePermission } from "../authorization/helpers";
+import { hasPermission, requirePermission } from "../authorization/helpers";
 import { appLocaleValidator } from "../localization";
 import {
   loadPublicProfessionalCard,
@@ -412,10 +412,13 @@ export const listSpokenLanguages = query({
 
 export const getMyProfessionalPublishAdminAccess = query({
   args: {},
-  returns: v.object({ displayName: v.string() }),
+  returns: v.object({ displayName: v.string(), canBrowsePublished: v.boolean() }),
   handler: async (ctx) => {
     const user = await requireProfessionalPublisher(ctx);
-    return { displayName: user.displayName };
+    return {
+      displayName: user.displayName,
+      canBrowsePublished: await hasPermission(ctx, user._id, "professionals.manage"),
+    };
   },
 });
 

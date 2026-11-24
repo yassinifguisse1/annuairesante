@@ -4,6 +4,15 @@
     "lib": ["DOM", "ES2022"],
     "types": ["node"]
   },
+  "files": [
+    "./adminOverview/adminOverview.test.ts",
+    "./editorial/editorial.test.ts",
+    "./leads/leads.test.ts",
+    "./leads/submitPublicLead.test.ts",
+    "./providers/selfService.test.ts",
+    "./studio/studio.test.ts",
+    "./workspace/postLoginDestination.test.ts"
+  ],
   "include": ["./**/*.ts"],
-  "exclude": ["./_generated"]
+  "exclude": ["./_generated", "./**/*.test.ts"]
 }

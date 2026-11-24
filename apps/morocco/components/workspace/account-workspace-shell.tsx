@@ -1,13 +1,11 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { LoaderCircle, Menu, X } from "lucide-react";
+import { ChevronDown, LoaderCircle, Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   createContext,
   useContext,
-  useEffect,
-  useState,
   type ReactNode,
 } from "react";
 
@@ -15,6 +13,11 @@ import { AccountSidebar } from "@/components/workspace/account-sidebar";
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { RequireAuth } from "@/components/workspace/require-auth";
+import {
+  workspaceFixedSidebarClassName,
+  workspaceSidebarLayoutClassName,
+  workspaceSidebarSurfaceClassName,
+} from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import type {
   AccountDashboardActivity,
@@ -24,6 +27,7 @@ import type {
 import { buildAccountNavigation } from "@/domain/account-navigation";
 import { usePathname } from "@/i18n/navigation";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
+import { attachNavigationDisclosure } from "@/lib/navigation-disclosure";
 
 type AccountWorkspaceData = {
   currentUser: AccountDashboardUser;
@@ -49,7 +53,7 @@ export function useAccountWorkspace(): AccountWorkspaceData {
 
 /**
  * Universal authenticated dashboard shell: a persistent account sidebar on
- * desktop, an accessible drawer on mobile, and a main content region. Wraps
+ * desktop and a collapsible menu on mobile. Wraps
  * `/espace`, `/espace/compte`, and `/espace/revendications` so the account
  * navigation stays visible across them. Navigation only — server-side
  * authorization remains the source of truth for every route it links to.
@@ -102,16 +106,6 @@ function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
     queryArgs,
   );
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setMenuOpen(false);
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [menuOpen]);
 
   if (
     currentUser === undefined ||
@@ -127,76 +121,32 @@ function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
     hasAdminAccess: accountContext.hasAdminAccess,
   });
   const data: AccountWorkspaceData = { currentUser, activities, accountContext };
-  const closeMenu = () => setMenuOpen(false);
-
   return (
     <AccountWorkspaceContext.Provider value={data}>
-      <div className="mx-auto grid w-full max-w-[1200px] gap-6 px-4 py-6 min-[1024px]:grid-cols-[16rem_minmax(0,1fr)] min-[1024px]:px-6">
-        <aside className="hidden min-[1024px]:block">
-          <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-[1.35rem] border border-[#142d3214] bg-white p-4">
-            <AccountSidebar
-              currentPath={pathname}
-              displayName={currentUser.displayName}
-              model={model}
-            />
-          </div>
-        </aside>
-
-        <div className="flex items-center justify-between gap-3 min-[1024px]:hidden">
-          <p className="text-[0.72rem] font-[740] tracking-[0.12em] text-[#087f78] uppercase">
-            {provider("hubTitle")}
-          </p>
-          <button
-            aria-controls="account-drawer"
-            aria-expanded={menuOpen}
-            aria-label={provider("openDashboardMenu")}
-            className="grid size-11 place-items-center rounded-full border border-[#142d321c] bg-white text-[#142d32] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
-            onClick={() => setMenuOpen(true)}
-            type="button"
-          >
-            <Menu aria-hidden="true" size={20} />
-          </button>
-        </div>
-
-        <main className="min-w-0">{children}</main>
-      </div>
-
-      {menuOpen ? (
-        <div className="fixed inset-0 z-[120] min-[1024px]:hidden">
-          <button
-            aria-label={provider("closeDashboardMenu")}
-            className="absolute inset-0 bg-[#142d32]/40"
-            onClick={closeMenu}
-            tabIndex={-1}
-            type="button"
-          />
-          <div
-            aria-label={provider("dashboardNav")}
-            aria-modal="true"
-            className="absolute inset-inline-start-0 top-0 flex h-full w-[min(20rem,calc(100vw-3rem))] flex-col overflow-y-auto bg-[#fcfcfa] p-4 shadow-[0_18px_45px_rgba(35,65,67,0.22)]"
-            id="account-drawer"
-            role="dialog"
-          >
-            <div className="mb-2 flex justify-end">
-              <button
-                aria-label={provider("closeDashboardMenu")}
-                autoFocus
-                className="grid size-10 place-items-center rounded-full border border-[#142d321c] bg-white text-[#142d32] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
-                onClick={closeMenu}
-                type="button"
-              >
-                <X aria-hidden="true" size={18} />
-              </button>
+      <div className={workspaceSidebarLayoutClassName} data-workspace-sidebar>
+        <div className="min-w-0">
+          <aside className={`rounded-2xl p-2 shadow-[0_12px_36px_rgba(18,50,54,0.12)] ${workspaceSidebarSurfaceClassName} ${workspaceFixedSidebarClassName}`}>
+            <div className="hidden h-full min-[960px]:block">
+              <AccountSidebar currentPath={pathname} displayName={currentUser.displayName} model={model} />
             </div>
-            <AccountSidebar
-              currentPath={pathname}
-              displayName={currentUser.displayName}
-              model={model}
-              onNavigate={closeMenu}
-            />
-          </div>
+            <details
+              className="group min-[960px]:hidden"
+              ref={attachNavigationDisclosure}
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold touch-manipulation hover:bg-[#1c4245] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8aead7] [&::-webkit-details-marker]:hidden">
+                <Menu aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={19} />
+                {provider("dashboardNav")}
+                <ChevronDown aria-hidden="true" className="ms-auto shrink-0 group-open:rotate-180" size={18} />
+              </summary>
+              <div className="mt-2 border-t border-white/15 px-1 pt-3 pb-1">
+                <AccountSidebar currentPath={pathname} displayName={currentUser.displayName} model={model} />
+              </div>
+            </details>
+          </aside>
         </div>
-      ) : null}
+
+        <div className="w-full min-w-0 max-w-[80rem]">{children}</div>
+      </div>
     </AccountWorkspaceContext.Provider>
   );
 }

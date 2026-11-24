@@ -1,17 +1,35 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BedDouble,
+  Building2,
+  ClipboardList,
+  HandHeart,
+  Plus,
+  Settings,
+  ShieldCheck,
+  Stethoscope,
+  UserRound,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { ProviderStatusBadge } from "@/components/workspace/provider-status-badge";
+import { Badge } from "@/components/ui/badge";
 import {
-  cardClassName,
-  primaryButtonClassName,
-  secondaryButtonClassName,
-} from "@/components/workspace/workspace-styles";
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { ProviderStatusBadge } from "@/components/workspace/provider-status-badge";
+import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { deriveAccountDashboard } from "@/domain/account-activity";
 import type { ProviderProfileStatus } from "@/domain/provider-completeness";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 import { pathnames } from "@/routing/pathnames";
 
 export type AccountDashboardActivity = {
@@ -33,17 +51,43 @@ export type AccountDashboardContext = {
   providerActivityCount: number;
 };
 
-/**
- * Universal personal dashboard for `/{locale}/espace`.
- *
- * Renders for every authenticated account — Authenticated Visitor, Provider
- * member, admin, or any combination — from the same composition. It never
- * treats the account as a "Professional" or "Company" account; those are
- * memberships surfaced in the activities section. Extension point: future
- * client modules (saved listings, requests, messages, appointments) slot in as
- * additional sections between the personal account section and the activities
- * section once real backends exist.
- */
+const discoverCards = [
+  {
+    label: "findProfessional",
+    href: pathnames.professionalsHub,
+    icon: Stethoscope,
+    accent: "bg-[#e5f4ee] text-[#0d695e]",
+  },
+  {
+    label: "findCompany",
+    href: pathnames.companiesHub,
+    icon: Building2,
+    accent: "bg-[#eaf0fa] text-[#375784]",
+  },
+  {
+    label: "findEquipment",
+    href: pathnames.equipmentHub,
+    icon: BedDouble,
+    accent: "bg-[#fff0dc] text-[#85521e]",
+  },
+  {
+    label: "findHomeCare",
+    href: pathnames.homeCareHub,
+    icon: HandHeart,
+    accent: "bg-[#f8ebeb] text-[#8a494b]",
+  },
+] as const;
+
+const focusClassName =
+  "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#09645f]";
+const textLinkClassName = cn(
+  "inline-flex min-h-11 w-fit items-center gap-2 rounded-md text-sm font-semibold text-[#09645f] underline-offset-4 hover:underline",
+  focusClassName,
+);
+const iconTileClassName = "grid size-10 shrink-0 place-items-center rounded-xl";
+const sectionTitleClassName =
+  "ltr:font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl leading-tight font-semibold text-[#142d32]";
+
 export function AccountDashboard({
   currentUser,
   activities,
@@ -54,240 +98,179 @@ export function AccountDashboard({
   accountContext: AccountDashboardContext;
 }) {
   const t = useTranslations("provider");
-  const sections = deriveAccountDashboard(accountContext);
-
-  const professionals = activities.filter(
-    (activity) => activity.type === "professional",
-  );
-  const companies = activities.filter(
-    (activity) => activity.type === "company",
-  );
-
-  const discoverCards = [
-    { key: "professionals", href: pathnames.professionalsHub, label: t("findProfessional") },
-    { key: "companies", href: pathnames.companiesHub, label: t("findCompany") },
-    { key: "equipment", href: pathnames.equipmentHub, label: t("findEquipment") },
-    { key: "homeCare", href: pathnames.homeCareHub, label: t("findHomeCare") },
-  ];
+  const { hasActivities, showAdministration } = deriveAccountDashboard(accountContext);
 
   return (
-    <div className="grid w-full max-w-[60rem] gap-6">
-      {/* A. Header */}
-      <header>
-        <p className="text-[0.72rem] font-[740] tracking-[0.14em] text-[#087f78] uppercase">
-          {t("hubGreeting", { name: currentUser.displayName })}
-        </p>
-        <h1 className="mt-2 font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(1.9rem,4vw,2.6rem)] font-medium tracking-[-0.045em] text-[#171d1f]">
-          {t("hubTitle")}
+    <div className="@container grid w-full min-w-0 gap-5 sm:gap-6">
+      <header className="relative isolate overflow-hidden rounded-[1.35rem] bg-[#123236] px-5 py-7 text-white sm:px-8 sm:py-9">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute -end-24 -top-40 size-[26rem] rounded-full border border-[#a0eadb]/15 bg-[#1d494a]/45 shadow-[0_0_0_2rem_#a0eadb0a,0_0_0_4rem_#a0eadb08]" />
+          <div className="absolute -end-12 -top-24 size-64 rounded-full border border-[#a0eadb]/20 bg-[#2b6160]/35" />
+        </div>
+        <h1 className="max-w-3xl ltr:font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(2rem,4vw,3rem)] leading-[1.12] font-semibold wrap-anywhere ltr:tracking-tight">
+          {t("hubGreeting", { name: `\u2068${currentUser.displayName}\u2069` })}
         </h1>
+        <p className="mt-2 max-w-xl text-pretty text-sm leading-relaxed text-[#d6e9e6] sm:text-base">
+          {t("overviewLead")}
+        </p>
       </header>
 
-      {/* B. Personal account */}
-      <section
-        aria-labelledby="account-section-title"
-        className={`${cardClassName} border-[#087f7830] bg-[#f4fbf9]`}
-      >
-        <p className="text-[0.72rem] font-[740] tracking-[0.14em] text-[#087f78] uppercase">
-          {t("accountSectionEyebrow")}
-        </p>
-        <h2
-          className="mt-2 flex items-center gap-2 font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.4rem] font-medium text-[#171d1f]"
-          id="account-section-title"
-        >
-          <span
-            aria-hidden="true"
-            className="inline-block size-2.5 rounded-full bg-[#0f6b54]"
-          />
-          {t("accountReady")}
-        </h2>
-        <div className="mt-4 grid gap-1">
-          <p className="break-words text-base font-semibold text-[#171d1f]">
-            {currentUser.displayName}
-          </p>
-          <p className="break-all text-sm text-[#567176]" dir="auto">{currentUser.email}</p>
-        </div>
-        <p className="mt-3 max-w-[44rem] text-sm leading-6 text-[#567176]">
-          {t("accountReadyLead")}
-        </p>
-        <Link className={`${secondaryButtonClassName} mt-5 w-fit`} href={pathnames.workspaceAccount}>
-          {t("accountSettings")}
-        </Link>
-      </section>
-
-      {/* B2. Quick access / Discover */}
-      <section aria-labelledby="quick-access-title" className="grid gap-4">
-        <div>
-          <h2
-            className="text-lg font-[740] text-[#171d1f]"
-            id="quick-access-title"
-          >
+      <div className="grid min-w-0 items-start gap-5 sm:gap-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(17rem,0.6fr)] @3xl:grid-rows-[auto_1fr]">
+        <section aria-labelledby="quick-access-title" className="grid gap-3">
+          <h2 className={sectionTitleClassName} id="quick-access-title">
             {t("quickAccess")}
           </h2>
-          <p className="mt-1 text-sm text-[#567176]">{t("quickAccessLead")}</p>
-        </div>
-        <div className="grid gap-3 min-[560px]:grid-cols-2">
-          {discoverCards.map((card) => (
-            <Link
-              className={`${cardClassName} flex items-center justify-between gap-3 no-underline transition-colors hover:border-[#087f7859] hover:bg-[#f4fbf9] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]`}
-              href={card.href}
-              key={card.key}
-            >
-              <span className="font-semibold text-[#171d1f]">{card.label}</span>
-              <ArrowUpRight
-                aria-hidden="true"
-                className="shrink-0 text-[#087f78] rtl:-scale-x-100"
-                size={18}
-              />
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* C. Administration */}
-      {sections.showAdministration ? (
-        <section
-          aria-labelledby="administration-title"
-          className={`${cardClassName} border-[#087f7830] bg-[#f4fbf9]`}
-        >
-          <p className="text-[0.72rem] font-[740] tracking-[0.14em] text-[#087f78] uppercase">
-            {t("administrationEyebrow")}
-          </p>
-          <h2
-            className="mt-2 font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.4rem] font-medium text-[#171d1f]"
-            id="administration-title"
-          >
-            {t("administrationTitle")}
-          </h2>
-          <p className="mt-2 max-w-[44rem] text-sm leading-6 text-[#567176]">
-            {t("administrationDescription")}
-          </p>
-          <Link
-            className={`${primaryButtonClassName} mt-5 w-fit`}
-            href={pathnames.workspace.admin}
-          >
-            {t("openAdministration")}
-          </Link>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            {discoverCards.map(({ label, href, icon: Icon, accent }) => (
+              <Link
+                className={cn("group flex min-w-0 rounded-2xl", focusClassName)}
+                href={href}
+                key={label}
+              >
+                <Card className="flex w-full flex-col justify-between gap-4 p-3.5 transition-colors group-hover:border-[#8bc6ba] group-hover:bg-[#f7fcfa] sm:p-4">
+                  <div className="flex items-start justify-between gap-1">
+                    <span className={cn(iconTileClassName, accent)}>
+                      <Icon aria-hidden="true" size={20} strokeWidth={1.75} />
+                    </span>
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="shrink-0 text-[#3c6b6a] rtl:-scale-x-100"
+                      size={16}
+                    />
+                  </div>
+                  <span className="text-sm leading-snug font-semibold wrap-anywhere sm:text-base">
+                    {t(label)}
+                  </span>
+                </Card>
+              </Link>
+            ))}
+          </div>
         </section>
-      ) : null}
 
-      {/* D. My activities */}
-      <section aria-labelledby="activities-title" className="grid gap-4">
-        <h2
-          className="text-lg font-[740] text-[#171d1f]"
-          id="activities-title"
-        >
-          {t("myActivities")}
-        </h2>
+        <div className="grid min-w-0 gap-3.5 @3xl:row-span-2">
+          <section aria-labelledby="account-section-title">
+            <Card>
+              <CardHeader className="flex items-center gap-2.5">
+                <UserRound aria-hidden="true" className="shrink-0 text-[#09645f]" size={18} />
+                <CardTitle id="account-section-title">{t("accountSectionEyebrow")}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-1.5 pb-2">
+                <p className="leading-snug font-semibold wrap-anywhere"><bdi>{currentUser.displayName}</bdi></p>
+                <p className="text-sm wrap-anywhere text-[#50676b]"><bdi>{currentUser.email}</bdi></p>
+                <Badge className="mt-1 border-[#cce8dc] bg-[#edf7f2] text-[#14614e]">
+                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#168969]" />
+                  {t("accountReady")}
+                </Badge>
+              </CardContent>
+              <CardFooter className="pb-2">
+                <Link className={textLinkClassName} href={pathnames.workspaceAccount}>
+                  <Settings aria-hidden="true" className="shrink-0" size={16} />
+                  {t("accountSettings")}
+                </Link>
+              </CardFooter>
+            </Card>
+          </section>
 
-        {sections.hasActivities ? (
-          <div className="grid gap-6">
-            {professionals.length > 0 ? (
-              <section className="grid gap-3">
-                <h3 className="text-sm font-[740] tracking-[0.04em] text-[#567176] uppercase">
-                  {t("professionalProfiles")}
-                </h3>
-                <div className="grid gap-3">
-                  {professionals.map((activity) => (
-                    <ActivityCard activity={activity} key={activity.membershipId} />
-                  ))}
-                </div>
-              </section>
-            ) : null}
+          <section aria-labelledby="claim-title">
+            <Card>
+              <CardHeader className="flex items-center gap-2.5">
+                <ClipboardList aria-hidden="true" className="shrink-0 text-[#09645f]" size={18} />
+                <CardTitle id="claim-title">{t("myClaims")}</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-2 pb-1">
+                <CardDescription>{t("claimsOverviewLead")}</CardDescription>
+              </CardContent>
+              <CardFooter className="pb-2">
+                <Link className={textLinkClassName} href={pathnames.workspaceClaims}>
+                  {t("viewMyClaims")}
+                  <ArrowRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
+                </Link>
+              </CardFooter>
+            </Card>
+          </section>
 
-            {companies.length > 0 ? (
-              <section className="grid gap-3">
-                <h3 className="text-sm font-[740] tracking-[0.04em] text-[#567176] uppercase">
-                  {t("companyProfiles")}
-                </h3>
-                <div className="grid gap-3">
-                  {companies.map((activity) => (
-                    <ActivityCard activity={activity} key={activity.membershipId} />
-                  ))}
-                </div>
-              </section>
-            ) : null}
-          </div>
-        ) : (
-          <div className={cardClassName}>
-            <p className="text-[1.02rem] leading-7 text-[#29464b]">
-              {t("activitiesEmptyLead")}
-            </p>
-            <p className="mt-2 text-sm leading-6 text-[#567176]">
-              {t("activitiesOptional")}
-            </p>
-          </div>
-        )}
-
-        {/* E. Add / manage a healthcare activity */}
-        <div className={cardClassName}>
-          {sections.hasActivities ? (
-            <p className="text-sm font-[740] text-[#171d1f]">
-              {t("addAnotherActivity")}
-            </p>
-          ) : null}
-          <div
-            className={`grid gap-3 min-[560px]:grid-cols-2${sections.hasActivities ? " mt-3" : ""}`}
-          >
+          {showAdministration && (
             <Link
-              className={`${primaryButtonClassName} w-full`}
-              href="/espace/onboarding?type=professional"
+              className={cn("group rounded-2xl", focusClassName)}
+              href={pathnames.workspace.admin}
             >
-              {t("addProfessionalActivity")}
+              <Card className="flex min-h-12 items-center gap-2.5 px-5 py-2.5 text-sm font-semibold transition-colors group-hover:border-[#8bc6ba] group-hover:bg-[#f7fcfa]">
+                <ShieldCheck aria-hidden="true" className="shrink-0 text-[#09645f]" size={18} />
+                {t("openAdministration")}
+                <ArrowUpRight aria-hidden="true" className="ms-auto shrink-0 text-[#3c6b6a] rtl:-scale-x-100" size={16} />
+              </Card>
             </Link>
-            <Link
-              className={`${secondaryButtonClassName} w-full`}
-              href="/espace/onboarding?type=company"
-            >
-              {t("addCompanyActivity")}
-            </Link>
-          </div>
+          )}
         </div>
-      </section>
 
-      {/* F. Claim an existing listing */}
-      <section
-        aria-labelledby="claim-title"
-        className={`${cardClassName} flex flex-wrap items-center justify-between gap-3`}
-      >
-        <h2
-          className="text-base font-[740] text-[#171d1f]"
-          id="claim-title"
-        >
-          {t("alreadyListed")}
-        </h2>
-        <Link className={secondaryButtonClassName} href={pathnames.workspaceClaims}>
-          {t("claimExisting")}
-        </Link>
-      </section>
+        <section aria-labelledby="activities-title">
+          <Card>
+            <CardHeader>
+              <CardTitle className={sectionTitleClassName} id="activities-title">
+                {t("myActivities")}
+              </CardTitle>
+            </CardHeader>
+            {hasActivities ? (
+              <CardContent className="py-2">
+                <ul className="divide-y divide-[#e8eeec]">
+                  {activities.map((activity) => (
+                    <ActivityRow activity={activity} key={activity.membershipId} />
+                  ))}
+                </ul>
+              </CardContent>
+            ) : (
+              <CardContent className="pt-2">
+                <CardDescription>{t("activityOverviewLead")}</CardDescription>
+              </CardContent>
+            )}
+            <CardFooter className={cn("flex-wrap gap-2", hasActivities && "border-t border-[#e8eeec] pt-4")}>
+              <Link
+                className={cn(secondaryButtonClassName, "px-3.5")}
+                href={{ pathname: pathnames.workspaceOnboarding, query: { type: "professional" } }}
+              >
+                <Plus aria-hidden="true" className="shrink-0" size={16} />
+                {t("addProfessionalActivity")}
+              </Link>
+              <Link
+                className={cn(secondaryButtonClassName, "px-3.5")}
+                href={{ pathname: pathnames.workspaceOnboarding, query: { type: "company" } }}
+              >
+                <Plus aria-hidden="true" className="shrink-0" size={16} />
+                {t("addCompanyActivity")}
+              </Link>
+            </CardFooter>
+          </Card>
+        </section>
+      </div>
     </div>
   );
 }
 
-function ActivityCard({ activity }: { activity: AccountDashboardActivity }) {
+function ActivityRow({ activity }: { activity: AccountDashboardActivity }) {
   const t = useTranslations("provider");
-  const href =
-    activity.type === "professional"
-      ? pathnames.workspaceProfessional(activity.slug)
-      : pathnames.workspaceCompany(activity.slug);
-  const typeLabel =
-    activity.type === "professional" ? t("typeProfessional") : t("typeCompany");
+  const isProfessional = activity.type === "professional";
+  const Icon = isProfessional ? Stethoscope : Building2;
+  const href = isProfessional
+    ? pathnames.workspaceProfessional(activity.slug)
+    : pathnames.workspaceCompany(activity.slug);
 
   return (
-    <article className={cardClassName}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-medium text-[#171d1f]">
-            {activity.displayName}
-          </p>
-          <p className="mt-1 text-sm text-[#567176]">
-            {typeLabel} · {t(`role.${activity.role}` as never)}
-          </p>
-        </div>
-        <ProviderStatusBadge status={activity.profileStatus} />
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3">
+      <span className={cn(iconTileClassName, "bg-[#edf5f3] text-[#09645f]")}>
+        <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
+      </span>
+      <div className="min-w-0 basis-32 grow">
+        <p className="text-sm leading-snug font-semibold wrap-anywhere"><bdi>{activity.displayName}</bdi></p>
+        <p className="mt-0.5 text-sm leading-snug text-[#50676b]">
+          {t(isProfessional ? "typeProfessional" : "typeCompany")} · {t(`role.${activity.role}` as never)}
+        </p>
       </div>
-      <Link className={`${primaryButtonClassName} mt-5 w-fit`} href={href}>
+      <ProviderStatusBadge status={activity.profileStatus} />
+      <Link className={textLinkClassName} href={href}>
         {t("manage")}
+        <span className="sr-only"> <bdi>{activity.displayName}</bdi></span>
+        <ArrowUpRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={15} />
       </Link>
-    </article>
+    </li>
   );
 }

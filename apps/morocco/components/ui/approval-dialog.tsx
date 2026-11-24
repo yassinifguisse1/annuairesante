@@ -14,6 +14,7 @@ export function ApprovalDialog({
   cancelLabel,
   confirmLabel,
   disabled = false,
+  getErrorMessage,
   onConfirm,
 }: {
   triggerLabel: string;
@@ -22,19 +23,25 @@ export function ApprovalDialog({
   cancelLabel: string;
   confirmLabel: string;
   disabled?: boolean;
+  getErrorMessage?: (error: unknown) => string;
   onConfirm: () => Promise<void>;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const titleId = useId();
   const descriptionId = useId();
 
   return (
     <>
       <button
+        aria-haspopup="dialog"
         className={primaryButtonClassName}
         disabled={disabled}
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={() => {
+          setError(null);
+          dialogRef.current?.showModal();
+        }}
         type="button"
       >
         {triggerLabel}
@@ -42,15 +49,13 @@ export function ApprovalDialog({
       <dialog
         aria-describedby={descriptionId}
         aria-labelledby={titleId}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overscroll-contain rounded-[1.35rem] border border-[#142d3220] bg-white p-0 text-[#142d32] shadow-[0_28px_90px_rgba(20,45,50,0.3)] backdrop:bg-[#142d3266]"
-        onClick={(event) => {
-          if (event.target === event.currentTarget && !busy) {
-            event.currentTarget.close();
-          }
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none place-items-center overflow-hidden bg-transparent p-4 text-[#142d32] open:grid backdrop:bg-[#142d3266]"
+        onCancel={(event) => {
+          if (busy) event.preventDefault();
         }}
         ref={dialogRef}
       >
-        <div className="p-6 min-[560px]:p-7">
+        <div className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-[1.35rem] border border-[#142d3220] bg-white p-6 shadow-[0_28px_90px_rgba(20,45,50,0.3)] min-[560px]:p-7">
           <h2
             className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-2xl font-medium tracking-[-0.035em] text-[#171d1f] [text-wrap:balance]"
             id={titleId}
@@ -63,6 +68,7 @@ export function ApprovalDialog({
           >
             {description}
           </p>
+          {error && <p className="mt-3 text-sm font-semibold text-[#9b2c2c]" role="alert">{error}</p>}
           <div className="mt-7 flex flex-wrap justify-end gap-3">
             <button
               className={secondaryButtonClassName}
@@ -77,11 +83,14 @@ export function ApprovalDialog({
               disabled={busy}
               onClick={() => {
                 setBusy(true);
+                setError(null);
                 void onConfirm()
                   .then(() => {
                     dialogRef.current?.close();
                   })
-                  .catch(() => undefined)
+                  .catch((caught: unknown) => {
+                    if (getErrorMessage) setError(getErrorMessage(caught));
+                  })
                   .finally(() => {
                     setBusy(false);
                   });
@@ -92,6 +101,14 @@ export function ApprovalDialog({
             </button>
           </div>
         </div>
+        <button
+          aria-label={cancelLabel}
+          className="absolute inset-0 size-full bg-transparent"
+          disabled={busy}
+          onClick={() => dialogRef.current?.close()}
+          tabIndex={-1}
+          type="button"
+        />
       </dialog>
     </>
   );

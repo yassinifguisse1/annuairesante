@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as adminOverview_queries from "../adminOverview/queries.js";
 import type * as affiliations_helpers from "../affiliations/helpers.js";
 import type * as affiliations_mutations from "../affiliations/mutations.js";
 import type * as affiliations_queries from "../affiliations/queries.js";
@@ -106,6 +107,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "adminOverview/queries": typeof adminOverview_queries;
   "affiliations/helpers": typeof affiliations_helpers;
   "affiliations/mutations": typeof affiliations_mutations;
   "affiliations/queries": typeof affiliations_queries;

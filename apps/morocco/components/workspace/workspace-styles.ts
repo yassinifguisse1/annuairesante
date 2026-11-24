@@ -12,3 +12,11 @@ export const dangerButtonClassName =
 
 export const cardClassName =
   "rounded-[1.35rem] border border-[#142d3214] bg-white p-5 shadow-[0_10px_30px_rgba(35,65,67,0.06)] min-[640px]:p-6";
+
+export const workspaceSidebarLayoutClassName =
+  "grid w-full items-start gap-5 [--workspace-sidebar-width:14.5rem] min-[960px]:grid-cols-[var(--workspace-sidebar-width)_minmax(0,1fr)] min-[1200px]:gap-7 min-[1200px]:[--workspace-sidebar-width:16rem]";
+
+export const workspaceSidebarSurfaceClassName = "bg-[#123236] text-white";
+
+export const workspaceFixedSidebarClassName =
+  "min-[960px]:fixed min-[960px]:top-[calc(5.4rem_+_1px)] min-[960px]:bottom-3 min-[960px]:z-10 min-[960px]:w-[var(--workspace-sidebar-width)] min-[960px]:overflow-y-auto min-[960px]:p-4";

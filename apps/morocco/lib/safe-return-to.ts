@@ -19,16 +19,12 @@ export function resolveAppLocaleFromPath(pathname: string): AppLocale {
   return isSupportedLocale(first) ? first : defaultLocale;
 }
 
-/** Distinguish a fresh login from a manual visit, and never redirect during sign-out. */
+/** Resolve the destination for signed-in users unless sign-out is in progress. */
 export function resolveAuthRouteIntent(options: {
-  justAuthenticated: boolean;
   requestedReturnTo: string | null;
   isSigningOut: boolean;
-}): { kind: "wait" | "workspace" } | { kind: "resolve"; requestedReturnTo: string | null } {
+}): { kind: "wait" } | { kind: "resolve"; requestedReturnTo: string | null } {
   if (options.isSigningOut) return { kind: "wait" };
-  if (!options.justAuthenticated && !options.requestedReturnTo) {
-    return { kind: "workspace" };
-  }
   const safePath = sanitizeExplicitReturnTo(options.requestedReturnTo);
   // Authentication cannot be a post-auth destination (including nested returnTo).
   const isAuthRoute = safePath !== null && /^\/(fr|ar|en)\/connexion(?:[/?#]|$)/.test(safePath);
@@ -48,7 +44,6 @@ export function sanitizeReturnTo(
 export function resolveDefaultAuthenticatedDestination(options: {
   locale: AppLocale;
   hasAdminAccess: boolean;
-  providerActivityCount: number;
 }): string {
   return resolveCapabilityDestination(options);
 }
@@ -57,7 +52,6 @@ export function resolveAuthenticatedDestination(options: {
   locale: AppLocale;
   requestedReturnTo?: string | null;
   hasAdminAccess: boolean;
-  providerActivityCount: number;
 }): string {
   const classified = classifyPostLoginReturnTo(options.requestedReturnTo);
   if (

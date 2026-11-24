@@ -68,12 +68,8 @@ export function sanitizeExplicitReturnTo(
 export function resolveDefaultAuthenticatedDestination(options: {
   locale: PostLoginLocale;
   hasAdminAccess: boolean;
-  providerActivityCount: number;
 }): string {
-  const pathname =
-    options.hasAdminAccess && options.providerActivityCount === 0
-      ? ADMIN_WORKSPACE
-      : WORKSPACE_HOME;
+  const pathname = options.hasAdminAccess ? ADMIN_WORKSPACE : WORKSPACE_HOME;
 
   return `/${options.locale}${pathname}`;
 }

@@ -455,13 +455,15 @@ export default defineSchema({
     ])
     .index("by_claimant_and_status", ["claimantCountryUserId", "status"])
     .index("by_target_and_status", ["professionalId", "status"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    .index("by_status_and_updated", ["status", "updatedAt"]),
 
   companyClaims: defineTable(companyClaimFieldsValidator.fields)
     .index("by_claimant_and_target", ["claimantCountryUserId", "companyId"])
     .index("by_claimant_and_status", ["claimantCountryUserId", "status"])
     .index("by_target_and_status", ["companyId", "status"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    .index("by_status_and_updated", ["status", "updatedAt"]),
 
   professionalVerificationRequests: defineTable(
     professionalVerificationRequestFieldsValidator.fields,
@@ -469,7 +471,8 @@ export default defineSchema({
     .index("by_professional", ["professionalId"])
     .index("by_professional_and_status", ["professionalId", "status"])
     .index("by_submitter_and_status", ["submittedByCountryUserId", "status"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    .index("by_status_and_updated", ["status", "updatedAt"]),
 
   companyVerificationRequests: defineTable(
     companyVerificationRequestFieldsValidator.fields,
@@ -477,7 +480,8 @@ export default defineSchema({
     .index("by_company", ["companyId"])
     .index("by_company_and_status", ["companyId", "status"])
     .index("by_submitter_and_status", ["submittedByCountryUserId", "status"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    .index("by_status_and_updated", ["status", "updatedAt"]),
 
   professionalVerificationEvidence: defineTable(
     professionalVerificationEvidenceFieldsValidator.fields,

@@ -15,6 +15,7 @@
     "mainNav": "Navigation principale",
     "openMenu": "Ouvrir le menu principal",
     "myWorkspace": "Mon espace",
+    "providerWorkspace": "Mon espace prestataire",
     "accountSettings": "Paramètres du compte",
     "accountMenu": "Compte",
     "accountNavigation": "Navigation du compte",
@@ -121,6 +122,51 @@
       "deniedEyebrow": "Accès refusé",
       "deniedTitle": "Vous n’avez pas accès à l’administration",
       "deniedDescription": "Ce compte est authentifié, mais aucune permission administrative active ne lui a été accordée.",
+      "dashboard": {
+        "title": "Vue d’ensemble de l’administration",
+        "description": "Suivez les demandes à examiner et les publications en attente au Maroc.",
+        "workspace": "Espace Maroc",
+        "navigation": "Navigation de l’administration",
+        "metrics": "Statistiques de traitement",
+        "cappedDisplay": "{count}+",
+        "cappedAccessible": "Plus de {count}",
+        "stats": {
+          "moderation": "En attente de publication",
+          "verification": "Vérifications en attente",
+          "claims": "Revendications en attente",
+          "published": "Professionnels publiés"
+        },
+        "reviewTitle": "Demandes à examiner",
+        "reviewDescription": "Les mises à jour les plus anciennes en premier, jusqu’à trois par file.",
+        "queueEmpty": "Aucune demande à examiner.",
+        "queues": {
+          "moderation": "Publication des professionnels",
+          "verification": "Demandes de vérification",
+          "claims": "Revendications de propriété"
+        },
+        "links": {
+          "moderation": "Examiner les profils",
+          "verification": "Examiner les demandes",
+          "claims": "Examiner les revendications"
+        },
+        "filteredLinks": {
+          "verification": {
+            "professional": "Examiner les vérifications de professionnels",
+            "company": "Examiner les vérifications d’entreprises"
+          },
+          "claims": {
+            "professional": "Examiner les revendications de fiches professionnelles",
+            "company": "Examiner les revendications de fiches d’entreprises"
+          }
+        },
+        "targets": {
+          "professional": "Fiche professionnelle",
+          "company": "Fiche entreprise"
+        },
+        "unavailableTitle": "Les données d’administration sont indisponibles",
+        "unavailableDescription": "Rechargez cette page pour réessayer.",
+        "noQueues": "Vos permissions ne donnent accès à aucune file de révision."
+      },
       "sections": {
         "overview": "Vue d’ensemble",
         "professionals": "Professionnels",
@@ -130,7 +176,92 @@
         "content": "Contenu",
         "claims": "Revendications",
         "teamAccess": "Équipe et accès",
-        "audit": "Audit"
+        "audit": "Audit",
+        "activity": "Activité"
+      },
+      "activity": {
+        "title": "Activité récente",
+        "description": "Consultez jusqu’aux {limit, number} derniers événements auxquels vous avez accès.",
+        "search": "Rechercher dans l’activité",
+        "searchPlaceholder": "Événement ou nom de fiche",
+        "category": "Catégorie",
+        "allCategories": "Toutes les catégories",
+        "columns": {
+          "event": "Événement",
+          "kind": "Catégorie",
+          "target": "Fiche",
+          "date": "Date et heure"
+        },
+        "kinds": {
+          "claim": "Revendications",
+          "verification": "Vérification",
+          "authorization": "Accès et permissions"
+        },
+        "noTarget": "—",
+        "noMatches": "Aucun événement ne correspond à ces filtres.",
+        "results": "{count, plural, one {# événement} other {# événements}}",
+        "page": "Page {current, number} sur {total, number}",
+        "previous": "Précédente",
+        "next": "Suivante",
+        "empty": "Aucune activité récente dans les espaces auxquels vous avez accès.",
+        "authorizationActivity": "Modification des accès enregistrée",
+        "claimActivity": {
+          "approved": "Revendication approuvée",
+          "rejected": "Revendication refusée"
+        },
+        "verificationActivity": {
+          "approved": "Vérification approuvée",
+          "rejected": "Vérification refusée",
+          "revoked": "Vérification révoquée"
+        },
+        "detail": {
+          "metadataTitle": "Détails de l’activité",
+          "back": "Retour à l’activité",
+          "summary": "Détails de l’événement",
+          "actor": "Action effectuée par",
+          "notRecorded": "Non renseigné",
+          "account": "Compte concerné",
+          "source": "Source",
+          "role": "Rôle",
+          "permission": "Permission",
+          "reason": "Motif de la décision",
+          "previousVerification": "Vérification précédente",
+          "nextVerification": "Vérification après révocation",
+          "openClaims": "Ouvrir les revendications",
+          "openVerification": "Ouvrir les vérifications",
+          "sources": {
+            "trusted_bootstrap": "Configuration initiale",
+            "owner_api": "Administration",
+            "invitation_acceptance": "Acceptation d’une invitation"
+          },
+          "auditActions": {
+            "worker": {
+              "invited": "Collaborateur invité",
+              "activated": "Compte collaborateur activé",
+              "suspended": "Compte collaborateur suspendu",
+              "reactivated": "Compte collaborateur réactivé"
+            },
+            "country_access": {
+              "granted": "Accès au pays accordé",
+              "revoked": "Accès au pays révoqué"
+            },
+            "invitation": {
+              "revoked": "Invitation révoquée"
+            },
+            "role": {
+              "granted": "Rôle accordé",
+              "revoked": "Rôle révoqué"
+            },
+            "permission": {
+              "granted": "Permission accordée",
+              "revoked": "Permission révoquée"
+            },
+            "ownership": {
+              "granted": "Propriété accordée",
+              "revoked": "Propriété révoquée"
+            }
+          }
+        }
       }
     }
   },
@@ -258,10 +389,10 @@
       "metaDescription": "File privée de publication des fiches Professionnel en attente de relecture.",
       "backToAdmin": "Retour à l’administration",
       "eyebrow": "Publication des professionnels",
-      "title": "Publier des professionnels",
+      "title": "Fiches des professionnels",
       "lead": "{name}, relisez les fiches Professionnel en attente et publiez celles qui sont prêtes pour l’annuaire public.",
       "queueTitle": "En attente de relecture",
-      "queueHelp": "Seules les fiches soumises pour relecture apparaissent ici. La publication ne vérifie pas la fiche.",
+      "queueHelp": "Vérifiez les informations de la fiche avant de la publier.",
       "loading": "Chargement de la file…",
       "empty": "Aucun professionnel n’est en attente de publication.",
       "loadMore": "Charger plus",
@@ -292,7 +423,18 @@
         "forbidden": "Vous n’avez pas la permission de publier des professionnels.",
         "archived": "Les professionnels archivés ne peuvent pas être publiés.",
         "generic": "La publication a échoué. Actualisez la file et réessayez."
-      }
+      },
+      "intro": "Examinez les fiches professionnelles avant de les publier dans l’annuaire public.",
+      "viewsLabel": "Affichage des fiches professionnelles",
+      "publishedTitle": "Publiées",
+      "browsePublished": "Consulter les fiches publiées",
+      "emptyDescription": "Les fiches soumises pour publication apparaîtront ici.",
+      "publishedEmpty": "Aucune fiche professionnelle publiée",
+      "publishedEmptyDescription": "Les fiches apparaîtront ici dès qu’elles seront visibles dans l’annuaire.",
+      "loaded": "{count, plural, one {# fiche affichée} other {# fiches affichées}}",
+      "updated": "Mise à jour le {date}",
+      "listingDetails": "Détails de la fiche",
+      "viewPublicProfile": "Voir la fiche publique"
     }
   },
   "publicDirectory": {
@@ -1303,6 +1445,27 @@
         "unavailable": "La fiche publiée n’est plus disponible.",
         "inactive": "Le compte du demandeur doit être actif.",
         "generic": "L’action a échoué. Vérifiez le statut et réessayez."
+      },
+      "intro": "Examinez les demandes de propriété des fiches existantes. Confirmez l’identité ou le mandat de la personne avant de lui accorder l’accès.",
+      "queueSelection": "{type} · {status}",
+      "loaded": "{count, plural, one {# demande affichée} other {# demandes affichées}}",
+      "emptyAll": "Aucune revendication soumise",
+      "emptyDescription": "Les demandes de propriété pour ce type de fiche apparaîtront ici.",
+      "filteredEmptyDescription": "Consultez les autres statuts pour ce type de fiche.",
+      "showAllStatuses": "Afficher tous les statuts",
+      "claimDetails": "Détails de la revendication",
+      "listingSlug": "Identifiant public de la fiche",
+      "submissionDate": "Soumise le {date}",
+      "decisionReason": "Motif de la décision",
+      "informationDialogTitle": "Demander des informations",
+      "informationDialogDescription": "Précisez les informations nécessaires pour confirmer l’identité ou le mandat de la personne.",
+      "rejectDialogDescription": "Le motif de cette décision sera visible par la personne qui a soumis la demande.",
+      "reasonLength": "Saisissez entre 5 et 2 000 caractères.",
+      "notices": {
+        "approved": "Revendication approuvée. L’accès propriétaire a été accordé.",
+        "superseded": "La fiche est déjà gérée. La revendication est devenue caduque.",
+        "rejected": "Revendication refusée.",
+        "informationRequested": "Des informations complémentaires ont été demandées."
       }
     }
   },
@@ -1386,7 +1549,7 @@
       "metaDescription": "File privée d’examen des demandes de vérification professionnelles et entreprises.",
       "backToAdmin": "Retour à l’administration",
       "eyebrow": "Administration privée",
-      "title": "Examiner les vérifications",
+      "title": "Examen des vérifications",
       "lead": "{name}, examinez les pièces privées avant de modifier le statut de vérification.",
       "filters": "Filtres de la file de vérification",
       "typeFilter": "Type de fiche",
@@ -1465,7 +1628,21 @@
         "inactive": "Le compte du demandeur doit être actif.",
         "owner": "Seul le propriétaire peut gérer cette demande.",
         "generic": "L’action a échoué. Vérifiez le statut et réessayez."
-      }
+      },
+      "intro": "Examinez les justificatifs d’identité et d’activité des professionnels et des entreprises.",
+      "queueSelection": "{type} · {status}",
+      "loaded": "{count, plural, one {# demande affichée} other {# demandes affichées}}",
+      "filteredEmptyDescription": "Consultez les autres statuts pour ce type de fiche.",
+      "emptyDescription": "Les demandes soumises pour ce type de fiche apparaîtront ici.",
+      "showAllStatuses": "Afficher tous les statuts",
+      "revocationHistory": "Historique des révocations",
+      "requestDetails": "Détails de la demande",
+      "submissionDate": "Soumise le {date}",
+      "documents": "Justificatifs",
+      "noDocuments": "Aucun justificatif joint.",
+      "informationDialogTitle": "Demander des informations",
+      "informationDialogDescription": "Précisez les informations ou justificatifs que la personne doit fournir.",
+      "rejectDialogDescription": "La personne qui a soumis la demande verra le motif de cette décision."
     }
   },
   "provider": {
@@ -1487,6 +1664,7 @@
     "accessDeniedDescription": "Ce profil n’est pas disponible dans votre espace, ou vous n’avez pas l’autorisation de le gérer.",
     "hubEyebrow": "Espace compte",
     "hubGreeting": "Bonjour {name}",
+    "overviewLead": "Trouvez des soins, gérez votre compte et suivez vos revendications.",
     "hubTitle": "Votre espace Annuaire Santé",
     "hubLead": "Voici les activités que vous gérez sur Annuaire Santé.",
     "emptyLead": "Vous n’avez pas encore ajouté d’activité.",
@@ -1497,12 +1675,15 @@
     "accountSettings": "Paramètres du compte",
     "activitiesEmptyLead": "Vous ne gérez pas encore d’activité de santé.",
     "activitiesOptional": "L’ajout d’une activité est facultatif. Vous pouvez le faire à tout moment.",
+    "activityOverviewLead": "Créez une fiche pour votre activité ou votre entreprise de santé quand vous le souhaitez.",
     "addProfessionalActivity": "Ajouter mon profil professionnel",
     "addCompanyActivity": "Ajouter mon entreprise",
     "addAnotherActivity": "Ajouter une autre activité",
     "alreadyListed": "Déjà référencé sur Annuaire Santé ?",
     "overview": "Vue d’ensemble",
     "myClaims": "Mes revendications",
+    "claimsOverviewLead": "Demandez l’accès à une fiche existante ou suivez vos revendications.",
+    "viewMyClaims": "Voir mes revendications",
     "navPersonal": "Personnel",
     "navDiscover": "Découvrir",
     "quickAccess": "Accès rapides",

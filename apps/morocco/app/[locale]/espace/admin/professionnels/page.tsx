@@ -12,6 +12,7 @@ import { requireAppLocale } from "@/routing/resolve";
 
 type ProfessionalsAdminPageProps = {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ view?: string | string[] }>;
 };
 
 export async function generateMetadata({
@@ -28,6 +29,7 @@ export async function generateMetadata({
 
 export default async function ProfessionalsAdminPage({
   params,
+  searchParams,
 }: ProfessionalsAdminPageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
@@ -43,9 +45,10 @@ export default async function ProfessionalsAdminPage({
   if (access === null) {
     redirect(`/${locale}${pathnames.workspace.admin}` as Route);
   }
+  const view = access.canBrowsePublished && (await searchParams).view === "published" ? "published" : "pending";
   return (
     <Suspense fallback={null}>
-      <ProfessionalsPublishAdmin reviewerName={access.displayName} />
+      <ProfessionalsPublishAdmin canBrowsePublished={access.canBrowsePublished} view={view} />
     </Suspense>
   );
 }

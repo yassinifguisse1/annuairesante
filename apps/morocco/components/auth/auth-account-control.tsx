@@ -16,6 +16,8 @@ import { pathnames } from "@/routing/pathnames";
 
 const controlClassName =
   "inline-flex min-h-11 min-w-0 items-center justify-center rounded-full border border-[#142d321c] px-3.5 text-center text-[0.81rem] font-bold text-[#29464b] no-underline transition-colors hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]";
+const accountLinkClassName =
+  "min-h-10 rounded-xl px-3 py-2.5 text-sm font-bold text-[#29464b] no-underline transition-colors hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]";
 
 function ConfiguredAuthAccountControl({
   layout,
@@ -93,23 +95,23 @@ function ConfiguredAuthAccountControl({
         }
       >
         <Link
-          className="min-h-10 rounded-xl px-3 py-2.5 text-sm font-bold text-[#29464b] no-underline transition-colors hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
-          href={pathnames.workspaceHome}
+          className={accountLinkClassName}
+          href={visibility.showAdministration ? pathnames.workspace.admin : pathnames.workspaceHome}
         >
-          {nav("myWorkspace")}
+          {nav(visibility.showAdministration ? "administration" : "myWorkspace")}
         </Link>
         <Link
-          className="min-h-10 rounded-xl px-3 py-2.5 text-sm font-bold text-[#29464b] no-underline transition-colors hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
+          className={accountLinkClassName}
           href={pathnames.workspaceAccount}
         >
           {nav("accountSettings")}
         </Link>
-        {visibility.showAdministration ? (
+        {visibility.showAdministration && (accountContext?.providerActivityCount ?? 0) > 0 ? (
           <Link
-            className="min-h-10 rounded-xl px-3 py-2.5 text-sm font-bold text-[#29464b] no-underline transition-colors hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875]"
-            href={pathnames.workspace.admin}
+            className={accountLinkClassName}
+            href={pathnames.workspaceHome}
           >
-            {nav("administration")}
+            {nav("providerWorkspace")}
           </Link>
         ) : null}
         <button
