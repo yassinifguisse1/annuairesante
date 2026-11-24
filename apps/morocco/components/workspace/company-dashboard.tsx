@@ -24,7 +24,7 @@ export function CompanyDashboard({ slug }: { slug: string }) {
       ? `${t("created")} ${t("createdNext")}`
       : null;
 
-  if (data === undefined) return <p className="py-6 text-sm text-[#50676b]" role="status">{t("loading")}</p>;
+  if (data === undefined) return <output className="block py-6 text-sm text-[#50676b]">{t("loading")}</output>;
   if (data === null) {
     return (
       <div className="mx-auto max-w-[36rem] rounded-[1.35rem] border border-[#142d3214] bg-white p-6">
@@ -43,9 +43,9 @@ export function CompanyDashboard({ slug }: { slug: string }) {
         type={showVerification ? data.managed.displayName : t("typeCompany")}
       />
       {createdNotice ? (
-        <p className="rounded-xl bg-[#eaf8f4] px-4 py-3 text-sm font-semibold text-[#0f6b54]" role="status">
+        <output className="block rounded-xl bg-[#eaf8f4] px-4 py-3 text-sm font-semibold text-[#0f6b54]">
           {createdNotice}
-        </p>
+        </output>
       ) : null}
       {showVerification ? (
         <CompanyVerificationPanel

@@ -227,7 +227,7 @@ function VerificationListingStatusCard({
       </div>
       <div className="border-t border-[#dce9e3] px-4 py-3 sm:px-6">
         {loading ? (
-          <span className="text-sm text-[#50676b]" role="status">{t("loading")}</span>
+          <output className="text-sm text-[#50676b]">{t("loading")}</output>
         ) : (
           <CardDescription>{t(guidance)}</CardDescription>
         )}

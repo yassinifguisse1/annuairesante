@@ -159,7 +159,7 @@ export function LeadInboxView({
         <WorkspaceDataTable
           columnClasses={columnClasses}
           empty={loading ? (
-            <p className="text-center text-sm text-[#50676b]" role="status">{t("loading")}</p>
+            <output className="block text-center text-sm text-[#50676b]">{t("loading")}</output>
           ) : (
             <div className="grid justify-items-center gap-1.5 text-center">
               <span className={cn(overviewIconClass, "mb-1")}><Inbox aria-hidden="true" size={18} /></span>

@@ -25,7 +25,7 @@ export function ProfessionalDashboard({ slug }: { slug: string }) {
       ? `${t("created")} ${t("createdNext")}`
       : null;
 
-  if (data === undefined) return <p className="py-6 text-sm text-[#50676b]" role="status">{t("loading")}</p>;
+  if (data === undefined) return <output className="block py-6 text-sm text-[#50676b]">{t("loading")}</output>;
   if (data === null) {
     return (
       <div className="mx-auto max-w-[36rem] rounded-[1.35rem] border border-[#142d3214] bg-white p-6">

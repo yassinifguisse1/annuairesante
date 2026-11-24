@@ -36,7 +36,8 @@ export function ProviderAdminHistory({ kinds, target }: Readonly<{
   return (
     <section aria-labelledby="admin-listing-history" className="grid min-w-0 gap-3">
       <h2 className="text-lg font-semibold text-[#172e32]" id="admin-listing-history">{t("history")}</h2>
-      <div aria-label={t("history")} className="flex flex-wrap gap-2" role="group">
+      <fieldset className="flex min-w-0 flex-wrap gap-2">
+        <legend className="sr-only">{t("history")}</legend>
         {kinds.map((entry) => (
           <button
             aria-pressed={kind === entry}
@@ -48,7 +49,7 @@ export function ProviderAdminHistory({ kinds, target }: Readonly<{
             {t(`kinds.${entry}`)}
           </button>
         ))}
-      </div>
+      </fieldset>
       <ProviderHistoryTable key={`${id}:${kind}`} kind={kind} target={target} />
     </section>
   );
@@ -75,9 +76,9 @@ function ProviderHistoryTable({ target, kind }: Readonly<{ target: HistoryTarget
 
   if (query.status === "LoadingFirstPage" || (query.status === "Exhausted" && page.rows.length === 0)) {
     return (
-      <p className={`${adminReviewPanelClass} p-5 text-sm text-[#50676b]`} role="status">
+      <output className={`block ${adminReviewPanelClass} p-5 text-sm text-[#50676b]`}>
         {query.status === "LoadingFirstPage" ? table("loading") : t("empty")}
-      </p>
+      </output>
     );
   }
 

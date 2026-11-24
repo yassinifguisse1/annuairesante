@@ -221,12 +221,11 @@ function ClaimListingSearch({
             </form>
 
             {notice ? (
-              <p
-                className="rounded-xl bg-[#edf9f5] px-4 py-3 text-sm font-semibold text-[#09645f]"
-                role="status"
+              <output
+                className="block rounded-xl bg-[#edf9f5] px-4 py-3 text-sm font-semibold text-[#09645f]"
               >
                 {notice}
-              </p>
+              </output>
             ) : null}
 
             {submittedSearch ? (
@@ -534,9 +533,9 @@ function ClaimRequestForm({
           </button>
         </form>
       ) : (
-        <p className="text-sm text-[#50676b]" role="status">
+        <output className="block text-sm text-[#50676b]">
           {t("managedHelp")}
-        </p>
+        </output>
       )}
       {error ? (
         <p
@@ -601,18 +600,18 @@ function ClaimHistory({
       </div>
 
       {claims === undefined ? (
-        <p className="text-sm text-[#50676b]" role="status">
+        <output className="block text-sm text-[#50676b]">
           {t("loadingClaims")}
-        </p>
+        </output>
       ) : filteredClaims.length === 0 ? (
         <Card>
           <CardContent className="flex items-center gap-3 py-5">
             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#eaf4f1] text-[#09645f]">
               <ClipboardList aria-hidden="true" size={19} />
             </span>
-            <p className="text-sm text-[#50676b]" role="status">
+            <output className="block text-sm text-[#50676b]">
               {t(claims.length === 0 ? "emptyClaims" : "noClaimsForStatus")}
-            </p>
+            </output>
           </CardContent>
         </Card>
       ) : (

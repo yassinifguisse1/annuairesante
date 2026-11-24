@@ -105,7 +105,7 @@ function CompanyQueueResults({ canBrowsePublished, search, title, view, onClear 
   const table = useAdminTablePages(page);
 
   if (page.status === "LoadingFirstPage") {
-    return <p className={`${adminReviewPanelClass} p-5 text-sm text-[#50676b]`} role="status">{t("loading")}</p>;
+    return <output className={`block ${adminReviewPanelClass} p-5 text-sm text-[#50676b]`}>{t("loading")}</output>;
   }
 
   if (page.status === "Exhausted" && page.results.length === 0) {

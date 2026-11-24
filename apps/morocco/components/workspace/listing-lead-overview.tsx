@@ -70,9 +70,9 @@ export function ListingLeadActivity({ canView, data, href, locale }: {
         {!canView ? (
           <CardDescription className="px-1 sm:px-0">{t("leadsMemberAccess")}</CardDescription>
         ) : data === undefined ? (
-          <div className="grid h-52 place-items-center rounded-xl bg-[#f4f8f7]" role="status">
-            <CardDescription>{t("loadingLeadActivity")}</CardDescription>
-          </div>
+          <output className="grid h-52 place-items-center rounded-xl bg-[#f4f8f7] text-sm text-[#50676b]">
+            {t("loadingLeadActivity")}
+          </output>
         ) : (
           <>
             {total === 0 && <CardDescription className="px-1 sm:px-0">{t("emptyLeadActivity")}</CardDescription>}

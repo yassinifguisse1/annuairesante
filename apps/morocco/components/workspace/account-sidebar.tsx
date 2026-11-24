@@ -4,7 +4,7 @@ import { useQuery } from "convex/react";
 import { BriefcaseBusiness, Building2, Check, ChevronDown, ChevronRight, Compass, Inbox, LayoutDashboard, LoaderCircle, LogOut, Menu, Plus, ShieldCheck, Stethoscope, UserRound, type LucideIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
 import { api } from "@/convex/_generated/api";
@@ -19,7 +19,7 @@ import {
   type getProviderWorkspaceRoute,
 } from "@/domain/account-navigation";
 import { Link } from "@/i18n/navigation";
-import { attachNavigationDisclosure } from "@/lib/navigation-disclosure";
+import { attachNavigationDisclosure, isSameWindowLinkClick } from "@/lib/navigation-disclosure";
 import { cn } from "@/lib/utils";
 import { pathnames } from "@/routing/pathnames";
 
@@ -197,11 +197,35 @@ export function AccountSidebar({
   } : undefined;
   const selected = selectedActivity ?? adminActivity;
 
-  function closeMobileMenu() {
-    if (!mobileOpen) return;
-    setMobileOpen(false);
-    mobileToggle.current?.focus();
-  }
+  const attachMobileMenu = useCallback((node: HTMLElement | null) => {
+    if (!node) return;
+    const menu = node;
+
+    function closeMobileMenu() {
+      const toggle = mobileToggle.current;
+      if (!toggle?.getClientRects().length) return false;
+      setMobileOpen(false);
+      toggle.focus();
+      return true;
+    }
+
+    function handleClick(event: MouseEvent) {
+      if (isSameWindowLinkClick(event, menu)) closeMobileMenu();
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented && closeMobileMenu()) {
+        event.preventDefault();
+      }
+    }
+
+    menu.addEventListener("click", handleClick);
+    menu.addEventListener("keydown", handleKeyDown);
+    return () => {
+      menu.removeEventListener("click", handleClick);
+      menu.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
 
   return (
     <div className="flex min-h-full flex-col gap-3">
@@ -228,17 +252,7 @@ export function AccountSidebar({
         aria-label={provider("dashboardNav")}
         className={cn("flex flex-1 flex-col gap-5", !mobileOpen && "hidden min-[960px]:flex")}
         id={menuId}
-        onClick={(event) => {
-          if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && event.target instanceof Element && event.target.closest("a[href]")) {
-            closeMobileMenu();
-          }
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && mobileOpen) {
-            event.preventDefault();
-            closeMobileMenu();
-          }
-        }}
+        ref={mobileOpen ? attachMobileMenu : null}
       >
         <div className="grid gap-3">
           {selected ? <ActivityNavigation activity={selected} currentPath={currentPath} key={selected.href} section={section} /> : null}

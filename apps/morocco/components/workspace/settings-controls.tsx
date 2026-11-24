@@ -142,9 +142,8 @@ export function SettingsLoading() {
   return (
     <Card>
       <CardContent className="grid gap-4 py-5">
-        <p
+        <output
           className="flex items-center gap-2 text-sm font-medium text-[#50676b]"
-          role="status"
         >
           <LoaderCircle
             aria-hidden="true"
@@ -152,7 +151,7 @@ export function SettingsLoading() {
             size={16}
           />
           {t("settings.loading")}
-        </p>
+        </output>
         <div aria-hidden="true" className="grid gap-3">
           <div className="h-3 w-28 rounded-full bg-[#e6efec]" />
           <div className="h-11 rounded-xl bg-[#f0f5f3]" />

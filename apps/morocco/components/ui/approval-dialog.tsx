@@ -41,6 +41,10 @@ export function ApprovalDialog({
   const titleId = useId();
   const descriptionId = useId();
 
+  function dismiss() {
+    if (!saving.current) dialogRef.current?.close();
+  }
+
   return (
     <>
       <button
@@ -66,11 +70,6 @@ export function ApprovalDialog({
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none place-items-center overflow-hidden bg-transparent p-4 text-[#142d32] open:grid backdrop:bg-[#142d3266]"
         onCancel={(event) => {
           if (saving.current) event.preventDefault();
-        }}
-        onClick={(event) => {
-          if (!saving.current && event.target === event.currentTarget) {
-            event.currentTarget.close();
-          }
         }}
         ref={dialogRef}
       >
@@ -99,7 +98,7 @@ export function ApprovalDialog({
             <button
               className={secondaryButtonClassName}
               disabled={busy}
-              onClick={() => dialogRef.current?.close()}
+              onClick={dismiss}
               type="button"
             >
               {cancelLabel}
@@ -139,6 +138,15 @@ export function ApprovalDialog({
             </button>
           </div>
         </div>
+        <button
+          aria-hidden="true"
+          className="absolute inset-0 size-full bg-transparent"
+          disabled={busy}
+          onClick={dismiss}
+          onPointerDown={(event) => event.preventDefault()}
+          tabIndex={-1}
+          type="button"
+        />
       </dialog>
     </>
   );

@@ -8,8 +8,8 @@ import { secondaryButtonClassName } from "@/components/workspace/workspace-style
 export function LeadRouteLoading() {
   const t = useTranslations("leadsInbox");
   return (
-    <Card className="min-h-36" role="status">
-      <CardContent><CardDescription>{t("loading")}</CardDescription></CardContent>
+    <Card className="min-h-36">
+      <CardContent><output className="text-sm text-[#50676b]">{t("loading")}</output></CardContent>
     </Card>
   );
 }
