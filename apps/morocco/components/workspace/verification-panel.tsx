@@ -169,27 +169,12 @@ function VerificationPanel({
 
   return (
     <div className="grid min-w-0 gap-5">
-      <Card className="overflow-hidden border-[#c9e0d7]">
-        <div className="flex items-start gap-3 bg-linear-to-br from-[#eaf5ef] to-[#f8fbf9] p-4 sm:px-6 sm:py-5">
-          <span className={cn(overviewIconClass, "size-10 bg-[#dbeee5]")}><ShieldCheck aria-hidden="true" size={20} /></span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <CardTitle className="text-lg">{t("title")}</CardTitle>
-              <span className={cn(badgeClass, listingStatus === "unverified" ? "bg-white text-[#345459]" : "bg-[#dbeee5] text-[#09645f]")}>
-                {tx(t, `listingStatus.${listingStatus}`)}
-              </span>
-            </div>
-            <CardDescription className="mt-1">{tx(t, `listingStatusHelp.${listingStatus}`)}</CardDescription>
-          </div>
-        </div>
-        <div className="border-t border-[#dce9e3] px-4 py-3 sm:px-6">
-          {loading ? (
-            <span className="text-sm text-[#50676b]" role="status">{t("loading")}</span>
-          ) : (
-            <CardDescription>{t(canSubmit ? alreadyComplete ? "alreadyComplete" : "ownerGuide" : "ownerOnly")}</CardDescription>
-          )}
-        </div>
-      </Card>
+      <VerificationListingStatusCard
+        alreadyComplete={alreadyComplete}
+        canSubmit={canSubmit}
+        listingStatus={listingStatus}
+        loading={loading}
+      />
 
       {open || evidenceForm ? (
         <Card>
@@ -208,6 +193,46 @@ function VerificationPanel({
 
       {data && <VerificationHistory kind={kind} requests={history} />}
     </div>
+  );
+}
+
+function VerificationListingStatusCard({
+  alreadyComplete,
+  canSubmit,
+  listingStatus,
+  loading,
+}: Readonly<{
+  alreadyComplete: boolean;
+  canSubmit: boolean;
+  listingStatus: string;
+  loading: boolean;
+}>) {
+  const t = useTranslations("verification");
+  const ownerGuidance = alreadyComplete ? "alreadyComplete" : "ownerGuide";
+  const guidance = canSubmit ? ownerGuidance : "ownerOnly";
+
+  return (
+    <Card className="overflow-hidden border-[#c9e0d7]">
+      <div className="flex items-start gap-3 bg-linear-to-br from-[#eaf5ef] to-[#f8fbf9] p-4 sm:px-6 sm:py-5">
+        <span className={cn(overviewIconClass, "size-10 bg-[#dbeee5]")}><ShieldCheck aria-hidden="true" size={20} /></span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <CardTitle className="text-lg">{t("title")}</CardTitle>
+            <span className={cn(badgeClass, listingStatus === "unverified" ? "bg-white text-[#345459]" : "bg-[#dbeee5] text-[#09645f]")}>
+              {tx(t, `listingStatus.${listingStatus}`)}
+            </span>
+          </div>
+          <CardDescription className="mt-1">{tx(t, `listingStatusHelp.${listingStatus}`)}</CardDescription>
+        </div>
+      </div>
+      <div className="border-t border-[#dce9e3] px-4 py-3 sm:px-6">
+        {loading ? (
+          <span className="text-sm text-[#50676b]" role="status">{t("loading")}</span>
+        ) : (
+          <CardDescription>{t(guidance)}</CardDescription>
+        )}
+      </div>
+    </Card>
   );
 }
 
