@@ -149,6 +149,16 @@
           "verification": "مراجعة الطلبات",
           "claims": "مراجعة المطالبات"
         },
+        "filteredLinks": {
+          "verification": {
+            "professional": "مراجعة طلبات التحقق للمهنيين",
+            "company": "مراجعة طلبات التحقق للمؤسسات"
+          },
+          "claims": {
+            "professional": "مراجعة مطالبات الملفات المهنية",
+            "company": "مراجعة مطالبات ملفات المؤسسات"
+          }
+        },
         "targets": {
           "professional": "ملف مهني",
           "company": "ملف مؤسسة"

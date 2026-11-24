@@ -149,6 +149,16 @@
           "verification": "Examiner les demandes",
           "claims": "Examiner les revendications"
         },
+        "filteredLinks": {
+          "verification": {
+            "professional": "Examiner les vérifications de professionnels",
+            "company": "Examiner les vérifications d’entreprises"
+          },
+          "claims": {
+            "professional": "Examiner les revendications de fiches professionnelles",
+            "company": "Examiner les revendications de fiches d’entreprises"
+          }
+        },
         "targets": {
           "professional": "Fiche professionnelle",
           "company": "Fiche entreprise"

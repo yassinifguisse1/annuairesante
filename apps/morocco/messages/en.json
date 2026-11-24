@@ -149,6 +149,16 @@
           "verification": "Review requests",
           "claims": "Review claims"
         },
+        "filteredLinks": {
+          "verification": {
+            "professional": "Review professional verifications",
+            "company": "Review company verifications"
+          },
+          "claims": {
+            "professional": "Review professional claims",
+            "company": "Review company claims"
+          }
+        },
         "targets": {
           "professional": "Professional listing",
           "company": "Company listing"

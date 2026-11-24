@@ -109,41 +109,57 @@ export async function AdminOverviewDashboard({ locale, overview }: {
               <h2 className="text-lg font-semibold text-[#172e32]" id="admin-review-title">{t("reviewTitle")}</h2>
               <p className="mt-0.5 text-sm leading-6 text-[#456267]">{t("reviewDescription")}</p>
               <div className="mt-4 divide-y divide-[#e5ecea]">
-                {queues.map(({ key, queue }) => (
-                  <section aria-labelledby={`admin-queue-${key}`} className="py-3 first:pt-0 last:pb-0" key={key}>
-                    <div className="flex flex-wrap items-center justify-between gap-x-3">
-                      <h3 className="text-sm font-semibold text-[#172e32]" id={`admin-queue-${key}`}>
-                        {t(`queues.${key}`)}
-                      </h3>
-                      <Link
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09645f]"
-                        href={ADMIN_REVIEW_MODULES[key].href}
-                      >
-                        {t(`links.${key}`)}
-                        <ArrowUpRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={15} />
-                      </Link>
-                    </div>
-                    {queue.tasks.length === 0 ? (
-                      <p className="text-sm leading-6 text-[#50676b]">{t("queueEmpty")}</p>
-                    ) : (
-                      <ul className="space-y-1">
-                        {queue.tasks.map((task) => (
-                          <li className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-[#f4f8f7] px-3 py-2" key={task.id}>
-                            <p className="min-w-0 text-sm leading-5 text-[#243e42] wrap-anywhere">
-                              {task.targetName ? (
-                                <>
-                                  <bdi>{task.targetName}</bdi>
-                                  <span className="block text-xs text-[#50676b]">{t(`targets.${task.targetKind}`)}</span>
-                                </>
-                              ) : t(`targets.${task.targetKind}`)}
-                            </p>
-                            <AdminDate locale={locale} value={task.updatedAt} />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-                ))}
+                {queues.map(({ key, queue }) => {
+                  const pathname = ADMIN_REVIEW_MODULES[key].href;
+                  const targetKinds = [...new Set(queue.tasks.map((task) => task.targetKind))];
+                  const links = key !== "moderation" && targetKinds.length > 0
+                    ? targetKinds.map((kind) => ({
+                        href: { pathname, query: { type: kind, status: "pending_review" } },
+                        label: t(`filteredLinks.${key}.${kind}`),
+                      }))
+                    : [{ href: pathname, label: t(`links.${key}`) }];
+
+                  return (
+                    <section aria-labelledby={`admin-queue-${key}`} className="py-3 first:pt-0 last:pb-0" key={key}>
+                      <div className="flex flex-wrap items-center justify-between gap-x-3">
+                        <h3 className="text-sm font-semibold text-[#172e32]" id={`admin-queue-${key}`}>
+                          {t(`queues.${key}`)}
+                        </h3>
+                        <div className="flex flex-wrap gap-x-4">
+                          {links.map(({ href, label }) => (
+                            <Link
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09645f]"
+                              href={href}
+                              key={label}
+                            >
+                              {label}
+                              <ArrowUpRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={15} />
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                      {queue.tasks.length === 0 ? (
+                        <p className="text-sm leading-6 text-[#50676b]">{t("queueEmpty")}</p>
+                      ) : (
+                        <ul className="space-y-1">
+                          {queue.tasks.map((task) => (
+                            <li className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-[#f4f8f7] px-3 py-2" key={task.id}>
+                              <p className="min-w-0 text-sm leading-5 text-[#243e42] wrap-anywhere">
+                                {task.targetName ? (
+                                  <>
+                                    <bdi>{task.targetName}</bdi>
+                                    <span className="block text-xs text-[#50676b]">{t(`targets.${task.targetKind}`)}</span>
+                                  </>
+                                ) : t(`targets.${task.targetKind}`)}
+                              </p>
+                              <AdminDate locale={locale} value={task.updatedAt} />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  );
+                })}
               </div>
             </section>
           ) : (
