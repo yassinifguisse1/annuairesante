@@ -516,12 +516,11 @@ therefore does not reveal an Admin entry point or allow Admin access, while a
 `country_admin`, `platform_owner`, or explicitly delegated worker can qualify
 through effective permissions.
 
-The login UI uses one deterministic rule when no valid localized `returnTo`
-exists: Admin access plus zero provider activities opens
-`/{locale}/espace/admin`; all other combinations open `/{locale}/espace`.
-Manual navigation to `/espace` remains valid and renders the Administration
-card before the existing provider/onboarding section. No `accountType` or
-exclusive Admin mode is stored.
+When there is no authorized `returnTo`, effective Admin access opens
+`/{locale}/espace/admin` and other accounts open `/{locale}/espace`. The
+destination applies to both sign-in and an authenticated visit to the sign-in
+page. Provider activities remain available from `/espace`, with a shortcut in
+the Admin profile menu for accounts that have active memberships.
 
 ## Professional ↔ Company affiliations (Step 6)
 

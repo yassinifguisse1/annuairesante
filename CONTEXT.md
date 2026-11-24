@@ -241,7 +241,7 @@ The private preferences area at `/{locale}/espace/compte` for the current Countr
 _Avoid_: Settings on the authentication page, another profile identity, provider membership required for preferences
 
 **Default Authenticated Destination**:
-The capability-aware destination used only after a normal login without a valid explicit `returnTo`. An account with administrative access and zero provider activities opens `/{locale}/espace/admin`; every other account opens `/{locale}/espace`. A safe localized explicit `returnTo` always takes precedence.
+The capability-aware destination after sign-in or when a signed-in user opens the sign-in page. An account with effective administrative access opens `/{locale}/espace/admin`. Other accounts open `/{locale}/espace`. An authorized explicit `returnTo` takes precedence.
 _Avoid_: Persisted account mode, redirect loop from `/espace`, external return URL
 
 **Provider Onboarding**:

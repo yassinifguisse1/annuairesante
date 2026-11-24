@@ -30,11 +30,13 @@ export default defineConfig({
   test: {
     environment: "edge-runtime",
     include: [
+      "convex/adminOverview/adminOverview.test.ts",
       "convex/editorial/editorial.test.ts",
       "convex/leads/leads.test.ts",
       "convex/leads/submitPublicLead.test.ts",
       "convex/providers/selfService.test.ts",
       "convex/studio/studio.test.ts",
+      "convex/workspace/postLoginDestination.test.ts",
       "lib/studio-access.test.ts",
       "seo/editorial.integration.test.ts",
       "components/auth/auth-transition.integration.test.tsx",

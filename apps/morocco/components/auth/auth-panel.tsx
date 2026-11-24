@@ -27,7 +27,6 @@ import {
   resolveAuthRouteIntent,
   toLocaleRelativePath,
 } from "@/lib/safe-return-to";
-import { pathnames } from "@/routing/pathnames";
 
 type AuthFlow = "signIn" | "signUp";
 
@@ -101,21 +100,18 @@ function ConfiguredAuthPanel() {
   const [flow, setFlow] = useState<AuthFlow>(
     startOnRegister ? "signUp" : "signIn",
   );
-  const [justAuthenticated, setJustAuthenticated] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const formId = useId();
   const emailId = `${formId}-email`;
   const passwordId = `${formId}-password`;
   const authRouteIntent = resolveAuthRouteIntent({
-    justAuthenticated,
     requestedReturnTo,
     isSigningOut,
   });
-  const shouldResolveDestination = authRouteIntent.kind === "resolve";
   const destinationResult = useQuery(
     api.workspace.queries.resolveAuthorizedPostLoginDestination,
-    isAuthenticated && currentUser && shouldResolveDestination
+    isAuthenticated && currentUser && authRouteIntent.kind === "resolve"
       ? {
           locale,
           requestedReturnTo: authRouteIntent.requestedReturnTo,
@@ -124,12 +120,7 @@ function ConfiguredAuthPanel() {
   );
 
   useEffect(() => {
-    if (isSigningOut || !isAuthenticated || !currentUser) return;
-    if (!shouldResolveDestination) {
-      router.replace(pathnames.workspaceHome);
-      return;
-    }
-    if (destinationResult === undefined) return;
+    if (isSigningOut || !isAuthenticated || !currentUser || destinationResult === undefined) return;
     const destination = destinationResult.destination;
     const destinationLocale = resolveAppLocaleFromPath(destination);
     router.replace(toLocaleRelativePath(destination, destinationLocale), {
@@ -140,7 +131,6 @@ function ConfiguredAuthPanel() {
     destinationResult,
     isAuthenticated,
     isSigningOut,
-    shouldResolveDestination,
     router,
   ]);
 
@@ -161,11 +151,8 @@ function ConfiguredAuthPanel() {
       formData.set("flow", flow);
 
       try {
+        // The loading state stays active until Convex resolves the signed-in destination.
         await signIn("password", formData);
-        // Keep the loading state through the transition: the authenticated
-        // branch takes over rendering, so we never flash the idle form after a
-        // successful sign-in.
-        setJustAuthenticated(true);
       } catch {
         setError(t("authError"));
         setSubmitting(false);

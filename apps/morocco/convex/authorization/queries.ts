@@ -20,13 +20,14 @@ export const getMyAdminAccess = query({
   args: {},
   returns: v.object({
     displayName: v.string(),
+    permissionKeys: v.array(v.string()),
     accessLevel: v.union(
       v.literal("platform_owner"),
       v.literal("admin_worker"),
     ),
   }),
   handler: async (ctx) => {
-    const countryUser = await requireAnyPermission(
+    const { countryUser, permissionKeys } = await requireAnyPermission(
       ctx,
       ADMIN_PORTAL_PERMISSION_KEYS,
     );
@@ -38,6 +39,7 @@ export const getMyAdminAccess = query({
 
     return {
       displayName: countryUser.displayName,
+      permissionKeys: [...permissionKeys].sort(),
       accessLevel: isPlatformOwner
         ? ("platform_owner" as const)
         : ("admin_worker" as const),

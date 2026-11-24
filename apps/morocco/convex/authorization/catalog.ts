@@ -134,6 +134,12 @@ export const ADMIN_PORTAL_PERMISSION_KEYS = [
   ...DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS,
 ] as const satisfies readonly PermissionKey[];
 
+export const ADMIN_ACTIVITY_PERMISSIONS = {
+  claim: "claims.manage",
+  verification: "admin.verification.review",
+  authorization: "platform.audit.read",
+} as const satisfies Record<string, PermissionKey>;
+
 export const ROLES = [
   {
     key: "platform_owner",

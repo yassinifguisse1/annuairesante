@@ -63,6 +63,7 @@ vi.mock("@/lib/use-hydrated", () => ({
 
 import { AuthAccountControl } from "@/components/auth/auth-account-control";
 import { AccountWorkspaceShell } from "@/components/workspace/account-workspace-shell";
+import { AdminSidebar } from "@/components/workspace/admin-sidebar";
 
 function renderAccountControl() {
   return renderToStaticMarkup(createElement(AuthAccountControl));
@@ -76,6 +77,14 @@ function renderAccountWorkspace() {
       createElement("p", null, "private workspace"),
     ),
   );
+}
+
+function renderAdminSidebar() {
+  return renderToStaticMarkup(createElement(AdminSidebar, {
+    displayName: "QA Owner",
+    accessLevel: "platform_owner",
+    items: [],
+  }));
 }
 
 describe("private query subscriptions during auth transitions", () => {
@@ -129,6 +138,37 @@ describe("private query subscriptions during auth transitions", () => {
       "skip",
       "skip",
     ]);
+
+    state.useQuery.mockClear();
+    renderAdminSidebar();
+    expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip"]);
+  });
+
+  it("places Administration first and shows the provider shortcut for a mixed account", () => {
+    const context = { hasAdminAccess: true, providerActivityCount: 1 };
+    state.queryResults = [{ displayName: "QA Owner" }, context];
+    const headerMenu = renderAccountControl();
+    expect(headerMenu.indexOf('href="/espace/admin"')).toBeGreaterThanOrEqual(0);
+    expect(headerMenu.indexOf('href="/espace/admin"')).toBeLessThan(headerMenu.indexOf('href="/espace/compte"'));
+    expect(headerMenu).toContain('href="/espace">providerWorkspace</a>');
+
+    state.queryResults = [context];
+    const sidebar = renderAdminSidebar();
+    expect(sidebar).toContain('href="/espace/compte"');
+    expect(sidebar).toContain('href="/espace"');
+    expect(sidebar).toContain('providerWorkspace');
+    expect(sidebar).toContain('signOut');
+  });
+
+  it("omits the provider shortcut for an administrator without memberships", () => {
+    const context = { hasAdminAccess: true, providerActivityCount: 0 };
+    state.queryResults = [{ displayName: "QA Owner" }, context];
+    const headerMenu = renderAccountControl();
+    expect(headerMenu).toContain('href="/espace/admin">administration</a>');
+    expect(headerMenu).not.toContain('href="/espace"');
+
+    state.queryResults = [context];
+    expect(renderAdminSidebar()).not.toContain('href="/espace"');
   });
 
   it("keeps signed-out queries skipped and restores them after login", () => {

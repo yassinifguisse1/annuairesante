@@ -36,8 +36,9 @@ export default async function WorkspaceLayout({
 
   return (
     <main
-      className="relative isolate min-h-[calc(100dvh-4.65rem)] overflow-hidden px-[clamp(0.75rem,2vw,1.8rem)] pt-[clamp(1.5rem,3vw,2.5rem)] pb-[clamp(2rem,4vw,3.5rem)]"
+      className="relative isolate min-h-[calc(100dvh-4.65rem)] scroll-mt-20 overflow-hidden px-[clamp(0.75rem,2vw,1.8rem)] pt-[clamp(1.5rem,3vw,2.5rem)] pb-[clamp(2rem,4vw,3.5rem)] min-[960px]:[&:has(>[data-workspace-sidebar])]:px-3"
       id="contenu-principal"
+      tabIndex={-1}
     >
       <div
         aria-hidden="true"

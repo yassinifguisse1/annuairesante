@@ -26,6 +26,7 @@
     "@fontsource-variable/figtree": "catalog:",
     "@fontsource-variable/noto-sans": "catalog:",
     "@radix-ui/react-select": "catalog:",
+    "@tanstack/react-table": "8.21.3",
     "clsx": "catalog:",
     "convex": "catalog:",
     "lucide-react": "catalog:",

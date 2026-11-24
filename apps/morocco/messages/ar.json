@@ -15,6 +15,7 @@
     "mainNav": "التنقل الرئيسي",
     "openMenu": "فتح القائمة الرئيسية",
     "myWorkspace": "مساحتي",
+    "providerWorkspace": "مساحة مقدم الخدمة",
     "accountSettings": "إعدادات الحساب",
     "accountMenu": "الحساب",
     "accountNavigation": "التنقل في الحساب",
@@ -121,6 +122,41 @@
       "deniedEyebrow": "تم رفض الوصول",
       "deniedTitle": "ليست لديكم صلاحية الوصول إلى الإدارة",
       "deniedDescription": "تم توثيق هذا الحساب، لكن لم تُمنح له أي صلاحية إدارية نشطة.",
+      "dashboard": {
+        "title": "نظرة عامة على الإدارة",
+        "description": "تابعوا الطلبات قيد المراجعة والملفات في انتظار النشر في المغرب.",
+        "workspace": "مساحة المغرب",
+        "navigation": "التنقل في الإدارة",
+        "metrics": "إحصاءات المراجعة",
+        "cappedDisplay": "{count}+",
+        "cappedAccessible": "أكثر من {count}",
+        "stats": {
+          "moderation": "في انتظار النشر",
+          "verification": "طلبات التحقق المعلّقة",
+          "claims": "المطالبات المعلّقة",
+          "published": "ملفات المهنيين المنشورة"
+        },
+        "reviewTitle": "الطلبات قيد المراجعة",
+        "reviewDescription": "تظهر أقدم التحديثات أولاً، بحد أقصى ثلاثة طلبات لكل قائمة.",
+        "queueEmpty": "لا توجد طلبات قيد المراجعة.",
+        "queues": {
+          "moderation": "نشر ملفات المهنيين",
+          "verification": "طلبات التحقق",
+          "claims": "مطالبات الملكية"
+        },
+        "links": {
+          "moderation": "مراجعة ملفات المهنيين",
+          "verification": "مراجعة الطلبات",
+          "claims": "مراجعة المطالبات"
+        },
+        "targets": {
+          "professional": "ملف مهني",
+          "company": "ملف مؤسسة"
+        },
+        "unavailableTitle": "بيانات الإدارة غير متاحة",
+        "unavailableDescription": "أعيدوا تحميل الصفحة للمحاولة مرة أخرى.",
+        "noQueues": "لا تتيح صلاحياتكم الوصول إلى أي قائمة مراجعة."
+      },
       "sections": {
         "overview": "نظرة عامة",
         "professionals": "المهنيون",
@@ -130,7 +166,92 @@
         "content": "المحتوى",
         "claims": "المطالبات",
         "teamAccess": "الفريق والصلاحيات",
-        "audit": "التدقيق"
+        "audit": "التدقيق",
+        "activity": "النشاط"
+      },
+      "activity": {
+        "title": "النشاط الأخير",
+        "description": "تصفّحوا أحدث الأحداث المتاحة لكم، بحد أقصى {limit, number} حدث.",
+        "search": "البحث في النشاط",
+        "searchPlaceholder": "الحدث أو اسم الملف",
+        "category": "الفئة",
+        "allCategories": "جميع الفئات",
+        "columns": {
+          "event": "الحدث",
+          "kind": "الفئة",
+          "target": "الملف",
+          "date": "التاريخ والوقت"
+        },
+        "kinds": {
+          "claim": "المطالبات",
+          "verification": "التحقق",
+          "authorization": "الوصول والصلاحيات"
+        },
+        "noTarget": "—",
+        "noMatches": "لا توجد أحداث مطابقة لهذه الفلاتر.",
+        "results": "{count, plural, zero {لا توجد أحداث} one {حدث واحد} two {حدثان} few {# أحداث} other {# حدث}}",
+        "page": "الصفحة {current, number} من {total, number}",
+        "previous": "السابق",
+        "next": "التالي",
+        "empty": "لا يوجد نشاط حديث في المساحات المتاحة لكم.",
+        "authorizationActivity": "تم تسجيل تغيير في الصلاحيات",
+        "claimActivity": {
+          "approved": "الموافقة على المطالبة",
+          "rejected": "رفض المطالبة"
+        },
+        "verificationActivity": {
+          "approved": "الموافقة على التحقق",
+          "rejected": "رفض التحقق",
+          "revoked": "إلغاء التحقق"
+        },
+        "detail": {
+          "metadataTitle": "تفاصيل النشاط",
+          "back": "العودة إلى النشاط",
+          "summary": "تفاصيل الحدث",
+          "actor": "المسؤول عن الإجراء",
+          "notRecorded": "غير مسجّل",
+          "account": "الحساب المعني",
+          "source": "المصدر",
+          "role": "الدور",
+          "permission": "الصلاحية",
+          "reason": "سبب القرار",
+          "previousVerification": "التحقق السابق",
+          "nextVerification": "التحقق بعد الإلغاء",
+          "openClaims": "فتح المطالبات",
+          "openVerification": "فتح طلبات التحقق",
+          "sources": {
+            "trusted_bootstrap": "الإعداد الأولي",
+            "owner_api": "الإدارة",
+            "invitation_acceptance": "قبول الدعوة"
+          },
+          "auditActions": {
+            "worker": {
+              "invited": "تمت دعوة عضو في الفريق",
+              "activated": "تم تفعيل حساب عضو الفريق",
+              "suspended": "تم تعليق حساب عضو الفريق",
+              "reactivated": "تمت إعادة تفعيل حساب عضو الفريق"
+            },
+            "country_access": {
+              "granted": "تم منح الوصول إلى البلد",
+              "revoked": "تم إلغاء الوصول إلى البلد"
+            },
+            "invitation": {
+              "revoked": "تم إلغاء الدعوة"
+            },
+            "role": {
+              "granted": "تم منح الدور",
+              "revoked": "تم إلغاء الدور"
+            },
+            "permission": {
+              "granted": "تم منح الصلاحية",
+              "revoked": "تم إلغاء الصلاحية"
+            },
+            "ownership": {
+              "granted": "تم منح الملكية",
+              "revoked": "تم إلغاء الملكية"
+            }
+          }
+        }
       }
     }
   },
@@ -258,10 +379,10 @@
       "metaDescription": "قائمة خاصة لنشر ملفات المهنيين قيد المراجعة.",
       "backToAdmin": "العودة إلى الإدارة",
       "eyebrow": "نشر المهنيين",
-      "title": "نشر المهنيين",
+      "title": "ملفات المهنيين",
       "lead": "{name}، راجع ملفات المهنيين قيد المراجعة وانشر الجاهزة للدليل العام.",
       "queueTitle": "قيد المراجعة",
-      "queueHelp": "تظهر هنا فقط الملفات المُرسلة للمراجعة. النشر لا يوثّق الملف.",
+      "queueHelp": "راجعوا تفاصيل الملف قبل نشره.",
       "loading": "جارٍ تحميل القائمة…",
       "empty": "لا يوجد مهنيون بانتظار النشر.",
       "loadMore": "تحميل المزيد",
@@ -292,7 +413,18 @@
         "forbidden": "ليست لديك صلاحية نشر المهنيين.",
         "archived": "لا يمكن نشر المهنيين المؤرشفين.",
         "generic": "فشل النشر. حدّث القائمة وحاول مرة أخرى."
-      }
+      },
+      "intro": "راجعوا ملفات المهنيين قبل نشرها في الدليل العام.",
+      "viewsLabel": "عرض ملفات المهنيين",
+      "publishedTitle": "الملفات المنشورة",
+      "browsePublished": "تصفّح الملفات المنشورة",
+      "emptyDescription": "ستظهر هنا الملفات المقدّمة للنشر.",
+      "publishedEmpty": "لا توجد ملفات مهنية منشورة",
+      "publishedEmptyDescription": "ستظهر هنا الملفات عند إتاحتها في الدليل.",
+      "loaded": "{count, plural, one {ملف واحد} two {ملفان} few {# ملفات معروضة} other {# ملفًا معروضًا}}",
+      "updated": "آخر تحديث في {date}",
+      "listingDetails": "تفاصيل الملف",
+      "viewPublicProfile": "عرض الملف العام"
     }
   },
   "publicDirectory": {
@@ -1303,6 +1435,27 @@
         "unavailable": "لم يعد الملف المنشور متاحًا.",
         "inactive": "يجب أن يكون حساب صاحب المطالبة نشطًا.",
         "generic": "فشل الإجراء. تحقق من الحالة وحاول مجددًا."
+      },
+      "intro": "راجعوا طلبات ملكية الملفات الحالية. تحقّقوا من هوية مقدم الطلب أو صلاحيته قبل منحه حق الوصول.",
+      "queueSelection": "{type} · {status}",
+      "loaded": "{count, plural, one {مطالبة واحدة معروضة} two {مطالبتان معروضتان} few {# مطالبات معروضة} other {# مطالبة معروضة}}",
+      "emptyAll": "لا توجد مطالبات مقدّمة",
+      "emptyDescription": "ستظهر هنا طلبات الملكية لهذا النوع من الملفات.",
+      "filteredEmptyDescription": "اطّلعوا على الحالات الأخرى لهذا النوع من الملفات.",
+      "showAllStatuses": "عرض جميع الحالات",
+      "claimDetails": "تفاصيل المطالبة",
+      "listingSlug": "المعرّف العام للملف",
+      "submissionDate": "قُدّمت في {date}",
+      "decisionReason": "سبب القرار",
+      "informationDialogTitle": "طلب معلومات إضافية",
+      "informationDialogDescription": "حدّدوا المعلومات اللازمة للتحقّق من هوية مقدم الطلب أو صلاحيته.",
+      "rejectDialogDescription": "سيظهر سبب هذا القرار لمقدم الطلب.",
+      "reasonLength": "أدخلوا بين 5 و2,000 حرف.",
+      "notices": {
+        "approved": "تمت الموافقة على المطالبة ومنح صلاحية المالك.",
+        "superseded": "الملف مُدار بالفعل. أُغلقت المطالبة لهذا السبب.",
+        "rejected": "تم رفض المطالبة.",
+        "informationRequested": "تم طلب معلومات إضافية."
       }
     }
   },
@@ -1465,7 +1618,21 @@
         "inactive": "يجب أن يكون حساب مقدّم الطلب نشطًا.",
         "owner": "المالك وحده يمكنه إدارة هذا الطلب.",
         "generic": "فشل الإجراء. تحقق من الحالة وحاول مجددًا."
-      }
+      },
+      "intro": "راجعوا وثائق الهوية والنشاط المهني الخاصة بالمهنيين والمؤسسات.",
+      "queueSelection": "{type} · {status}",
+      "loaded": "{count, plural, one {طلب واحد} two {طلبان} few {# طلبات معروضة} other {# طلبًا معروضًا}}",
+      "filteredEmptyDescription": "اطّلعوا على الحالات الأخرى لهذا النوع من الملفات.",
+      "emptyDescription": "ستظهر هنا طلبات التحقق المقدّمة لهذا النوع من الملفات.",
+      "showAllStatuses": "عرض جميع الحالات",
+      "revocationHistory": "سجل إلغاء التحقق",
+      "requestDetails": "تفاصيل الطلب",
+      "submissionDate": "قُدّم في {date}",
+      "documents": "المستندات الداعمة",
+      "noDocuments": "لا توجد مستندات مرفقة.",
+      "informationDialogTitle": "طلب معلومات إضافية",
+      "informationDialogDescription": "حدّدوا المعلومات أو المستندات التي يجب على مقدم الطلب تقديمها.",
+      "rejectDialogDescription": "سيظهر سبب هذا القرار لمقدم الطلب."
     }
   },
   "provider": {
@@ -1487,6 +1654,7 @@
     "accessDeniedDescription": "هذا الملف غير متاح في مساحتك، أو ليست لديك صلاحية إدارته.",
     "hubEyebrow": "مساحة الحساب",
     "hubGreeting": "مرحبًا {name}",
+    "overviewLead": "اعثر على الرعاية الصحية وأدِر حسابك وتابع مطالباتك.",
     "hubTitle": "مساحتك في دليل الصحة",
     "hubLead": "هذه الأنشطة التي تديرها على دليل الصحة.",
     "emptyLead": "لم تُضف أي نشاط بعد.",
@@ -1497,12 +1665,15 @@
     "accountSettings": "إعدادات الحساب",
     "activitiesEmptyLead": "لا تدير أي نشاط صحي بعد.",
     "activitiesOptional": "إضافة نشاط اختيارية. يمكنك القيام بذلك في أي وقت.",
+    "activityOverviewLead": "أنشئ ملفًا لنشاطك الصحي أو مؤسستك متى شئت.",
     "addProfessionalActivity": "إضافة ملفي المهني",
     "addCompanyActivity": "إضافة شركتي",
     "addAnotherActivity": "إضافة نشاط آخر",
     "alreadyListed": "مُدرَج بالفعل على دليل الصحة؟",
     "overview": "نظرة عامة",
     "myClaims": "مطالباتي",
+    "claimsOverviewLead": "اطلب الوصول إلى ملف موجود أو تابع مطالباتك.",
+    "viewMyClaims": "عرض مطالباتي",
     "navPersonal": "الحساب",
     "navDiscover": "استكشاف",
     "quickAccess": "وصول سريع",

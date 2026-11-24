@@ -1,46 +1,35 @@
 "use client";
 
-import type { FunctionReturnType } from "convex/server";
 import { useMutation, usePaginatedQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { Building2, ChevronDown, Stethoscope } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
+import { ReasonConfirmDialog } from "@/components/ui/reason-confirm-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AdminPageHeading, AdminQueueEmpty, adminReviewPanelClass } from "@/components/workspace/admin-review-ui";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  cardClassName,
+  dangerButtonClassName,
   fieldClassName,
+  primaryButtonClassName,
   secondaryButtonClassName,
 } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import { formatDate } from "@/i18n/format";
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { claimErrorMessageKey } from "@/lib/claim-errors";
-import { pathnames } from "@/routing/pathnames";
 
 type ClaimType = "professional" | "company";
-type ClaimStatus =
-  | "pending_review"
-  | "needs_more_information"
-  | "approved"
-  | "rejected"
-  | "withdrawn"
-  | "superseded";
-type StatusFilter = ClaimStatus | "all";
-type ProfessionalClaim = FunctionReturnType<
-  typeof api.claims.queries.listProfessionalClaimsAdmin
->["page"][number];
-type CompanyClaim = FunctionReturnType<
-  typeof api.claims.queries.listCompanyClaimsAdmin
->["page"][number];
+type ProfessionalClaim = FunctionReturnType<typeof api.claims.queries.listProfessionalClaimsAdmin>["page"][number];
+type CompanyClaim = FunctionReturnType<typeof api.claims.queries.listCompanyClaimsAdmin>["page"][number];
 type AdminClaim = ProfessionalClaim | CompanyClaim;
+type ClaimStatus = AdminClaim["status"];
+type StatusFilter = ClaimStatus | "all";
+type ApprovalResult = FunctionReturnType<typeof api.claims.mutations.approveProfessionalClaim>["outcome"];
+type QueueFilters = { status: StatusFilter; showAll: (() => void) | undefined };
 
 const STATUS_FILTERS: StatusFilter[] = [
   "all",
@@ -51,473 +40,317 @@ const STATUS_FILTERS: StatusFilter[] = [
   "withdrawn",
   "superseded",
 ];
+const LISTING_TYPES = [
+  { key: "professional", Icon: Stethoscope },
+  { key: "company", Icon: Building2 },
+] as const;
 
-export function ClaimsAdmin({ reviewerName }: { reviewerName: string }) {
+const statusColors: Record<ClaimStatus, string> = {
+  pending_review: "bg-[#fff1dc] text-[#805020]",
+  needs_more_information: "bg-[#eaf0fb] text-[#334e7a]",
+  approved: "bg-[#e8f4f0] text-[#155e57]",
+  rejected: "bg-[#fceaea] text-[#8d3030]",
+  withdrawn: "bg-[#edf3f1] text-[#345459]",
+  superseded: "bg-[#edf3f1] text-[#345459]",
+};
+
+export function ClaimsAdmin() {
   const t = useTranslations("claims.admin");
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
-  const requestedType = searchParams.get("type");
-  const requestedStatus = searchParams.get("status");
-  const type: ClaimType =
-    requestedType === "company" ? "company" : "professional";
-  const status: StatusFilter = STATUS_FILTERS.includes(
-    requestedStatus as StatusFilter,
-  )
-    ? (requestedStatus as StatusFilter)
-    : "pending_review";
+  const type = searchParams.get("type") === "company" ? "company" : "professional";
+  const status = STATUS_FILTERS.find((value) => value === searchParams.get("status")) ?? "pending_review";
 
   function updateFilters(nextType: ClaimType, nextStatus: StatusFilter) {
-    const params = new URLSearchParams();
-    params.set("type", nextType);
-    params.set("status", nextStatus);
-    router.replace(`${pathname}?${params.toString()}`);
+    if (nextType === type && nextStatus === status) return;
+    const params = new URLSearchParams({ type: nextType, status: nextStatus });
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
-  return (
-    <div className="mx-auto grid w-full max-w-[72rem] gap-7">
-      <header>
-        <Link
-          className="text-sm font-bold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
-          href={pathnames.workspace.admin}
-        >
-          {t("backToAdmin")}
-        </Link>
-        <p className="mt-6 text-[0.72rem] font-[740] tracking-[0.14em] text-[#087f78] uppercase">
-          {t("eyebrow")}
-        </p>
-        <h1 className="mt-2 font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(2rem,5vw,3rem)] leading-[1.04] font-medium tracking-[-0.05em] text-[#171d1f] [text-wrap:balance]">
-          {t("title")}
-        </h1>
-        <p className="mt-3 max-w-[48rem] text-[1.02rem] leading-7 text-[#29464b] [text-wrap:pretty]">
-          {t("lead", { name: reviewerName })}
-        </p>
-      </header>
+  const showAll = status === "all" ? undefined : () => updateFilters(type, "all");
 
-      <section
-        aria-label={t("filters")}
-        className={`${cardClassName} grid gap-4 min-[640px]:grid-cols-2`}
-      >
-        <label className="grid gap-1.5" htmlFor="admin-claim-type">
-          <span className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase">
-            {t("typeFilter")}
-          </span>
-          <Select
-            onValueChange={(value: ClaimType) => updateFilters(value, status)}
-            value={type}
-          >
-            <SelectTrigger
-              className={`${fieldClassName} group/select`}
-              id="admin-claim-type"
-            >
-              <SelectValue />
-            </SelectTrigger>
+  return (
+    <div className="grid gap-5">
+      <AdminPageHeading title={t("title")} description={t("intro")} />
+
+      <section aria-label={t("filters")} className={`${adminReviewPanelClass} flex flex-wrap items-end gap-4 p-4`}>
+        <div className="grid w-full min-w-0 gap-1.5 sm:max-w-sm">
+          <p className="text-sm font-semibold text-[#345459]" id="claim-listing-type">{t("typeFilter")}</p>
+          <div aria-labelledby="claim-listing-type" className="grid grid-cols-2 gap-1 rounded-xl border border-[#dce6e3] bg-[#edf3f1] p-1" role="group">
+            {LISTING_TYPES.map(({ key, Icon }) => (
+              <button
+                aria-pressed={type === key}
+                className={`flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09645f] ${type === key ? "bg-white text-[#09645f] shadow-sm" : "text-[#345459] hover:bg-white/70"}`}
+                key={key}
+                onClick={() => updateFilters(key, status)}
+                type="button"
+              >
+                <Icon aria-hidden="true" className="shrink-0" size={16} />
+                {t(`type.${key}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="grid w-full min-w-0 gap-1.5 text-sm font-semibold text-[#345459] sm:max-w-xs" htmlFor="admin-claim-status">
+          {t("statusFilter")}
+          <Select onValueChange={(value: StatusFilter) => updateFilters(type, value)} value={status}>
+            <SelectTrigger className={`${fieldClassName} group/select`} id="admin-claim-status"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="professional">
-                {t("type.professional")}
-              </SelectItem>
-              <SelectItem value="company">{t("type.company")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </label>
-        <label className="grid gap-1.5" htmlFor="admin-claim-status">
-          <span className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase">
-            {t("statusFilter")}
-          </span>
-          <Select
-            onValueChange={(value: StatusFilter) => updateFilters(type, value)}
-            value={status}
-          >
-            <SelectTrigger
-              className={`${fieldClassName} group/select`}
-              id="admin-claim-status"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_FILTERS.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {t(`status.${value}`)}
-                </SelectItem>
-              ))}
+              {STATUS_FILTERS.map((value) => <SelectItem key={value} value={value}>{t(`status.${value}`)}</SelectItem>)}
             </SelectContent>
           </Select>
         </label>
       </section>
 
-      {type === "professional" ? (
-        <ProfessionalClaimsQueue status={status} />
-      ) : (
-        <CompanyClaimsQueue status={status} />
-      )}
+      {type === "professional"
+        ? <ProfessionalClaimsQueue status={status} showAll={showAll} />
+        : <CompanyClaimsQueue status={status} showAll={showAll} />}
     </div>
   );
 }
 
-function ProfessionalClaimsQueue({ status }: { status: StatusFilter }) {
-  const requestInformation = useMutation(
-    api.claims.mutations.requestProfessionalClaimInformation,
-  );
+function ProfessionalClaimsQueue(filters: QueueFilters) {
+  const requestInformation = useMutation(api.claims.mutations.requestProfessionalClaimInformation);
   const reject = useMutation(api.claims.mutations.rejectProfessionalClaim);
   const approve = useMutation(api.claims.mutations.approveProfessionalClaim);
   const page = usePaginatedQuery(
     api.claims.queries.listProfessionalClaimsAdmin,
-    status === "all" ? {} : { status },
+    filters.status === "all" ? {} : { status: filters.status },
     { initialNumItems: 10 },
   );
 
   return (
     <ClaimsQueue
-      loadMore={() => page.loadMore(10)}
-      paginationStatus={page.status}
+      {...filters}
+      type="professional"
       rows={page.results}
-      onApprove={async (claim) => {
-        if (claim.type !== "professional") return;
-        await approve({ claimId: claim.claimId });
-      }}
-      onReject={async (claim, reason) => {
-        if (claim.type !== "professional") return;
-        await reject({ claimId: claim.claimId, reason });
-      }}
-      onRequestInformation={async (claim, message) => {
-        if (claim.type !== "professional") return;
-        await requestInformation({ claimId: claim.claimId, message });
-      }}
+      paginationStatus={page.status}
+      loadMore={() => page.loadMore(10)}
+      onApprove={async (claim) => (await approve({ claimId: claim.claimId })).outcome}
+      onReject={(claim, reason) => reject({ claimId: claim.claimId, reason })}
+      onRequestInformation={(claim, message) => requestInformation({ claimId: claim.claimId, message })}
     />
   );
 }
 
-function CompanyClaimsQueue({ status }: { status: StatusFilter }) {
-  const requestInformation = useMutation(
-    api.claims.mutations.requestCompanyClaimInformation,
-  );
+function CompanyClaimsQueue(filters: QueueFilters) {
+  const requestInformation = useMutation(api.claims.mutations.requestCompanyClaimInformation);
   const reject = useMutation(api.claims.mutations.rejectCompanyClaim);
   const approve = useMutation(api.claims.mutations.approveCompanyClaim);
   const page = usePaginatedQuery(
     api.claims.queries.listCompanyClaimsAdmin,
-    status === "all" ? {} : { status },
+    filters.status === "all" ? {} : { status: filters.status },
     { initialNumItems: 10 },
   );
 
   return (
     <ClaimsQueue
-      loadMore={() => page.loadMore(10)}
-      paginationStatus={page.status}
+      {...filters}
+      type="company"
       rows={page.results}
-      onApprove={async (claim) => {
-        if (claim.type !== "company") return;
-        await approve({ claimId: claim.claimId });
-      }}
-      onReject={async (claim, reason) => {
-        if (claim.type !== "company") return;
-        await reject({ claimId: claim.claimId, reason });
-      }}
-      onRequestInformation={async (claim, message) => {
-        if (claim.type !== "company") return;
-        await requestInformation({ claimId: claim.claimId, message });
-      }}
+      paginationStatus={page.status}
+      loadMore={() => page.loadMore(10)}
+      onApprove={async (claim) => (await approve({ claimId: claim.claimId })).outcome}
+      onReject={(claim, reason) => reject({ claimId: claim.claimId, reason })}
+      onRequestInformation={(claim, message) => requestInformation({ claimId: claim.claimId, message })}
     />
   );
 }
 
-function ClaimsQueue({
-  rows,
-  paginationStatus,
-  loadMore,
-  onApprove,
-  onReject,
-  onRequestInformation,
-}: {
-  rows: AdminClaim[];
-  paginationStatus:
-    "LoadingFirstPage" | "CanLoadMore" | "LoadingMore" | "Exhausted";
+type QueueProps<Claim extends AdminClaim> = QueueFilters & {
+  type: ClaimType;
+  rows: Claim[];
+  paginationStatus: "LoadingFirstPage" | "CanLoadMore" | "LoadingMore" | "Exhausted";
   loadMore: () => void;
-  onApprove: (claim: AdminClaim) => Promise<void>;
-  onReject: (claim: AdminClaim, reason: string) => Promise<void>;
-  onRequestInformation: (claim: AdminClaim, message: string) => Promise<void>;
-}) {
-  const t = useTranslations("claims.admin");
+  onApprove: (claim: Claim) => Promise<ApprovalResult>;
+  onReject: (claim: Claim, reason: string) => Promise<null>;
+  onRequestInformation: (claim: Claim, message: string) => Promise<null>;
+};
 
-  if (paginationStatus === "LoadingFirstPage") {
-    return (
-      <p aria-live="polite" className="text-sm text-[#567176]">
-        {t("loading")}
-      </p>
-    );
-  }
+function ClaimsQueue<Claim extends AdminClaim>({
+  type, status, showAll, rows, paginationStatus, loadMore, onApprove, onReject, onRequestInformation,
+}: QueueProps<Claim>) {
+  const t = useTranslations("claims.admin");
+  const [notice, setNotice] = useState("");
 
   return (
-    <section aria-labelledby="claim-queue-title">
-      <h2
-        className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.45rem] font-medium tracking-[-0.025em] text-[#171d1f]"
-        id="claim-queue-title"
-      >
-        {t("queueTitle")}
-      </h2>
-      {rows.length === 0 ? (
-        <div className={`${cardClassName} mt-4`}>
-          <p className="text-sm leading-6 text-[#567176]">{t("empty")}</p>
+    <section aria-labelledby="claim-queue-title" className="grid gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-semibold text-[#172e32]" id="claim-queue-title">{t("queueTitle")}</h2>
+          <p className="mt-0.5 text-sm text-[#50676b]">{t("queueSelection", { type: t(`type.${type}`), status: t(`status.${status}`) })}</p>
         </div>
+        {rows.length > 0 && <p className="text-sm text-[#50676b]" role="status">{t("loaded", { count: rows.length })}</p>}
+      </div>
+      {notice && <p className="rounded-xl border border-[#dce6e3] bg-[#ecf6f3] px-4 py-3 text-sm font-semibold text-[#155e57]" role="status">{notice}</p>}
+      {paginationStatus === "LoadingFirstPage" ? (
+        <p className={`${adminReviewPanelClass} p-5 text-sm text-[#50676b]`} role="status">{t("loading")}</p>
+      ) : rows.length === 0 ? (
+        <AdminQueueEmpty title={t(showAll ? "empty" : "emptyAll")} description={t(showAll ? "filteredEmptyDescription" : "emptyDescription")}>
+          {showAll && <button className={`${secondaryButtonClassName} mt-2`} onClick={showAll} type="button">{t("showAllStatuses")}</button>}
+        </AdminQueueEmpty>
       ) : (
-        <div className="mt-4 grid gap-5">
+        <ul className="grid gap-3">
           {rows.map((claim) => (
-            <ClaimReviewCard
-              claim={claim}
-              key={claim.claimId}
-              onApprove={onApprove}
-              onReject={onReject}
-              onRequestInformation={onRequestInformation}
-            />
+            <li key={claim.claimId}>
+              <ClaimReviewCard
+                claim={claim}
+                onApprove={async () => {
+                  setNotice("");
+                  const outcome = await onApprove(claim);
+                  setNotice(t(`notices.${outcome}`));
+                }}
+                onReject={async (reason) => {
+                  setNotice("");
+                  await onReject(claim, reason);
+                  setNotice(t("notices.rejected"));
+                }}
+                onRequestInformation={async (message) => {
+                  setNotice("");
+                  await onRequestInformation(claim, message);
+                  setNotice(t("notices.informationRequested"));
+                }}
+              />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-      {paginationStatus === "CanLoadMore" ||
-      paginationStatus === "LoadingMore" ? (
-        <button
-          className={`${secondaryButtonClassName} mt-5`}
-          disabled={paginationStatus === "LoadingMore"}
-          onClick={loadMore}
-          type="button"
-        >
-          {paginationStatus === "LoadingMore"
-            ? t("loadingMore")
-            : t("loadMore")}
+      {(paginationStatus === "CanLoadMore" || paginationStatus === "LoadingMore") && (
+        <button className={`${secondaryButtonClassName} w-fit`} disabled={paginationStatus === "LoadingMore"} onClick={loadMore} type="button">
+          {t(paginationStatus === "LoadingMore" ? "loadingMore" : "loadMore")}
         </button>
-      ) : null}
+      )}
     </section>
   );
 }
 
 function ClaimReviewCard({
-  claim,
-  onApprove,
-  onReject,
-  onRequestInformation,
+  claim, onApprove, onReject, onRequestInformation,
 }: {
   claim: AdminClaim;
-  onApprove: (claim: AdminClaim) => Promise<void>;
-  onReject: (claim: AdminClaim, reason: string) => Promise<void>;
-  onRequestInformation: (claim: AdminClaim, message: string) => Promise<void>;
+  onApprove: () => Promise<void>;
+  onReject: (reason: string) => Promise<void>;
+  onRequestInformation: (message: string) => Promise<void>;
 }) {
   const t = useTranslations("claims.admin");
   const locale = useLocale();
-  const [informationMessage, setInformationMessage] = useState("");
-  const [rejectionReason, setRejectionReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-    } catch (caught) {
-      setError(t(claimErrorMessageKey(caught)));
-      throw caught;
-    } finally {
-      setBusy(false);
-    }
-  }
+  const pending = claim.status === "pending_review";
+  const reviewable = pending || claim.status === "needs_more_information";
+  const Icon = claim.type === "professional" ? Stethoscope : Building2;
+  const headingId = `claim-${claim.claimId}-title`;
+  const claimDate = formatDate(claim.submittedAt, locale, { dateStyle: "medium", timeZone: "Africa/Casablanca" });
+  const getErrorMessage = (error: unknown) => t(claimErrorMessageKey(error));
+  const notes = [
+    { key: "statement", value: claim.claimantStatement },
+    { key: "informationRequest", value: claim.requestedInfoMessage },
+    { key: "claimantResponse", value: claim.claimantResponse },
+    { key: "decisionReason", value: claim.decisionReason },
+  ] as const;
 
   return (
-    <article className={cardClassName}>
+    <article aria-labelledby={headingId} className={`${adminReviewPanelClass} grid gap-4 p-4 sm:p-5`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="break-words text-xl font-bold text-[#171d1f]">
-            {claim.displayName}
-          </p>
-          <p className="mt-1 break-all text-sm text-[#567176]" dir="ltr">
-            {claim.slug}
-          </p>
-        </div>
-        <span className="rounded-full bg-[#edf6f4] px-3 py-1 text-xs font-bold text-[#09645f]">
-          {t(`status.${claim.status}`)}
-        </span>
-      </div>
-      <dl className="mt-5 grid gap-4 rounded-xl bg-[#f7f8f7] p-4 min-[620px]:grid-cols-2">
-        <div>
-          <dt className="text-xs font-bold tracking-[0.04em] text-[#6b8185] uppercase">
-            {t("claimant")}
-          </dt>
-          <dd className="mt-1 break-words text-sm font-semibold text-[#29464b]">
-            {claim.claimantDisplayName}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-bold tracking-[0.04em] text-[#6b8185] uppercase">
-            {t("accountEmail")}
-          </dt>
-          <dd className="mt-1 break-all text-sm text-[#29464b]" dir="ltr">
-            {claim.claimantAccountEmail}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-bold tracking-[0.04em] text-[#6b8185] uppercase">
-            {t("submittedAt")}
-          </dt>
-          <dd className="mt-1 text-sm text-[#29464b]">
-            {formatDate(claim.submittedAt, locale)}
-          </dd>
-        </div>
-        {claim.type === "company" ? (
-          <div>
-            <dt className="text-xs font-bold tracking-[0.04em] text-[#6b8185] uppercase">
-              {t("relationship")}
-            </dt>
-            <dd className="mt-1 text-sm text-[#29464b]">
-              {t(`relationshipValue.${claim.claimantRelationship}`)}
-            </dd>
-          </div>
-        ) : (
-          <div>
-            <dt className="text-xs font-bold tracking-[0.04em] text-[#6b8185] uppercase">
-              {t("selfAttestation")}
-            </dt>
-            <dd className="mt-1 text-sm text-[#29464b]">{t("confirmed")}</dd>
-          </div>
-        )}
-      </dl>
-      <div className="mt-4">
-        <p className="text-xs font-bold tracking-[0.04em] text-[#6b8185] uppercase">
-          {t("statement")}
-        </p>
-        <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#29464b]">
-          {claim.claimantStatement}
-        </p>
-      </div>
-      {claim.contactEmail || claim.contactPhone ? (
-        <div className="mt-4 grid gap-1 text-sm text-[#29464b]">
-          {claim.contactEmail ? (
-            <p className="break-all" dir="ltr">
-              <strong>{t("evidenceEmail")}:</strong> {claim.contactEmail}
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#ecf6f3] text-[#09645f]"><Icon aria-hidden="true" size={20} /></span>
+          <div className="min-w-0">
+            <h3 className="font-semibold text-[#172e32] wrap-anywhere" id={headingId}><bdi>{claim.displayName}</bdi></h3>
+            <p className="mt-0.5 text-sm leading-6 text-[#50676b]">
+              <bdi>{claim.claimantDisplayName}</bdi> · <time dateTime={new Date(claim.submittedAt).toISOString()}>{t("submissionDate", { date: claimDate })}</time>
             </p>
-          ) : null}
-          {claim.contactPhone ? (
-            <p dir="ltr">
-              <strong>{t("evidencePhone")}:</strong> {claim.contactPhone}
-            </p>
-          ) : null}
+          </div>
         </div>
-      ) : null}
-      {claim.requestedInfoMessage ? (
-        <div className="mt-4 rounded-xl bg-[#fffaf0] px-4 py-3">
-          <p className="text-xs font-bold text-[#7a4c13] uppercase">
-            {t("informationRequest")}
-          </p>
-          <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#5f431f]">
-            {claim.requestedInfoMessage}
-          </p>
-        </div>
-      ) : null}
-      {claim.claimantResponse ? (
-        <div className="mt-4 rounded-xl bg-[#edf9f5] px-4 py-3">
-          <p className="text-xs font-bold text-[#09645f] uppercase">
-            {t("claimantResponse")}
-          </p>
-          <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#29464b]">
-            {claim.claimantResponse}
-          </p>
-        </div>
-      ) : null}
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusColors[claim.status]}`}>{t(`status.${claim.status}`)}</span>
+      </div>
 
-      {claim.status === "pending_review" ? (
-        <div className="mt-6 grid gap-5 border-t border-[#142d3214] pt-5 min-[760px]:grid-cols-2">
-          <form
-            className="grid content-start gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void run(() =>
-                onRequestInformation(claim, informationMessage),
-              ).catch(() => undefined);
-            }}
-          >
-            <label className="grid gap-1.5">
-              <span className="text-sm font-bold text-[#29464b]">
-                {t("requestInformationLabel")}
-              </span>
-              <textarea
-                autoComplete="off"
-                className={`${fieldClassName} min-h-28 py-3`}
-                maxLength={2000}
-                minLength={5}
-                name={`request-information-${claim.claimId}`}
-                onChange={(event) => setInformationMessage(event.target.value)}
-                required
-                value={informationMessage}
+      <details className="group rounded-xl border border-[#dce6e3] bg-[#f4f8f7]" open={pending}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 text-sm font-semibold text-[#09645f] focus-visible:outline-2 focus-visible:outline-[#09645f] [&::-webkit-details-marker]:hidden">
+          {t("claimDetails")}
+          <ChevronDown aria-hidden="true" className="shrink-0 group-open:rotate-180" size={16} />
+        </summary>
+        <div className="grid gap-4 border-t border-[#dce6e3] p-3 sm:p-4">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="text-xs font-semibold text-[#50676b]">{t("listingSlug")}</dt>
+              <dd className="mt-1 wrap-anywhere"><bdi>{claim.slug}</bdi></dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs font-semibold text-[#50676b]">{t("accountEmail")}</dt>
+              <dd className="mt-1 wrap-anywhere"><bdi>{claim.claimantAccountEmail}</bdi></dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs font-semibold text-[#50676b]">{t(claim.type === "company" ? "relationship" : "selfAttestation")}</dt>
+              <dd className="mt-1">{claim.type === "company" ? t(`relationshipValue.${claim.claimantRelationship}`) : t("confirmed")}</dd>
+            </div>
+            {claim.contactEmail && (
+              <div className="min-w-0">
+                <dt className="text-xs font-semibold text-[#50676b]">{t("evidenceEmail")}</dt>
+                <dd className="mt-1 wrap-anywhere"><bdi>{claim.contactEmail}</bdi></dd>
+              </div>
+            )}
+            {claim.contactPhone && (
+              <div>
+                <dt className="text-xs font-semibold text-[#50676b]">{t("evidencePhone")}</dt>
+                <dd className="mt-1"><bdi>{claim.contactPhone}</bdi></dd>
+              </div>
+            )}
+          </dl>
+          {notes.filter(({ value }) => value).map(({ key, value }) => (
+            <div key={key}>
+              <p className="text-xs font-semibold text-[#50676b]">{t(key)}</p>
+              <p className="mt-1 text-sm leading-6 whitespace-pre-wrap text-[#345459] wrap-anywhere" dir="auto">{value}</p>
+            </div>
+          ))}
+        </div>
+      </details>
+
+      {reviewable && (
+        <div className="flex flex-wrap gap-2">
+          {pending && (
+            <>
+              <ApprovalDialog
+                cancelLabel={t("cancel")}
+                confirmLabel={t("confirmApproval")}
+                description={t("approvalDialogDescription", { name: claim.displayName })}
+                getErrorMessage={getErrorMessage}
+                onConfirm={onApprove}
+                title={t("approvalDialogTitle")}
+                triggerLabel={t("approve")}
               />
-            </label>
-            <button
-              className={secondaryButtonClassName}
-              disabled={busy}
-              type="submit"
-            >
-              {t("requestInformation")}
-            </button>
-          </form>
-          <div className="grid content-start gap-3">
-            <p className="text-sm font-bold text-[#29464b]">
-              {t("approveTitle")}
-            </p>
-            <p className="text-sm leading-6 text-[#567176]">
-              {t("approveHelp")}
-            </p>
-            <ApprovalDialog
-              cancelLabel={t("cancel")}
-              confirmLabel={t("confirmApproval")}
-              description={t("approvalDialogDescription", {
-                name: claim.displayName,
-              })}
-              disabled={busy}
-              onConfirm={() => run(() => onApprove(claim))}
-              title={t("approvalDialogTitle")}
-              triggerLabel={t("approve")}
-            />
-          </div>
+              <ReasonConfirmDialog
+                cancelLabel={t("cancel")}
+                confirmClassName={primaryButtonClassName}
+                confirmLabel={t("requestInformation")}
+                description={t("informationDialogDescription")}
+                getErrorMessage={getErrorMessage}
+                minLength={5}
+                maxLength={2000}
+                onConfirm={onRequestInformation}
+                reasonError={t("reasonLength")}
+                reasonLabel={t("requestInformationLabel")}
+                title={t("informationDialogTitle")}
+                triggerClassName={secondaryButtonClassName}
+                triggerLabel={t("informationDialogTitle")}
+              />
+            </>
+          )}
+          <ReasonConfirmDialog
+            cancelLabel={t("cancel")}
+            confirmClassName={dangerButtonClassName}
+            confirmLabel={t("reject")}
+            description={t("rejectDialogDescription")}
+            getErrorMessage={getErrorMessage}
+            minLength={5}
+            maxLength={2000}
+            onConfirm={onReject}
+            reasonError={t("reasonLength")}
+            reasonLabel={t("rejectionReasonLabel")}
+            title={t("reject")}
+            triggerClassName={secondaryButtonClassName}
+            triggerLabel={t("reject")}
+          />
         </div>
-      ) : null}
-
-      {claim.status === "pending_review" ||
-      claim.status === "needs_more_information" ? (
-        <form
-          className="mt-5 grid gap-3 rounded-xl border border-[#9b2c2c20] bg-[#fffafa] p-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void run(() => onReject(claim, rejectionReason)).catch(
-              () => undefined,
-            );
-          }}
-        >
-          <label className="grid gap-1.5">
-            <span className="text-sm font-bold text-[#6f3131]">
-              {t("rejectionReasonLabel")}
-            </span>
-            <textarea
-              autoComplete="off"
-              className={`${fieldClassName} min-h-24 py-3`}
-              maxLength={2000}
-              minLength={5}
-              name={`rejection-reason-${claim.claimId}`}
-              onChange={(event) => setRejectionReason(event.target.value)}
-              required
-              value={rejectionReason}
-            />
-          </label>
-          <button
-            className="inline-flex min-h-11 w-fit items-center justify-center rounded-full bg-[#9b2c2c] px-5 text-sm font-bold text-white transition-colors hover:bg-[#7c2525] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#9b2c2c66] disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={busy}
-            type="submit"
-          >
-            {t("reject")}
-          </button>
-        </form>
-      ) : null}
-      <div aria-live="polite">
-        {error ? (
-          <p className="mt-4 text-sm font-semibold text-[#9b2c2c]" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </div>
+      )}
     </article>
   );
 }

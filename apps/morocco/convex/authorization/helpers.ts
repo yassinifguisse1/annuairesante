@@ -201,11 +201,14 @@ export async function requirePermission(
 export async function requireAnyPermission(
   ctx: DatabaseCtx,
   permissionKeys: readonly PermissionKey[],
-): Promise<Doc<"countryUsers">> {
+) {
   const countryUser = await requireActiveCountryUser(ctx);
+  const effectivePermissionKeys = new Set(
+    await listEffectivePermissionKeys(ctx, countryUser._id),
+  );
 
-  if (await hasAnyPermission(ctx, countryUser._id, permissionKeys)) {
-    return countryUser;
+  if (permissionKeys.some((key) => effectivePermissionKeys.has(key))) {
+    return { countryUser, permissionKeys: effectivePermissionKeys };
   }
 
   throw new ConvexError({

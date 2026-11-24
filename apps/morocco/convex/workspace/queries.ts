@@ -221,45 +221,27 @@ export const resolveAuthorizedPostLoginDestination = query({
   }),
   handler: async (ctx, args) => {
     const countryUser = await requireActiveCountryUser(ctx);
-    const [memberships, hasAdminAccess] = await Promise.all([
-      listActiveProviderMemberships(ctx, countryUser._id),
-      hasAnyPermission(ctx, countryUser._id, ADMIN_PORTAL_PERMISSION_KEYS),
-    ]);
-    const providerActivityCount =
-      memberships.professionalMemberships.length +
-      memberships.companyMemberships.length;
+    const classified = classifyPostLoginReturnTo(args.requestedReturnTo);
+    if (classified.kind === "public" || classified.kind === "workspace") {
+      return { destination: classified.path };
+    }
+
+    const hasAdminAccess = await hasAnyPermission(ctx, countryUser._id, ADMIN_PORTAL_PERMISSION_KEYS);
     const fallback = resolveDefaultAuthenticatedDestination({
       locale: args.locale,
       hasAdminAccess,
-      providerActivityCount,
     });
-    const classified = classifyPostLoginReturnTo(args.requestedReturnTo);
 
     if (classified.kind === "missing" || classified.kind === "unsafe") {
       return { destination: fallback };
     }
 
-    if (classified.kind === "public" || classified.kind === "workspace") {
-      return { destination: classified.path };
-    }
-
-    if (classified.kind === "professional") {
-      const authorized = await canAccessProfessionalWorkspace(
-        ctx,
-        countryUser._id,
-        classified.slug,
-        memberships,
-      );
-      return { destination: authorized ? classified.path : fallback };
-    }
-
-    if (classified.kind === "company") {
-      const authorized = await canAccessCompanyWorkspace(
-        ctx,
-        countryUser._id,
-        classified.slug,
-        memberships,
-      );
+    if (classified.kind === "professional" || classified.kind === "company") {
+      const memberships = await listActiveProviderMemberships(ctx, countryUser._id);
+      const canAccess = classified.kind === "professional"
+        ? canAccessProfessionalWorkspace
+        : canAccessCompanyWorkspace;
+      const authorized = await canAccess(ctx, countryUser._id, classified.slug, memberships);
       return { destination: authorized ? classified.path : fallback };
     }
 

@@ -99,67 +99,17 @@ describe("sanitizeReturnTo", () => {
 });
 
 describe("authenticated destination resolution", () => {
-  it("sends visitors and provider-only accounts to the workspace", () => {
-    assert.equal(
-      resolveDefaultAuthenticatedDestination({
-        locale: "fr",
-        hasAdminAccess: false,
-        providerActivityCount: 0,
-      }),
-      "/fr/espace",
-    );
-    assert.equal(
-      resolveDefaultAuthenticatedDestination({
-        locale: "en",
-        hasAdminAccess: false,
-        providerActivityCount: 2,
-      }),
-      "/en/espace",
-    );
-  });
-
-  it("sends an admin without provider activities to administration", () => {
-    assert.equal(
-      resolveDefaultAuthenticatedDestination({
-        locale: "ar",
-        hasAdminAccess: true,
-        providerActivityCount: 0,
-      }),
-      "/ar/espace/admin",
-    );
-  });
-
-  it("sends an admin with a Professional activity to the combined workspace", () => {
-    assert.equal(
-      resolveDefaultAuthenticatedDestination({
-        locale: "fr",
-        hasAdminAccess: true,
-        providerActivityCount: 1,
-      }),
-      "/fr/espace",
-    );
-  });
-
-  it("sends an admin with a Company activity to the combined workspace", () => {
-    assert.equal(
-      resolveDefaultAuthenticatedDestination({
-        locale: "en",
-        hasAdminAccess: true,
-        providerActivityCount: 1,
-      }),
-      "/en/espace",
-    );
-  });
-
-  it("sends an admin with Professional and Company activities to the combined workspace", () => {
-    assert.equal(
-      resolveDefaultAuthenticatedDestination({
-        locale: "ar",
-        hasAdminAccess: true,
-        providerActivityCount: 2,
-      }),
-      "/ar/espace",
-    );
+  it("uses Administration for accounts with Admin access in each locale", () => {
+    for (const locale of ["fr", "ar", "en"] as const) {
+      assert.equal(
+        resolveDefaultAuthenticatedDestination({ locale, hasAdminAccess: true }),
+        `/${locale}/espace/admin`,
+      );
+      assert.equal(
+        resolveDefaultAuthenticatedDestination({ locale, hasAdminAccess: false }),
+        `/${locale}/espace`,
+      );
+    }
   });
 
   it("lets a valid explicit returnTo override the capability default", () => {
@@ -168,7 +118,6 @@ describe("authenticated destination resolution", () => {
         locale: "en",
         requestedReturnTo: "/en/espace/admin/revendications",
         hasAdminAccess: true,
-        providerActivityCount: 0,
       }),
       "/en/espace/admin/revendications",
     );
@@ -177,7 +126,6 @@ describe("authenticated destination resolution", () => {
         locale: "fr",
         requestedReturnTo: "/fr/espace/admin/professionnels",
         hasAdminAccess: true,
-        providerActivityCount: 0,
       }),
       "/fr/espace/admin/professionnels",
     );
@@ -186,7 +134,6 @@ describe("authenticated destination resolution", () => {
         locale: "ar",
         requestedReturnTo: "/ar/espace/admin/professionnels",
         hasAdminAccess: true,
-        providerActivityCount: 0,
       }),
       "/ar/espace/admin/professionnels",
     );
@@ -195,7 +142,6 @@ describe("authenticated destination resolution", () => {
         locale: "fr",
         requestedReturnTo: "/fr/espace/revendications?status=open#latest",
         hasAdminAccess: true,
-        providerActivityCount: 0,
       }),
       "/fr/espace/revendications?status=open#latest",
     );
@@ -207,7 +153,6 @@ describe("authenticated destination resolution", () => {
         locale: "en",
         requestedReturnTo: "https://evil.example/phish",
         hasAdminAccess: true,
-        providerActivityCount: 0,
       }),
       "/en/espace/admin",
     );
@@ -216,7 +161,6 @@ describe("authenticated destination resolution", () => {
         locale: "en",
         requestedReturnTo: "/en/../../outside",
         hasAdminAccess: false,
-        providerActivityCount: 0,
       }),
       "/en/espace",
     );
@@ -226,7 +170,6 @@ describe("authenticated destination resolution", () => {
     // Regression: no wrong-workspace flash while the session is destroyed.
     assert.deepEqual(
       resolveAuthRouteIntent({
-        justAuthenticated: true,
         requestedReturnTo: "/en/espace/entreprise/test-company",
         isSigningOut: true,
       }),
@@ -234,22 +177,9 @@ describe("authenticated destination resolution", () => {
     );
   });
 
-  it("sends an already-authenticated manual /connexion visit to the workspace", () => {
-    // Routing test 2: authed user opening /connexion goes to /espace.
+  it("resolves the authorized destination from the sign-in page", () => {
     assert.deepEqual(
       resolveAuthRouteIntent({
-        justAuthenticated: false,
-        requestedReturnTo: null,
-        isSigningOut: false,
-      }),
-      { kind: "workspace" },
-    );
-  });
-
-  it("resolves the authorized destination after a fresh login", () => {
-    assert.deepEqual(
-      resolveAuthRouteIntent({
-        justAuthenticated: true,
         requestedReturnTo: null,
         isSigningOut: false,
       }),
@@ -257,7 +187,6 @@ describe("authenticated destination resolution", () => {
     );
     assert.deepEqual(
       resolveAuthRouteIntent({
-        justAuthenticated: false,
         requestedReturnTo: "/fr/espace/admin",
         isSigningOut: false,
       }),
@@ -267,7 +196,6 @@ describe("authenticated destination resolution", () => {
 
   it("never treats /connexion as a post-auth destination (no redirect loop)", () => {
     const intent = resolveAuthRouteIntent({
-      justAuthenticated: true,
       requestedReturnTo: "/en/connexion?returnTo=/en/connexion",
       isSigningOut: false,
     });
@@ -279,7 +207,6 @@ describe("authenticated destination resolution", () => {
       locale: "fr",
       requestedReturnTo: "/en/espace/admin",
       hasAdminAccess: true,
-      providerActivityCount: 0,
     });
     const destinationLocale = resolveAppLocaleFromPath(destination);
 

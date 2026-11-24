@@ -216,20 +216,19 @@ memberships and effective administrative permissions: `hasAdminAccess`,
 `hasProfessionalActivities`, `hasCompanyActivities`, and
 `providerActivityCount`. None is persisted as an account type.
 
-After a normal login without a valid explicit `returnTo`, an administrator with
-zero provider activities opens `/{locale}/espace/admin`. Visitors, provider-only
-members, and administrators who also manage a Professional or Company open the
-universal `/{locale}/espace` account hub. A valid sanitized localized
-`returnTo` always wins; an invalid target uses the same capability-aware safe
-fallback. Manually opening `/espace` never triggers an administrator redirect.
+After sign-in, or when a signed-in user opens the sign-in page, effective
+administrative access selects `/{locale}/espace/admin`. Visitors and
+provider-only members open the universal `/{locale}/espace` account hub. An
+authorized explicit `returnTo` takes precedence. The account hub remains
+available through direct navigation.
 
 The account hub shows an Administration card only when `hasAdminAccess` is
 true, followed by the existing provider activities or onboarding state. The
-compact authenticated account menu always offers **My workspace**, **Account settings**, and **Sign
-out**, and adds **Administration** only for authorized users. These links are
-discovery aids: `/espace/admin` and its children retain their server-side
-permission checks. Bare `platform_admin` and `country_staff` role labels do not
-qualify without an effective administrative permission.
+account menu places **Administration** first for authorized users and **My
+workspace** first for other accounts. The Admin sidebar profile menu offers
+**Account settings** and **Sign out**. Both menus offer **My provider workspace**
+for authorized administrators with active Professional or Company memberships.
+Admin routes enforce access server-side using effective permissions.
 
 Admin remains responsible for publication, suspension, moderation, and exceptional support. Professional publication has a minimal Admin moderation queue at `/{locale}/espace/admin/professionnels` for users with `professionals.publish`. Other admin create/publish mutations remain available as operator capabilities where no UI exists yet.
 

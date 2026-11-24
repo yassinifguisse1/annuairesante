@@ -45,7 +45,7 @@ export default async function ClaimsAdminPage({
   }
   return (
     <Suspense fallback={null}>
-      <ClaimsAdmin reviewerName={access.displayName} />
+      <ClaimsAdmin />
     </Suspense>
   );
 }

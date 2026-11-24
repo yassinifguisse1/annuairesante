@@ -31,6 +31,9 @@ export const pathnames = {
   workspaceAdminClaims: "/espace/admin/revendications",
   workspaceAdminVerification: "/espace/admin/verification",
   workspaceAdminProfessionals: "/espace/admin/professionnels",
+  workspaceAdminActivity: "/espace/admin/activite",
+  workspaceAdminActivityDetail: (eventId: string) =>
+    `/espace/admin/activite/${encodeURIComponent(eventId)}`,
   studio: "/studio",
   studioContent: "/studio/contenus",
   studioContentNew: "/studio/contenus/nouveau",
