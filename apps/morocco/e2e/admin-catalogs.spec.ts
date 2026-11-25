@@ -91,16 +91,23 @@ test("adds and deactivates taxonomy records while preserving Specialty URLs", as
   await create.getByLabel("French name").fill("Coordinateur du sommeil");
   await create.getByLabel("Arabic name").fill("منسق طب النوم");
   await create.getByLabel("English name").fill("Sleep medicine coordinator");
+  await create.getByRole("spinbutton", { name: "Sort order" }).fill("10");
   await create.getByRole("button", { name: "Create record", exact: true }).click();
   await expect(create).toHaveCount(0);
   await page.getByLabel("Search catalog").fill("e2e-sleep-coordinator");
   await page.getByRole("button", { name: "Edit Sleep medicine coordinator", exact: true }).click();
   const edit = page.getByRole("dialog");
+  const sortOrder = edit.getByRole("spinbutton", { name: "Sort order" });
+  await expect(sortOrder).toHaveValue("10");
+  await sortOrder.fill("");
   await edit.getByRole("combobox", { name: "Status", exact: true }).selectOption("inactive");
   await edit.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(edit).toHaveCount(0);
   const profession = page.getByRole("listitem").filter({ hasText: "Sleep medicine coordinator" });
   await expect(profession.getByText("Inactive", { exact: true }).filter({ visible: true })).toBeVisible();
+  await page.getByRole("button", { name: "Edit Sleep medicine coordinator", exact: true }).click();
+  await expect(sortOrder).toHaveValue("");
+  await edit.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await page.getByRole("link", { name: "Specialties", exact: true }).click();
   await page.getByLabel("Search catalog").fill("cardiologue");

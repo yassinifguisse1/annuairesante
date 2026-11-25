@@ -127,12 +127,16 @@ function useTaxonomyMutations(section: Section) {
       nameAr: values.nameAr ?? "",
       nameEn: values.nameEn ?? "",
       status: values.status === "inactive" ? "inactive" as const : "active" as const,
-      ...(values.sortOrder?.trim() ? { sortOrder: Number(values.sortOrder) } : {}),
     };
   }
 
   function create(values: Record<string, string>) {
-    const record = { ...fields(values), key: values.key ?? "", slug: values.slug ?? "" };
+    const record = {
+      ...fields(values),
+      key: values.key ?? "",
+      slug: values.slug ?? "",
+      ...(values.sortOrder?.trim() ? { sortOrder: Number(values.sortOrder) } : {}),
+    };
     switch (section) {
       case "professions": return createProfession(record);
       case "specialties": return createSpecialty(record);
@@ -145,7 +149,11 @@ function useTaxonomyMutations(section: Section) {
   }
 
   function update(id: TaxonomyRow["id"], values: Record<string, string>) {
-    const record = { ...fields(values), expectedUpdatedAt: Number(values.revision) };
+    const record = {
+      ...fields(values),
+      expectedUpdatedAt: Number(values.revision),
+      sortOrder: values.sortOrder?.trim() ? Number(values.sortOrder) : null,
+    };
     switch (section) {
       case "professions": return updateProfession({ ...record, professionId: id as Id<"professions"> });
       case "specialties": return updateSpecialty({ ...record, specialtyId: id as Id<"specialties"> });

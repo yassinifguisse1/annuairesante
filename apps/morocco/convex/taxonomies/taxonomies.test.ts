@@ -763,6 +763,7 @@ describe("Admin taxonomy management", () => {
       nameAr: "إعادة التأهيل",
       nameEn: "Custom rehabilitation",
       status: "inactive",
+      sortOrder: 10,
     } as const;
     const id = await authenticated.mutation(api.taxonomies.mutations.createSpecialty, fields);
     const list = { kind: "specialties", status: "inactive", paginationOpts: { cursor: null, numItems: 10 } } as const;
@@ -774,9 +775,12 @@ describe("Admin taxonomy management", () => {
     if (!initial) throw new Error("Missing taxonomy record");
     const update = api.taxonomies.mutations.updateSpecialty;
     await authenticated.mutation(update, { specialtyId: id, status: "active", expectedUpdatedAt: initial.updatedAt });
+    await expect(t.run((ctx) => ctx.db.get("specialties", id))).resolves.toMatchObject({ sortOrder: 10 });
     await expect(authenticated.mutation(update, {
       specialtyId: id, nameEn: "Conflicting name", expectedUpdatedAt: initial.updatedAt,
     })).rejects.toThrow("TAXONOMY_CHANGED");
+    await authenticated.mutation(update, { specialtyId: id, sortOrder: null });
+    expect(await t.run((ctx) => ctx.db.get("specialties", id))).not.toHaveProperty("sortOrder");
     await expect(t.query(api.taxonomies.queries.getSpecialtyBySlug, { slug: fields.slug }))
       .resolves.toMatchObject({ _id: id, slug: fields.slug, nameEn: fields.nameEn });
   });

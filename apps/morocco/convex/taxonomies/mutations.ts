@@ -57,7 +57,7 @@ const canonicalUpdateArgs = {
   nameAr: v.optional(v.string()),
   nameEn: v.optional(v.string()),
   status: v.optional(taxonomyStatusValidator),
-  sortOrder: v.optional(v.number()),
+  sortOrder: v.optional(v.union(v.number(), v.null())),
 };
 
 type CanonicalUpdateInput = {
@@ -65,15 +65,15 @@ type CanonicalUpdateInput = {
   nameAr?: string;
   nameEn?: string;
   status?: TaxonomyStatus;
-  sortOrder?: number;
+  sortOrder?: number | null;
 };
 
 type CanonicalPatch = Partial<
   Pick<
     Doc<"professions">,
-    "nameFr" | "nameAr" | "nameEn" | "status" | "sortOrder"
+    "nameFr" | "nameAr" | "nameEn" | "status"
   >
-> & { updatedAt: number };
+> & { updatedAt: number; sortOrder?: number | undefined };
 
 function canonicalCreateFields(args: {
   key: string;
@@ -112,7 +112,7 @@ function canonicalPatch(args: CanonicalUpdateInput, previousUpdatedAt: number): 
   }
   if (args.status !== undefined) patch.status = args.status;
   if (args.sortOrder !== undefined) {
-    patch.sortOrder = sanitizeTaxonomySortOrder(args.sortOrder);
+    patch.sortOrder = args.sortOrder === null ? undefined : sanitizeTaxonomySortOrder(args.sortOrder);
   }
   return patch;
 }
