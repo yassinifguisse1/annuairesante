@@ -100,7 +100,8 @@ function VerificationPanel({ data, fallbackStatus, loading, target }: {
   );
   const isOwner = data?.isOwner === true;
   const verified = listingStatus === "professional_verified" || listingStatus === "company_verified";
-  const canEdit = isOwner && !verified && open?.status !== "pending_review";
+  const pending = open?.status === "pending_review";
+  const canEdit = isOwner && !verified && !pending;
   const history = data?.requests.filter((request) => request !== open) ?? [];
 
   return (
@@ -122,7 +123,7 @@ function VerificationPanel({ data, fallbackStatus, loading, target }: {
       </Card>
 
       <div aria-live="polite" className="sr-only">
-        {open?.status === "pending_review" ? t("workspace.pendingTitle") : null}
+        {pending ? t("workspace.pendingTitle") : null}
       </div>
 
       {loading ? (
@@ -139,19 +140,7 @@ function VerificationPanel({ data, fallbackStatus, loading, target }: {
       ) : null}
 
       {open && !canEdit ? (
-        <Card>
-          <CardHeader className="flex items-start gap-3">
-            <span className={overviewIconClass}><Clock3 aria-hidden="true" size={18} /></span>
-            <div className="grid gap-1">
-              <CardTitle>{t(open.status === "pending_review" ? "workspace.pendingTitle" : "activeRequest")}</CardTitle>
-              {open.status === "pending_review" ? <CardDescription>{t("workspace.pendingHelp")}</CardDescription> : null}
-            </div>
-          </CardHeader>
-          <CardContent className="grid gap-3">
-            <RequestDetails kind={target.kind} request={open} />
-            {isOwner ? <div className="justify-self-start"><WithdrawVerificationRequest kind={target.kind} requestId={open.requestId} /></div> : null}
-          </CardContent>
-        </Card>
+        <ActiveVerificationRequest isOwner={isOwner} kind={target.kind} request={open} />
       ) : null}
 
       {!loading && !isOwner ? (
@@ -160,6 +149,33 @@ function VerificationPanel({ data, fallbackStatus, loading, target }: {
 
       {data ? <VerificationHistory kind={target.kind} requests={history} /> : null}
     </div>
+  );
+}
+
+function ActiveVerificationRequest({ isOwner, kind, request }: Readonly<{
+  isOwner: boolean;
+  kind: VerificationTarget["kind"];
+  request: VerificationRequest;
+}>) {
+  const t = useTranslations("verification");
+  const pending = request.status === "pending_review";
+
+  return (
+    <Card>
+      <CardHeader className="flex items-start gap-3">
+        <span className={overviewIconClass}><Clock3 aria-hidden="true" size={18} /></span>
+        <div className="grid gap-1">
+          <CardTitle>{t(pending ? "workspace.pendingTitle" : "activeRequest")}</CardTitle>
+          {pending ? <CardDescription>{t("workspace.pendingHelp")}</CardDescription> : null}
+        </div>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        <RequestDetails kind={kind} request={request} />
+        {isOwner ? (
+          <div className="justify-self-start"><WithdrawVerificationRequest kind={kind} requestId={request.requestId} /></div>
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }
 

@@ -7,8 +7,11 @@ import { requireAuthenticatedUser } from "./helpers";
 
 export function normalizeEmail(value: string) {
   const email = value.trim().toLowerCase();
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email) ||
-      Array.from(email).some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)) {
+  const separator = email.indexOf("@");
+  const domainDot = email.lastIndexOf(".");
+  if (email.length > 254 || separator <= 0 || separator !== email.lastIndexOf("@") ||
+      domainDot <= separator + 1 || domainDot === email.length - 1 || /\s/u.test(email) ||
+      Array.from(email).some((character) => character < " " || character === "\u007f")) {
     throw new ConvexError({ code: "INVALID_EMAIL", message: "Enter a valid email address." });
   }
   return email;

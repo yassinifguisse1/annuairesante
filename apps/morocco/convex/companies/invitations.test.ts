@@ -6,7 +6,7 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
 import { createConvexTest } from "../test.setup";
-import { digestEmailSecret } from "../users/email";
+import { digestEmailSecret, normalizeEmail } from "../users/email";
 
 const siteUrl = "https://morocco.example.test";
 const issuer = "https://auth.morocco.example.test";
@@ -65,6 +65,14 @@ afterEach(() => {
 });
 
 describe("Company invitations", () => {
+  it("normalizes valid addresses and rejects malformed or oversized addresses", () => {
+    expect(normalizeEmail(" Invite.Team+Sales@Example.Co.Ma ")).toBe("invite.team+sales@example.co.ma");
+    for (const email of ["@example.test", "worker@@example.test", "worker@.test", "worker@example.",
+      "worker@ex ample.test", "worker\u0000@example.test", `${"a".repeat(250)}@example.test`]) {
+      expect(() => normalizeEmail(email)).toThrow("INVALID_EMAIL");
+    }
+  });
+
   it("requires the invited mailbox proof and atomically consumes the link into its Company role", async () => {
     const t = createConvexTest(schema);
     const { emails } = stubResend();

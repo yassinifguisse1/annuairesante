@@ -1,6 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
 import { parseEnv } from "node:util";
+
+const resolveDependency = createRequire(resolve("package.json")).resolve;
+const convexCli = resolve(dirname(resolveDependency("convex/package.json")), "bin/main.js");
 
 export function assertAnonymousLoopbackConvex() {
   const env = parseEnv(readFileSync(".env.local", "utf8"));
@@ -23,7 +28,7 @@ export function assertAnonymousLoopbackConvex() {
 
 export function runLocalConvex(args: string[], input?: string) {
   assertAnonymousLoopbackConvex();
-  return execFileSync("pnpm", ["exec", "convex", ...args], { encoding: "utf8", input });
+  return execFileSync(process.execPath, [convexCli, ...args], { encoding: "utf8", input });
 }
 
 export function readLocalCountryUsers(): Array<{ _id: string; email: string; authSubject: string }> {
