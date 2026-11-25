@@ -42,3 +42,6 @@ convex/devQa.ts
 !components/navigation/public-navbar.integration.test.tsx
 !components/workspace/company-overview.integration.test.tsx
 !vitest.config.mts
+!convex/verification/verification.test.ts
+!e2e/*.spec.ts
+!playwright.config.ts
