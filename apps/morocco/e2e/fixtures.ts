@@ -16,7 +16,7 @@ export async function submitCredentials(page: Page, email: string, mode: "sign-i
 export async function registerProvider(page: Page, email: string) {
   await page.goto("/en/connexion");
   await submitCredentials(page, email, "register");
-  await expect(page).toHaveURL(/\/en\/espace$/);
+  await expect(page).toHaveURL(/\/en\/espace\/compte$/);
 }
 
 export async function signInAdmin(page: Page) {

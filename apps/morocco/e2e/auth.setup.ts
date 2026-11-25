@@ -22,7 +22,6 @@ setup("provision a synthetic administrator", async ({ page }) => {
   }
 
   await registerProvider(page, adminEmail);
-  await page.goto("/en/espace/compte");
   await expect(page.getByLabel("Display Name")).toBeVisible();
 
   const users: Array<{ email: string; authSubject: string }> = JSON.parse(
