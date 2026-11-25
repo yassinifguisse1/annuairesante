@@ -59,26 +59,42 @@ storage domain, live draft preview, and the isolated Studio audit projection are
 the next slice; the Step 11.2 public editorial domain and published-only public
 reads are unchanged.
 
-## Provider Lead Inbox (Step 10.3)
+## Provider CRM status and Pipeline
 
-Each Provider dashboard now links to a private, read-only Lead Inbox:
+Professional and Company dashboards link to a private Lead Inbox and Pipeline:
 
 - `/{locale}/espace/professionnel/{slug}/leads`
-- `/{locale}/espace/professionnel/{slug}/leads/{leadId}`
 - `/{locale}/espace/entreprise/{slug}/leads`
-- `/{locale}/espace/entreprise/{slug}/leads/{leadId}`
 
-Professional and Company owner/manager memberships may view only the Leads of
-that exact Provider. Company sales/staff and Admin users without the matching
-Provider membership remain denied. The inbox is newest-first, uses Convex-native
-pagination capped at 24, and offers an indexed, URL-backed read-only status
-filter without status counts. Detail pages display the private contact snapshot,
-plain-text request, source, localized received time, and bounded attribution
-labels. All routes inherit `noindex, nofollow`; Lead PII never enters URLs,
-metadata, JSON-LD, logs, sitemap, or public queries.
+Each Inbox has a `?view=pipeline` board and each Lead has a `/{leadId}`
+detail route under the same Provider. The six stages are New, Contacted,
+Qualified, In Progress, Won, and Lost. Status changes from the Pipeline or
+Detail update the same record and appear in all three views. Detail shows the
+history of status changes with the actor and time. Inbox and Pipeline filter
+by status, search by contact name, and show counts. Counts are exact through
+150 per stage and display a lower bound above that. Search terms stay out of the URL.
 
-Step 10.3 adds no status updates, notes, follow-ups, reminders, assignment,
-deletion, Admin oversight, Company sales/staff access, or notifications.
+Active Professional and Company owners and managers can manage Leads for
+that exact Provider only. Company sales/staff and Admin users without the
+matching Provider membership are denied. Lead routes inherit `noindex,
+nofollow` and never include contact data in URLs or metadata. The CRM
+supports French, Arabic (RTL), and English.
+
+Lead Detail includes private notes. Active owners and managers of the exact
+Provider can add, edit, and remove its notes. Each note shows the original
+author and the times it was added and last edited.
+
+Lead Detail also lets owners and managers schedule, reschedule, and complete
+follow-ups. Open follow-ups become overdue after their due date in the Morocco
+time zone. Completed follow-ups stay visible in their own list.
+
+Company owners and managers can assign, reassign, or unassign Leads from Lead
+Detail. Active Company members with active Country User accounts can be
+selected. The Inbox, Pipeline, and Detail show the current assignee. A member
+who loses eligibility appears as an inactive assignee until the assignment is
+reviewed. Assignment grants no CRM permissions.
+
+Admin Lead oversight is deferred.
 
 ## Public Lead submission (Step 10.2)
 
@@ -97,7 +113,7 @@ for the full contract.
 
 ## Leads / Provider CRM foundation (Step 10.1)
 
-`convex/leads` is the backend-only foundation for the future Provider CRM: a
+`convex/leads` is the Morocco Provider CRM backend: a
 private `leads` table (a discriminated union guaranteeing exactly one
 Professional **or** Company target), stable status/source validators, an
 anonymous-or-authenticated requester model, a preserved contact snapshot,
@@ -105,13 +121,12 @@ membership-only authorization helpers (`requireProfessionalLeadAccess` /
 `requireCompanyLeadAccess` — active owner/manager of that exact Provider, never
 Admin capability, not yet Company sales/staff), safe paginated read queries, and
 a narrow private DTO. Lead contact data is private and never crosses the public
-boundary. Public submission and the read-only Provider Lead Inbox now exist;
-Provider-created Lead mutations and later CRM workflows remain out of scope.
+boundary. Public submission, the Lead Inbox, and the Pipeline use that foundation.
 See `convex/README.md` for the full contract.
 
 ## Provider workspace (Step 5.5)
 
-Authenticated users manage listings in a **Provider Workspace**, not CRM.
+Authenticated users open listing management and the private CRM from the **Provider Workspace**.
 
 | Route                                   | Purpose                                                  |
 | --------------------------------------- | -------------------------------------------------------- |

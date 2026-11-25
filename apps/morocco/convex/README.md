@@ -869,6 +869,54 @@ Step 10.3 is strictly read-only. Status mutations, notes, follow-ups, reminders,
 assignment, deletion/archive, Admin oversight, notifications, and Company
 sales/staff access are not implemented.
 
+### Provider CRM status and Pipeline
+
+`leads/mutations:updateLeadStatus` authorizes the active owner or manager
+against the typed Professional or Company reference, then verifies that the
+Lead belongs to it. It checks the expected status to prevent stale edits.
+Selecting the current status is a no-op. The Lead update and status history
+insert are one transaction. History stores the actor's Country User ID and
+their display name at the time of the change, with the previous status, next
+status, and server timestamp.
+
+`leads/queries:getLeadStatusHistory` returns a paginated, newest-first
+projection after the same Lead-level authorization. It exposes the actor's
+display name and omits identity IDs. The Inbox and Pipeline reuse the
+provider-scoped list endpoints and `getLeadCounts`. The optional contact-name
+search uses a Convex search index filtered by exact Provider ID and optional
+status, including Leads created before this change. Counts are exact through
+150 per stage and return a lower bound above it.
+No Lead contact data or status history appears in a public projection.
+
+`leads/notes` rechecks the same Provider and Lead access for every operation.
+Notes are paginated by Lead and stored as plain text up to 2,000 characters.
+The server records the original author and creation and edit timestamps.
+The private note projection exposes the author's display name and timestamps.
+An edit or removal checks the revision the caller saw before changing the note.
+Note changes and follow-up actions append content-free events in the same
+transaction. Lead Detail combines those events with the Lead's creation time
+and the existing status history. Every timeline read rechecks Lead access.
+
+`leads/followUps` uses the same Lead-level authorization. Follow-ups store a
+title, optional description, Morocco-local date and time, and a revision.
+Editing, rescheduling, completing, or cancelling an open follow-up checks its
+revision. The Provider Overview finds upcoming and overdue reminders through a
+Provider-scoped deadline index. Each reminder is the current open follow-up,
+so reads and refreshes never create another notification.
+When upgrading a deployment that already has follow-ups, run
+`leads/followUps:migrateLegacyLeadFollowUps` on that deployment after syncing
+the functions. Start with `{"cursor":null}` and use the returned
+`continueCursor` until `isDone` is true. It populates the Provider deadline
+index and preserves descriptions and original timed deadlines. Date-only
+follow-ups remain due through the end of their Morocco calendar day.
+
+`leads/assignment` authorizes owners and managers of the exact Company.
+The roster returns active membership references, display names, and roles.
+A Company Lead stores a nullable membership reference and revision. The
+mutation rechecks the candidate's active membership and Country User status.
+Lead list and detail projections show an inactive assignment when the
+referenced member loses eligibility. Assignment confers no Lead permissions.
+
 ## Editorial content domain (Step 11.2)
 
 The `editorial*` tables normalize stable Content, independent locale lifecycle,

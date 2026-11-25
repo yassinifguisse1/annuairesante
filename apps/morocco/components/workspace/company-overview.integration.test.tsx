@@ -79,12 +79,13 @@ describe("Company Overview Leads", () => {
     expect(html).toContain('href="/espace/entreprise/test-company/leads?status=new"');
     expect(html).toContain('data-slot="chart"');
     expect(html).toContain("September 2026");
+    expect(html).toContain("Follow-up reminders");
     expect(html).toContain("View profile checklist");
     expect(html).not.toContain("<details open");
     expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual([{
       provider: { kind: "company", id: "test-company" },
       monthStart: expect.any(Number),
-    }]);
+    }, "skip"]);
   });
 
   it("keeps leads private from an administrator who manages a different company", () => {
@@ -99,6 +100,7 @@ describe("Company Overview Leads", () => {
     expect(html).toContain("Owners and managers can view leads for this profile.");
     expect(html).not.toContain('data-slot="chart"');
     expect(html).not.toContain("/espace/entreprise/test-company/leads");
+    expect(html).not.toContain("Follow-up reminders");
     expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip"]);
   });
 });

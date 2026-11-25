@@ -10,7 +10,7 @@ import {
   findCountryUserForAuthenticatedUser,
 } from "../users/helpers";
 import { sanitizeExplicitReturnTo } from "../workspace/postLoginDestination";
-import { leadError } from "./helpers";
+import { leadError, requireProviderLead } from "./helpers";
 import {
   LEAD_RATE_LIMIT_PER_ACCOUNT,
   LEAD_RATE_LIMIT_PER_TARGET,
@@ -26,7 +26,9 @@ import {
 } from "./submission";
 import {
   DEFAULT_LEAD_STATUS,
+  leadProviderValidator,
   leadSourceValidator,
+  leadStatusValidator,
   leadTargetTypeValidator,
 } from "./validators";
 
@@ -282,5 +284,40 @@ export const submitPublicLead = mutation({
     });
 
     return { status: "received" as const };
+  },
+});
+
+/** Update one Provider's Lead and append its audit history in the same transaction. */
+export const updateLeadStatus = mutation({
+  args: {
+    provider: leadProviderValidator,
+    leadId: v.id("leads"),
+    status: leadStatusValidator,
+    expectedStatus: leadStatusValidator,
+  },
+  returns: v.object({ status: leadStatusValidator, updatedAt: v.number() }),
+  handler: async (ctx, { provider, leadId, status, expectedStatus }) => {
+    const { countryUser, lead } = await requireProviderLead(ctx, provider, leadId);
+    if (lead.status === status) {
+      return { status, updatedAt: lead.updatedAt };
+    }
+    if (lead.status !== expectedStatus) {
+      leadError(
+        "LEAD_STATUS_CHANGED",
+        "The lead status changed. Review its current status and try again.",
+      );
+    }
+
+    const updatedAt = Date.now();
+    await ctx.db.patch("leads", leadId, { status, updatedAt });
+    await ctx.db.insert("leadStatusEvents", {
+      leadId,
+      previousStatus: lead.status,
+      status,
+      actorDisplayName: countryUser.displayName,
+      actorCountryUserId: countryUser._id,
+      createdAt: updatedAt,
+    });
+    return { status, updatedAt };
   },
 });

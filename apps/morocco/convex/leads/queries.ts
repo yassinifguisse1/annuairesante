@@ -1,32 +1,41 @@
 import {
   paginationOptsValidator,
   paginationResultValidator,
+  type PaginationOptions,
 } from "convex/server";
 import { v } from "convex/values";
 
 import { leadMonthBoundary } from "../../lib/lead-calendar";
-import { query } from "../_generated/server";
-import { appLocaleValidator } from "../localization";
+import { query, type QueryCtx } from "../_generated/server";
+import { appLocaleValidator, type AppLocale } from "../localization";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   assertLeadPageSize,
   leadError,
   requireCompanyLead,
   requireCompanyLeadAccess,
+  requireLeadProviderAccess,
   requireProfessionalLead,
   requireProfessionalLeadAccess,
+  requireProviderLead,
 } from "./helpers";
 import { createLeadPresenter, presentLead } from "./present";
+import { MAXIMUM_LEAD_CONTACT_NAME_LENGTH } from "./submission";
 import {
   companyLeadContextValidator,
+  LEAD_STATUSES,
   leadDtoValidator,
+  leadProviderValidator,
+  leadStatusEventDtoValidator,
   leadStatusValidator,
+  type LeadProviderRef,
+  type LeadStatus,
   professionalLeadContextValidator,
 } from "./validators";
 
 const overviewMonthCount = 6;
 const overviewCountLimit = 200;
-const overviewCountValidator = v.object({ count: v.number(), capped: v.boolean() });
+const leadCountValidator = v.object({ count: v.number(), capped: v.boolean() });
 
 function overviewCount(rows: readonly unknown[]) {
   return { count: Math.min(rows.length, overviewCountLimit), capped: rows.length > overviewCountLimit };
@@ -34,22 +43,15 @@ function overviewCount(rows: readonly unknown[]) {
 
 export const getLeadOverview = query({
   args: {
-    provider: v.union(
-      v.object({ kind: v.literal("professional"), id: v.id("professionals") }),
-      v.object({ kind: v.literal("company"), id: v.id("companies") }),
-    ),
+    provider: leadProviderValidator,
     monthStart: v.number(),
   },
   returns: v.object({
-    newLeads: overviewCountValidator,
-    months: v.array(overviewCountValidator.extend({ monthStart: v.number() })),
+    newLeads: leadCountValidator,
+    months: v.array(leadCountValidator.extend({ monthStart: v.number() })),
   }),
   handler: async (ctx, { provider, monthStart }) => {
-    if (provider.kind === "professional") {
-      await requireProfessionalLeadAccess(ctx, provider.id);
-    } else {
-      await requireCompanyLeadAccess(ctx, provider.id);
-    }
+    await requireLeadProviderAccess(ctx, provider);
 
     const month = new Date(monthStart);
     const year = month.getUTCFullYear();
@@ -87,6 +89,145 @@ export const getLeadOverview = query({
 
     const [newRows, monthCounts] = await Promise.all([newLeads, Promise.all(months)]);
     return { newLeads: overviewCount(newRows), months: monthCounts };
+  },
+});
+
+// Six hydrated status counts must fit in one Convex transaction even with
+// long messages and contact fields. Larger queues display a lower bound.
+const statusCountLimit = 150;
+const statusCountsValidator = v.object({
+  new: leadCountValidator,
+  contacted: leadCountValidator,
+  qualified: leadCountValidator,
+  in_progress: leadCountValidator,
+  won: leadCountValidator,
+  lost: leadCountValidator,
+});
+
+function normalizeLeadSearch(search?: string) {
+  const input = search?.trim().slice(0, MAXIMUM_LEAD_CONTACT_NAME_LENGTH);
+  if (!input) return undefined;
+
+  // Match Convex's alphanumeric tokenizer, including marks with the Unicode
+  // Alphabetic property that occur inside Arabic words.
+  return input.match(/[\p{Alphabetic}\p{Number}]+/gu)?.slice(0, 16).join(" ") ?? "";
+}
+
+function providerLeadRows(
+  ctx: QueryCtx,
+  provider: LeadProviderRef,
+  status?: LeadStatus,
+  search?: string,
+) {
+  const leads = ctx.db.query("leads");
+  if (search !== undefined) {
+    return leads.withSearchIndex("search_contact_name", (q) => {
+      const matches = q.search("contactName", search);
+      const scoped = provider.kind === "professional"
+        ? matches.eq("professionalId", provider.id)
+        : matches.eq("companyId", provider.id);
+      return status === undefined ? scoped : scoped.eq("status", status);
+    });
+  }
+  if (provider.kind === "professional") {
+    return status === undefined
+      ? leads.withIndex("by_professional_and_created", (q) =>
+          q.eq("professionalId", provider.id),
+        ).order("desc")
+      : leads.withIndex("by_professional_status_and_created", (q) =>
+          q.eq("professionalId", provider.id).eq("status", status),
+        ).order("desc");
+  }
+  return status === undefined
+    ? leads.withIndex("by_company_and_created", (q) =>
+        q.eq("companyId", provider.id),
+      ).order("desc")
+    : leads.withIndex("by_company_status_and_created", (q) =>
+        q.eq("companyId", provider.id).eq("status", status),
+      ).order("desc");
+}
+
+async function listProviderLeadPage(
+  ctx: QueryCtx,
+  provider: LeadProviderRef,
+  listing: { slug: string; displayName: string },
+  args: {
+    locale: AppLocale;
+    status?: LeadStatus;
+    search?: string;
+    paginationOpts: PaginationOptions;
+  },
+) {
+  const search = normalizeLeadSearch(args.search);
+  if (search === "") return { page: [], isDone: true, continueCursor: "" };
+
+  const result = await providerLeadRows(ctx, provider, args.status, search)
+    .paginate(args.paginationOpts);
+  const present = createLeadPresenter(ctx, args.locale);
+  return {
+    ...result,
+    page: await Promise.all(result.page.map((lead) => present(lead, listing))),
+  };
+}
+
+export const getLeadCounts = query({
+  args: { provider: leadProviderValidator, search: v.optional(v.string()) },
+  returns: v.object({ counts: statusCountsValidator, total: leadCountValidator }),
+  handler: async (ctx, { provider, search }) => {
+    await requireLeadProviderAccess(ctx, provider);
+    const term = normalizeLeadSearch(search);
+    const entries = await Promise.all(
+      LEAD_STATUSES.map(async (status) => {
+        const rows = term === ""
+          ? []
+          : await providerLeadRows(ctx, provider, status, term).take(statusCountLimit + 1);
+        return [
+          status,
+          { count: Math.min(rows.length, statusCountLimit), capped: rows.length > statusCountLimit },
+        ] as const;
+      }),
+    );
+    const counts = Object.fromEntries(entries) as Record<
+      LeadStatus,
+      { count: number; capped: boolean }
+    >;
+    const total = entries.reduce(
+      (sum, [, stage]) => ({
+        count: sum.count + stage.count,
+        capped: sum.capped || stage.capped,
+      }),
+      { count: 0, capped: false },
+    );
+    return { counts, total };
+  },
+});
+
+export const getLeadStatusHistory = query({
+  args: {
+    provider: leadProviderValidator,
+    leadId: v.id("leads"),
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: paginationResultValidator(leadStatusEventDtoValidator),
+  handler: async (ctx, { provider, leadId, paginationOpts }) => {
+    assertLeadPageSize(paginationOpts);
+    await requireProviderLead(ctx, provider, leadId);
+    const result = await ctx.db.query("leadStatusEvents")
+      .withIndex("by_lead_and_created_at", (q) => q.eq("leadId", leadId))
+      .order("desc")
+      .paginate(paginationOpts);
+    return {
+      ...result,
+      page: await Promise.all(result.page.map(async (event) => ({
+        id: event._id,
+        previousStatus: "previousStatus" in event ? event.previousStatus : event.fromStatus,
+        status: "status" in event ? event.status : event.toStatus,
+        actorDisplayName: "actorDisplayName" in event
+          ? event.actorDisplayName
+          : (await ctx.db.get("countryUsers", event.actorCountryUserId))?.displayName ?? null,
+        createdAt: event.createdAt,
+      }))),
+    };
   },
 });
 
@@ -147,45 +288,19 @@ export const listProfessionalLeads = query({
     professionalId: v.id("professionals"),
     locale: appLocaleValidator,
     status: v.optional(leadStatusValidator),
+    search: v.optional(v.string()),
     paginationOpts: paginationOptsValidator,
   },
   returns: paginationResultValidator(leadDtoValidator),
   handler: async (ctx, args) => {
     assertLeadPageSize(args.paginationOpts);
-    const { professional } = await requireProfessionalLeadAccess(
+    const { professional } = await requireProfessionalLeadAccess(ctx, args.professionalId);
+    return await listProviderLeadPage(
       ctx,
-      args.professionalId,
+      { kind: "professional", id: professional._id },
+      professional,
+      args,
     );
-    const provider = {
-      slug: professional.slug,
-      displayName: professional.displayName,
-    };
-    const status = args.status;
-    const present = createLeadPresenter(ctx, args.locale);
-    const result =
-      status === undefined
-        ? await ctx.db
-            .query("leads")
-            .withIndex("by_professional_and_created", (index) =>
-              index.eq("professionalId", args.professionalId),
-            )
-            .order("desc")
-            .paginate(args.paginationOpts)
-        : await ctx.db
-            .query("leads")
-            .withIndex("by_professional_status_and_created", (index) =>
-              index
-                .eq("professionalId", args.professionalId)
-                .eq("status", status),
-            )
-            .order("desc")
-            .paginate(args.paginationOpts);
-    return {
-      ...result,
-      page: await Promise.all(
-        result.page.map((lead) => present(lead, provider)),
-      ),
-    };
   },
 });
 
@@ -220,37 +335,19 @@ export const listCompanyLeads = query({
     companyId: v.id("companies"),
     locale: appLocaleValidator,
     status: v.optional(leadStatusValidator),
+    search: v.optional(v.string()),
     paginationOpts: paginationOptsValidator,
   },
   returns: paginationResultValidator(leadDtoValidator),
   handler: async (ctx, args) => {
     assertLeadPageSize(args.paginationOpts);
     const { company } = await requireCompanyLeadAccess(ctx, args.companyId);
-    const provider = { slug: company.slug, displayName: company.displayName };
-    const status = args.status;
-    const present = createLeadPresenter(ctx, args.locale);
-    const result =
-      status === undefined
-        ? await ctx.db
-            .query("leads")
-            .withIndex("by_company_and_created", (index) =>
-              index.eq("companyId", args.companyId),
-            )
-            .order("desc")
-            .paginate(args.paginationOpts)
-        : await ctx.db
-            .query("leads")
-            .withIndex("by_company_status_and_created", (index) =>
-              index.eq("companyId", args.companyId).eq("status", status),
-            )
-            .order("desc")
-            .paginate(args.paginationOpts);
-    return {
-      ...result,
-      page: await Promise.all(
-        result.page.map((lead) => present(lead, provider)),
-      ),
-    };
+    return await listProviderLeadPage(
+      ctx,
+      { kind: "company", id: company._id },
+      company,
+      args,
+    );
   },
 });
 

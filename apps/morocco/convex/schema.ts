@@ -2,7 +2,13 @@ import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-import { leadDocumentValidator } from "./leads/validators";
+import {
+  leadActivityDocumentValidator,
+  leadDocumentValidator,
+  leadFollowUpDocumentValidator,
+  leadNoteDocumentValidator,
+  leadStatusEventDocumentValidator,
+} from "./leads/validators";
 
 import {
   countryUserStatusValidator,
@@ -671,7 +677,26 @@ export default defineSchema({
       "status",
       "createdAt",
     ])
-    .index("by_requester_and_created", ["requesterCountryUserId", "createdAt"]),
+    .index("by_requester_and_created", ["requesterCountryUserId", "createdAt"])
+    .searchIndex("search_contact_name", {
+      searchField: "contactName",
+      filterFields: ["professionalId", "companyId", "status"],
+    }),
+
+  leadStatusEvents: defineTable(leadStatusEventDocumentValidator)
+    .index("by_lead_and_created_at", ["leadId", "createdAt"]),
+
+  leadActivityEvents: defineTable(leadActivityDocumentValidator)
+    .index("by_lead_and_created_at", ["leadId", "createdAt"]),
+
+  leadNotes: defineTable(leadNoteDocumentValidator)
+    .index("by_lead_and_created_at", ["leadId", "createdAt"]),
+
+  leadFollowUps: defineTable(leadFollowUpDocumentValidator)
+    .index("by_lead_cancelled_completed_due_date_schedule_at",
+      ["leadId", "cancelledAt", "completedAt", "dueDate", "scheduleAt"])
+    .index("by_provider_cancelled_completed_schedule_at",
+      ["provider.kind", "provider.id", "cancelledAt", "completedAt", "scheduleAt"]),
 
   // Step 10.2 anti-abuse — kept separate from the canonical Lead record.
   // Fixed-window counters keyed by a non-PII abuse key (account / target).

@@ -225,7 +225,7 @@ A published, localized editorial resource owned by one Country Application. Its 
 _Avoid_: Category-prefixed article URL, automatically translated article, unpublished public preview
 
 **Provider Workspace**:
-The authenticated Morocco area under `/{locale}/espace` where every active Country User has an account home and may manage the Professional and Company memberships they already have. Zero memberships is a valid long-term Authenticated Visitor state. It is not CRM, not an exclusive account type, and not the public directory. Private routes are `noindex, nofollow`.
+The authenticated Morocco area under `/{locale}/espace` where every active Country User has an account home and may manage the Professional and Company memberships they already have. Zero memberships is a valid long-term Authenticated Visitor state. It includes private Provider CRM routes for those memberships. Private routes are `noindex, nofollow`.
 _Avoid_: SaaS admin template, countryUsers.type, merging Professional and Company into one providers table
 
 **Account Workspace**:
@@ -305,8 +305,16 @@ The Step 10.2 write path by which an anonymous or authenticated Visitor creates 
 _Avoid_: Client-set status/requester/timestamps, trusting a client `requesterCountryUserId`, submitting to unpublished targets, returning the private Lead, rendering the message as HTML, raw-IP storage, indexable submission endpoints
 
 **Provider Lead Inbox**:
-The private, read-only workspace in which an active Professional or Company owner/manager views the Leads addressed to that one Provider and opens their contact/request details. Professional and Company inboxes remain isolated even when one Country User manages both, and administrative capability alone never grants access.
-_Avoid_: Global Lead inbox, public CRM, Admin fallback, Company sales/staff access, status mutation, mixed-Provider feed
+The private list of Leads addressed to one Provider, with search, status filters, and access to Lead Detail. Only active owner or manager memberships for that Professional or Company grant access. Professional and Company inboxes stay isolated even when one Country User manages both.
+_Avoid_: Global Lead inbox, public CRM, Admin fallback, Company sales/staff access, mixed-Provider feed
+
+**Provider Lead Pipeline**:
+The private board that groups a single Provider's Leads by their current status. The Inbox, Pipeline, and Lead Detail all read the same Lead records. A status change records the previous and next status, the acting Country User, and the server time in a private Lead history entry.
+_Avoid_: Separate Pipeline records, Admin fallback, client-supplied actor or timestamp
+
+**Company Lead Assignment**:
+An optional reference on a Company Lead to one active membership of that Company. Its owners and managers can set, replace, or clear the assignment in Lead Detail. The Inbox, Pipeline, and Lead Detail show the same assignment. Assignment grants no CRM access.
+_Avoid_: Professional Lead assignment, cross-Company assignment, permissions derived from assignment
 
 **Editorial Content**:
 The stable, language-neutral Morocco Guide identity with one Public Slug and one
