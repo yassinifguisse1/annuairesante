@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { useAccountWorkspace } from "@/components/workspace/account-workspace-shell";
 import { catalogLabel } from "@/components/workspace/catalog-label";
+import { ProviderFollowUpReminders } from "@/components/workspace/leads/provider-follow-up-reminders";
 import { ListingLeadActivity, NewLeadMetric, useListingLeadOverview } from "@/components/workspace/listing-lead-overview";
 import {
   ListingChecklistCard,
@@ -106,7 +107,10 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
       </div>
 
       <div className="grid min-w-0 items-start gap-4 sm:gap-5 @3xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
-        <ListingLeadActivity canView={canViewLeads} data={leads} href={leadsHref} locale={locale} />
+        <div className="grid min-w-0 gap-4 sm:gap-5">
+          {canViewLeads && <ProviderFollowUpReminders provider={{ kind: "company", id: managed._id }} slug={managed.slug} />}
+          <ListingLeadActivity canView={canViewLeads} data={leads} href={leadsHref} locale={locale} />
+        </div>
         <div className="grid min-w-0 gap-4 sm:gap-5">
           <ListingChecklistCard items={items} locale={locale} />
           <ListingVerificationCard href={providerWorkspaceSectionHref(pathnames.workspaceCompany(managed.slug), "verification")} status={managed.verificationStatus} />

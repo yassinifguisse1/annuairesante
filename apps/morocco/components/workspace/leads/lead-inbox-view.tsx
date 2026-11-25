@@ -9,6 +9,7 @@ import { Card, CardFooter, CardTitle } from "@/components/ui/card";
 import { SelectField } from "@/components/ui/select";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
 import { LeadAssigneeName } from "@/components/workspace/leads/company-lead-assignment";
+import { LeadFollowUpSummary } from "@/components/workspace/leads/lead-follow-up-summary";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
 import { useProviderLeadPage } from "@/components/workspace/leads/use-provider-lead-page";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
@@ -24,9 +25,10 @@ import { cn } from "@/lib/utils";
 
 const column = createColumnHelper<LeadDto>();
 const columnClasses = {
-  contactName: "w-full md:w-[45%]",
+  contactName: "w-full md:w-[45%] xl:w-[32%]",
   status: "whitespace-nowrap md:w-[13%]",
   assignment: "hidden min-w-28 md:table-cell",
+  nextFollowUp: "hidden min-w-36 xl:table-cell",
   source: "hidden whitespace-nowrap md:table-cell md:w-[17%]",
   createdAt: "hidden whitespace-nowrap md:table-cell md:w-[17%]",
   actions: "w-px text-end",
@@ -93,6 +95,7 @@ export function LeadInboxView({
             <span aria-hidden="true">·</span>
             <span>{t(leadSourceLabelKey(row.original.source) as never)}</span>
           </p>
+          {row.original.nextFollowUp && <LeadFollowUpSummary className="mt-2 xl:hidden" followUp={row.original.nextFollowUp} />}
         </div>
       ),
     }),
@@ -104,6 +107,13 @@ export function LeadInboxView({
       header: t("assignment.assignee"),
       cell: ({ getValue }) => <LeadAssigneeName assignment={getValue()} />,
     })] : []),
+    column.accessor("nextFollowUp", {
+      header: t("followUps.next"),
+      cell: ({ getValue }) => {
+        const followUp = getValue();
+        return followUp ? <LeadFollowUpSummary followUp={followUp} /> : <span className="text-[#50676b]">{t("noContactValue")}</span>;
+      },
+    }),
     column.accessor("source", {
       header: t("sourceLabel"),
       cell: ({ getValue }) => <span className="text-[#50676b]">{t(leadSourceLabelKey(getValue()) as never)}</span>,

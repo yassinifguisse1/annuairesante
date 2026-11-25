@@ -3,7 +3,7 @@
 import type { FunctionReturnType } from "convex/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { leadCalendarDate } from "../../lib/lead-calendar";
+import { leadCalendarDate, leadFollowUpTiming, leadLocalDateTime, parseLeadLocalDateTime } from "../../lib/lead-calendar";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { RoleKey } from "../authorization/catalog";
@@ -987,10 +987,10 @@ it("preserves Lead history, notes, and follow-ups from before the CRM upgrade", 
   const readFollowUps = (completed: boolean) =>
     owner.authenticated.query(api.leads.followUps.listLeadFollowUps, { ...pageScope, completed });
   expect((await readFollowUps(false)).page).toEqual([{
-    id: scheduledId, dueDate: "2025-01-11", completedAt: null, revision: 1, description: "Legacy follow-up",
+    id: scheduledId, dueDate: "2025-01-11", dueAt, completedAt: null, revision: 1, description: "Legacy follow-up",
   }]);
   expect((await readFollowUps(true)).page).toEqual([{
-    id: completedId, dueDate: "2025-01-11", completedAt: updatedAt, revision: 1,
+    id: completedId, dueDate: "2025-01-11", dueAt, completedAt: updatedAt, revision: 1,
   }]);
   await owner.authenticated.mutation(api.leads.followUps.rescheduleLeadFollowUp, {
     ...scope, followUpId: scheduledId, dueDate: "2026-11-26", expectedRevision: 1,
@@ -1001,6 +1001,18 @@ it("preserves Lead history, notes, and follow-ups from before the CRM upgrade", 
   expect(await t.run((ctx) => ctx.db.get("leadFollowUps", cancelledId))).toMatchObject({
     status: "cancelled", cancelledAt: updatedAt,
   });
+
+  // A row rescheduled back to its original calendar day before the index backfill.
+  await t.run((ctx) => ctx.db.patch("leadFollowUps", scheduledId, {
+    dueDate: "2025-01-11", dueAt: undefined, scheduleAt: undefined, revision: 3,
+  }));
+  expect(await migrate()).toMatchObject({ count: 1, isDone: true });
+  expect((await readFollowUps(false)).page[0]).not.toHaveProperty("dueAt");
+  const reminders = await owner.authenticated.query(api.leads.followUps.getProviderFollowUps, {
+    provider, now: Date.parse("2025-01-11T12:00:00Z"),
+  });
+  expect(reminders.upcoming.items).toMatchObject([{ id: scheduledId }]);
+  expect(reminders.overdue.items).toEqual([]);
 });
 
 describe("Provider CRM status changes", () => {
@@ -1511,6 +1523,91 @@ describe("Private Lead Notes", () => {
 
 describe("Lead Follow-ups", () => {
   const followUps = api.leads.followUps;
+
+  it("interprets follow-up times in Morocco and keeps old date-only items due through their day", () => {
+    const dueAt = Date.parse("2025-01-11T13:15:00Z");
+    expect(parseLeadLocalDateTime("2025-01-11T14:15")).toBe(dueAt);
+    expect(leadLocalDateTime(dueAt)).toBe("2025-01-11T14:15");
+    expect(parseLeadLocalDateTime("2025-01-11T24:15")).toBeNull();
+    expect(parseLeadLocalDateTime("2025-02-30T14:15")).toBeNull();
+    expect(leadFollowUpTiming("2025-01-11", dueAt, dueAt - 60_000)).toBe("dueToday");
+    expect(leadFollowUpTiming("2025-01-11", dueAt, dueAt + 60_000)).toBe("overdue");
+    expect(leadFollowUpTiming("2025-01-11", undefined, dueAt + 60_000)).toBe("dueToday");
+    expect(leadFollowUpTiming("2025-01-11", undefined, Date.parse("2025-01-11T23:00:00Z"))).toBe("overdue");
+  });
+
+  it.each(["professional", "company"] as const)(
+    "keeps %s reminder and activity projections in sync with timed follow-up and note changes",
+    async (kind) => {
+      const t = createConvexTest(schema);
+      const { authenticated, countryUser } = await createUser(t, "crm-daily-owner@example.ma");
+      const outsider = await createUser(t, "crm-daily-outsider@example.ma");
+      const provider: LeadProviderRef = kind === "professional"
+        ? { kind, id: await createProfessional(t, "daily-professional") }
+        : { kind, id: await createCompany(t, "daily-company") };
+      let leadId: Id<"leads">;
+      if (provider.kind === "professional") {
+        await addProfessionalMember(t, provider.id, countryUser._id, "manager");
+        leadId = await insertProfessionalLead(t, provider.id);
+      } else {
+        await addCompanyMember(t, provider.id, countryUser._id, "owner");
+        await addCompanyMember(t, provider.id, outsider.countryUser._id, "staff");
+        leadId = await insertCompanyLead(t, provider.id);
+      }
+      const scope = { leadId, provider };
+      const day = "2025-01-11";
+      const now = Date.parse(day + "T12:00:00Z");
+      const overdueAt = now - 60_000;
+      const upcomingAt = now + 60_000;
+      const laterAt = now + 120_000;
+      const overdue = await authenticated.mutation(followUps.scheduleLeadFollowUp, {
+        ...scope, title: "  Call contact  ", description: " Private reminder ", dueDate: day, dueAt: overdueAt,
+      });
+      const upcoming = await authenticated.mutation(followUps.scheduleLeadFollowUp, {
+        ...scope, title: "Review request", dueDate: day, dueAt: upcomingAt,
+      });
+      const summary = () => authenticated.query(followUps.getProviderFollowUps, { provider, now });
+      const initial = await summary();
+      expect(initial.overdue.items).toEqual([expect.objectContaining({ id: overdue, title: "Call contact", dueAt: overdueAt })]);
+      expect(initial.upcoming.items).toEqual([expect.objectContaining({ id: upcoming, dueAt: upcomingAt })]);
+      expect(await summary()).toEqual(initial);
+      expect(initial.overdue.items[0]).not.toHaveProperty("description");
+      const list = () => provider.kind === "professional"
+        ? authenticated.query(api.leads.queries.listProfessionalLeads, { professionalId: provider.id, locale: "en", paginationOpts: PAGE })
+        : authenticated.query(api.leads.queries.listCompanyLeads, { companyId: provider.id, locale: "en", paginationOpts: PAGE });
+      expect((await list()).page[0]?.nextFollowUp?.id).toBe(overdue);
+      const noteId = await authenticated.mutation(api.leads.notes.addLeadNote, { ...scope, body: "Private note" });
+      await authenticated.mutation(api.leads.notes.updateLeadNote, { ...scope, noteId, expectedRevision: 1, body: "Revised private note" });
+      await authenticated.mutation(api.leads.notes.removeLeadNote, { ...scope, noteId, expectedRevision: 2 });
+
+      await authenticated.mutation(followUps.updateLeadFollowUp, {
+        ...scope, followUpId: overdue, expectedRevision: 1, title: "Call again", description: "", dueDate: day, dueAt: laterAt,
+      });
+      expect((await summary()).overdue.items).toEqual([]);
+      expect((await list()).page[0]?.nextFollowUp?.id).toBe(upcoming);
+      const open = await authenticated.query(followUps.listLeadFollowUps, { ...scope, completed: false, paginationOpts: PAGE });
+      expect(open.page.find((item) => item.id === overdue)).not.toHaveProperty("description");
+      const completeArgs = { ...scope, followUpId: upcoming, expectedRevision: 1 };
+      const cancelArgs = { ...scope, followUpId: overdue, expectedRevision: 2 };
+      await authenticated.mutation(followUps.completeLeadFollowUp, completeArgs);
+      await authenticated.mutation(followUps.completeLeadFollowUp, completeArgs);
+      await authenticated.mutation(followUps.cancelLeadFollowUp, cancelArgs);
+      await authenticated.mutation(followUps.cancelLeadFollowUp, cancelArgs);
+      expect((await summary()).upcoming.items).toEqual([]);
+      expect((await list()).page[0]).not.toHaveProperty("nextFollowUp");
+      const activityArgs = { ...scope, paginationOpts: PAGE };
+      const timeline = await authenticated.query(api.leads.activity.listLeadActivity, activityArgs);
+      expect(timeline.page.map((event) => event.kind).sort()).toEqual([
+        "follow_up_scheduled", "follow_up_scheduled", "note_created", "note_updated", "note_deleted",
+        "follow_up_edited", "follow_up_rescheduled", "follow_up_completed", "follow_up_cancelled",
+      ].sort());
+      expect(timeline.page.map((event) => event.createdAt)).toEqual(timeline.page.map((event) => event.createdAt).sort((a, b) => b - a));
+      expect(timeline.page.every((event) => event.actorDisplayName === countryUser.displayName)).toBe(true);
+      expect(JSON.stringify(timeline)).not.toContain("Private");
+      await expect(outsider.authenticated.query(api.leads.activity.listLeadActivity, activityArgs)).rejects.toThrow("FORBIDDEN");
+      await expect(outsider.authenticated.query(followUps.getProviderFollowUps, { provider, now })).rejects.toThrow("FORBIDDEN");
+    },
+  );
 
   it.each(["professional", "company"] as const)(
     "schedules, reschedules, and completes a %s Lead follow-up",

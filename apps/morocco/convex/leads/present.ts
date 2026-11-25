@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { getLocalizedName, type AppLocale } from "../localization";
+import { getNextLeadFollowUp } from "./followUps";
 import { resolveCompanyLeadMember } from "./helpers";
 import type { LeadAssignmentDto, LeadDto } from "./validators";
 
@@ -61,7 +62,7 @@ export async function presentLead(
   locale: AppLocale,
   catalogCache?: CatalogRefCache,
 ): Promise<LeadDto> {
-  const [service, equipmentType, city, assignment] = await Promise.all([
+  const [service, equipmentType, city, assignment, nextFollowUp] = await Promise.all([
     catalogRef(ctx, "services", lead.serviceId, locale, catalogCache),
     catalogRef(
       ctx,
@@ -72,6 +73,7 @@ export async function presentLead(
     ),
     catalogRef(ctx, "cities", lead.cityId, locale, catalogCache),
     presentAssignment(ctx, lead),
+    getNextLeadFollowUp(ctx, lead._id),
   ]);
 
   return {
@@ -87,6 +89,7 @@ export async function presentLead(
     context: { service, equipmentType, city },
     requesterIsAuthenticated: lead.requesterCountryUserId !== undefined,
     ...(assignment === undefined ? {} : { assignment }),
+    ...(nextFollowUp === undefined ? {} : { nextFollowUp }),
     status: lead.status,
     createdAt: lead.createdAt,
     updatedAt: lead.updatedAt,

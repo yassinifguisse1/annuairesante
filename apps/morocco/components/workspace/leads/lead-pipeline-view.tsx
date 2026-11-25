@@ -20,6 +20,7 @@ import { useEffect, useId, useRef, useState, type PointerEvent, type RefObject }
 import { Card, CardContent } from "@/components/ui/card";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
 import { LeadAssigneeName } from "@/components/workspace/leads/company-lead-assignment";
+import { LeadFollowUpSummary } from "@/components/workspace/leads/lead-follow-up-summary";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
 import { LeadStatusControl } from "@/components/workspace/leads/lead-status-control";
 import { useLeadStatusUpdate } from "@/components/workspace/leads/use-lead-status-update";
@@ -375,6 +376,7 @@ function PipelineLeadCard({
             <LeadAssigneeName assignment={lead.assignment} />
           </p>
         )}
+        {lead.nextFollowUp && <LeadFollowUpSummary className="rounded-md bg-[#f2f7f4] p-2" followUp={lead.nextFollowUp} />}
         <div className="border-t border-[#e4ede8] pt-2">
           <LeadStatusControl compact disabled={movePending} lead={lead} onUpdated={onUpdated} provider={provider} />
         </div>

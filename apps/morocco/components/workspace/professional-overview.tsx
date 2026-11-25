@@ -6,6 +6,7 @@ import { BriefcaseMedical, MapPin, Route } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { catalogLabel } from "@/components/workspace/catalog-label";
+import { ProviderFollowUpReminders } from "@/components/workspace/leads/provider-follow-up-reminders";
 import { ListingLeadActivity, NewLeadMetric, useListingLeadOverview } from "@/components/workspace/listing-lead-overview";
 import {
   ListingChecklistCard,
@@ -69,7 +70,10 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
       </div>
 
       <div className="grid min-w-0 items-start gap-4 sm:gap-5 @3xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
-        <ListingLeadActivity canView={canViewLeads} data={leads} href={leadsHref} locale={locale} />
+        <div className="grid min-w-0 gap-4 sm:gap-5">
+          {canViewLeads && <ProviderFollowUpReminders provider={{ kind: "professional", id: managed._id }} slug={managed.slug} />}
+          <ListingLeadActivity canView={canViewLeads} data={leads} href={leadsHref} locale={locale} />
+        </div>
 
         <div className="grid min-w-0 gap-4 sm:gap-5">
           <ProfileReadinessCard areaNames={areaNames} locale={locale} locationNames={locationNames} workspace={workspace} />

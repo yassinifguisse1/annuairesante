@@ -1,22 +1,18 @@
 "use client";
 
-import { usePaginatedQuery } from "convex/react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, History, Mail, MessageSquare, Phone, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarDays, Mail, MessageSquare, Phone, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ComponentType, ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CompanyLeadAssignment } from "@/components/workspace/leads/company-lead-assignment";
+import { LeadActivityTimeline } from "@/components/workspace/leads/lead-activity-timeline";
 import { LeadFollowUps } from "@/components/workspace/leads/lead-follow-ups";
 import { LeadNotes } from "@/components/workspace/leads/lead-notes";
-import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
 import { LeadStatusControl } from "@/components/workspace/leads/lead-status-control";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
 import { countryConfig } from "@/config/country";
-import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
 import type { LeadDto, LeadProviderRef } from "@/convex/leads/validators";
 import { leadSourceLabelKey } from "@/domain/lead-display";
 import { formatDate } from "@/i18n/format";
@@ -107,7 +103,7 @@ export function LeadDetailView({
               </p>
             </div>
           </LeadDetailCard>
-          <LeadFollowUps key={lead.id} leadId={lead.id} provider={provider} />
+          <LeadFollowUps key={lead.id} leadId={lead.id} nextFollowUpId={lead.nextFollowUp?.id} provider={provider} />
           <LeadNotes key={lead.id} leadId={lead.id} provider={provider} />
         </div>
         <div className="grid min-w-0 gap-5">
@@ -133,82 +129,10 @@ export function LeadDetailView({
               leadId={lead.id}
             />
           )}
-          <LeadStatusHistory key={lead.id} leadId={lead.id} provider={provider} />
+          <LeadActivityTimeline key={lead.id} leadCreatedAt={lead.createdAt} leadId={lead.id} provider={provider} />
         </div>
       </div>
     </div>
-  );
-}
-
-function LeadStatusHistory({ leadId, provider }: { leadId: Id<"leads">; provider: LeadProviderRef }) {
-  const t = useTranslations("leadsInbox");
-  const locale = useLocale();
-  const historyPageSize = 10;
-  const history = usePaginatedQuery(
-    api.leads.queries.getLeadStatusHistory,
-    { leadId, provider },
-    { initialNumItems: historyPageSize },
-  );
-  const loading = history.status === "LoadingFirstPage" || history.status === "LoadingMore";
-
-  return (
-    <LeadDetailCard icon={History} title={t("statusHistory")}>
-      {history.status === "LoadingFirstPage" && (
-        <output className="text-sm text-[#50676b]">{t("loadingHistory")}</output>
-      )}
-      {history.status === "Exhausted" && history.results.length === 0 && (
-        <p className="text-sm text-[#50676b]">{t("emptyHistory")}</p>
-      )}
-      {history.results.length > 0 && (
-        <ol className="ms-1 border-s border-[#d7e6de]">
-          {history.results.map((entry) => (
-            <li className="relative flex flex-wrap items-start justify-between gap-x-5 gap-y-2 pb-5 ps-5 last:pb-1" key={entry.id}>
-              <span aria-hidden="true" className="absolute -start-[5px] top-2.5 size-[9px] rounded-full bg-[#329383] ring-4 ring-white" />
-              <div className="flex flex-wrap items-center gap-2">
-                <span aria-hidden="true" className="flex flex-wrap items-center gap-2">
-                  <LeadStatusBadge status={entry.previousStatus} />
-                  <ArrowRight className="text-[#567176] rtl:rotate-180" size={14} />
-                  <LeadStatusBadge status={entry.status} />
-                </span>
-                <span className="sr-only">
-                  {t("statusTransition", {
-                    before: t(`status.${entry.previousStatus}`),
-                    after: t(`status.${entry.status}`),
-                  })}
-                </span>
-              </div>
-              <div className="grid min-w-0 gap-0.5 pt-1 text-sm text-[#50676b]">
-                {entry.actorDisplayName !== null && (
-                  <span>
-                    {t.rich("statusChangedBy", {
-                      actor: (name) => <bdi className="font-semibold wrap-anywhere text-[#29464b]">{name}</bdi>,
-                      name: entry.actorDisplayName,
-                    })}
-                  </span>
-                )}
-                <time dateTime={new Date(entry.createdAt).toISOString()}>
-                  {formatDate(entry.createdAt, locale, {
-                    dateStyle: "medium",
-                    timeStyle: "medium",
-                    timeZone: countryConfig.timeZone,
-                  })}
-                </time>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
-      {(history.status === "CanLoadMore" || history.status === "LoadingMore") && (
-        <Button
-          className="mt-4"
-          disabled={loading}
-          onClick={() => history.loadMore(historyPageSize)}
-          variant="outline"
-        >
-          {t(loading ? "loadingMore" : "loadMore")}
-        </Button>
-      )}
-    </LeadDetailCard>
   );
 }
 

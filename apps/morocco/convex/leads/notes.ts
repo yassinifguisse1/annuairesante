@@ -3,6 +3,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { appendLeadActivity } from "./activity";
 import { assertLeadPageSize, leadError, requireProviderLead } from "./helpers";
 import { LEAD_NOTE_MAX_LENGTH, leadNoteDtoValidator, leadProviderValidator } from "./validators";
 
@@ -88,7 +89,7 @@ export const addLeadNote = mutation({
     const { countryUser } = await requireProviderLead(ctx, provider, leadId);
     const text = normalizeNoteBody(body);
     const now = Date.now();
-    return await ctx.db.insert("leadNotes", {
+    const noteId = await ctx.db.insert("leadNotes", {
       leadId,
       body: text,
       authorCountryUserId: countryUser._id,
@@ -97,6 +98,8 @@ export const addLeadNote = mutation({
       updatedAt: now,
       revision: 1,
     });
+    await appendLeadActivity(ctx, leadId, countryUser, "note_created", now);
+    return noteId;
   },
 });
 
@@ -104,17 +107,19 @@ export const updateLeadNote = mutation({
   args: { ...noteRevisionScope, body: v.string() },
   returns: v.null(),
   handler: async (ctx, { provider, leadId, noteId, expectedRevision, body }) => {
-    await requireProviderLead(ctx, provider, leadId);
+    const { countryUser } = await requireProviderLead(ctx, provider, leadId);
     const stored = await requireCurrentNote(ctx, leadId, noteId, expectedRevision);
     const note = await normalizeStoredNote(ctx, stored);
     const text = normalizeNoteBody(body);
     if (text !== note.body) {
+      const now = Date.now();
       await ctx.db.replace("leadNotes", noteId, {
         ...note,
         body: text,
-        updatedAt: Date.now(),
+        updatedAt: now,
         revision: note.revision + 1,
       });
+      await appendLeadActivity(ctx, leadId, countryUser, "note_updated", now);
     }
     return null;
   },
@@ -124,9 +129,10 @@ export const removeLeadNote = mutation({
   args: noteRevisionScope,
   returns: v.null(),
   handler: async (ctx, { provider, leadId, noteId, expectedRevision }) => {
-    await requireProviderLead(ctx, provider, leadId);
+    const { countryUser } = await requireProviderLead(ctx, provider, leadId);
     await requireCurrentNote(ctx, leadId, noteId, expectedRevision);
     await ctx.db.delete("leadNotes", noteId);
+    await appendLeadActivity(ctx, leadId, countryUser, "note_deleted", Date.now());
     return null;
   },
 });

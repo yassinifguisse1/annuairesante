@@ -50,6 +50,7 @@ import type * as geography_queries from "../geography/queries.js";
 import type * as geography_seed from "../geography/seed.js";
 import type * as geography_validators from "../geography/validators.js";
 import type * as http from "../http.js";
+import type * as leads_activity from "../leads/activity.js";
 import type * as leads_assignment from "../leads/assignment.js";
 import type * as leads_followUps from "../leads/followUps.js";
 import type * as leads_helpers from "../leads/helpers.js";
@@ -153,6 +154,7 @@ declare const fullApi: ApiFromModules<{
   "geography/seed": typeof geography_seed;
   "geography/validators": typeof geography_validators;
   http: typeof http;
+  "leads/activity": typeof leads_activity;
   "leads/assignment": typeof leads_assignment;
   "leads/followUps": typeof leads_followUps;
   "leads/helpers": typeof leads_helpers;

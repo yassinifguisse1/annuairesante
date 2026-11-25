@@ -3,6 +3,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 import {
+  leadActivityDocumentValidator,
   leadDocumentValidator,
   leadFollowUpDocumentValidator,
   leadNoteDocumentValidator,
@@ -685,11 +686,17 @@ export default defineSchema({
   leadStatusEvents: defineTable(leadStatusEventDocumentValidator)
     .index("by_lead_and_created_at", ["leadId", "createdAt"]),
 
+  leadActivityEvents: defineTable(leadActivityDocumentValidator)
+    .index("by_lead_and_created_at", ["leadId", "createdAt"]),
+
   leadNotes: defineTable(leadNoteDocumentValidator)
     .index("by_lead_and_created_at", ["leadId", "createdAt"]),
 
   leadFollowUps: defineTable(leadFollowUpDocumentValidator)
-    .index("by_lead_and_completed_at_and_due_date", ["leadId", "completedAt", "dueDate"]),
+    .index("by_lead_cancelled_completed_due_date_schedule_at",
+      ["leadId", "cancelledAt", "completedAt", "dueDate", "scheduleAt"])
+    .index("by_provider_cancelled_completed_schedule_at",
+      ["provider.kind", "provider.id", "cancelledAt", "completedAt", "scheduleAt"]),
 
   // Step 10.2 anti-abuse — kept separate from the canonical Lead record.
   // Fixed-window counters keyed by a non-PII abuse key (account / target).

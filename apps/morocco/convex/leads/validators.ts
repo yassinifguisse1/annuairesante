@@ -120,7 +120,14 @@ export type LeadNoteDto = Infer<typeof leadNoteDtoValidator>;
 export const leadFollowUpFields = {
   leadId: v.id("leads"),
   dueDate: v.string(),
+  dueAt: v.optional(v.number()),
+  // scheduleAt also indexes earlier date-only reminders at the end of their due day.
+  scheduleAt: v.optional(v.number()),
+  provider: v.optional(leadProviderValidator),
+  title: v.optional(v.string()),
+  description: v.optional(v.string()),
   completedAt: v.union(v.number(), v.null()),
+  cancelledAt: v.optional(v.number()),
   revision: v.number(),
   legacy: v.optional(v.object({
     dueAt: v.number(),
@@ -134,11 +141,17 @@ export const leadFollowUpFields = {
 export const leadFollowUpDtoValidator = v.object({
   id: v.id("leadFollowUps"),
   dueDate: leadFollowUpFields.dueDate,
+  dueAt: leadFollowUpFields.dueAt,
+  title: leadFollowUpFields.title,
   completedAt: leadFollowUpFields.completedAt,
   revision: leadFollowUpFields.revision,
   description: v.optional(v.string()),
 });
 export type LeadFollowUpDto = Infer<typeof leadFollowUpDtoValidator>;
+export const nextLeadFollowUpValidator = leadFollowUpDtoValidator.pick("id", "title", "dueDate", "dueAt");
+export type NextLeadFollowUp = Infer<typeof nextLeadFollowUpValidator>;
+export const LEAD_FOLLOW_UP_TITLE_MAX_LENGTH = 120;
+export const LEAD_FOLLOW_UP_DESCRIPTION_MAX_LENGTH = 500;
 
 // Earlier CRM records include the Provider on every child record.
 const legacyProfessionalTarget = {
@@ -186,6 +199,46 @@ export const leadFollowUpDocumentValidator = v.union(
   v.object({ ...legacyProfessionalTarget, ...legacyFollowUpFields }),
   v.object({ ...legacyCompanyTarget, ...legacyFollowUpFields }),
 );
+
+// Preserve the checkpoint's activity kinds and record shape alongside new
+// entries. Projections never include note text, follow-up descriptions or IDs
+// for the people involved.
+export const leadActivityKindValidator = v.union(
+  v.literal("note_created"), v.literal("note_updated"), v.literal("note_deleted"),
+  v.literal("follow_up_scheduled"), v.literal("follow_up_edited"),
+  v.literal("follow_up_rescheduled"), v.literal("follow_up_completed"),
+  v.literal("follow_up_cancelled"),
+  v.literal("lead_assigned"), v.literal("lead_reassigned"), v.literal("lead_unassigned"),
+);
+export type LeadActivityKind = Infer<typeof leadActivityKindValidator>;
+
+const leadActivityFields = {
+  leadId: v.id("leads"),
+  kind: leadActivityKindValidator,
+  actorCountryUserId: v.id("countryUsers"),
+  createdAt: v.number(),
+  dueAt: v.optional(v.number()),
+};
+
+const legacyAssignmentFields = {
+  fromAssigneeCompanyMemberId: v.optional(v.id("companyMembers")),
+  toAssigneeCompanyMemberId: v.optional(v.id("companyMembers")),
+};
+
+export const leadActivityDocumentValidator = v.union(
+  v.object({ ...leadActivityFields, actorDisplayName: v.string() }),
+  v.object({ ...legacyProfessionalTarget, ...leadActivityFields }),
+  v.object({ ...legacyCompanyTarget, ...leadActivityFields, ...legacyAssignmentFields }),
+);
+
+export const leadActivityDtoValidator = v.object({
+  id: v.id("leadActivityEvents"),
+  kind: leadActivityKindValidator,
+  actorDisplayName: v.union(v.string(), v.null()),
+  createdAt: v.number(),
+  dueAt: v.union(v.number(), v.null()),
+});
+export type LeadActivityDto = Infer<typeof leadActivityDtoValidator>;
 
 // Fields shared by both target variants. `contactEmailNormalized` is reserved
 // (kept separate from the submitted display value) for future duplicate/spam
@@ -276,6 +329,7 @@ export const leadDtoValidator = v.object({
   }),
   requesterIsAuthenticated: v.boolean(),
   assignment: v.optional(leadAssignmentDtoValidator),
+  nextFollowUp: v.optional(nextLeadFollowUpValidator),
   status: leadStatusValidator,
   createdAt: v.number(),
   updatedAt: v.number(),
