@@ -249,9 +249,15 @@ export function OwnerVerificationForm({
           </CardHeader>
           <CardContent className="grid gap-5 px-4 sm:px-6">
             {responding ? (
-              <div className="rounded-xl border border-[#ead6a9] bg-[#fffaec] p-4">
-                <p className="text-sm font-semibold text-[#684818]">{t("informationRequested")}</p>
-                <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-[#634f34]" dir="auto">{openRequest.requestedInfoMessage ?? t("statusHelp.needs_more_information")}</p>
+              <div className="grid gap-3">
+                <div className="rounded-xl border border-[#ead6a9] bg-[#fffaec] p-4">
+                  <p className="text-sm font-semibold text-[#684818]">{t("informationRequested")}</p>
+                  <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-[#634f34]" dir="auto">{openRequest.requestedInfoMessage ?? t("statusHelp.needs_more_information")}</p>
+                </div>
+                <dl className="rounded-xl border border-[#d9e4df] p-4">
+                  <dt className="text-xs font-semibold text-[#50676b]">{t("yourStatement")}</dt>
+                  <dd className="mt-1 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-[#29464b]" dir="auto">{openRequest.applicantStatement}</dd>
+                </dl>
               </div>
             ) : canChooseLevel ? (
               <fieldset className="min-w-0" disabled={Boolean(busy)}>
