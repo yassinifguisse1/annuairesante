@@ -1,6 +1,8 @@
 import { evaluateIndexability } from "@annuaire-sante/seo/indexability";
 import { serializeJsonLd } from "@/seo/json-ld";
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DiscoverySkeleton } from "@/components/loading/public-skeletons";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -133,6 +135,19 @@ export default async function HomeCareServiceCityPage({
   const { service, city } = await resolveContext(locale, serviceSlug, ville);
   const resolvedSearchParams = await searchParams;
   const cursors = parseDiscoveryPaginationParams(resolvedSearchParams);
+  return (
+    <Suspense fallback={<DiscoverySkeleton page="home-care-service-city" />}>
+      <HomeCareCityContent locale={locale} service={service} city={city} cursors={cursors} />
+    </Suspense>
+  );
+}
+
+async function HomeCareCityContent({ locale, service, city, cursors }: {
+  locale: ReturnType<typeof requireAppLocale>;
+  service: NonNullable<Awaited<ReturnType<typeof getPublicService>>>;
+  city: NonNullable<Awaited<ReturnType<typeof getPublicCity>>>;
+  cursors: ReturnType<typeof parseDiscoveryPaginationParams>;
+}) {
   const [[professionals, companies], t] = await Promise.all([
     results(locale, service.slug, city.slug, 12, cursors),
     getTranslations("homeCareDirectory"),

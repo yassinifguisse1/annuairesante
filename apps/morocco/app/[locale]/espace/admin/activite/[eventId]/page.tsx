@@ -1,11 +1,13 @@
 import { convexAuthNextjsToken } from "@convex-dev/auth/nextjs/server";
 import { fetchQuery } from "convex/nextjs";
+import type { FunctionReturnType } from "convex/server";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
+import { AdminActivityDetailSkeleton } from "@/components/loading/admin-skeletons";
 import { activityDateOptions, activityKindColors, activityLabel } from "@/components/workspace/admin-activity-display";
 import { AdminPageHeading, adminReviewPanelClass } from "@/components/workspace/admin-review-ui";
 import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
@@ -40,17 +42,28 @@ export default async function ActivityDetailPage({ params }: Props) {
   const token = await convexAuthNextjsToken();
   if (!token) redirect(`/${locale}${pathnames.signIn}` as Route);
 
-  const [event, t, verification, overview] = await Promise.all([
-    fetchQuery(api.adminOverview.queries.getActivityDetail, { eventId }, { token }).catch((error: unknown) => {
+  const event = await fetchQuery(api.adminOverview.queries.getActivityDetail, { eventId }, { token })
+    .catch((error: unknown) => {
       if (getConvexErrorCode(error) === "FORBIDDEN") return null;
       throw error;
-    }),
+    });
+  if (!event) notFound();
+  return (
+    <Suspense fallback={<AdminActivityDetailSkeleton />}>
+      <ActivityDetailContent event={event} locale={locale} />
+    </Suspense>
+  );
+}
+
+async function ActivityDetailContent({ event, locale }: {
+  event: NonNullable<FunctionReturnType<typeof api.adminOverview.queries.getActivityDetail>>;
+  locale: ReturnType<typeof requireAppLocale>;
+}) {
+  const [t, verification, overview] = await Promise.all([
     getTranslations({ locale, namespace: "workspace.admin.activity" }),
     getTranslations({ locale, namespace: "verification.admin" }),
     getTranslations({ locale, namespace: "workspace.admin.dashboard" }),
   ]);
-  if (!event) notFound();
-
   const title = event.kind === "authorization" ? t(`detail.auditActions.${event.auditAction}`) : t(activityLabel(event));
   const queueLink = event.kind === "authorization" ? null : {
     pathname: event.kind === "claim" ? pathnames.workspaceAdminClaims : pathnames.workspaceAdminVerification,

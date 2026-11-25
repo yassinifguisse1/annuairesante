@@ -58,7 +58,7 @@ export default async function AdminLayout({ children, params }: {
         <AdminSidebar
           accessLevel={access.accessLevel}
           displayName={access.displayName}
-          items={buildAdminNavigation(access.permissionKeys)}
+          items={buildAdminNavigation(access.permissionKeys, access.accessLevel)}
         />
       </div>
       <div className="@container/admin w-full min-w-0">{children}</div>

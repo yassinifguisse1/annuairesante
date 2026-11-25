@@ -53,6 +53,110 @@
     "languageHint": "Enregistrez votre langue préférée. Utilisez le sélecteur de langue pour changer la langue de cette page.",
     "backToWorkspace": "Retour à mon espace"
   },
+  "adminTeam": {
+    "title": "Équipe et permissions",
+    "description": "Gérez les accès à l’espace d’administration du Maroc.",
+    "members": "Équipe administrative",
+    "add": "Ajouter un membre",
+    "find": "Rechercher le compte",
+    "accountReference": "Référence du compte",
+    "referenceHelp": "Demandez au membre la référence qui figure dans ses paramètres de compte.",
+    "selectMember": "Sélectionnez un membre ou recherchez un compte inscrit.",
+    "accountNotFound": "Aucun compte marocain ne correspond à cette référence.",
+    "loading": "Chargement des accès…",
+    "truncated": "Jusqu’à 64 membres sont affichés. Utilisez une référence de compte pour rechercher un membre.",
+    "protected": "Ce membre dispose d’un accès administratif protégé.",
+    "roles": "Rôles administratifs",
+    "directPermissions": "Permissions directes",
+    "effectivePermissions": "Permissions effectives",
+    "noPermissions": "Ce membre ne dispose d’aucune permission administrative effective.",
+    "save": "Enregistrer les accès",
+    "saving": "Enregistrement…",
+    "discard": "Annuler les modifications",
+    "clear": "Retirer les accès",
+    "saved": "Les accès administratifs ont été enregistrés.",
+    "conflict": "Les accès de ce membre ont changé. Annulez vos modifications avant de reprendre.",
+    "saveFailed": "Impossible d’enregistrer les modifications. Réessayez.",
+    "status": {
+      "active": "Actif",
+      "suspended": "Suspendu",
+      "disabled": "Désactivé"
+    },
+    "role": {
+      "platform_admin": "Administrateur de plateforme",
+      "country_admin": "Administrateur du pays",
+      "country_staff": "Membre du personnel du pays"
+    },
+    "permission": {
+      "inviteAdmins": "Inviter des membres de l’administration",
+      "removeAdmins": "Gérer les accès du personnel",
+      "manageRoles": "Gérer les rôles administratifs",
+      "managePermissions": "Gérer les permissions administratives",
+      "manageSettings": "Gérer les paramètres de la plateforme",
+      "readAudit": "Consulter le journal des autorisations",
+      "reviewProviders": "Examiner les prestataires",
+      "reviewVerification": "Examiner les demandes de vérification",
+      "manageGeography": "Gérer les données géographiques",
+      "manageTaxonomies": "Gérer les taxonomies",
+      "manageProfessionals": "Gérer les fiches professionnelles",
+      "publishProfessionals": "Publier les fiches professionnelles",
+      "manageProfessionalMembers": "Gérer les accès aux fiches professionnelles",
+      "manageCompanies": "Gérer les fiches d’entreprise",
+      "publishCompanies": "Publier les fiches d’entreprise",
+      "manageCompanyMembers": "Gérer les membres des entreprises",
+      "manageAffiliations": "Gérer les affiliations",
+      "reviewClaims": "Examiner les revendications"
+    }
+  },
+  "companyInvitation": {
+    "invite": "Inviter un membre",
+    "inviteTitle": "Inviter un membre de l’équipe",
+    "email": "Adresse e-mail",
+    "role": "Rôle dans l’entreprise",
+    "sendInvitation": "Envoyer l’invitation",
+    "pending": "Invitations en attente",
+    "pendingSummary": "{role} · {delivery}",
+    "expires": "Expire le {date}",
+    "resend": "Renvoyer",
+    "revoke": "Révoquer",
+    "sent": "Invitation envoyée.",
+    "revoked": "Invitation révoquée.",
+    "delivery": {
+      "sending": "Envoi en cours",
+      "sent": "Envoyée",
+      "failed": "Échec de l’envoi"
+    },
+    "access": {
+      "manager": "Peut consulter l’équipe et gérer et attribuer toutes les demandes de l’entreprise.",
+      "sales": "Peut gérer uniquement les demandes qui lui sont attribuées.",
+      "staff": "N’a pas accès aux données privées du CRM."
+    },
+    "deliveryUnavailable": "L’envoi des invitations est actuellement indisponible.",
+    "rateLimited": "Patientez un instant avant de demander un nouvel e-mail.",
+    "alreadyPending": "Une invitation est déjà en attente pour cette adresse e-mail.",
+    "alreadyMember": "Cette adresse e-mail est déjà associée à un membre de cette équipe.",
+    "unavailable": "Cette invitation est indisponible. Vérifiez que vous utilisez l’adresse invitée ou demandez un nouveau lien au propriétaire.",
+    "invalidEmail": "Saisissez une adresse e-mail valide.",
+    "teamLimit": "L’entreprise a atteint sa limite de membres ou d’invitations.",
+    "operationError": "Une erreur est survenue. Réessayez.",
+    "acceptTitle": "Invitation d’entreprise",
+    "loading": "Chargement de l’invitation…",
+    "signInExplanation": "Connectez-vous avec un code envoyé à l’adresse e-mail qui a reçu l’invitation.",
+    "code": "Code de connexion",
+    "codeSent": "Consultez votre boîte de réception pour trouver le code de connexion à 10 caractères.",
+    "sendCode": "Envoyer le code",
+    "verifyCode": "Vérifier le code",
+    "changeEmailOrResendCode": "Changer d’adresse ou demander un nouveau code",
+    "badCode": "Ce code est invalide ou expiré. Vérifiez-le ou demandez-en un nouveau.",
+    "sendCodeError": "Le code n’a pas pu être envoyé. Réessayez.",
+    "useEmailCode": "Se connecter avec un code envoyé par e-mail",
+    "usePassword": "Utiliser un mot de passe",
+    "invitedAs": "{company} vous invite à rejoindre son équipe avec le rôle {role}.",
+    "accept": "Accepter l’invitation",
+    "switchAccount": "Changer de compte",
+    "joined": "Vous avez rejoint l’équipe de l’entreprise.",
+    "openWorkspace": "Ouvrir l’espace de travail"
+  },
   "auth": {
     "metaTitle": "Connexion | Annuaire Santé Maroc",
     "metaDescription": "Connectez-vous ou créez votre compte Annuaire Santé Maroc.",
@@ -149,7 +253,6 @@
         "workspace": "Espace Maroc",
         "navigation": "Navigation de l’administration",
         "metrics": "Statistiques de traitement",
-        "cappedDisplay": "{count}+",
         "publicationChart": "Publication des fiches",
         "reviewChart": "Demandes à traiter",
         "chartPublished": "Publiées",
@@ -162,6 +265,7 @@
           "verification": "Vérification",
           "claims": "Revendications"
         },
+        "cappedDisplay": "{count}+",
         "cappedAccessible": "Plus de {count}",
         "stats": {
           "moderation": "Professionnels en attente de publication",
@@ -172,29 +276,13 @@
           "publishedCompanies": "Entreprises publiées"
         },
         "reviewTitle": "Demandes à examiner",
-        "reviewDescription": "Les mises à jour les plus anciennes en premier, jusqu’à trois par file.",
-        "queueEmpty": "Aucune demande à examiner.",
+        "reviewDescription": "Les mises à jour les plus anciennes apparaissent en premier.",
+        "queueEmpty": "Vous êtes à jour. Aucune demande à examiner.",
         "queues": {
           "moderation": "Publication des professionnels",
           "companyModeration": "Publication des entreprises",
           "verification": "Demandes de vérification",
           "claims": "Revendications de propriété"
-        },
-        "links": {
-          "moderation": "Examiner les profils",
-          "companyModeration": "Examiner les entreprises",
-          "verification": "Examiner les demandes",
-          "claims": "Examiner les revendications"
-        },
-        "filteredLinks": {
-          "verification": {
-            "professional": "Examiner les vérifications de professionnels",
-            "company": "Examiner les vérifications d’entreprises"
-          },
-          "claims": {
-            "professional": "Examiner les revendications de fiches professionnelles",
-            "company": "Examiner les revendications de fiches d’entreprises"
-          }
         },
         "targets": {
           "professional": "Fiche professionnelle",
@@ -202,7 +290,12 @@
         },
         "unavailableTitle": "Les données d’administration sont indisponibles",
         "unavailableDescription": "Rechargez cette page pour réessayer.",
-        "noQueues": "Vos permissions ne donnent accès à aucune file de révision."
+        "noQueues": "Vos permissions ne donnent accès à aucune file de révision.",
+        "reviewListing": "Examiner la fiche",
+        "openQueue": "Ouvrir la file",
+        "updatedOn": "Mis à jour le {date}",
+        "viewAllActivity": "Voir toute l’activité",
+        "activityUnavailable": "Impossible de charger l’activité récente. Actualisez la page pour réessayer."
       },
       "sections": {
         "overview": "Vue d’ensemble",
@@ -212,7 +305,7 @@
         "crm": "CRM",
         "content": "Contenu",
         "claims": "Revendications",
-        "teamAccess": "Équipe et accès",
+        "teamAccess": "Équipe et permissions",
         "audit": "Audit",
         "activity": "Activité"
       },
@@ -2024,6 +2117,37 @@
       "sales": "Commercial",
       "staff": "Équipe"
     },
+    "companyTeam": {
+      "title": "Équipe",
+      "description": "Consultez les membres de l’entreprise, leurs rôles et leurs accès au CRM.",
+      "readOnly": "Lecture seule",
+      "role": "Rôle",
+      "memberStatus": "Statut",
+      "status": {
+        "active": "Actif",
+        "suspended": "Suspendu",
+        "archived": "Archivé"
+      },
+      "crmAccess": {
+        "all": "Toutes les demandes de l’entreprise",
+        "assigned": "Demandes attribuées uniquement",
+        "none": "Aucun accès au CRM",
+        "inactive": "Aucun accès actuellement"
+      },
+      "save": "Enregistrer les modifications",
+      "saving": "Enregistrement…",
+      "saved": "Accès du membre mis à jour.",
+      "changed": "L’accès de ce membre a changé. Vérifiez le rôle et le statut actuels, puis réessayez.",
+      "unavailable": "Ce membre ou son compte n’est plus disponible.",
+      "lastOwner": "L’entreprise doit conserver au moins un propriétaire actif.",
+      "saveError": "Impossible d’enregistrer ces modifications. Réessayez.",
+      "emptyTitle": "Aucun membre trouvé.",
+      "loading": "Chargement de l’équipe…",
+      "accessDeniedTitle": "Accès à l’équipe indisponible",
+      "accessDeniedDescription": "Seuls les propriétaires et gestionnaires actifs de l’entreprise peuvent consulter cette équipe.",
+      "errorTitle": "Impossible de charger l’équipe.",
+      "tryAgain": "Réessayer"
+    },
     "listingOverview": {
       "leadActivity": "Activité des demandes",
       "leadActivityPeriod": "Demandes par mois au cours des 6 derniers mois",
@@ -2282,6 +2406,12 @@
       "unavailable": "Ce membre n’est plus disponible. Choisissez un autre responsable.",
       "saveError": "Impossible d’enregistrer l’attribution. Réessayez."
     },
+    "scope": {
+      "label": "Filtrer par attribution",
+      "all": "Toutes les demandes",
+      "mine": "Mes demandes",
+      "unassigned": "Non attribuées"
+    },
     "followUps": {
       "title": "Suivis",
       "dueDate": "Date d’échéance",
@@ -2348,11 +2478,13 @@
         "lead_assigned": "Demande attribuée",
         "lead_reassigned": "Demande réattribuée",
         "lead_unassigned": "Attribution de la demande retirée"
-      }
+      },
+      "fromAssignee": "Précédemment attribuée à <assignee>{name}</assignee>",
+      "toAssignee": "Attribuée à <assignee>{name}</assignee>"
     },
     "notes": {
       "title": "Notes privées",
-      "privacy": "Visibles par les propriétaires et gestionnaires de cette fiche.",
+      "privacy": "Visibles par les membres ayant accès à cette demande.",
       "empty": "Aucune note pour l’instant.",
       "loading": "Chargement des notes…",
       "loadMore": "Charger plus de notes",
@@ -2442,7 +2574,7 @@
     "errorTitle": "Demandes indisponibles",
     "error": "Impossible de charger ces demandes. Veuillez réessayer.",
     "accessDenied": "Accès refusé",
-    "accessDeniedDescription": "Vous ne pouvez pas consulter les demandes de cette fiche.",
+    "accessDeniedDescription": "Vous n’avez pas accès à cette demande ou à cet espace de gestion des demandes.",
     "notFound": "Demande introuvable",
     "notFoundDescription": "Cette demande n’est pas disponible.",
     "tryAgain": "Réessayer",

@@ -24,6 +24,7 @@ export const pathnames = {
   author: (slug: string) => `/auteurs/${slug}`,
   search: "/recherche",
   signIn: "/connexion",
+  companyInvitation: "/invitation",
   workspaceHome: "/espace",
   workspaceAccount: "/espace/compte",
   workspaceOnboarding: "/espace/onboarding",
@@ -34,6 +35,7 @@ export const pathnames = {
   workspaceAdminProfessionalDetail: (slug: string) =>
     `/espace/admin/professionnels/${slug}`,
   workspaceAdminCompanies: "/espace/admin/entreprises",
+  workspaceAdminTeam: "/espace/admin/equipe",
   workspaceAdminCompanyDetail: (slug: string) =>
     `/espace/admin/entreprises/${slug}`,
   workspaceAdminActivity: "/espace/admin/activite",
@@ -54,6 +56,7 @@ export const pathnames = {
   workspaceProfessionalLead: (slug: string, leadId: string) =>
     `/espace/professionnel/${slug}/leads/${leadId}`,
   workspaceCompany: (slug: string) => `/espace/entreprise/${slug}`,
+  workspaceCompanyMembers: (slug: string) => `/espace/entreprise/${slug}/members`,
   workspaceCompanyLeads: (slug: string) =>
     `/espace/entreprise/${slug}/leads`,
   workspaceCompanyLead: (slug: string, leadId: string) =>
@@ -89,6 +92,7 @@ export function shouldOmitPublicAlternateLinks(pathname: string) {
   const path = pathnameWithoutLocalePrefix(pathname);
   return (
     path === pathnames.signIn ||
+    path === pathnames.companyInvitation ||
     isWorkspacePathname(path) ||
     isStudioPathname(path) ||
     /^\/guides\/[^/]+\/?$/.test(path) ||

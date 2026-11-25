@@ -3,7 +3,9 @@ import { serializeJsonLd } from "@/seo/json-ld";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
 
+import { PublicProfileSkeleton } from "@/components/loading/public-skeletons";
 import { ProfessionalProfile } from "@/components/professional/professional-profile";
 import { getPublishedProfessional } from "@/lib/public-directory";
 import {
@@ -26,8 +28,7 @@ async function loadPageProfessional(locale: string, slug: string) {
   return { locale: resolvedLocale, professional };
 }
 
-async function professionalDocument(locale: string, slug: string) {
-  const result = await loadPageProfessional(locale, slug);
+async function professionalDocument(result: Awaited<ReturnType<typeof loadPageProfessional>>) {
   const t = await getTranslations({
     locale: result.locale,
     namespace: "profile",
@@ -72,7 +73,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
   const { locale, slug } = await params;
-  return toNextMetadata((await professionalDocument(locale, slug)).document);
+  return toNextMetadata((await professionalDocument(await loadPageProfessional(locale, slug))).document);
 }
 
 export default async function ProfessionalPage({
@@ -81,9 +82,17 @@ export default async function ProfessionalPage({
   params: Promise<{ locale: string; slug: string }>;
 }) {
   const { locale, slug } = await params;
-  const { locale: resolvedLocale, professional, document } =
-    await professionalDocument(locale, slug);
-  setRequestLocale(resolvedLocale);
+  const listing = await loadPageProfessional(locale, slug);
+  setRequestLocale(listing.locale);
+  return (
+    <Suspense fallback={<PublicProfileSkeleton />}>
+      <ProfessionalContent listing={listing} />
+    </Suspense>
+  );
+}
+
+async function ProfessionalContent({ listing }: { listing: Awaited<ReturnType<typeof loadPageProfessional>> }) {
+  const { professional, document } = await professionalDocument(listing);
   const jsonLd = buildProfessionalJsonLd({
     professional,
     canonicalPath: document.canonicalPath,

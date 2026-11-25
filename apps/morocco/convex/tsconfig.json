@@ -7,6 +7,8 @@
   },
   "files": [
     "./adminOverview/adminOverview.test.ts",
+    "./authorization/adminTeam.test.ts",
+    "./companies/invitations.test.ts",
     "./editorial/editorial.test.ts",
     "./leads/leads.test.ts",
     "./leads/submitPublicLead.test.ts",

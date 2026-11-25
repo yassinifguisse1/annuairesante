@@ -60,6 +60,16 @@ describe("Lead inbox display model", () => {
     );
   });
 
+  it("preserves valid assignment filters when switching views and opening Lead Detail", () => {
+    const route = "/espace/entreprise/company-slug/leads";
+    const filtered = resolveLeadRouteSelection({ scope: ["mine", "all"], view: "pipeline", status: "new" });
+    assert.equal(leadRouteHref(route, filtered), route + "?view=pipeline&status=new&scope=mine");
+    assert.equal(leadRouteHref(route + "/lead-id", filtered), route + "/lead-id?view=pipeline&status=new&scope=mine");
+    assert.equal(leadRouteHref(route, resolveLeadRouteSelection({ scope: "unassigned" })), route + "?scope=unassigned");
+    assert.equal(leadRouteHref(route, resolveLeadRouteSelection({ scope: "all" })), route);
+    assert.equal(leadRouteHref(route, resolveLeadRouteSelection({ scope: "other-person" })), route);
+  });
+
   it("provides complete localized status, source, navigation and empty-state copy", () => {
     for (const locale of ["en", "fr", "ar"] as const) {
       const catalog = messages(locale);

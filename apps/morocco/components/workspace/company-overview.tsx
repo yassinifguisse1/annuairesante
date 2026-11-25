@@ -30,7 +30,7 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
   const summarizeNames = useOverviewNameSummary(locale);
   const { activities } = useAccountWorkspace();
   const { managed, membershipRole, categories, services, equipment, branches, serviceAreas, contactMethods } = workspace;
-  const canViewLeads = activities.some((activity) => activity.type === "company" && activity.slug === managed.slug && activity.canViewLeads);
+  const canViewLeads = activities.some((activity) => activity.type === "company" && activity.slug === managed.slug && activity.canViewLeads && activity.canManageListing);
   const leadsHref = pathnames.workspaceCompanyLeads(managed.slug);
   const submit = useMutation(api.companies.selfService.submitMyCompanyForReview);
   const withdraw = useMutation(api.companies.selfService.withdrawMyCompanyFromReview);

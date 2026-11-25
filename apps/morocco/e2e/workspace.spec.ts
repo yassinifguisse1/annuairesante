@@ -68,9 +68,32 @@ test("takes a company from owner onboarding through administrator publication", 
   try {
     const review = await administrator.newPage();
     await signInAdmin(review);
-    await review.goto(queue);
-    const entry = review.getByRole("row").filter({ hasText: name });
-    await entry.getByRole("link", { name: "Review listing" }).click();
+    const metrics = review.getByRole("region", { name: "Review statistics" });
+    const pending = review.getByRole("region", { name: "Pending Reviews" });
+    const activity = review.getByRole("region", { name: "Recent Activity" });
+    await expect(metrics.getByRole("link")).toHaveCount(6);
+    await expect(pending).toBeVisible();
+    await expect(activity).toBeVisible();
+    expect((await pending.boundingBox())!.x).toBeLessThan((await activity.boundingBox())!.x);
+    await review.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(async () => {
+      return (await pending.boundingBox())!.y < (await activity.boundingBox())!.y;
+    }).toBe(true);
+    expect(await review.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await review.setViewportSize({ width: 1280, height: 720 });
+
+    await metrics.getByRole("link", { name: /Published companies/ }).click();
+    await expect(review).toHaveURL(`${queue}?view=published`);
+    await review.goBack();
+    await activity.getByRole("link", { name: /Authorization change recorded/ }).first().click();
+    await expect(review).toHaveURL(/\/en\/espace\/admin\/activite\/[^/]+$/);
+    await review.goBack();
+    await activity.getByRole("link", { name: "View all activity" }).click();
+    await expect(review).toHaveURL("/en/espace/admin/activite");
+    await review.goBack();
+
+    const entry = pending.getByRole("link", { name: new RegExp(`Review listing.*${name}`) });
+    await entry.click();
     await expect(review).toHaveURL(new RegExp(`${queue}/${slug}$`));
     await review.getByRole("button", { name: "Publish company" }).click();
     const dialog = review.getByRole("dialog", { name: "Publish this company listing?" });

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Stethoscope,
   UserRound,
+  UsersRound,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -36,6 +37,7 @@ const icons = {
   verification: ShieldCheck,
   claims: ClipboardCheck,
   activity: Activity,
+  teamAccess: UsersRound,
 };
 
 const focusClass = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8aead7]";

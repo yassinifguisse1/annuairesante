@@ -10,7 +10,6 @@ import {
   Images,
   LayoutDashboard,
   LayoutTemplate,
-  LoaderCircle,
   LogOut,
   Menu,
   PenLine,
@@ -32,6 +31,7 @@ import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
 import { LanguageSelector } from "@/components/navigation/language-selector";
+import { StudioShellLoading } from "@/components/loading/studio-shell-loading";
 import { RequireAuth } from "@/components/workspace/require-auth";
 import { api } from "@/convex/_generated/api";
 import type { StudioPermissionKey } from "@/convex/studio/catalog";
@@ -73,7 +73,7 @@ const navIcons: Record<StudioNavItemKey, ReactNode> = {
 
 export function StudioShell({ children }: { children: ReactNode }) {
   return (
-    <RequireAuth>
+    <RequireAuth loading={<StudioShellLoading />}>
       <StudioShellInner>{children}</StudioShellInner>
     </RequireAuth>
   );
@@ -98,23 +98,6 @@ function StudioBrand() {
         </span>
       </span>
     </span>
-  );
-}
-
-function StudioLoading() {
-  const t = useTranslations("studio");
-  return (
-    <div
-      aria-busy="true"
-      aria-live="polite"
-      className="grid min-h-dvh place-items-center bg-[#f4f6f5] text-center"
-      role="status"
-    >
-      <div className="grid justify-items-center gap-3">
-        <LoaderCircle aria-hidden="true" className="animate-spin text-[#0d6f66] motion-reduce:animate-none" size={24} />
-        <p className="text-sm font-[650] text-[#567176]">{t("shell.loading")}</p>
-      </div>
-    </div>
   );
 }
 
@@ -274,7 +257,7 @@ function StudioShellInner({ children }: { children: ReactNode }) {
     };
   }, [menuOpen, access?.isMember, access?.permissionKeys]);
 
-  if (access === undefined) return <StudioLoading />;
+  if (access === undefined) return <StudioShellLoading />;
   if (!access.isMember || !access.permissionKeys.includes("editorial.read")) return <StudioDenied />;
 
   const data: StudioAccessData = {

@@ -1,6 +1,8 @@
 import { evaluateIndexability } from "@annuaire-sante/seo/indexability";
 import { serializeJsonLd } from "@/seo/json-ld";
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DirectorySkeleton } from "@/components/loading/public-skeletons";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -93,6 +95,19 @@ export default async function SpecialtyCityPage({
     specialtySlug: specialty.slug,
     physicalCitySlug: city.slug,
   });
+  return (
+    <Suspense fallback={<DirectorySkeleton page="specialty-city" />}>
+      <SpecialtyCityDirectoryContent locale={locale} specialty={specialty} city={city} query={query} />
+    </Suspense>
+  );
+}
+
+async function SpecialtyCityDirectoryContent({ locale, specialty, city, query }: {
+  locale: ReturnType<typeof requireAppLocale>;
+  specialty: NonNullable<Awaited<ReturnType<typeof getPublicSpecialty>>>;
+  city: NonNullable<Awaited<ReturnType<typeof getPublicCity>>>;
+  query: ReturnType<typeof parsePublicProfessionalDirectoryParams>;
+}) {
   const [result, catalogs, t] = await Promise.all([
     getPublishedProfessionalCards({
       locale,

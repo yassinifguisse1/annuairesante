@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { BriefcaseBusiness, Building2, Check, ChevronDown, ChevronRight, Compass, Inbox, LayoutDashboard, LoaderCircle, LogOut, Menu, Plus, ShieldCheck, Stethoscope, UserRound, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, Building2, Check, ChevronDown, ChevronRight, Compass, Inbox, LayoutDashboard, LoaderCircle, LogOut, Menu, Plus, ShieldCheck, Stethoscope, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
@@ -10,6 +10,7 @@ import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-withou
 import { api } from "@/convex/_generated/api";
 import {
   isAccountNavItemActive,
+  providerActivityEntryHref,
   providerEditorHref,
   providerWorkspaceInboxPaths,
   providerWorkspaceSectionHref,
@@ -109,7 +110,7 @@ function ActivitySwitcher({ activities, selected, addHref, isAdding, isAccountPa
                 <Link
                   aria-current={active ? "true" : undefined}
                   className={cn(itemBase, active ? itemActive : itemIdle)}
-                  href={isAccountPage ? providerEditorHref(activity.type, activity.slug) : activity.href}
+                  href={isAccountPage && activity.canManageListing ? providerEditorHref(activity.type, activity.slug) : providerActivityEntryHref(activity)}
                 >
                   <span className="min-w-0 leading-snug">
                     <bdi className="block wrap-anywhere">{activity.label}</bdi>
@@ -139,20 +140,30 @@ function ActivityNavigation({ activity, currentPath, section }: {
   const t = useTranslations("provider");
   const activeSection = currentPath === activity.href ? resolveProviderWorkspaceSection(activity.type, section) : null;
   const inboxHref = providerWorkspaceInboxPaths[activity.type](activity.slug);
+  const teamHref = pathnames.workspaceCompanyMembers(activity.slug);
 
   return (
     <div className="grid gap-0.5">
-      <SidebarLink active={activeSection === "overview"} href={activity.href} label={t("nav.overview")}>
-        <LayoutDashboard aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
-      </SidebarLink>
-      <SidebarLink active={activeSection === "verification"} href={providerWorkspaceSectionHref(activity.href, "verification")} label={t("nav.verification")}>
-        <ShieldCheck aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
-      </SidebarLink>
+      {activity.canManageListing && (
+        <>
+          <SidebarLink active={activeSection === "overview"} href={activity.href} label={t("nav.overview")}>
+            <LayoutDashboard aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
+          </SidebarLink>
+          <SidebarLink active={activeSection === "verification"} href={providerWorkspaceSectionHref(activity.href, "verification")} label={t("nav.verification")}>
+            <ShieldCheck aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
+          </SidebarLink>
+        </>
+      )}
       {activity.canViewLeads ? (
         <SidebarLink active={isAccountNavItemActive(currentPath, { href: inboxHref })} href={inboxHref} label={t("nav.leads")}>
           <Inbox aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
         </SidebarLink>
       ) : null}
+      {activity.type === "company" && activity.canManageListing && activity.canViewLeads && (
+        <SidebarLink active={isAccountNavItemActive(currentPath, { href: teamHref })} href={teamHref} label={t("companyTeam.title")}>
+          <UsersRound aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
+        </SidebarLink>
+      )}
     </div>
   );
 }
@@ -193,6 +204,7 @@ export function AccountSidebar({
     ...activityRoute,
     key: activityRoute.href,
     label: adminWorkspace.managed.displayName,
+    canManageListing: true,
     canViewLeads: false,
   } : undefined;
   const selected = selectedActivity ?? adminActivity;

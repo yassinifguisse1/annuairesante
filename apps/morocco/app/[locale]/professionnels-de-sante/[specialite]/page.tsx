@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DirectorySkeleton } from "@/components/loading/public-skeletons";
 import { serializeJsonLd } from "@/seo/json-ld";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -63,6 +65,18 @@ export default async function SpecialtyPage({
   const query = parsePublicProfessionalDirectoryParams(await searchParams, {
     specialtySlug: specialty.slug,
   });
+  return (
+    <Suspense fallback={<DirectorySkeleton page="specialty" />}>
+      <SpecialtyDirectoryContent locale={locale} specialty={specialty} query={query} />
+    </Suspense>
+  );
+}
+
+async function SpecialtyDirectoryContent({ locale, specialty, query }: {
+  locale: ReturnType<typeof requireAppLocale>;
+  specialty: NonNullable<Awaited<ReturnType<typeof getPublicSpecialty>>>;
+  query: ReturnType<typeof parsePublicProfessionalDirectoryParams>;
+}) {
   const [result, catalogs, t] = await Promise.all([
     getPublishedProfessionalCards({
       locale,

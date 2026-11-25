@@ -5,6 +5,7 @@ import { ChevronRight, Inbox, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
 
+import { LeadInboxRowsSkeleton } from "@/components/loading/lead-skeletons";
 import { Card, CardFooter, CardTitle } from "@/components/ui/card";
 import { SelectField } from "@/components/ui/select";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
@@ -17,7 +18,7 @@ import { useWorkspaceTablePages } from "@/components/workspace/use-workspace-tab
 import { WorkspaceDataTable, workspaceTableActionClass } from "@/components/workspace/workspace-data-table";
 import { countryConfig } from "@/config/country";
 import type { LeadDto, LeadProviderRef } from "@/convex/leads/validators";
-import { type LeadStatusFilter, leadSourceLabelKey } from "@/domain/lead-display";
+import { type LeadAssignmentScope, type LeadStatusFilter, leadSourceLabelKey } from "@/domain/lead-display";
 import { formatDate, formatNumber } from "@/i18n/format";
 import { getLocaleDirection } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
@@ -38,6 +39,7 @@ const INBOX_FETCH_SIZE = 20;
 const INBOX_PAGE_SIZES = [5, 10, INBOX_FETCH_SIZE];
 
 type LeadInboxViewProps = {
+  assignmentScope: LeadAssignmentScope | undefined;
   buildDetailHref: (leadId: string) => string;
   provider: LeadProviderRef;
   search: string | undefined;
@@ -53,6 +55,7 @@ function LeadDate({ value, locale }: { value: number; locale: string }) {
 }
 
 export function LeadInboxView({
+  assignmentScope,
   buildDetailHref,
   provider,
   search,
@@ -63,11 +66,11 @@ export function LeadInboxView({
   const pageSizeId = useId();
   const [pageSize, setPageSize] = useState(10);
   const selectedStatus = statusFilter === "all" ? undefined : statusFilter;
-  const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, selectedStatus, search, INBOX_FETCH_SIZE);
+  const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, selectedStatus, search, INBOX_FETCH_SIZE, assignmentScope);
   const { rows, pagination } = useWorkspaceTablePages(
     { results: leads, status: paginationStatus, loadMore: onLoadMore },
     pageSize,
-    JSON.stringify([provider.kind, provider.id, locale, statusFilter, search, pageSize]),
+    JSON.stringify([provider.kind, provider.id, locale, statusFilter, search, pageSize, assignmentScope]),
   );
   const isCompany = provider.kind === "company";
   const loading = paginationStatus === "LoadingFirstPage";
@@ -149,6 +152,8 @@ export function LeadInboxView({
     getRowId: (lead) => lead.id,
   });
 
+  if (loading) return <LeadInboxRowsSkeleton company={isCompany} />;
+
   const EmptyIcon = search ? Search : Inbox;
   const emptyTitle = search ? "emptySearchTitle" : selectedStatus ? "emptyFilteredTitle" : "emptyTitle";
   const emptyDescription = search ? "emptySearchDescription" : selectedStatus ? "emptyFilteredDescription" : "emptyDescription";
@@ -162,9 +167,7 @@ export function LeadInboxView({
 
       <WorkspaceDataTable
         columnClasses={columnClasses}
-        empty={loading ? (
-          <output className="block text-center text-sm text-[#50676b]">{t("loading")}</output>
-        ) : (
+        empty={(
           <div className="grid justify-items-center gap-1.5 text-center">
             <span className={cn(overviewIconClass, "mb-1")}><EmptyIcon aria-hidden="true" size={18} /></span>
             <p className="text-base font-semibold">{t(emptyTitle)}</p>

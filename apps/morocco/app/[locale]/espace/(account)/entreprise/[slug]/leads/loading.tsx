@@ -1,5 +1,5 @@
-import { LeadRouteLoading } from "@/components/workspace/leads/lead-route-states";
+import { LeadInboxRouteLoading } from "@/components/loading/lead-inbox-route-loading";
 
 export default function CompanyLeadsLoading() {
-  return <LeadRouteLoading />;
+  return <LeadInboxRouteLoading company />;
 }

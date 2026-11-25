@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { OnboardingSkeleton } from "@/components/loading/account-skeletons";
 import { RequireAuth } from "@/components/workspace/require-auth";
 import {
   cardClassName,
@@ -25,8 +26,9 @@ import { pathnames } from "@/routing/pathnames";
 type OnboardingType = "professional" | "company";
 
 export function OnboardingFlow() {
+  const kind = useSearchParams().get("type");
   return (
-    <RequireAuth>
+    <RequireAuth loading={<OnboardingSkeleton form={kind === "professional" || kind === "company"} />}>
       <OnboardingContent />
     </RequireAuth>
   );

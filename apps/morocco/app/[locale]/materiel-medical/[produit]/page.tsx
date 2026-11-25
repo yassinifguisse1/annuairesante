@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DirectorySkeleton } from "@/components/loading/public-skeletons";
 import { serializeJsonLd } from "@/seo/json-ld";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -69,6 +71,18 @@ export default async function EquipmentProductPage({
   const query = parsePublicCompanyDirectoryParams(await searchParams, {
     equipmentTypeSlug: equipment.slug,
   });
+  return (
+    <Suspense fallback={<DirectorySkeleton page="equipment" />}>
+      <EquipmentDirectoryContent locale={locale} equipment={equipment} query={query} />
+    </Suspense>
+  );
+}
+
+async function EquipmentDirectoryContent({ locale, equipment, query }: {
+  locale: ReturnType<typeof requireAppLocale>;
+  equipment: NonNullable<Awaited<ReturnType<typeof getPublicEquipmentType>>>;
+  query: ReturnType<typeof parsePublicCompanyDirectoryParams>;
+}) {
   const [result, catalogs, t] = await Promise.all([
     getPublishedCompanyCards({
       locale,

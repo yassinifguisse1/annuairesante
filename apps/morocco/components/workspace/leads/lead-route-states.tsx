@@ -4,15 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Card, CardContent, CardDescription } from "@/components/ui/card";
 import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
-
-export function LeadRouteLoading() {
-  const t = useTranslations("leadsInbox");
-  return (
-    <Card className="min-h-36">
-      <CardContent><output className="text-sm text-[#50676b]">{t("loading")}</output></CardContent>
-    </Card>
-  );
-}
+import { getConvexErrorCode } from "@/lib/provider-errors";
 
 export function LeadAccessDenied() {
   const t = useTranslations("leadsInbox");
@@ -26,8 +18,10 @@ export function LeadAccessDenied() {
   );
 }
 
-export function LeadRouteError({ reset }: { reset: () => void }) {
+export function LeadRouteError({ error, reset }: { error?: Error; reset: () => void }) {
   const t = useTranslations("leadsInbox");
+  const code = getConvexErrorCode(error);
+  if (code === "FORBIDDEN" || code === "LEAD_NOT_FOUND") return <LeadAccessDenied />;
   return (
     <Card role="alert">
       <CardContent>

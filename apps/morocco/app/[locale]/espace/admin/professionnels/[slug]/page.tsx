@@ -3,7 +3,9 @@ import { fetchQuery } from "convex/nextjs";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
 
+import { AdminListingDetailSkeleton } from "@/components/loading/admin-skeletons";
 import { ProfessionalAdminDetail } from "@/components/workspace/professional-admin-detail";
 import { api } from "@/convex/_generated/api";
 import { getConvexErrorCode } from "@/lib/provider-errors";
@@ -31,5 +33,9 @@ export default async function ProfessionalAdminDetailPage({ params }: Props) {
       throw error;
     });
   if (!professional) notFound();
-  return <ProfessionalAdminDetail locale={locale} professional={professional} />;
+  return (
+    <Suspense fallback={<AdminListingDetailSkeleton />}>
+      <ProfessionalAdminDetail locale={locale} professional={professional} />
+    </Suspense>
+  );
 }

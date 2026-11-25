@@ -74,27 +74,47 @@ history of status changes with the actor and time. Inbox and Pipeline filter
 by status, search by contact name, and show counts. Counts are exact through
 150 per stage and display a lower bound above that. Search terms stay out of the URL.
 
-Active Professional and Company owners and managers can manage Leads for
-that exact Provider only. Company sales/staff and Admin users without the
-matching Provider membership are denied. Lead routes inherit `noindex,
+Active Professional and Company Owners and Managers can manage Leads for
+their exact Provider. Company Sales members manage only Leads currently
+assigned to their active membership. Lead routes inherit `noindex,
 nofollow` and never include contact data in URLs or metadata. The CRM
 supports French, Arabic (RTL), and English.
 
-Lead Detail includes private notes. Active owners and managers of the exact
-Provider can add, edit, and remove its notes. Each note shows the original
+Authorized Lead Detail users can add, edit, and remove private notes.
+Each note shows the original
 author and the times it was added and last edited.
 
-Lead Detail also lets owners and managers schedule, reschedule, and complete
+Lead Detail also lets authorized users schedule, reschedule, and complete
 follow-ups. Open follow-ups become overdue after their due date in the Morocco
 time zone. Completed follow-ups stay visible in their own list.
 
-Company owners and managers can assign, reassign, or unassign Leads from Lead
-Detail. Active Company members with active Country User accounts can be
-selected. The Inbox, Pipeline, and Detail show the current assignee. A member
-who loses eligibility appears as an inactive assignee until the assignment is
-reviewed. Assignment grants no CRM permissions.
+Company Owners and Managers can assign, reassign, or unassign Leads from
+Lead Detail and filter the Inbox and Pipeline by All Leads, My Leads, or
+Unassigned. Active Owners, Managers, and Sales members with active Country
+User accounts are eligible as assignees. The Inbox, Pipeline, and Detail
+show the current assignee. Assignment changes record the actor, assignees,
+and time in Activity History. A member who loses eligibility appears as an
+inactive assignee until an Owner or Manager reassigns or clears the Lead.
+
+The Company Team page at `/{locale}/espace/entreprise/{slug}/members`
+shows existing memberships to Owners and Managers. Owners can change roles
+and suspend or reactivate memberships. The last active Owner is protected.
+Owners use **Invite member** to select Manager, Sales, or Staff and send an
+invitation through Resend. Pending invitations can be resent or revoked.
+Invitees sign in with an email code sent to the invited address and then
+accept the invitation. They can use **Sign in with an email code** to return
+to that account later.
 
 Admin Lead oversight is deferred.
+
+## Administration Team & Permissions
+
+Open **Team & Permissions** from the Morocco Administration sidebar as a
+Platform Owner. Use **Add team member** and enter the teammate’s account
+reference from **Account Settings**. Select the administrative roles and
+direct permissions, then save. The member view shows effective permissions
+from both sources. Clearing and saving the grants removes Administration
+access for that account. Administrative invitation email delivery is deferred.
 
 ## Public Lead submission (Step 10.2)
 

@@ -25,6 +25,7 @@ export type AccountNavActivityItem = {
   /** Raw entity display name — not a translation key. */
   label: string;
   type: ProviderActivityType;
+  canManageListing: boolean;
   canViewLeads: boolean;
 };
 
@@ -108,20 +109,28 @@ export function canManageProviderActivity(role: string): boolean {
   return role === "owner" || role === "manager";
 }
 
+export function providerActivityEntryHref(activity: AccountNavActivityItem) {
+  return activity.canManageListing
+    ? activity.href
+    : providerWorkspaceInboxPaths[activity.type](activity.slug);
+}
+
 export function buildAccountNavigation(options: {
   activities: readonly ActivityInput[];
   hasAdminAccess: boolean;
 }): AccountNavModel {
   const activities = options.activities
-    .filter(({ role }) => canManageProviderActivity(role))
+    .filter(({ role, type }) => canManageProviderActivity(role) || (type === "company" && role === "sales"))
     .map((activity) => ({
       key: activity.membershipId,
       href: providerWorkspacePaths[activity.type](activity.slug),
       label: activity.displayName,
       slug: activity.slug,
       type: activity.type,
+      canManageListing: canManageProviderActivity(activity.role),
       canViewLeads: true,
     }));
+  const landingActivity = activities.find((activity) => activity.canManageListing) ?? activities[0];
 
   return {
     personal: [
@@ -154,7 +163,7 @@ export function buildAccountNavigation(options: {
       },
     ],
     activities,
-    landingHref: activities[0]?.href ?? pathnames.workspaceAccount,
+    landingHref: landingActivity ? providerActivityEntryHref(landingActivity) : pathnames.workspaceAccount,
     addActivityHref: pathnames.workspaceOnboarding,
     showAdministration: options.hasAdminAccess,
     administrationHref: pathnames.workspace.admin,

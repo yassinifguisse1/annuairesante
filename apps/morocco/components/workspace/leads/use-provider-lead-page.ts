@@ -5,6 +5,7 @@ import { useLocale } from "next-intl";
 
 import { api } from "@/convex/_generated/api";
 import type { LeadDto, LeadProviderRef, LeadStatus } from "@/convex/leads/validators";
+import type { LeadAssignmentScope } from "@/domain/lead-display";
 import { isSupportedLocale } from "@/i18n/locales";
 
 export type LeadPage = {
@@ -18,6 +19,7 @@ export function useProviderLeadPage(
   status: LeadStatus | undefined,
   search: string | undefined,
   pageSize: number,
+  assignmentScope: LeadAssignmentScope | undefined,
 ): LeadPage {
   const activeLocale = useLocale();
   const locale = isSupportedLocale(activeLocale) ? activeLocale : "fr";
@@ -33,7 +35,11 @@ export function useProviderLeadPage(
   );
   const companyPage = usePaginatedQuery(
     api.leads.queries.listCompanyLeads,
-    provider.kind === "company" ? { companyId: provider.id, ...filters } : "skip",
+    provider.kind === "company" ? {
+      companyId: provider.id,
+      ...filters,
+      ...(assignmentScope === undefined ? {} : { assignmentScope }),
+    } : "skip",
     { initialNumItems: pageSize },
   );
 

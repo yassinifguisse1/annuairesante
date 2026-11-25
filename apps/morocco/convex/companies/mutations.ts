@@ -16,6 +16,7 @@ import {
   requireCompanyAdmin,
   requireCompanyManageAccess,
   requireCompanyMembersAdmin,
+  requireCompanyOwner,
   requireCompanyPublisher,
   sanitizeCompanyDisplayName,
   sanitizeCompanySlug,
@@ -220,7 +221,10 @@ export const assignCompanyMember = mutation({
   },
   returns: v.id("companyMembers"),
   handler: async (ctx, args) => {
-    await requireCompanyMembersAdmin(ctx);
+    const actor = await requireCompanyMembersAdmin(ctx);
+    if (actor._id === args.countryUserId) {
+      await requireCompanyOwner(ctx, args.companyId);
+    }
     const company = await requireCompany(ctx, args.companyId);
     assertCompanyMutable(company);
     const countryUser = await ctx.db.get("countryUsers", args.countryUserId);
@@ -254,7 +258,7 @@ export const assignCompanyMember = mutation({
       await ctx.db.patch("companyMembers", existing._id, {
         role: args.role,
         status: "active",
-        updatedAt: now,
+        updatedAt: Math.max(now, existing.updatedAt + 1),
       });
       return existing._id;
     }
@@ -287,13 +291,16 @@ export const updateCompanyMember = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireCompanyMembersAdmin(ctx);
+    const actor = await requireCompanyMembersAdmin(ctx);
     const membership = await ctx.db.get("companyMembers", args.membershipId);
     if (membership === null) {
       companyError(
         "COMPANY_MEMBER_NOT_FOUND",
         "Company membership was not found.",
       );
+    }
+    if (actor._id === membership.countryUserId) {
+      await requireCompanyOwner(ctx, membership.companyId);
     }
     await assertNotRemovingLastCompanyOwner(
       ctx,
@@ -304,7 +311,7 @@ export const updateCompanyMember = mutation({
     );
     await ctx.db.patch("companyMembers", membership._id, {
       role: args.role,
-      updatedAt: Date.now(),
+      updatedAt: Math.max(Date.now(), membership.updatedAt + 1),
     });
     return null;
   },
@@ -332,7 +339,7 @@ export const archiveCompanyMember = mutation({
     );
     await ctx.db.patch("companyMembers", membership._id, {
       status: "archived",
-      updatedAt: Date.now(),
+      updatedAt: Math.max(Date.now(), membership.updatedAt + 1),
     });
     return null;
   },

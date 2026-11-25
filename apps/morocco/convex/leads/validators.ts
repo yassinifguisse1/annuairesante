@@ -226,7 +226,13 @@ const legacyAssignmentFields = {
 };
 
 export const leadActivityDocumentValidator = v.union(
-  v.object({ ...leadActivityFields, actorDisplayName: v.string() }),
+  v.object({
+    ...leadActivityFields,
+    ...legacyAssignmentFields,
+    actorDisplayName: v.string(),
+    fromAssigneeDisplayName: v.optional(v.string()),
+    toAssigneeDisplayName: v.optional(v.string()),
+  }),
   v.object({ ...legacyProfessionalTarget, ...leadActivityFields }),
   v.object({ ...legacyCompanyTarget, ...leadActivityFields, ...legacyAssignmentFields }),
 );
@@ -235,6 +241,8 @@ export const leadActivityDtoValidator = v.object({
   id: v.id("leadActivityEvents"),
   kind: leadActivityKindValidator,
   actorDisplayName: v.union(v.string(), v.null()),
+  fromAssigneeDisplayName: v.union(v.string(), v.null()),
+  toAssigneeDisplayName: v.union(v.string(), v.null()),
   createdAt: v.number(),
   dueAt: v.union(v.number(), v.null()),
 });
@@ -261,6 +269,11 @@ const leadSharedFields = {
 };
 
 const companyLeadMemberIdValidator = v.id("companyMembers");
+
+export const companyLeadAssignmentScopeValidator = v.union(
+  v.literal("all"), v.literal("mine"), v.literal("unassigned"),
+);
+export type CompanyLeadAssignmentScope = Infer<typeof companyLeadAssignmentScopeValidator>;
 
 export const companyLeadAssignmentValidator = v.object({
   memberId: v.union(companyLeadMemberIdValidator, v.null()),
@@ -348,4 +361,5 @@ export const companyLeadContextValidator = v.object({
   companyId: v.id("companies"),
   slug: v.string(),
   displayName: v.string(),
+  canAssign: v.boolean(),
 });

@@ -49,31 +49,43 @@ export function resolveLeadStatusFilter(
 
 export type LeadView = "inbox" | "pipeline";
 
+export const LEAD_ASSIGNMENT_SCOPES = ["all", "mine", "unassigned"] as const;
+export type LeadAssignmentScope = (typeof LEAD_ASSIGNMENT_SCOPES)[number];
+
+export function isLeadAssignmentScope(value: string): value is LeadAssignmentScope {
+  return (LEAD_ASSIGNMENT_SCOPES as readonly string[]).includes(value);
+}
+
 export type LeadRouteSelection = {
+  assignmentScope?: LeadAssignmentScope;
   statusFilter: LeadStatusFilter;
   view: LeadView;
 };
 
 export type LeadRouteSearchParams = {
-  status?: string | string[];
-  view?: string | string[];
+  scope?: string | string[] | undefined;
+  status?: string | string[] | undefined;
+  view?: string | string[] | undefined;
 };
 
 export function resolveLeadRouteSelection(
   searchParams: LeadRouteSearchParams,
 ): LeadRouteSelection {
-  const { status, view } = searchParams;
+  const { scope, status, view } = searchParams;
+  const scopeValue = Array.isArray(scope) ? scope[0] : scope;
   const viewValue = Array.isArray(view) ? view[0] : view;
   return {
+    ...(scopeValue !== undefined && isLeadAssignmentScope(scopeValue) ? { assignmentScope: scopeValue } : {}),
     statusFilter: resolveLeadStatusFilter(status),
     view: viewValue === "pipeline" ? "pipeline" : "inbox",
   };
 }
 
-export function leadRouteHref(path: string, { statusFilter, view }: LeadRouteSelection): string {
+export function leadRouteHref(path: string, { assignmentScope, statusFilter, view }: LeadRouteSelection): string {
   const searchParams = new URLSearchParams();
   if (view === "pipeline") searchParams.set("view", view);
   if (statusFilter !== "all") searchParams.set("status", statusFilter);
+  if (assignmentScope !== undefined && assignmentScope !== "all") searchParams.set("scope", assignmentScope);
   const query = searchParams.toString();
   return query ? path + "?" + query : path;
 }

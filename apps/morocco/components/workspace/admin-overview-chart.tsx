@@ -2,6 +2,7 @@
 
 import { ChartColumn } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useId } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +19,7 @@ export function AdminOverviewChart({ rows, locale, mode }: {
   mode: "publication" | "review";
 }) {
   const t = useTranslations("workspace.admin.dashboard");
+  const titleId = useId();
   const rtl = locale === "ar";
   const title = t(mode === "publication" ? "publicationChart" : "reviewChart");
   const config = {
@@ -33,13 +35,13 @@ export function AdminOverviewChart({ rows, locale, mode }: {
   }));
 
   return (
-    <Card>
+    <Card aria-labelledby={titleId} role="region">
       <CardHeader className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
         <div className="flex items-center gap-2.5">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#e8f4f0] text-[#155e57]">
             <ChartColumn aria-hidden="true" size={18} />
           </span>
-          <CardTitle className="text-lg">{title}</CardTitle>
+          <CardTitle className="text-lg" id={titleId}>{title}</CardTitle>
         </div>
         {series.length > 1 && (
           <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-[#50676b]">

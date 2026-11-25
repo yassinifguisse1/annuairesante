@@ -186,7 +186,10 @@ export const ADMINISTRATIVE_ROLE_KEYS = [
 
 export type AdministrativeRoleKey = (typeof ADMINISTRATIVE_ROLE_KEYS)[number];
 
-export type DelegableAdministrativeRoleKey = Exclude<
-  AdministrativeRoleKey,
-  "platform_owner"
->;
+export const DELEGABLE_ADMINISTRATIVE_ROLE_KEYS = [
+  "platform_admin",
+  "country_admin",
+  "country_staff",
+] as const satisfies readonly AdministrativeRoleKey[];
+
+export type DelegableAdministrativeRoleKey = (typeof DELEGABLE_ADMINISTRATIVE_ROLE_KEYS)[number];

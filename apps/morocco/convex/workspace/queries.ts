@@ -4,12 +4,12 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { ADMIN_PORTAL_PERMISSION_KEYS } from "../authorization/catalog";
-import { hasAnyPermission, hasPermission } from "../authorization/helpers";
+import { hasAnyPermission, hasPermission, hasRole } from "../authorization/helpers";
 import { MAXIMUM_COMPANY_MEMBERS } from "../companies/helpers";
 import {
   companyMemberRoleValidator,
+  companyMemberStatusValidator,
   companyProfileStatusValidator,
-  companyRelationshipStatusValidator,
 } from "../companies/validators";
 import { MAXIMUM_PROFESSIONAL_MEMBERS } from "../professionals/helpers";
 import {
@@ -42,7 +42,7 @@ const companyActivityValidator = v.object({
   displayName: v.string(),
   profileStatus: companyProfileStatusValidator,
   role: companyMemberRoleValidator,
-  status: companyRelationshipStatusValidator,
+  status: companyMemberStatusValidator,
 });
 
 const accountContextValidator = v.object({
@@ -161,6 +161,7 @@ async function canAccessProfessionalWorkspace(
   countryUserId: Doc<"countryUsers">["_id"],
   slug: string,
   memberships: Awaited<ReturnType<typeof listActiveProviderMemberships>>,
+  section?: "leads",
 ): Promise<boolean> {
   const matches = await Promise.all(
     memberships.professionalMemberships.map(async (membership) => {
@@ -174,7 +175,7 @@ async function canAccessProfessionalWorkspace(
   );
   if (matches.some(Boolean)) return true;
 
-  if (!(await hasPermission(ctx, countryUserId, "professionals.manage"))) {
+  if (section !== undefined || !(await hasPermission(ctx, countryUserId, "professionals.manage"))) {
     return false;
   }
 
@@ -190,17 +191,19 @@ async function canAccessCompanyWorkspace(
   countryUserId: Doc<"countryUsers">["_id"],
   slug: string,
   memberships: Awaited<ReturnType<typeof listActiveProviderMemberships>>,
+  section?: "leads" | "members",
 ): Promise<boolean> {
   const matches = await Promise.all(
     memberships.companyMemberships.map(async (membership) => {
-      if (!canManageAsProviderMember(membership.role)) return false;
+      if (!canManageAsProviderMember(membership.role) &&
+          !(section === "leads" && membership.role === "sales")) return false;
       const company = await ctx.db.get("companies", membership.companyId);
       return company?.slug === slug;
     }),
   );
   if (matches.some(Boolean)) return true;
 
-  if (!(await hasPermission(ctx, countryUserId, "companies.manage"))) {
+  if (section !== undefined || !(await hasPermission(ctx, countryUserId, "companies.manage"))) {
     return false;
   }
 
@@ -238,11 +241,15 @@ export const resolveAuthorizedPostLoginDestination = query({
 
     if (classified.kind === "professional" || classified.kind === "company") {
       const memberships = await listActiveProviderMemberships(ctx, countryUser._id);
-      const canAccess = classified.kind === "professional"
-        ? canAccessProfessionalWorkspace
-        : canAccessCompanyWorkspace;
-      const authorized = await canAccess(ctx, countryUser._id, classified.slug, memberships);
+      const authorized = classified.kind === "professional"
+        ? await canAccessProfessionalWorkspace(ctx, countryUser._id, classified.slug, memberships, classified.section)
+        : await canAccessCompanyWorkspace(ctx, countryUser._id, classified.slug, memberships, classified.section);
       return { destination: authorized ? classified.path : fallback };
+    }
+
+    if (classified.section === "teamAccess") {
+      const isOwner = await hasRole(ctx, countryUser._id, "platform_owner");
+      return { destination: isOwner ? classified.path : fallback };
     }
 
     const sectionPermissions = {

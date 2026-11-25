@@ -40,6 +40,7 @@ import {
   companyEquipmentFieldsValidator,
   companyFieldsValidator,
   companyMemberFieldsValidator,
+  invitedCompanyMemberRoleValidator,
   companyServiceAreaFieldsValidator,
   companyServiceFieldsValidator,
 } from "./companies/validators";
@@ -108,6 +109,12 @@ export default defineSchema({
   })
     .index("by_auth_subject", ["authSubject"])
     .index("by_auth_user", ["authUserId"]),
+
+  emailSendLimits: defineTable({
+    key: v.string(),
+    windowStart: v.number(),
+    count: v.number(),
+  }).index("by_key", ["key"]),
 
   roles: defineTable({
     key: v.string(),
@@ -402,6 +409,21 @@ export default defineSchema({
     .index("by_company_and_role", ["companyId", "role"])
     .index("by_company_and_status", ["companyId", "status"]),
 
+  companyInvitations: defineTable({
+    companyId: v.id("companies"),
+    email: v.string(),
+    role: invitedCompanyMemberRoleValidator,
+    invitedBy: v.id("countryUsers"),
+    tokenDigest: v.string(),
+    sentAt: v.number(),
+    expiresAt: v.number(),
+    status: v.union(v.literal("pending"), v.literal("revoked"), v.literal("accepted")),
+    delivery: v.union(v.literal("sending"), v.literal("sent"), v.literal("failed")),
+  })
+    .index("by_company_and_email", ["companyId", "email"])
+    .index("by_company_status_and_expiry", ["companyId", "status", "expiresAt"])
+    .index("by_token_digest", ["tokenDigest"]),
+
   companyCategoryLinks: defineTable(companyCategoryLinkFieldsValidator.fields)
     .index("by_company", ["companyId"])
     .index("by_category", ["companyCategoryId"])
@@ -677,10 +699,12 @@ export default defineSchema({
       "status",
       "createdAt",
     ])
+    .index("by_company_assignee_and_created", ["companyId", "assignment.memberId", "createdAt"])
+    .index("by_company_status_assignee_and_created", ["companyId", "status", "assignment.memberId", "createdAt"])
     .index("by_requester_and_created", ["requesterCountryUserId", "createdAt"])
     .searchIndex("search_contact_name", {
       searchField: "contactName",
-      filterFields: ["professionalId", "companyId", "status"],
+      filterFields: ["professionalId", "companyId", "status", "assignment.memberId"],
     }),
 
   leadStatusEvents: defineTable(leadStatusEventDocumentValidator)

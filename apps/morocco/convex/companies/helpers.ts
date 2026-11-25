@@ -163,6 +163,10 @@ export async function findCompanyMembership(
     .unique();
 }
 
+export function hasCompanyCrmRole(role: CompanyMemberRole): boolean {
+  return role === "owner" || role === "manager" || role === "sales";
+}
+
 export async function countActiveCompanyOwners(
   ctx: DatabaseCtx,
   companyId: Id<"companies">,
@@ -179,7 +183,11 @@ export async function countActiveCompanyOwners(
       "This Company has too many memberships.",
     );
   }
-  return owners.filter((membership) => membership.status === "active").length;
+  const accounts = await Promise.all(
+    owners.filter((membership) => membership.status === "active")
+      .map((membership) => ctx.db.get("countryUsers", membership.countryUserId)),
+  );
+  return accounts.filter((account) => account?.status === "active").length;
 }
 
 export async function requireCompanyMember(
@@ -259,14 +267,15 @@ export async function requireCompanyMembersAdmin(ctx: DatabaseCtx) {
 export async function assertNotRemovingLastCompanyOwner(
   ctx: DatabaseCtx,
   companyId: Id<"companies">,
-  current: Pick<Doc<"companyMembers">, "role" | "status">,
+  current: Pick<Doc<"companyMembers">, "countryUserId" | "role" | "status">,
   nextRole: CompanyMemberRole,
-  nextStatus: "active" | "archived",
+  nextStatus: Doc<"companyMembers">["status"],
 ) {
   if (
     current.role === "owner" &&
     current.status === "active" &&
     (nextRole !== "owner" || nextStatus !== "active") &&
+    (await ctx.db.get("countryUsers", current.countryUserId))?.status === "active" &&
     (await countActiveCompanyOwners(ctx, companyId)) <= 1
   ) {
     companyError(

@@ -39,6 +39,7 @@ import {
   companyBranchStatusValidator,
   companyContactTypeValidator,
   companyMemberRoleValidator,
+  companyMemberStatusValidator,
   companyProfileStatusValidator,
   companyRelationshipStatusValidator,
   companyServiceAreaScopeLevelValidator,
@@ -197,7 +198,7 @@ const historyItemValidator = v.union(
   }),
   historyMetadata.extend({
     kind: v.literal("members"), _id: v.id("companyMembers"),
-    status: companyRelationshipStatusValidator, name: v.union(v.string(), v.null()), role: companyMemberRoleValidator,
+    status: companyMemberStatusValidator, name: v.union(v.string(), v.null()), role: companyMemberRoleValidator,
   }),
 );
 
@@ -256,7 +257,7 @@ const membershipSummaryValidator = v.object({
   displayName: v.string(),
   profileStatus: companyProfileStatusValidator,
   role: companyMemberRoleValidator,
-  status: companyRelationshipStatusValidator,
+  status: companyMemberStatusValidator,
 });
 
 function normalizePublicSlug(value: string) {
@@ -568,7 +569,7 @@ export const listCompanyMembers = query({
       membershipId: v.id("companyMembers"),
       countryUserId: v.id("countryUsers"),
       role: companyMemberRoleValidator,
-      status: companyRelationshipStatusValidator,
+      status: companyMemberStatusValidator,
     }),
   ),
   handler: async (ctx, args) => {

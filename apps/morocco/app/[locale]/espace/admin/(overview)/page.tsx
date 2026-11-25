@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { AdminOverviewDashboard } from "@/components/workspace/admin-overview-dashboard";
 import { api } from "@/convex/_generated/api";
+import { getConvexErrorCode } from "@/lib/provider-errors";
 import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
 
@@ -29,7 +30,12 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
   const token = await convexAuthNextjsToken();
   if (!token) redirect(`/${locale}${pathnames.signIn}` as Route);
 
-  const overview = await fetchQuery(api.adminOverview.queries.getOverview, {}, { token }).catch(() => null);
+  const [overview, activity] = await Promise.all([
+    fetchQuery(api.adminOverview.queries.getOverview, {}, { token }).catch(() => null),
+    fetchQuery(api.adminOverview.queries.getRecentActivity, { preview: true }, { token }).catch(
+      (error: unknown) => getConvexErrorCode(error) === "FORBIDDEN" ? null : undefined,
+    ),
+  ]);
 
-  return <AdminOverviewDashboard locale={locale} overview={overview} />;
+  return <AdminOverviewDashboard activity={activity} locale={locale} overview={overview} />;
 }

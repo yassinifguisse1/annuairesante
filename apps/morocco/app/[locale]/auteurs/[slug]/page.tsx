@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { AuthorPage } from "@/components/editorial/author-page";
+import { AuthorSkeleton } from "@/components/loading/public-skeletons";
 import {
   getAuthorBySlug,
   listAuthorLocales,
@@ -45,8 +47,16 @@ export async function generateMetadata({
 
 export default async function PublicAuthorPage({ params }: AuthorPageProps) {
   const { locale: localeValue, slug } = await params;
-  const { author, articles, locale } = await resolveAuthor(localeValue, slug);
-  setRequestLocale(locale);
+  const resolved = await resolveAuthor(localeValue, slug);
+  setRequestLocale(resolved.locale);
+  return (
+    <Suspense fallback={<AuthorSkeleton />}>
+      <AuthorContent {...resolved} />
+    </Suspense>
+  );
+}
+
+async function AuthorContent({ author, articles, locale }: Awaited<ReturnType<typeof resolveAuthor>>) {
   const document = buildAuthorMetadata({
     locale,
     name: author.displayName,

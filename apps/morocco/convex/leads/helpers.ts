@@ -2,10 +2,10 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { findCompanyMembership } from "../companies/helpers";
+import { findCompanyMembership, hasCompanyCrmRole } from "../companies/helpers";
 import { findMembership } from "../professionals/helpers";
 import { requireActiveCountryUser } from "../users/helpers";
-import type { LeadProviderRef } from "./validators";
+import type { CompanyLeadAssignmentScope, LeadProviderRef } from "./validators";
 
 type DatabaseCtx = QueryCtx | MutationCtx;
 
@@ -24,7 +24,6 @@ function forbidden(): never {
   leadError("FORBIDDEN", "You do not have access to these leads.");
 }
 
-/** Provider CRM read and write access is restricted to owners and managers. */
 function isLeadManagerRole(role: string): boolean {
   return role === "owner" || role === "manager";
 }
@@ -64,16 +63,17 @@ export type CompanyLeadAccess = {
   countryUser: Doc<"countryUsers">;
   company: Doc<"companies">;
   membership: Doc<"companyMembers">;
+  canAssign: boolean;
 };
 
 /**
- * Authorize the caller for a Company's leads via an ACTIVE owner/manager
- * membership only. Company `sales` and `staff` are denied. Admin capability
- * never grants access; membership is authoritative.
+ * Active Company membership is authoritative. Sales access is checked again
+ * against the assignment on a Lead or scoped to that membership in a list.
  */
 export async function requireCompanyLeadAccess(
   ctx: DatabaseCtx,
   companyId: Id<"companies">,
+  managersOnly = false,
 ): Promise<CompanyLeadAccess> {
   const countryUser = await requireActiveCountryUser(ctx);
   const membership = await findCompanyMembership(
@@ -84,13 +84,23 @@ export async function requireCompanyLeadAccess(
   if (
     membership === null ||
     membership.status !== "active" ||
-    !isLeadManagerRole(membership.role)
+    !(managersOnly ? isLeadManagerRole(membership.role) : hasCompanyCrmRole(membership.role))
   ) {
     forbidden();
   }
   const company = await ctx.db.get("companies", companyId);
   if (company === null) forbidden();
-  return { countryUser, company, membership };
+  return { countryUser, company, membership, canAssign: isLeadManagerRole(membership.role) };
+}
+
+/** An omitted scope defaults to the broadest scope the member may use. */
+export function companyLeadAssigneeFilter(
+  access: CompanyLeadAccess,
+  scope: CompanyLeadAssignmentScope = access.canAssign ? "all" : "mine",
+): Id<"companyMembers"> | null | undefined {
+  if (!access.canAssign && scope !== "mine") forbidden();
+  if (scope === "mine") return access.membership._id;
+  return scope === "unassigned" ? null : undefined;
 }
 
 /**
@@ -117,14 +127,15 @@ export async function requireProfessionalLead(
 
 export async function requireCompanyLead(
   ctx: DatabaseCtx,
-  companyId: Id<"companies">,
+  access: CompanyLeadAccess,
   leadId: Id<"leads">,
 ): Promise<Extract<Doc<"leads">, { targetType: "company" }>> {
   const lead = await ctx.db.get("leads", leadId);
   if (
     lead === null ||
     lead.targetType !== "company" ||
-    lead.companyId !== companyId
+    lead.companyId !== access.company._id ||
+    (!access.canAssign && lead.assignment?.memberId !== access.membership._id)
   ) {
     leadError("LEAD_NOT_FOUND", "Lead was not found.");
   }
@@ -142,11 +153,12 @@ export async function requireProviderLead(
   provider: LeadProviderRef,
   leadId: Id<"leads">,
 ) {
-  const { countryUser } = await requireLeadProviderAccess(ctx, provider);
-  const lead = provider.kind === "professional"
-    ? await requireProfessionalLead(ctx, provider.id, leadId)
-    : await requireCompanyLead(ctx, provider.id, leadId);
-  return { countryUser, lead };
+  if (provider.kind === "professional") {
+    const { countryUser } = await requireProfessionalLeadAccess(ctx, provider.id);
+    return { countryUser, lead: await requireProfessionalLead(ctx, provider.id, leadId) };
+  }
+  const access = await requireCompanyLeadAccess(ctx, provider.id);
+  return { countryUser: access.countryUser, lead: await requireCompanyLead(ctx, access, leadId) };
 }
 
 export function assertLeadPageSize(paginationOpts: { numItems: number }) {
@@ -168,7 +180,8 @@ export async function resolveCompanyLeadMember(
   companyId: Id<"companies">,
   membership: Doc<"companyMembers"> | null,
 ) {
-  if (membership === null || membership.companyId !== companyId || membership.status !== "active") {
+  if (membership === null || membership.companyId !== companyId ||
+      membership.status !== "active" || !hasCompanyCrmRole(membership.role)) {
     return null;
   }
   const user = await ctx.db.get("countryUsers", membership.countryUserId);

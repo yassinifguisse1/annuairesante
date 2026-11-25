@@ -16,8 +16,10 @@ import {
 } from "react";
 
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
+import { EmailCodeForm } from "@/components/auth/email-code-form";
 import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
+import { AuthFormSkeleton } from "@/components/loading/auth-skeleton";
 import { api } from "@/convex/_generated/api";
 import { authSubmitLabelKey } from "@/lib/auth-transition";
 import { useRouter } from "@/i18n/navigation";
@@ -212,6 +214,7 @@ function PasswordAuthForm({
 
 function ConfiguredAuthPanel() {
   const t = useTranslations("auth");
+  const emailT = useTranslations("companyInvitation");
   const localeValue = useLocale();
   const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
   const searchParams = useSearchParams();
@@ -219,6 +222,7 @@ function ConfiguredAuthPanel() {
   const flow = searchParams.get("mode") === "register" ? "signUp" : "signIn";
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { signIn } = useAuthActions();
+  const emailCodeAvailable = useQuery(api.users.emailCode.isAvailable, isAuthenticated ? "skip" : {});
   const { isSigningOut } = useSignOutWithoutReturnTo();
   const currentUser = useQuery(
     api.users.queries.getCurrentUser,
@@ -226,6 +230,7 @@ function ConfiguredAuthPanel() {
   );
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [useEmailCode, setUseEmailCode] = useState(searchParams.get("mode") === "email");
   const [submitting, setSubmitting] = useState(false);
   const authRouteIntent = resolveAuthRouteIntent({
     requestedReturnTo,
@@ -289,18 +294,32 @@ function ConfiguredAuthPanel() {
   }
 
   if (isLoading) {
-    return <AuthLoadingState label={t("loading")} />;
+    return <AuthFormSkeleton label={t("loading")} />;
   }
 
   if (!isAuthenticated) {
     return (
-      <PasswordAuthForm
-        error={error}
-        flow={flow}
-        onFlowChange={changeFlow}
-        onSubmit={handleAuth}
-        submitting={submitting}
-      />
+      <div className="grid gap-5">
+        {useEmailCode && emailCodeAvailable ? <EmailCodeForm /> : (
+          <PasswordAuthForm
+            error={error}
+            flow={flow}
+            onFlowChange={changeFlow}
+            onSubmit={handleAuth}
+            submitting={submitting}
+          />
+        )}
+        {emailCodeAvailable && (
+          <button
+            className="justify-self-center text-sm font-bold text-[#09645f] underline-offset-4 hover:underline disabled:opacity-60"
+            disabled={submitting}
+            onClick={() => setUseEmailCode((value) => !value)}
+            type="button"
+          >
+            {emailT(useEmailCode ? "usePassword" : "useEmailCode")}
+          </button>
+        )}
+      </div>
     );
   }
 
@@ -325,7 +344,7 @@ export function AuthPanel() {
   }
 
   return (
-    <Suspense fallback={<AuthLoadingState label={t("loading")} />}>
+    <Suspense fallback={<AuthFormSkeleton label={t("loading")} />}>
       <ConfiguredAuthPanel />
     </Suspense>
   );

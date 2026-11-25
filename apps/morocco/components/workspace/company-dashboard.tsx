@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
+import { ProviderOverviewSkeleton, ProviderVerificationSkeleton } from "@/components/loading/account-skeletons";
 import { CompanyOverview } from "@/components/workspace/company-overview";
 import { CompanyVerificationPanel } from "@/components/workspace/verification-panel";
 import { DashboardHeading } from "@/components/workspace/dashboard-section";
@@ -24,7 +25,7 @@ export function CompanyDashboard({ slug }: { slug: string }) {
       ? `${t("created")} ${t("createdNext")}`
       : null;
 
-  if (data === undefined) return <output className="block py-6 text-sm text-[#50676b]">{t("loading")}</output>;
+  if (data === undefined) return showVerification ? <ProviderVerificationSkeleton /> : <ProviderOverviewSkeleton company />;
   if (data === null) {
     return (
       <div className="mx-auto max-w-[36rem] rounded-[1.35rem] border border-[#142d3214] bg-white p-6">
