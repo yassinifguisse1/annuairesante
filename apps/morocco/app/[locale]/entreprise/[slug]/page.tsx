@@ -3,8 +3,10 @@ import { serializeJsonLd } from "@/seo/json-ld";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
 
 import { CompanyProfile } from "@/components/company/company-profile";
+import { PublicProfileSkeleton } from "@/components/loading/public-skeletons";
 import { getPublishedCompany } from "@/lib/public-directory";
 import { redirectCompanyIfNeeded, requireAppLocale } from "@/routing/resolve";
 import { buildCompanyMetadata } from "@/seo/builders";
@@ -14,12 +16,16 @@ import { toNextMetadata } from "@/seo/to-next-metadata";
 
 export const dynamic = "force-dynamic";
 
-async function companyDocument(locale: string, slug: string) {
+async function loadPageCompany(locale: string, slug: string) {
   const resolvedLocale = requireAppLocale(locale);
   if (!isValidSlug(slug)) notFound();
   redirectCompanyIfNeeded(resolvedLocale, slug);
   const company = await getPublishedCompany(slug, resolvedLocale);
   if (company === null) notFound();
+  return { company, resolvedLocale };
+}
+
+async function companyDocument({ company, resolvedLocale }: Awaited<ReturnType<typeof loadPageCompany>>) {
   const t = await getTranslations({
     locale: resolvedLocale,
     namespace: "companyProfile",
@@ -58,7 +64,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
   const { locale, slug } = await params;
-  return toNextMetadata((await companyDocument(locale, slug)).document);
+  return toNextMetadata((await companyDocument(await loadPageCompany(locale, slug))).document);
 }
 
 export default async function CompanyPage({
@@ -67,11 +73,18 @@ export default async function CompanyPage({
   params: Promise<{ locale: string; slug: string }>;
 }) {
   const { locale, slug } = await params;
-  const { locale: resolvedLocale, company, document } = await companyDocument(
-    locale,
-    slug,
+  // Establish the HTTP status before a valid listing can start streaming.
+  const listing = await loadPageCompany(locale, slug);
+  setRequestLocale(listing.resolvedLocale);
+  return (
+    <Suspense fallback={<PublicProfileSkeleton company />}>
+      <CompanyContent listing={listing} />
+    </Suspense>
   );
-  setRequestLocale(resolvedLocale);
+}
+
+async function CompanyContent({ listing }: { listing: Awaited<ReturnType<typeof loadPageCompany>> }) {
+  const { company, document } = await companyDocument(listing);
   const jsonLd = buildCompanyJsonLd({
     company,
     canonicalPath: document.canonicalPath,

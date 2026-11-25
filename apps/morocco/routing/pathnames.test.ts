@@ -33,6 +33,10 @@ describe("workspace pathnames", () => {
       "/espace/entreprise/atlas-medical",
     );
     assert.equal(
+      pathnames.workspaceCompanyMembers("atlas-medical"),
+      "/espace/entreprise/atlas-medical/members",
+    );
+    assert.equal(
       pathnames.workspaceProfessionalLeads("ahmed-benali"),
       "/espace/professionnel/ahmed-benali/leads",
     );

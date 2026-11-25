@@ -53,6 +53,110 @@
     "languageHint": "Save your preferred language. Use the language selector to change the language of this page.",
     "backToWorkspace": "Back to my workspace"
   },
+  "adminTeam": {
+    "title": "Team & Permissions",
+    "description": "Manage access to the Morocco Administration workspace.",
+    "members": "Administrative team",
+    "add": "Add team member",
+    "find": "Find account",
+    "accountReference": "Account reference",
+    "referenceHelp": "Ask your teammate for the account reference shown in their Account Settings.",
+    "selectMember": "Select a team member or find a registered account.",
+    "accountNotFound": "No Morocco account matches this reference.",
+    "loading": "Loading team access…",
+    "truncated": "Showing up to 64 team members. Use an account reference to find a specific member.",
+    "protected": "This member has protected administrative access.",
+    "roles": "Administrative roles",
+    "directPermissions": "Direct permissions",
+    "effectivePermissions": "Effective permissions",
+    "noPermissions": "This member has no effective administrative permissions.",
+    "save": "Save access",
+    "saving": "Saving…",
+    "discard": "Discard changes",
+    "clear": "Clear access",
+    "saved": "Administrative access saved.",
+    "conflict": "This member’s access changed. Discard your changes before editing again.",
+    "saveFailed": "The changes could not be saved. Try again.",
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "disabled": "Disabled"
+    },
+    "role": {
+      "platform_admin": "Platform Administrator",
+      "country_admin": "Country Administrator",
+      "country_staff": "Country Staff"
+    },
+    "permission": {
+      "inviteAdmins": "Invite administrative workers",
+      "removeAdmins": "Manage worker access",
+      "manageRoles": "Manage administrative roles",
+      "managePermissions": "Manage administrative permissions",
+      "manageSettings": "Manage platform settings",
+      "readAudit": "Read authorization audit history",
+      "reviewProviders": "Review providers",
+      "reviewVerification": "Review verification requests",
+      "manageGeography": "Manage geography",
+      "manageTaxonomies": "Manage taxonomies",
+      "manageProfessionals": "Manage Professional listings",
+      "publishProfessionals": "Publish Professional listings",
+      "manageProfessionalMembers": "Manage Professional memberships",
+      "manageCompanies": "Manage Company listings",
+      "publishCompanies": "Publish Company listings",
+      "manageCompanyMembers": "Manage Company memberships",
+      "manageAffiliations": "Manage affiliations",
+      "reviewClaims": "Review ownership claims"
+    }
+  },
+  "companyInvitation": {
+    "invite": "Invite member",
+    "inviteTitle": "Invite a team member",
+    "email": "Email address",
+    "role": "Company role",
+    "sendInvitation": "Send invitation",
+    "pending": "Pending invitations",
+    "pendingSummary": "{role} · {delivery}",
+    "expires": "Expires {date}",
+    "resend": "Resend",
+    "revoke": "Revoke",
+    "sent": "Invitation sent.",
+    "revoked": "Invitation revoked.",
+    "delivery": {
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Send failed"
+    },
+    "access": {
+      "manager": "Can view the team and manage and assign all Company leads.",
+      "sales": "Can manage only the leads assigned to them.",
+      "staff": "Has no access to private CRM data."
+    },
+    "deliveryUnavailable": "Invitation email delivery is currently unavailable.",
+    "rateLimited": "Wait a moment before requesting another email.",
+    "alreadyPending": "An invitation is already pending for this email address.",
+    "alreadyMember": "This email address already has a membership on this team.",
+    "unavailable": "This invitation is unavailable. Check that you signed in with the invited email address or ask the Company Owner for a new link.",
+    "invalidEmail": "Enter a valid email address.",
+    "teamLimit": "This Company has reached its team or invitation limit.",
+    "operationError": "Something went wrong. Try again.",
+    "acceptTitle": "Company invitation",
+    "loading": "Loading invitation…",
+    "signInExplanation": "Sign in with an email code using the address that received this invitation.",
+    "code": "Sign-in code",
+    "codeSent": "Check your inbox for your 10-character sign-in code.",
+    "sendCode": "Send email code",
+    "verifyCode": "Verify code",
+    "changeEmailOrResendCode": "Change email or request a new code",
+    "badCode": "This code is invalid or expired. Check it or request a new one.",
+    "sendCodeError": "The code could not be sent. Try again.",
+    "useEmailCode": "Sign in with an email code",
+    "usePassword": "Use a password",
+    "invitedAs": "{company} invited you to join as {role}.",
+    "accept": "Accept invitation",
+    "switchAccount": "Switch accounts",
+    "joined": "You’ve joined the Company team.",
+    "openWorkspace": "Open workspace"
+  },
   "auth": {
     "metaTitle": "Sign In | Annuaire Santé Morocco",
     "metaDescription": "Sign in or create your Annuaire Santé Morocco account.",
@@ -150,7 +254,6 @@
         "workspace": "Morocco workspace",
         "navigation": "Admin navigation",
         "metrics": "Review statistics",
-        "cappedDisplay": "{count}+",
         "publicationChart": "Listing publication",
         "reviewChart": "Review workload",
         "chartPublished": "Published",
@@ -163,6 +266,7 @@
           "verification": "Verification",
           "claims": "Claims"
         },
+        "cappedDisplay": "{count}+",
         "cappedAccessible": "More than {count}",
         "stats": {
           "moderation": "Professionals awaiting publication",
@@ -173,29 +277,13 @@
           "publishedCompanies": "Published companies"
         },
         "reviewTitle": "Pending Reviews",
-        "reviewDescription": "Oldest updates first, with up to three items per queue.",
-        "queueEmpty": "Nothing is awaiting review.",
+        "reviewDescription": "Review the oldest updates first.",
+        "queueEmpty": "You’re all caught up. Nothing is awaiting review.",
         "queues": {
           "moderation": "Professional publication",
           "companyModeration": "Company publication",
           "verification": "Verification requests",
           "claims": "Ownership claims"
-        },
-        "links": {
-          "moderation": "Review professionals",
-          "companyModeration": "Review companies",
-          "verification": "Review requests",
-          "claims": "Review claims"
-        },
-        "filteredLinks": {
-          "verification": {
-            "professional": "Review professional verifications",
-            "company": "Review company verifications"
-          },
-          "claims": {
-            "professional": "Review professional claims",
-            "company": "Review company claims"
-          }
         },
         "targets": {
           "professional": "Professional listing",
@@ -203,7 +291,12 @@
         },
         "unavailableTitle": "Administration data is unavailable",
         "unavailableDescription": "Reload this page to try again.",
-        "noQueues": "No review queues are available for your permissions."
+        "noQueues": "No review queues are available for your permissions.",
+        "reviewListing": "Review listing",
+        "openQueue": "Open queue",
+        "updatedOn": "Updated {date}",
+        "viewAllActivity": "View all activity",
+        "activityUnavailable": "Recent activity could not be loaded. Reload to try again."
       },
       "sections": {
         "overview": "Overview",
@@ -213,7 +306,7 @@
         "crm": "CRM",
         "content": "Content",
         "claims": "Claims",
-        "teamAccess": "Team & Access",
+        "teamAccess": "Team & Permissions",
         "audit": "Audit",
         "activity": "Activity"
       },
@@ -2025,6 +2118,37 @@
       "sales": "Sales",
       "staff": "Staff"
     },
+    "companyTeam": {
+      "title": "Team",
+      "description": "View Company members, their roles, and their CRM access.",
+      "readOnly": "Read only",
+      "role": "Role",
+      "memberStatus": "Status",
+      "status": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "archived": "Archived"
+      },
+      "crmAccess": {
+        "all": "All Company leads",
+        "assigned": "Assigned leads only",
+        "none": "No CRM access",
+        "inactive": "No current access"
+      },
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Membership updated.",
+      "changed": "This membership changed. Review the current role and status, then try again.",
+      "unavailable": "This membership or its account is unavailable.",
+      "lastOwner": "The Company must have at least one active Owner.",
+      "saveError": "We couldn’t save the membership changes. Try again.",
+      "emptyTitle": "No team members found.",
+      "loading": "Loading team…",
+      "accessDeniedTitle": "Team access unavailable",
+      "accessDeniedDescription": "Only active Company owners and managers can view this team.",
+      "errorTitle": "The team could not be loaded.",
+      "tryAgain": "Try again"
+    },
     "listingOverview": {
       "leadActivity": "Lead activity",
       "leadActivityPeriod": "Requests by month over the last 6 months",
@@ -2283,6 +2407,12 @@
       "unavailable": "That team member is no longer available. Choose another assignee.",
       "saveError": "We couldn’t save the assignment. Try again."
     },
+    "scope": {
+      "label": "Assignment filter",
+      "all": "All Leads",
+      "mine": "My Leads",
+      "unassigned": "Unassigned"
+    },
     "followUps": {
       "title": "Follow-ups",
       "dueDate": "Due date",
@@ -2349,11 +2479,13 @@
         "lead_assigned": "Lead assigned",
         "lead_reassigned": "Lead reassigned",
         "lead_unassigned": "Lead unassigned"
-      }
+      },
+      "fromAssignee": "Previous assignee <assignee>{name}</assignee>",
+      "toAssignee": "Assigned to <assignee>{name}</assignee>"
     },
     "notes": {
       "title": "Private notes",
-      "privacy": "Visible to owners and managers of this Provider.",
+      "privacy": "Visible to members with access to this lead.",
       "empty": "No notes yet.",
       "loading": "Loading notes…",
       "loadMore": "Load more notes",
@@ -2443,7 +2575,7 @@
     "errorTitle": "Requests unavailable",
     "error": "These requests could not be loaded. Please try again.",
     "accessDenied": "Access denied",
-    "accessDeniedDescription": "You cannot view requests for this listing.",
+    "accessDeniedDescription": "You don’t have access to this request or lead workspace.",
     "notFound": "Request not found",
     "notFoundDescription": "This request is not available.",
     "tryAgain": "Try again",

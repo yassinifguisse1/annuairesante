@@ -14,7 +14,9 @@ import { fieldClassName, secondaryButtonClassName } from "@/components/workspace
 import { api } from "@/convex/_generated/api";
 import type { LeadProviderRef, LeadStatus } from "@/convex/leads/validators";
 import {
+  isLeadAssignmentScope,
   isLeadStatusFilter,
+  LEAD_ASSIGNMENT_SCOPES,
   LEAD_STATUS_FILTERS,
   leadRouteHref,
   type LeadRouteSelection,
@@ -36,7 +38,8 @@ type LeadCounts = {
 };
 
 type LeadWorkspaceViewProps = {
-  backHref: string;
+  backHref: string | null;
+  canAssign: boolean;
   detailHref: (leadId: string) => string;
   inboxHref: string;
   provider: LeadProviderRef;
@@ -46,6 +49,7 @@ type LeadWorkspaceViewProps = {
 
 export function LeadWorkspaceView({
   backHref,
+  canAssign,
   detailHref,
   inboxHref,
   provider,
@@ -67,14 +71,17 @@ export function LeadWorkspaceView({
     setSearchValue("");
   }
 
+  const { assignmentScope, statusFilter, view } = selection;
   const counts = useQuery(api.leads.queries.getLeadCounts, {
     provider,
     ...(search === undefined ? {} : { search }),
+    ...(assignmentScope === undefined ? {} : { assignmentScope }),
   });
-  const { statusFilter, view } = selection;
   const buildDetailHref = useCallback(
-    (leadId: string) => leadRouteHref(detailHref(leadId), { statusFilter, view }),
-    [detailHref, statusFilter, view],
+    (leadId: string) => leadRouteHref(detailHref(leadId), {
+      ...(assignmentScope === undefined ? {} : { assignmentScope }), statusFilter, view,
+    }),
+    [assignmentScope, detailHref, statusFilter, view],
   );
 
   return (
@@ -83,14 +90,17 @@ export function LeadWorkspaceView({
       view === "pipeline" && "min-[960px]:h-[max(36rem,var(--workspace-content-height))] min-[960px]:grid-rows-[auto_auto_minmax(0,1fr)]",
     )}>
       <div className="grid gap-3">
-        <Link className={cn(secondaryButtonClassName, "justify-self-start rounded-lg px-3.5 text-[#09645f]")} href={backHref}>
-          <ArrowLeft aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
-          {t("back")}
-        </Link>
+        {backHref && (
+          <Link className={cn(secondaryButtonClassName, "justify-self-start rounded-lg px-3.5 text-[#09645f]")} href={backHref}>
+            <ArrowLeft aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
+            {t("back")}
+          </Link>
+        )}
         <DashboardHeading title={t("heading")} type={providerName} />
       </div>
 
       <LeadWorkspaceToolbar
+        canAssign={canAssign}
         counts={counts}
         inboxHref={inboxHref}
         onClear={clearSearch}
@@ -101,6 +111,7 @@ export function LeadWorkspaceView({
 
       {view === "pipeline" ? (
         <LeadPipelineView
+          assignmentScope={assignmentScope}
           buildDetailHref={buildDetailHref}
           counts={counts?.counts}
           provider={provider}
@@ -109,6 +120,7 @@ export function LeadWorkspaceView({
         />
       ) : (
         <LeadInboxView
+          assignmentScope={assignmentScope}
           buildDetailHref={buildDetailHref}
           provider={provider}
           search={search}
@@ -120,6 +132,7 @@ export function LeadWorkspaceView({
 }
 
 function LeadWorkspaceToolbar({
+  canAssign,
   counts,
   inboxHref,
   onClear,
@@ -127,6 +140,7 @@ function LeadWorkspaceToolbar({
   searchDraft,
   selection,
 }: {
+  canAssign: boolean;
   counts: LeadCounts | undefined;
   inboxHref: string;
   onClear: () => void;
@@ -139,6 +153,7 @@ function LeadWorkspaceToolbar({
   const router = useRouter();
   const searchId = useId();
   const filterId = useId();
+  const scopeId = useId();
   const searchInput = useRef<HTMLInputElement>(null);
 
   function viewHref(view: LeadView) {
@@ -185,35 +200,57 @@ function LeadWorkspaceToolbar({
           <CardDescription className="px-0.5">{t("subtitle")}</CardDescription>
         </div>
 
-        <div className="grid min-w-0 gap-1.5 lg:w-80">
-          <label className="text-sm font-semibold text-[#29464b]" htmlFor={searchId}>{t("searchLabel")}</label>
-          <div className="relative">
-            <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[#50676b]" size={17} />
-            <input
-              autoComplete="off"
-              className={cn(fieldClassName, "min-h-11 bg-white px-11 [&::-webkit-search-cancel-button]:appearance-none")}
-              dir="auto"
-              id={searchId}
-              maxLength={160}
-              onChange={(event) => onSearchChange(event.currentTarget.value)}
-              placeholder={t("searchPlaceholder")}
-              ref={searchInput}
-              type="search"
-              value={searchDraft}
-            />
-            {searchDraft && (
-              <Button
-                aria-label={t("clearSearch")}
-                className="absolute inset-e-0 top-1/2 w-11 -translate-y-1/2 px-0"
-                onClick={() => {
-                  onClear();
-                  searchInput.current?.focus();
+        <div className="grid min-w-0 gap-3 sm:flex sm:items-end lg:justify-end">
+          {selection.assignmentScope !== undefined && (canAssign ? (
+            <div className="grid min-w-0 gap-1.5 text-sm font-semibold text-[#29464b] sm:w-36">
+              <label htmlFor={scopeId}>{t("scope.label")}</label>
+              <select
+                className={cn(fieldClassName, "min-h-11 bg-white")}
+                id={scopeId}
+                onChange={(event) => {
+                  const assignmentScope = event.currentTarget.value;
+                  if (isLeadAssignmentScope(assignmentScope)) {
+                    router.push(leadRouteHref(inboxHref, { ...selection, assignmentScope }), { scroll: false });
+                  }
                 }}
-                variant="ghost"
+                value={selection.assignmentScope}
               >
-                <X aria-hidden="true" />
-              </Button>
-            )}
+                {LEAD_ASSIGNMENT_SCOPES.map((scope) => <option key={scope} value={scope}>{t(`scope.${scope}`)}</option>)}
+              </select>
+            </div>
+          ) : (
+            <p className="flex min-h-11 items-center text-sm font-semibold text-[#29464b]">{t("scope.mine")}</p>
+          ))}
+          <div className="grid min-w-0 gap-1.5 sm:flex-1 lg:w-64">
+            <label className="text-sm font-semibold text-[#29464b]" htmlFor={searchId}>{t("searchLabel")}</label>
+            <div className="relative">
+              <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[#50676b]" size={17} />
+              <input
+                autoComplete="off"
+                className={cn(fieldClassName, "min-h-11 bg-white px-11 [&::-webkit-search-cancel-button]:appearance-none")}
+                dir="auto"
+                id={searchId}
+                maxLength={160}
+                onChange={(event) => onSearchChange(event.currentTarget.value)}
+                placeholder={t("searchPlaceholder")}
+                ref={searchInput}
+                type="search"
+                value={searchDraft}
+              />
+              {searchDraft && (
+                <Button
+                  aria-label={t("clearSearch")}
+                  className="absolute inset-e-0 top-1/2 w-11 -translate-y-1/2 px-0"
+                  onClick={() => {
+                    onClear();
+                    searchInput.current?.focus();
+                  }}
+                  variant="ghost"
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </div>

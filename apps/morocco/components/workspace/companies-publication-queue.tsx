@@ -8,7 +8,8 @@ import { useDeferredValue, useState } from "react";
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { AdminListingsTable } from "@/components/workspace/admin-listings-table";
-import { AdminPageHeading, AdminQueueEmpty, PublicationViewLinks, adminReviewPanelClass, type PublicationView } from "@/components/workspace/admin-review-ui";
+import { AdminListingRowsSkeleton } from "@/components/loading/admin-skeletons";
+import { AdminPageHeading, AdminQueueEmpty, PublicationViewLinks, type PublicationView } from "@/components/workspace/admin-review-ui";
 import { ADMIN_TABLE_PAGE_SIZE, useAdminTablePages } from "@/components/workspace/use-admin-table-pages";
 import { fieldClassName, secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
@@ -88,7 +89,6 @@ function CompanyQueueResults({ canBrowsePublished, search, title, view, onClear 
   view: PublicationView;
   onClear: () => void;
 }>) {
-  const t = useTranslations("companyPublication");
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { isSigningOut } = useAuthTransition();
   const published = view === "published";
@@ -105,7 +105,7 @@ function CompanyQueueResults({ canBrowsePublished, search, title, view, onClear 
   const table = useAdminTablePages(page);
 
   if (page.status === "LoadingFirstPage") {
-    return <output className={`block ${adminReviewPanelClass} p-5 text-sm text-[#50676b]`}>{t("loading")}</output>;
+    return <AdminListingRowsSkeleton published={published} />;
   }
 
   if (page.status === "Exhausted" && page.results.length === 0) {

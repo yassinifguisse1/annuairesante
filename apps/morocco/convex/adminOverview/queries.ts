@@ -10,8 +10,9 @@ import { requireAnyPermission } from "../authorization/helpers";
 import { authorizationAuditActionValidator, authorizationAuditSourceValidator } from "../authorization/validators";
 
 const COUNT_LIMIT = 100;
-const TASK_LIMIT = 3;
+const TASK_LIMIT = 5;
 const ACTIVITY_LIMIT = 100;
+const ACTIVITY_PREVIEW_LIMIT = 5;
 const activityKinds = ["claim", "verification", "authorization"] as const;
 const REVIEW_DECISIONS = ["approved", "rejected"] as const;
 
@@ -33,6 +34,7 @@ const queueValidator = v.object({
       id: v.union(v.id("professionals"), v.id("companies"), requestIdValidator),
       targetKind: targetKindValidator,
       targetName: v.union(v.string(), v.null()),
+      targetSlug: v.optional(v.string()),
       updatedAt: v.number(),
     }),
   ),
@@ -129,6 +131,7 @@ async function getPublicationQueue(ctx: QueryCtx, targetKind: keyof typeof publi
       id: row._id,
       targetKind,
       targetName: row.displayName,
+      targetSlug: row.slug,
       updatedAt: row.updatedAt,
     })),
   };
@@ -359,6 +362,7 @@ export const getOverview = query({
     );
     const canPublishProfessionals = permissionKeys.has("professionals.publish");
     const canPublishCompanies = permissionKeys.has("companies.publish");
+    const canBrowsePublishedProfessionals = canPublishProfessionals && permissionKeys.has("professionals.manage");
     const canBrowsePublishedCompanies = canPublishCompanies && permissionKeys.has("companies.manage");
     const canReviewVerification = permissionKeys.has(
       "admin.verification.review",
@@ -367,7 +371,7 @@ export const getOverview = query({
     const [moderation, companyModeration, publishedProfessionals, publishedCompanies, verification, claims] = await Promise.all([
       canPublishProfessionals ? getPublicationQueue(ctx, "professional") : null,
       canPublishCompanies ? getPublicationQueue(ctx, "company") : null,
-      canPublishProfessionals ? getPublishedCount(ctx, "professional") : null,
+      canBrowsePublishedProfessionals ? getPublishedCount(ctx, "professional") : null,
       canBrowsePublishedCompanies ? getPublishedCount(ctx, "company") : null,
       canReviewVerification ? getRequestQueue(ctx, verificationTables) : null,
       canReviewClaims ? getRequestQueue(ctx, claimTables) : null,
@@ -385,13 +389,13 @@ export const getOverview = query({
 });
 
 export const getRecentActivity = query({
-  args: {},
+  args: { preview: v.optional(v.boolean()) },
   returns: v.object({
     events: v.array(activityValidator),
     kinds: v.array(v.union(v.literal("claim"), v.literal("verification"), v.literal("authorization"))),
     limit: v.number(),
   }),
-  handler: async (ctx) => {
+  handler: async (ctx, { preview }) => {
     const { permissionKeys } = await requireAnyPermission(
       ctx,
       Object.values(ADMIN_ACTIVITY_PERMISSIONS),
@@ -409,6 +413,7 @@ export const getRecentActivity = query({
       kinds.includes("authorization") ? getRecentAuthorization(ctx) : [],
     ]);
 
+    const limit = preview ? ACTIVITY_PREVIEW_LIMIT : ACTIVITY_LIMIT;
     const recent = [
       ...decisions,
       ...verificationDecisions,
@@ -416,7 +421,7 @@ export const getRecentActivity = query({
       ...authorization,
     ]
       .sort((a, b) => b.occurredAt - a.occurredAt || a.id.localeCompare(b.id))
-      .slice(0, ACTIVITY_LIMIT);
+      .slice(0, limit);
     const events = await Promise.all(
       recent.map(async (event) => {
         if (event.kind === "authorization") return event;
@@ -429,6 +434,6 @@ export const getRecentActivity = query({
       }),
     );
 
-    return { events, kinds, limit: ACTIVITY_LIMIT };
+    return { events, kinds, limit };
   },
 });

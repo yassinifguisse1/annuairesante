@@ -3,7 +3,12 @@ import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { requireActiveCountryUser } from "../users/helpers";
-import type { PermissionKey, RoleKey } from "./catalog";
+import {
+  DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS,
+  DELEGABLE_ADMINISTRATIVE_ROLE_KEYS,
+  type PermissionKey,
+  type RoleKey,
+} from "./catalog";
 
 type DatabaseCtx = QueryCtx | MutationCtx;
 
@@ -120,10 +125,10 @@ export async function hasPermission(
   return grants.some((grant) => grant !== null);
 }
 
-export async function listEffectivePermissionKeys(
+async function listDirectPermissionAssignments(
   ctx: DatabaseCtx,
   countryUserId: Id<"countryUsers">,
-): Promise<string[]> {
+) {
   const directAssignments = await ctx.db
     .query("permissionAssignments")
     .withIndex("by_user", (query) => query.eq("countryUserId", countryUserId))
@@ -132,7 +137,28 @@ export async function listEffectivePermissionKeys(
   if (directAssignments.length > MAXIMUM_DIRECT_PERMISSIONS_PER_USER) {
     authorizationLimitExceeded("direct permission assignment");
   }
+  return directAssignments;
+}
 
+export async function getAdminTeamAccess(ctx: DatabaseCtx, countryUserId: Id<"countryUsers">) {
+  const [roleKeys, directAssignments] = await Promise.all([
+    listAssignedRoleKeys(ctx, countryUserId),
+    listDirectPermissionAssignments(ctx, countryUserId),
+  ]);
+  const permissions = await Promise.all(
+    directAssignments.map(({ permissionId }) => ctx.db.get("permissions", permissionId)),
+  );
+  return {
+    roleKeys: DELEGABLE_ADMINISTRATIVE_ROLE_KEYS.filter((key) => roleKeys.includes(key)),
+    permissionKeys: DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS.filter((key) => permissions.some((permission) => permission?.key === key)),
+  };
+}
+
+export async function listEffectivePermissionKeys(
+  ctx: DatabaseCtx,
+  countryUserId: Id<"countryUsers">,
+): Promise<string[]> {
+  const directAssignments = await listDirectPermissionAssignments(ctx, countryUserId);
   const roleAssignments = await listRoleAssignments(ctx, countryUserId);
   const roleGrantGroups = await Promise.all(
     roleAssignments.map(({ roleId }) =>

@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { LoaderCircle, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,6 +39,7 @@ export function CompanyLeadAssignment({ assignment, companyId, leadId }: {
   const t = useTranslations("leadsInbox.assignment");
   const roles = useTranslations("provider.role");
   const locale = useLocale();
+  const assigneeId = useId();
   const members = useQuery(api.leads.assignment.listCompanyLeadAssignees, { companyId });
   const saveAssignment = useMutation(api.leads.assignment.setCompanyLeadAssignee);
   const [draft, setDraft] = useState<{ value: string; revision: number } | null>(null);
@@ -87,11 +88,12 @@ export function CompanyLeadAssignment({ assignment, companyId, leadId }: {
       </CardHeader>
       <CardContent>
         <form aria-busy={pending || members === undefined || undefined} className="grid gap-3" onSubmit={submit}>
-          <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-[#29464b]">
-            {t("assignee")}
+          <div className="grid min-w-0 gap-1.5 text-sm font-semibold text-[#29464b]">
+            <label htmlFor={assigneeId}>{t("assignee")}</label>
             <select
               className={cn(fieldClassName, "min-h-11 min-w-0 rounded-lg bg-white px-3 text-sm")}
               disabled={pending || members === undefined}
+              id={assigneeId}
               onChange={(event) => {
                 setDraft({ value: event.currentTarget.value, revision });
                 setSaved(false);
@@ -110,7 +112,7 @@ export function CompanyLeadAssignment({ assignment, companyId, leadId }: {
                 </option>
               ))}
             </select>
-          </label>
+          </div>
           {assignee?.status === "inactive" && (
             <p className="text-sm leading-relaxed text-[#50676b]">{t("inactiveHelp")}</p>
           )}

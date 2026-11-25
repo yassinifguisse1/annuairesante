@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DiscoverySkeleton } from "@/components/loading/public-skeletons";
 import { serializeJsonLd } from "@/seo/json-ld";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -104,6 +106,18 @@ export default async function HomeCareServicePage({
   if (!service) notFound();
   const resolvedSearchParams = await searchParams;
   const cursors = parseDiscoveryPaginationParams(resolvedSearchParams);
+  return (
+    <Suspense fallback={<DiscoverySkeleton page="home-care-service" />}>
+      <HomeCareServiceContent locale={locale} service={service} cursors={cursors} />
+    </Suspense>
+  );
+}
+
+async function HomeCareServiceContent({ locale, service, cursors }: {
+  locale: ReturnType<typeof requireAppLocale>;
+  service: NonNullable<Awaited<ReturnType<typeof getPublicService>>>;
+  cursors: ReturnType<typeof parseDiscoveryPaginationParams>;
+}) {
   const [[professionals, companies], t] = await Promise.all([
     serviceResults(locale, service.slug, 12, cursors),
     getTranslations("homeCareDirectory"),

@@ -12,6 +12,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { ClaimRequestsSkeleton } from "@/components/loading/account-skeletons";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -600,9 +601,7 @@ function ClaimHistory({
       </div>
 
       {claims === undefined ? (
-        <output className="block text-sm text-[#50676b]">
-          {t("loadingClaims")}
-        </output>
+        <ClaimRequestsSkeleton />
       ) : filteredClaims.length === 0 ? (
         <Card>
           <CardContent className="flex items-center gap-3 py-5">

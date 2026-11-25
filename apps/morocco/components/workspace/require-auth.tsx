@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { LoaderCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -14,7 +13,7 @@ import { isSupportedLocale } from "@/i18n/locales";
 import { buildSignInHref, getAutomaticReturnTo } from "@/lib/safe-return-to";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 
-export function RequireAuth({ children }: { children: ReactNode }) {
+export function RequireAuth({ children, loading }: { children: ReactNode; loading: ReactNode }) {
   const t = useTranslations("provider");
   const localeValue = useLocale();
   const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
@@ -73,39 +72,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     isSigningOut ||
     afterExplicitSignOut ||
     !isAuthenticated ||
-    currentUser === undefined
+    currentUser === undefined ||
+    currentUser === null
   ) {
-    return (
-      <div
-        aria-busy="true"
-        className="flex min-h-[14rem] flex-col items-center justify-center gap-3 text-center"
-      >
-        <LoaderCircle
-          aria-hidden="true"
-          className="animate-spin text-[#087f78]"
-          size={28}
-          strokeWidth={1.8}
-        />
-        <p className="text-sm font-[650] text-[#567176]">{t("loading")}</p>
-      </div>
-    );
-  }
-
-  if (currentUser === null) {
-    return (
-      <div
-        aria-busy="true"
-        className="flex min-h-[14rem] flex-col items-center justify-center gap-3 text-center"
-      >
-        <LoaderCircle
-          aria-hidden="true"
-          className="animate-spin text-[#087f78]"
-          size={28}
-          strokeWidth={1.8}
-        />
-        <p className="text-sm font-[650] text-[#567176]">{t("provisioning")}</p>
-      </div>
-    );
+    return loading;
   }
 
   return <>{children}</>;

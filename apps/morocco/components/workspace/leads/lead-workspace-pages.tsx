@@ -3,11 +3,9 @@
 import { useQuery } from "convex/react";
 import { useLocale } from "next-intl";
 
+import { LeadDetailSkeleton, LeadInboxSkeleton } from "@/components/loading/lead-skeletons";
 import { LeadDetailView } from "@/components/workspace/leads/lead-detail-view";
-import {
-  LeadAccessDenied,
-  LeadRouteLoading,
-} from "@/components/workspace/leads/lead-route-states";
+import { LeadAccessDenied } from "@/components/workspace/leads/lead-route-states";
 import { LeadWorkspaceView } from "@/components/workspace/leads/lead-workspace-view";
 import { RequireAuth } from "@/components/workspace/require-auth";
 import { api } from "@/convex/_generated/api";
@@ -19,7 +17,8 @@ import { pathnames } from "@/routing/pathnames";
 
 type ProviderKind = LeadProviderRef["kind"];
 type LeadWorkspaceContext = {
-  backHref: string;
+  backHref: string | null;
+  canAssign: boolean;
   detailHref: (leadId: string) => string;
   inboxHref: string;
   provider: LeadProviderRef;
@@ -47,6 +46,7 @@ function useLeadWorkspaceContext(kind: ProviderKind, slug: string): LeadWorkspac
     if (!professional) return professional;
     return {
       backHref: pathnames.workspaceProfessional(professional.slug),
+      canAssign: false,
       detailHref: (leadId) => pathnames.workspaceProfessionalLead(professional.slug, leadId),
       inboxHref: pathnames.workspaceProfessionalLeads(professional.slug),
       provider: { kind, id: professional.professionalId },
@@ -56,7 +56,8 @@ function useLeadWorkspaceContext(kind: ProviderKind, slug: string): LeadWorkspac
 
   if (!company) return company;
   return {
-    backHref: pathnames.workspaceCompany(company.slug),
+    backHref: company.canAssign ? pathnames.workspaceCompany(company.slug) : null,
+    canAssign: company.canAssign,
     detailHref: (leadId) => pathnames.workspaceCompanyLead(company.slug, leadId),
     inboxHref: pathnames.workspaceCompanyLeads(company.slug),
     provider: { kind, id: company.companyId },
@@ -64,9 +65,15 @@ function useLeadWorkspaceContext(kind: ProviderKind, slug: string): LeadWorkspac
   };
 }
 
+function allowedLeadSelection(selection: LeadRouteSelection, context: LeadWorkspaceContext): LeadRouteSelection {
+  const { assignmentScope, ...viewSelection } = selection;
+  if (context.provider.kind === "professional") return viewSelection;
+  return { ...viewSelection, assignmentScope: context.canAssign ? assignmentScope ?? "all" : "mine" };
+}
+
 export function ProfessionalLeadInboxPage(props: LeadRouteProps) {
   return (
-    <RequireAuth>
+    <RequireAuth loading={<LeadWorkspaceLoading selection={props.selection} />}>
       <LeadWorkspaceContent {...props} kind="professional" />
     </RequireAuth>
   );
@@ -74,23 +81,27 @@ export function ProfessionalLeadInboxPage(props: LeadRouteProps) {
 
 export function CompanyLeadInboxPage(props: LeadRouteProps) {
   return (
-    <RequireAuth>
+    <RequireAuth loading={<LeadWorkspaceLoading company selection={props.selection} />}>
       <LeadWorkspaceContent {...props} kind="company" />
     </RequireAuth>
   );
 }
 
+function LeadWorkspaceLoading({ company = false, selection }: { company?: boolean; selection: LeadRouteSelection }) {
+  return <LeadInboxSkeleton company={company} pipeline={selection.view === "pipeline"} singleStage={selection.statusFilter !== "all"} />;
+}
+
 function LeadWorkspaceContent({ kind, selection, slug }: LeadRouteProps & { kind: ProviderKind }) {
   const context = useLeadWorkspaceContext(kind, slug);
-  if (context === undefined) return <LeadRouteLoading />;
+  if (context === undefined) return <LeadWorkspaceLoading company={kind === "company"} selection={selection} />;
   if (context === null) return <LeadAccessDenied />;
 
-  return <LeadWorkspaceView key={context.provider.id} {...context} selection={selection} />;
+  return <LeadWorkspaceView key={context.provider.id} {...context} selection={allowedLeadSelection(selection, context)} />;
 }
 
 export function ProfessionalLeadDetailPage(props: LeadDetailRouteProps) {
   return (
-    <RequireAuth>
+    <RequireAuth loading={<LeadDetailSkeleton />}>
       <LeadDetailContent {...props} kind="professional" />
     </RequireAuth>
   );
@@ -98,7 +109,7 @@ export function ProfessionalLeadDetailPage(props: LeadDetailRouteProps) {
 
 export function CompanyLeadDetailPage(props: LeadDetailRouteProps) {
   return (
-    <RequireAuth>
+    <RequireAuth loading={<LeadDetailSkeleton company />}>
       <LeadDetailContent {...props} kind="company" />
     </RequireAuth>
   );
@@ -125,12 +136,13 @@ function LeadDetailContent({
   );
   const lead = kind === "professional" ? professionalLead : companyLead;
 
-  if (context === null) return <LeadAccessDenied />;
-  if (context === undefined || lead === undefined) return <LeadRouteLoading />;
+  if (context === null || lead === null) return <LeadAccessDenied />;
+  if (context === undefined || lead === undefined) return <LeadDetailSkeleton company={kind === "company"} />;
 
   return (
     <LeadDetailView
-      backHref={leadRouteHref(context.inboxHref, selection)}
+      backHref={leadRouteHref(context.inboxHref, allowedLeadSelection(selection, context))}
+      canAssign={context.canAssign}
       lead={lead}
       provider={context.provider}
     />

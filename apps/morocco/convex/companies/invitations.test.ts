@@ -1,0 +1,163 @@
+import { Buffer } from "node:buffer";
+import { generateKeyPairSync } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { api } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
+import schema from "../schema";
+import { createConvexTest } from "../test.setup";
+import { digestEmailSecret } from "../users/email";
+
+const siteUrl = "https://morocco.example.test";
+const issuer = "https://auth.morocco.example.test";
+const fakeKey = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey
+  .export({ format: "pem", type: "pkcs8" }).toString();
+const invitations = api.companies.invitations;
+const emailProvider = "email-code";
+type TestBackend = ReturnType<typeof createConvexTest<typeof schema.tables>>;
+
+async function account(t: TestBackend, email: string, provider = "password") {
+  const ids = await t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", { email, emailVerificationTime: Date.now() });
+    const session = await ctx.db.insert("authSessions", { userId, expirationTime: Date.now() + 600_000 });
+    await ctx.db.insert("authAccounts", { userId, provider, providerAccountId: email, emailVerified: email });
+    return { userId, session };
+  });
+  const client = t.withIdentity({ issuer, subject: `${ids.userId}|${ids.session}` });
+  const user = await client.mutation(api.users.mutations.ensureCurrentUser, {});
+  return { ...ids, client, user };
+}
+
+function stubResend() {
+  const emails: Array<{ to: string[]; text: string }> = [];
+  const send = vi.fn(async (url: string, options: RequestInit) => {
+    expect(url).toBe("https://api.resend.com/emails");
+    expect(new Headers(options.headers).get("Idempotency-Key")).toMatch(/^(company-invitation|email-code)\/[a-f0-9]{64}$/);
+    emails.push(JSON.parse(String(options.body)));
+    return new Response('{"id":"fake-delivery"}', { status: 200 });
+  });
+  vi.stubGlobal("fetch", send);
+  return { emails, send };
+}
+
+function tokenFromEmail(text: string) {
+  const token = text.match(/\/invitation#([a-f0-9]{64})/)?.[1];
+  if (!token) throw new Error("Missing invite link.");
+  return token;
+}
+
+function subjectFromToken(token: string) {
+  const payload = token.split(".")[1] ?? "";
+  return JSON.parse(Buffer.from(payload, "base64url").toString("utf8")).sub as string;
+}
+
+beforeEach(() => {
+  vi.stubEnv("RESEND_API_KEY", "test-resend-key");
+  vi.stubEnv("RESEND_FROM_EMAIL", "Invitations <team@morocco.example.test>");
+  vi.stubEnv("SITE_URL", siteUrl);
+  vi.stubEnv("CONVEX_SITE_URL", issuer);
+  vi.stubEnv("JWT_PRIVATE_KEY", fakeKey);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("Company invitations", () => {
+  it("requires the invited mailbox proof and atomically consumes the link into its Company role", async () => {
+    const t = createConvexTest(schema);
+    const { emails } = stubResend();
+    const owner = await account(t, "owner@example.test");
+    const email = "employee@example.test";
+    const legacy = await account(t, email);
+    const outsider = await account(t, "wrong@example.test", emailProvider);
+    const { companyId } = await owner.client.mutation(api.companies.selfService.createMyCompanyProfile, {
+      slug: "invitation-clinic",
+      displayName: "Invitation clinic",
+    });
+
+    await owner.client.action(invitations.send, { companyId, email: " Employee@Example.Test ", role: "sales", locale: "en" });
+    const invitationEmail = emails[0]!;
+    expect(invitationEmail.to).toEqual([email]);
+    const token = tokenFromEmail(invitationEmail.text);
+    const stored = await t.run((ctx) => ctx.db.query("companyInvitations").first());
+    expect(stored?.tokenDigest).toBe(await digestEmailSecret(token));
+    expect(JSON.stringify(stored)).not.toContain(token);
+    await expect(legacy.client.mutation(invitations.accept, { token })).rejects.toThrow("INVITATION_EMAIL_REQUIRED");
+    await expect(outsider.client.mutation(invitations.accept, { token })).rejects.toThrow("INVITATION_UNAVAILABLE");
+
+    await t.action(api.auth.signIn, { provider: emailProvider, params: { email } });
+    const code = emails[1]?.text.split("\n")[2];
+    expect(code).toMatch(/^[A-F0-9]{10}$/);
+    if (!code) throw new Error("No sign-in code.");
+    await expect(t.action(api.auth.signIn, { provider: emailProvider, params: { email } })).rejects.toThrow("EMAIL_RATE_LIMITED");
+    await expect(t.action(api.auth.signIn, { provider: emailProvider, params: { email: "different@example.test", code } })).rejects.toThrow("Could not verify code");
+    const auth = await t.action(api.auth.signIn, { provider: emailProvider, params: { email, code } });
+    expect(auth).toHaveProperty("tokens.token");
+    if (!("tokens" in auth) || !auth.tokens) throw new Error("No email-code session.");
+    const subject = subjectFromToken(auth.tokens.token);
+    expect(subject.split("|")[0]).not.toBe(legacy.userId);
+    const recipient = t.withIdentity({ issuer, subject });
+    const recipientUser = await recipient.mutation(api.users.mutations.ensureCurrentUser, {});
+    expect(await recipient.query(invitations.getForRecipient, { token })).toEqual({
+      status: "ready", companyName: "Invitation clinic", role: "sales",
+    });
+    expect(await recipient.mutation(invitations.accept, { token })).toEqual({
+      companySlug: "invitation-clinic", role: "sales",
+    });
+    await expect(recipient.mutation(invitations.accept, { token })).rejects.toThrow("INVITATION_UNAVAILABLE");
+    expect(await owner.client.query(api.companies.team.getCompanyTeam, { slug: "invitation-clinic" }))
+      .toMatchObject({ members: expect.arrayContaining([{ membershipId: expect.any(String), displayName: "employee", role: "sales", status: "active", hasCrmAccess: true, updatedAt: expect.any(Number) }]) });
+    const membership = await t.run(async (ctx) => await ctx.db.query("companyMembers")
+      .withIndex("by_company_and_user", (q) => q.eq("companyId", companyId).eq("countryUserId", recipientUser._id)).unique());
+    expect(membership?.role).toBe("sales");
+    await expect(legacy.client.query(api.leads.queries.listCompanyLeads, { companyId, locale: "en", paginationOpts: { cursor: null, numItems: 10 } })).rejects.toThrow("FORBIDDEN");
+  });
+
+  it("enforces Owner and Company boundaries, reports failed delivery, rotates links, and revokes", async () => {
+    const t = createConvexTest(schema);
+    const { emails, send } = stubResend();
+    const owner = await account(t, "owner@example.test");
+    const manager = await account(t, "manager@example.test");
+    const recipient = await account(t, "employee@example.test", emailProvider);
+    const { companyId } = await owner.client.mutation(api.companies.selfService.createMyCompanyProfile, {
+      slug: "invitation-access", displayName: "Invitation access",
+    });
+    const { companyId: otherCompanyId } = await manager.client.mutation(api.companies.selfService.createMyCompanyProfile, {
+      slug: "other-invitation", displayName: "Other invitation",
+    });
+    await t.run((ctx) => ctx.db.insert("companyMembers", {
+      companyId, countryUserId: manager.user._id, role: "manager", status: "active", updatedAt: Date.now(),
+    }));
+    const args = { companyId, email: "employee@example.test", role: "staff", locale: "ar" } as const;
+    await expect(manager.client.action(invitations.send, args)).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    await expect(manager.client.query(invitations.listPending, { companyId })).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    expect(send).not.toHaveBeenCalled();
+
+    send.mockImplementationOnce(async () => new Response(null, { status: 503 }));
+    await expect(owner.client.action(invitations.send, args)).rejects.toThrow("EMAIL_DELIVERY_FAILED");
+    const result = await owner.client.query(invitations.listPending, { companyId });
+    const invitation = result.invitations[0]!;
+    expect(invitation.delivery).toBe("failed");
+    await expect(owner.client.action(invitations.send, { ...args, expectedSentAt: invitation.sentAt })).rejects.toThrow("EMAIL_RATE_LIMITED");
+    const sendAgain = async (invitationId: Id<"companyInvitations">) => {
+      const sentAt = Date.now() - 61_000;
+      await t.run((ctx) => ctx.db.patch("companyInvitations", invitationId, { sentAt }));
+      await owner.client.action(invitations.send, { ...args, expectedSentAt: sentAt });
+      return tokenFromEmail(emails.at(-1)!.text);
+    };
+    const firstLink = await sendAgain(invitation.id);
+    await t.run((ctx) => ctx.db.patch("companyInvitations", invitation.id, { expiresAt: Date.now() - 1 }));
+    await expect(recipient.client.mutation(invitations.accept, { token: firstLink })).rejects.toThrow("INVITATION_UNAVAILABLE");
+    await t.run((ctx) => ctx.db.patch("companyInvitations", invitation.id, { expiresAt: Date.now() + 60_000 }));
+    const replacement = await sendAgain(invitation.id);
+    expect(firstLink).not.toBe(replacement);
+    expect(emails.at(-1)?.text).toContain("/ar/invitation#");
+    await expect(recipient.client.mutation(invitations.accept, { token: firstLink })).rejects.toThrow("INVITATION_UNAVAILABLE");
+    await expect(manager.client.mutation(invitations.revoke, { companyId: otherCompanyId, invitationId: invitation.id })).rejects.toThrow("INVITATION_UNAVAILABLE");
+    await owner.client.mutation(invitations.revoke, { companyId, invitationId: invitation.id });
+    await expect(recipient.client.mutation(invitations.accept, { token: replacement })).rejects.toThrow("INVITATION_UNAVAILABLE");
+    expect((await owner.client.query(invitations.listPending, { companyId })).invitations).toEqual([]);
+  });
+});

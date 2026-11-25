@@ -3,7 +3,9 @@ import { fetchQuery } from "convex/nextjs";
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
 
+import { AdminListingDetailSkeleton } from "@/components/loading/admin-skeletons";
 import { CompanyPublicationDetail } from "@/components/workspace/company-publication-detail";
 import { api } from "@/convex/_generated/api";
 import { getConvexErrorCode } from "@/lib/provider-errors";
@@ -40,11 +42,10 @@ export default async function AdminCompanyDetailPage({ params, searchParams }: P
   });
   if (!company) notFound();
 
+  const returnToPublished = (await searchParams).view === "published";
   return (
-    <CompanyPublicationDetail
-      company={company}
-      locale={locale}
-      returnToPublished={(await searchParams).view === "published"}
-    />
+    <Suspense fallback={<AdminListingDetailSkeleton company />}>
+      <CompanyPublicationDetail company={company} locale={locale} returnToPublished={returnToPublished} />
+    </Suspense>
   );
 }

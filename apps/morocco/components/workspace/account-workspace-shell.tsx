@@ -2,9 +2,7 @@
 
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { LoaderCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
 import {
   createContext,
   Suspense,
@@ -16,6 +14,7 @@ import {
 import { AccountSidebar } from "@/components/workspace/account-sidebar";
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
+import { AccountShellLoading } from "@/components/loading/account-route-loading";
 import { RequireAuth } from "@/components/workspace/require-auth";
 import {
   workspaceFixedSidebarClassName,
@@ -65,31 +64,11 @@ export function useAccountWorkspace(): AccountWorkspaceData {
  */
 export function AccountWorkspaceShell({ children }: { children: ReactNode }) {
   return (
-    <RequireAuth>
-      <Suspense fallback={<ShellLoading />}>
+    <RequireAuth loading={<AccountShellLoading />}>
+      <Suspense fallback={<AccountShellLoading />}>
         <AccountWorkspaceShellInner>{children}</AccountWorkspaceShellInner>
       </Suspense>
     </RequireAuth>
-  );
-}
-
-function ShellLoading() {
-  const t = useTranslations("provider");
-  return (
-    <div
-      aria-busy="true"
-      aria-live="polite"
-      className="flex min-h-[14rem] flex-col items-center justify-center gap-3 text-center"
-      role="status"
-    >
-      <LoaderCircle
-        aria-hidden="true"
-        className="animate-spin text-[#087f78] motion-reduce:animate-none"
-        size={28}
-        strokeWidth={1.8}
-      />
-      <p className="text-sm font-[650] text-[#567176]">{t("loading")}</p>
-    </div>
   );
 }
 
@@ -121,7 +100,7 @@ function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
     activities === undefined ||
     accountContext === undefined
   ) {
-    return <ShellLoading />;
+    return <AccountShellLoading />;
   }
 
   const model = buildAccountNavigation({
@@ -147,6 +126,7 @@ function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
   const fullWidth = pathname === pathnames.workspaceClaims || (
     activityRoute !== undefined && (
       pathname === activityRoute.href ||
+      (activityRoute.type === "company" && pathname === pathnames.workspaceCompanyMembers(activityRoute.slug)) ||
       pathname === `${activityRoute.href}/leads` ||
       pathname.startsWith(`${activityRoute.href}/leads/`)
     )

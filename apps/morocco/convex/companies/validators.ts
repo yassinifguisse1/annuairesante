@@ -30,6 +30,16 @@ export const companyMemberRoleValidator = v.union(
   v.literal("staff"),
 );
 
+export const companyMemberStatusValidator = v.union(
+  v.literal("active"),
+  v.literal("suspended"),
+  v.literal("archived"),
+);
+
+export const invitedCompanyMemberRoleValidator = v.union(
+  v.literal("manager"), v.literal("sales"), v.literal("staff"),
+);
+
 export const companyBranchStatusValidator = v.union(
   v.literal("active"),
   v.literal("inactive"),
@@ -61,7 +71,7 @@ export const companyMemberFieldsValidator = v.object({
   companyId: v.id("companies"),
   countryUserId: v.id("countryUsers"),
   role: companyMemberRoleValidator,
-  status: companyRelationshipStatusValidator,
+  status: companyMemberStatusValidator,
   updatedAt: v.number(),
 });
 

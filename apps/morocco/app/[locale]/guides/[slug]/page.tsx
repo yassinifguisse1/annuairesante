@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import {
   GuideArticlePage,
   type ArticlePageLabels,
 } from "@/components/editorial/guide-article-page";
+import { GuideArticleSkeleton } from "@/components/loading/public-skeletons";
 import {
   getAuthorById,
   getPublishedArticleBySlug,
@@ -50,8 +52,16 @@ export async function generateMetadata({
 
 export default async function GuidePage({ params }: GuidePageProps) {
   const { locale: localeValue, slug } = await params;
-  const { article, author, locale } = await resolveArticle(localeValue, slug);
-  setRequestLocale(locale);
+  const resolved = await resolveArticle(localeValue, slug);
+  setRequestLocale(resolved.locale);
+  return (
+    <Suspense fallback={<GuideArticleSkeleton />}>
+      <GuideContent {...resolved} />
+    </Suspense>
+  );
+}
+
+async function GuideContent({ article, author, locale }: Awaited<ReturnType<typeof resolveArticle>>) {
   const document = buildGuideMetadata({
     locale,
     title: article.title,

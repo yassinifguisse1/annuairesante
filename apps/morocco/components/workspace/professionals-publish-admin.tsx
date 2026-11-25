@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
 import { AdminListingsTable } from "@/components/workspace/admin-listings-table";
+import { AdminListingRowsSkeleton, AdminReviewRowsSkeleton } from "@/components/loading/admin-skeletons";
 import { AdminPageHeading, AdminQueueEmpty, PublicationViewLinks, adminReviewPanelClass, type PublicationView } from "@/components/workspace/admin-review-ui";
 import { catalogLabel } from "@/components/workspace/catalog-label";
 import { ADMIN_TABLE_PAGE_SIZE, useAdminTablePages } from "@/components/workspace/use-admin-table-pages";
@@ -77,7 +78,7 @@ function PublicationQueue({ canBrowsePublished }: { canBrowsePublished: boolean 
       </div>
       {notice && <p className="rounded-xl border border-[#087f7830] bg-[#eefaf7] px-4 py-3 text-sm font-semibold text-[#09645f]" role="status">{notice}</p>}
       {page.status === "LoadingFirstPage" ? (
-        <p className={`${adminReviewPanelClass} p-5 text-sm text-[#50676b]`} role="status">{t("loading")}</p>
+        <AdminReviewRowsSkeleton kind="professionals" />
       ) : page.results.length === 0 ? (
         <AdminQueueEmpty title={t("empty")} description={t("emptyDescription")}>
           {canBrowsePublished && <Link className={`${secondaryButtonClassName} mt-2`} href={publishedHref} scroll={false}>{t("browsePublished")}</Link>}
@@ -175,7 +176,7 @@ function PublishedProfessionals() {
         <h2 className="text-lg font-semibold text-[#172e32]" id="published-professionals">{t("publishedTitle")}</h2>
       </div>
       {page.status === "LoadingFirstPage" ? (
-        <p className={`${adminReviewPanelClass} p-5 text-sm text-[#50676b]`} role="status">{t("loading")}</p>
+        <AdminListingRowsSkeleton professional published />
       ) : page.status === "Exhausted" && page.results.length === 0 ? (
         <AdminQueueEmpty title={t("publishedEmpty")} description={t("publishedEmptyDescription")} />
       ) : (

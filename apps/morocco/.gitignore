@@ -14,6 +14,8 @@ convex/devQa.ts
 !components/footer/public-footer.integration.test.tsx
 !components/public-directory/public-provider-cards.integration.test.tsx
 !convex/adminOverview/adminOverview.test.ts
+!convex/authorization/adminTeam.test.ts
+!convex/companies/invitations.test.ts
 !convex/editorial/editorial.test.ts
 !convex/leads/leads.test.ts
 !convex/leads/submitPublicLead.test.ts

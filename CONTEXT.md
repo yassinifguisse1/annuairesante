@@ -236,6 +236,10 @@ _Avoid_: Admin account type, forced Admin redirect from `/espace`, forcing a Pro
 The separately protected Morocco administration area at `/{locale}/espace/admin`. Visibility in the Account Workspace is derived from effective administrative permissions, but every Administrative Workspace route still enforces authorization server-side.
 _Avoid_: Client-side role checks, navbar visibility as authorization, platform_owner-only detection
 
+**Administrative Team**:
+Morocco Country Users with an administrative role or direct administrative permission. Active Platform Owners manage the team’s delegable roles and permissions in Team & Permissions. They can identify an already registered teammate by the account reference shown in that teammate’s Personal Account Settings. Clearing the team grants removes administrative access while the Country User’s Provider memberships continue to govern Provider Workspace access.
+_Avoid_: Global administrative accounts, email lookup as proof of identity, Admin access to private Provider CRM data
+
 **Personal Account Settings**:
 The private preferences area at `/{locale}/espace/compte` for the current Country User’s display name and preferred language. It belongs to the personal account regardless of any optional provider membership or administrative permission; `/connexion` is reserved for authentication.
 _Avoid_: Settings on the authentication page, another profile identity, provider membership required for preferences
@@ -297,7 +301,7 @@ The editorial identity credited on published guide articles inside one Country A
 _Avoid_: Merged professional/author profile, inferred qualification, empty indexable author page
 
 **Lead**:
-A private customer request directed at exactly one Provider target — one Professional **or** one Company, never both and never neither (a schema-level discriminated union enforces the invariant). It carries a contact snapshot preserved as submitted (name, optional email, optional phone, message), typed source attribution with optional context (Service, Equipment Type, City — attribution only, never a capability claim), an optional authenticated requester reference, and a stable language-neutral CRM status (`new`, `contacted`, `qualified`, `in_progress`, `won`, `lost`, defaulting to `new`). Lead contact data is private operational data and never enters any public projection, sitemap, metadata, JSON-LD, or discovery query. Provider CRM access is granted **only** by an active Professional or Company owner/manager membership of that exact target — never by global Admin capability, and (in Step 10.1) never by Company `sales`/`staff`. It is not a message thread, a booking, an order, an ecommerce offer, or an account identity.
+A private customer request directed at exactly one Provider target, either a Professional or a Company, enforced by a schema-level discriminated union. It carries a contact snapshot preserved as submitted (name, optional email, optional phone, message), typed source attribution with optional context (Service, Equipment Type, City), an optional authenticated requester reference, and a stable language-neutral CRM status (`new`, `contacted`, `qualified`, `in_progress`, `won`, `lost`, defaulting to `new`). Lead contact data stays out of public projections, sitemaps, metadata, JSON-LD, and discovery queries. Active Owners and Managers can manage Leads for their exact Provider. Active Company Sales members can manage Company Leads assigned to their membership.
 _Avoid_: Both-target or target-less Lead, `providerId` string foreign key, email as account identity, storing `authSubject` on the Lead, Admin-capability bypass of membership, SKU/price/stock/inventory, public Lead exposure
 
 **Public Lead Submission**:
@@ -305,16 +309,24 @@ The Step 10.2 write path by which an anonymous or authenticated Visitor creates 
 _Avoid_: Client-set status/requester/timestamps, trusting a client `requesterCountryUserId`, submitting to unpublished targets, returning the private Lead, rendering the message as HTML, raw-IP storage, indexable submission endpoints
 
 **Provider Lead Inbox**:
-The private list of Leads addressed to one Provider, with search, status filters, and access to Lead Detail. Only active owner or manager memberships for that Professional or Company grant access. Professional and Company inboxes stay isolated even when one Country User manages both.
-_Avoid_: Global Lead inbox, public CRM, Admin fallback, Company sales/staff access, mixed-Provider feed
+The private list of Leads addressed to one Provider, with search, status filters, and access to Lead Detail. Company Owners and Managers can filter by All Leads, My Leads, or Unassigned. Company Sales members see My Leads. Professional and Company inboxes stay isolated even when one Country User manages both.
+_Avoid_: Global Lead inbox, public CRM, Admin fallback, Staff access, mixed-Provider feed
 
 **Provider Lead Pipeline**:
 The private board that groups a single Provider's Leads by their current status. The Inbox, Pipeline, and Lead Detail all read the same Lead records. A status change records the previous and next status, the acting Country User, and the server time in a private Lead history entry.
 _Avoid_: Separate Pipeline records, Admin fallback, client-supplied actor or timestamp
 
+**Company Team**:
+The private roster of memberships in one Company. Active Owners and Managers can view the roster. Owners can change roles, suspend, or reactivate an existing membership while preserving at least one active Owner. Owner, Manager, Sales, and Staff are Company membership roles.
+_Avoid_: Global account roles, access through Admin capability, invitations based on unverified email
+
+**Company Invitation**:
+An Owner's expiring invitation for a specific email address to join one Company as Manager, Sales, or Staff. Accepting the invitation through a verified email-code session for that address creates the Company membership. Resending replaces the link, and Owners can revoke pending invitations.
+_Avoid_: Global role grants, membership before acceptance, linking a verified identity to a password account by email alone
+
 **Company Lead Assignment**:
-An optional reference on a Company Lead to one active membership of that Company. Its owners and managers can set, replace, or clear the assignment in Lead Detail. The Inbox, Pipeline, and Lead Detail show the same assignment. Assignment grants no CRM access.
-_Avoid_: Professional Lead assignment, cross-Company assignment, permissions derived from assignment
+An optional reference on a Company Lead to a membership of that Company. Owners and Managers can set, replace, or clear the assignment in Lead Detail using the eligible roster of active Owners, Managers, and Sales members. The Inbox, Pipeline, and Lead Detail show the same assignment. Sales access requires both an active membership and a current assignment to that membership. An assignment to an ineligible member stays visible as inactive until an Owner or Manager reassigns or clears it.
+_Avoid_: Professional Lead assignment, cross-Company assignment, Staff assignments
 
 **Editorial Content**:
 The stable, language-neutral Morocco Guide identity with one Public Slug and one

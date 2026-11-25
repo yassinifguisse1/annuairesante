@@ -119,7 +119,7 @@ function ProviderHistoryTable({ target, kind }: Readonly<{ target: HistoryTarget
                   break;
                 case "members":
                   record = `${row.name ?? table("notRecorded")} · ${provider(`role.${row.role}`)}`;
-                  status = t(row.status);
+                  status = row.status === "suspended" ? provider("companyTeam.status.suspended") : t(row.status);
                   break;
               }
               return (

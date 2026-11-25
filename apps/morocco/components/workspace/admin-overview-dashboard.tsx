@@ -1,17 +1,26 @@
 import type { FunctionReturnType } from "convex/server";
 import {
+  Activity,
   ArrowUpRight,
   BadgeCheck,
   Building2,
-  ChevronDown,
+  ChevronRight,
   CircleCheck,
   ClipboardCheck,
   ShieldCheck,
   Stethoscope,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import type { ComponentProps } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  activityDateOptions,
+  activityKindColors,
+  activityLabel,
+  type AdminActivity,
+} from "@/components/workspace/admin-activity-display";
 import { AdminOverviewChart, type AdminOverviewChartRow } from "@/components/workspace/admin-overview-chart";
 import { AdminPageHeading } from "@/components/workspace/admin-review-ui";
 import type { api } from "@/convex/_generated/api";
@@ -20,48 +29,41 @@ import { formatDate, formatNumber } from "@/i18n/format";
 import type { AppLocale } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { pathnames } from "@/routing/pathnames";
 
 type Overview = FunctionReturnType<typeof api.adminOverview.queries.getOverview>;
 type QueueKey = keyof typeof ADMIN_REVIEW_MODULES;
-type StatKey = QueueKey | "published" | "publishedCompanies";
 type Count = NonNullable<Overview["publishedProfessionals"]>;
 type ReviewQueue = { key: QueueKey; queue: NonNullable<Overview[QueueKey]> };
+type ReviewTask = ReviewQueue["queue"]["tasks"][number];
 type DashboardTranslations = Awaited<ReturnType<typeof getTranslations<"workspace.admin.dashboard">>>;
+type ActivityPreview = AdminActivity | null | undefined;
 
-const styles = {
+const metricStyles = {
   moderation: { Icon: Stethoscope, accent: "bg-[#e8f4f0] text-[#155e57]" },
   companyModeration: { Icon: Building2, accent: "bg-[#eeeaf7] text-[#554274]" },
   verification: { Icon: ShieldCheck, accent: "bg-[#eaf0fb] text-[#334e7a]" },
   claims: { Icon: ClipboardCheck, accent: "bg-[#fff1dc] text-[#805020]" },
   published: { Icon: BadgeCheck, accent: "bg-[#eef3e7] text-[#456136]" },
   publishedCompanies: { Icon: BadgeCheck, accent: "bg-[#eef3e7] text-[#456136]" },
-} satisfies Record<StatKey, { Icon: typeof BadgeCheck; accent: string }>;
+};
 
+const activityIcons = { claim: ClipboardCheck, verification: ShieldCheck, authorization: Activity };
 const queueKeys = Object.keys(ADMIN_REVIEW_MODULES) as QueueKey[];
-const panelClass = "min-w-0 rounded-2xl border border-[#dce6e3] bg-white shadow-[0_1px_2px_rgba(18,50,54,0.035)]";
 const focusClass = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09645f]";
-const dateOptions = {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Casablanca",
-} as const;
+const actionClass = `inline-flex min-h-11 w-fit shrink-0 items-center gap-1 rounded-lg px-2.5 text-sm font-semibold text-[#09645f] transition-colors hover:bg-[#e8f4f0] ${focusClass}`;
 
-function AdminDate({ value, locale }: { value: number; locale: AppLocale }) {
-  return (
-    <time className="text-xs leading-5 text-[#50676b]" dateTime={new Date(value).toISOString()}>
-      <bdi>{formatDate(value, locale, dateOptions)}</bdi>
-    </time>
-  );
+function reviewQueueHref(key: QueueKey, type?: ReviewTask["targetKind"]) {
+  const pathname = ADMIN_REVIEW_MODULES[key].href;
+  if (key === "verification" || key === "claims") {
+    return { pathname, query: { type: type ?? "professional", status: "pending_review" } };
+  }
+  return pathname;
 }
 
-function AdminCount({ value, locale, t }: {
-  value: Count;
-  locale: AppLocale;
-  t: DashboardTranslations;
-}) {
+function AdminCount({ value, locale, t }: { value: Count; locale: AppLocale; t: DashboardTranslations }) {
   const count = formatNumber(value.count, locale);
   if (!value.capped) return <bdi>{count}</bdi>;
-
   return (
     <>
       <bdi aria-hidden="true">{t("cappedDisplay", { count })}</bdi>
@@ -70,7 +72,8 @@ function AdminCount({ value, locale, t }: {
   );
 }
 
-export async function AdminOverviewDashboard({ locale, overview }: {
+export async function AdminOverviewDashboard({ activity, locale, overview }: {
+  activity: ActivityPreview;
   locale: AppLocale;
   overview: Overview | null;
 }) {
@@ -80,13 +83,26 @@ export async function AdminOverviewDashboard({ locale, overview }: {
     return queue ? [{ key, queue }] : [];
   }) : [];
 
-  const stats: { key: StatKey; count: Count }[] =
-    queues.map(({ key, queue }) => ({ key, count: queue.pending }));
+  const stats: { key: keyof typeof metricStyles; count: Count; href: ComponentProps<typeof Link>["href"] }[] =
+    queues.map(({ key, queue }) => ({
+      key,
+      count: queue.pending,
+      href: reviewQueueHref(key, queue.tasks[0]?.targetKind),
+    }));
+
   if (overview?.publishedProfessionals) {
-    stats.push({ key: "published", count: overview.publishedProfessionals });
+    stats.push({
+      key: "published",
+      count: overview.publishedProfessionals,
+      href: { pathname: pathnames.workspaceAdminProfessionals, query: { view: "published" } },
+    });
   }
   if (overview?.publishedCompanies) {
-    stats.push({ key: "publishedCompanies", count: overview.publishedCompanies });
+    stats.push({
+      key: "publishedCompanies",
+      count: overview.publishedCompanies,
+      href: { pathname: pathnames.workspaceAdminCompanies, query: { view: "published" } },
+    });
   }
 
   const publicationRows: AdminOverviewChartRow[] = overview ? [
@@ -112,43 +128,51 @@ export async function AdminOverviewDashboard({ locale, overview }: {
     <div className="@container grid gap-5 sm:gap-6">
       <AdminPageHeading description={t("description")} title={t("title")} />
 
-      {overview === null ? (
-        <section className={`${panelClass} p-5`}>
-          <h2 className="font-semibold">{t("unavailableTitle")}</h2>
-          <p className="mt-1 text-sm leading-6 text-[#456267]">{t("unavailableDescription")}</p>
-        </section>
-      ) : (
-        <>
-          {stats.length > 0 && (
-            <section aria-labelledby="admin-metrics-title">
-              <h2 className="sr-only" id="admin-metrics-title">{t("metrics")}</h2>
-              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.75rem),1fr))] gap-3 @3xl:grid-cols-[repeat(auto-fit,minmax(11.5rem,1fr))]">
-                {stats.map(({ key, count }) => {
-                  const { Icon, accent } = styles[key];
-                  return (
-                    <div className={`${panelClass} grid content-start gap-3 p-4 sm:p-5`} key={key}>
-                      <dt className="flex min-w-0 items-center gap-2.5 text-sm leading-5 font-semibold text-[#345459]">
-                        <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${accent}`}>
-                          <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
+      {stats.length > 0 && (
+        <section aria-labelledby="admin-metrics-title">
+          <h2 className="sr-only" id="admin-metrics-title">{t("metrics")}</h2>
+          <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.25rem),1fr))] gap-3">
+            {stats.map(({ key, count, href }) => {
+              const { Icon, accent } = metricStyles[key];
+              return (
+                <li className="min-w-0" key={key}>
+                  <Link className={cn("group block h-full rounded-2xl", focusClass)} href={href} prefetch={false}>
+                    <Card className="grid h-full grid-rows-[auto_1fr_auto] gap-2.5 p-3.5 transition-colors group-hover:border-[#9ebfb7] group-hover:bg-[#f3f9f6] sm:p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", accent)}>
+                          <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
                         </span>
-                        <span className="min-w-0 wrap-anywhere">{t(`stats.${key}`)}</span>
-                      </dt>
-                      <dd className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-4xl leading-none font-semibold text-[#172e32] tabular-nums">
+                        <ArrowUpRight aria-hidden="true" className="mt-0.5 shrink-0 text-[#50676b] group-hover:text-[#09645f] rtl:-scale-x-100" size={16} />
+                      </div>
+                      <span className="text-sm leading-5 font-semibold text-[#345459] wrap-anywhere">{t(`stats.${key}`)}</span>
+                      <span className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-3xl leading-none font-semibold tabular-nums">
                         <AdminCount locale={locale} t={t} value={count} />
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            </section>
-          )}
-
-          <div className={cn("grid min-w-0 items-start gap-4 sm:gap-5", chartRows.length > 0 && "@3xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]")}>
-            {chartRows.length > 0 && <AdminOverviewChart locale={locale} mode={showPublication ? "publication" : "review"} rows={chartRows} />}
-            <PendingReviews locale={locale} queues={queues} t={t} />
-          </div>
-        </>
+                      </span>
+                    </Card>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
+
+      <div className={cn("grid min-w-0 items-start gap-4 sm:gap-5", activity !== null && "@3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]")}>
+        {overview === null ? (
+          <Card>
+            <CardHeader><CardTitle>{t("unavailableTitle")}</CardTitle></CardHeader>
+            <CardContent><CardDescription>{t("unavailableDescription")}</CardDescription></CardContent>
+          </Card>
+        ) : (
+          <div className="grid min-w-0 gap-4 sm:gap-5">
+            <PendingReviews locale={locale} queues={queues} t={t} />
+            {chartRows.length > 0 && (
+              <AdminOverviewChart locale={locale} mode={showPublication ? "publication" : "review"} rows={chartRows} />
+            )}
+          </div>
+        )}
+        {activity !== null && <RecentActivity activity={activity} locale={locale} t={t} />}
+      </div>
     </div>
   );
 }
@@ -158,90 +182,129 @@ function PendingReviews({ queues, locale, t }: {
   locale: AppLocale;
   t: DashboardTranslations;
 }) {
-  const pendingQueues = queues.filter(({ queue }) => queue.pending.count > 0);
-  const count = pendingQueues.reduce((total, { queue }) => total + queue.pending.count, 0);
-  const capped = pendingQueues.some(({ queue }) => queue.pending.capped);
-  const Icon = queues.length > 0 && count === 0 ? CircleCheck : ClipboardCheck;
+  const count = queues.reduce((total, { queue }) => total + queue.pending.count, 0);
+  const capped = queues.some(({ queue }) => queue.pending.capped);
+  const tasks = queues.flatMap(({ key, queue }) => queue.tasks.map((task) => ({ key, task })))
+    .sort((a, b) => a.task.updatedAt - b.task.updatedAt || a.task.id.localeCompare(b.task.id))
+    .slice(0, 5);
 
   return (
     <section aria-labelledby="admin-review-title">
       <Card>
-        <CardHeader className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
-          <div className="flex items-center gap-2.5">
-            <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", count > 0 ? styles.claims.accent : styles.moderation.accent)}>
-              <Icon aria-hidden="true" size={18} />
+        <CardHeader className="gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fff1dc] text-[#805020]">
+              <ClipboardCheck aria-hidden="true" size={18} />
             </span>
-            <CardTitle className="text-lg" id="admin-review-title">{t("reviewTitle")}</CardTitle>
+            <CardTitle className="flex-1 text-lg" id="admin-review-title">{t("reviewTitle")}</CardTitle>
+            {count > 0 && (
+              <Badge className="border-[#eed9bc] bg-[#fff1dc] text-[#805020] tabular-nums">
+                <AdminCount locale={locale} t={t} value={{ count, capped }} />
+              </Badge>
+            )}
           </div>
-          {count > 0 && (
-            <span className="rounded-lg bg-[#fff1dc] px-2.5 py-1 text-sm font-semibold text-[#805020] tabular-nums">
-              <AdminCount locale={locale} t={t} value={{ count, capped }} />
-            </span>
-          )}
+          {tasks.length > 0 && <CardDescription>{t("reviewDescription")}</CardDescription>}
         </CardHeader>
-        {pendingQueues.length === 0 ? (
-          <CardContent className="px-4 pt-2 pb-4 sm:px-5">
-            <CardDescription>{t(queues.length ? "queueEmpty" : "noQueues")}</CardDescription>
+        {tasks.length === 0 ? (
+          <CardContent className="px-4 sm:px-5">
+            <div className="flex items-center gap-3 rounded-xl border border-[#e0ece6] bg-[#f3f8f5] p-3.5">
+              <CircleCheck aria-hidden="true" className="shrink-0 text-[#155e57]" size={20} />
+              <CardDescription>{t(count > 0 ? "unavailableDescription" : queues.length > 0 ? "queueEmpty" : "noQueues")}</CardDescription>
+            </div>
           </CardContent>
         ) : (
-          <div className="mt-3 divide-y divide-[#e5ecea] border-t border-[#e5ecea]">
-            {pendingQueues.map(({ key, queue }) => {
-              const pathname = ADMIN_REVIEW_MODULES[key].href;
-              const targetKinds = [...new Set(queue.tasks.map((task) => task.targetKind))];
-              const links = (key === "claims" || key === "verification") && targetKinds.length > 0
-                ? targetKinds.map((kind) => ({
-                    href: { pathname, query: { type: kind, status: "pending_review" } },
-                    label: t(`filteredLinks.${key}.${kind}`),
-                  }))
-                : [{ href: pathname, label: t(`links.${key}`) }];
-
+          <ol className="mt-4 divide-y divide-[#e5ecea] border-t border-[#e5ecea]">
+            {tasks.map(({ key, task }) => {
+              const direct = key === "companyModeration" && "targetSlug" in task && task.targetSlug;
+              const href = direct ? pathnames.workspaceAdminCompanyDetail(direct) : reviewQueueHref(key, task.targetKind);
+              const name = task.targetName ?? t(`targets.${task.targetKind}`);
               return (
-                <details className="group" key={key} name="admin-review-queue">
-                  <summary className={cn("flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-semibold text-[#172e32] hover:bg-[#f4f8f7] sm:px-5 [&::-webkit-details-marker]:hidden", focusClass)}>
-                    <span className="min-w-0 flex-1 wrap-anywhere">{t(`queues.${key}`)}</span>
-                    <span className="rounded-md bg-[#edf4f1] px-2 py-0.5 text-xs text-[#345459] tabular-nums">
-                      <AdminCount locale={locale} t={t} value={queue.pending} />
-                    </span>
-                    <ChevronDown aria-hidden="true" className="shrink-0 text-[#50676b] group-open:rotate-180" size={16} />
-                  </summary>
-                  <div className="px-4 pb-2 sm:px-5">
-                    {queue.tasks.length > 0 && (
-                      <>
-                        <p className="mb-2 text-xs text-[#50676b]">{t("reviewDescription")}</p>
-                        <ul className="space-y-1">
-                          {queue.tasks.map((task) => (
-                            <li className="flex flex-wrap items-baseline justify-between gap-x-2 rounded-lg bg-[#f4f8f7] px-2.5 py-2" key={task.id}>
-                              <p className="min-w-0 text-sm leading-5 text-[#243e42] wrap-anywhere">
-                                {task.targetName ? (
-                                  <>
-                                    <bdi>{task.targetName}</bdi>
-                                    <span className="block text-xs text-[#50676b]">{t(`targets.${task.targetKind}`)}</span>
-                                  </>
-                                ) : t(`targets.${task.targetKind}`)}
-                              </p>
-                              <AdminDate locale={locale} value={task.updatedAt} />
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                    <div className="flex flex-wrap gap-x-4">
-                      {links.map(({ href, label }) => (
-                        <Link
-                          className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-[#09645f] underline-offset-4 hover:underline", focusClass)}
-                          href={href}
-                          key={label}
-                        >
-                          {label}
-                          <ArrowUpRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={15} />
-                        </Link>
-                      ))}
+                <li className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-4 py-3 sm:px-5" key={task.id}>
+                  <div className="min-w-0 grow basis-40">
+                    <p className="text-sm leading-5 font-semibold wrap-anywhere"><bdi>{name}</bdi></p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                      <Badge className={cn("rounded-md border-transparent py-0.5 leading-4", metricStyles[key].accent)}>
+                        {t(`queues.${key}`)}
+                      </Badge>
+                      <time className="text-xs leading-5 text-[#50676b]" dateTime={new Date(task.updatedAt).toISOString()}>
+                        {t("updatedOn", { date: formatDate(task.updatedAt, locale, activityDateOptions) })}
+                      </time>
                     </div>
                   </div>
-                </details>
+                  <Link className={actionClass} href={href} prefetch={false}>
+                    {t(direct ? "reviewListing" : "openQueue")}
+                    <span className="sr-only"> · <bdi>{name}</bdi></span>
+                    <ChevronRight aria-hidden="true" className="rtl:rotate-180" size={15} />
+                  </Link>
+                </li>
               );
             })}
+          </ol>
+        )}
+      </Card>
+    </section>
+  );
+}
+
+async function RecentActivity({ activity, locale, t }: {
+  activity: AdminActivity | undefined;
+  locale: AppLocale;
+  t: DashboardTranslations;
+}) {
+  const eventText = await getTranslations({ locale, namespace: "workspace.admin.activity" });
+  return (
+    <section aria-labelledby="admin-recent-activity-title">
+      <Card>
+        <CardHeader className="px-4 pt-4 sm:px-5 sm:pt-5">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#e8f4f0] text-[#155e57]">
+              <Activity aria-hidden="true" size={18} />
+            </span>
+            <CardTitle className="text-lg" id="admin-recent-activity-title">{eventText("title")}</CardTitle>
           </div>
+        </CardHeader>
+        {activity?.events.length ? (
+          <ol className="mt-4 divide-y divide-[#e5ecea] border-y border-[#e5ecea]">
+            {activity.events.map((event) => {
+              const Icon = activityIcons[event.kind];
+              const name = "targetName" in event ? event.targetName : null;
+              return (
+                <li key={event.id}>
+                  <Link
+                    className="flex min-h-16 min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-[#f3f8f5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#09645f] sm:px-5"
+                    href={pathnames.workspaceAdminActivityDetail(event.id)}
+                    prefetch={false}
+                  >
+                    <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", activityKindColors[event.kind])}>
+                      <Icon aria-hidden="true" size={16} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm leading-5 font-semibold wrap-anywhere">{eventText(activityLabel(event))}</p>
+                      <p className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs leading-5 text-[#50676b]">
+                        {name && <bdi className="wrap-anywhere">{name}</bdi>}
+                        <time dateTime={new Date(event.occurredAt).toISOString()}>
+                          <bdi>{formatDate(event.occurredAt, locale, activityDateOptions)}</bdi>
+                        </time>
+                      </p>
+                    </div>
+                    <ChevronRight aria-hidden="true" className="shrink-0 text-[#50676b] rtl:rotate-180" size={16} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <CardContent className="px-4 sm:px-5">
+            <CardDescription>{activity ? eventText("empty") : t("activityUnavailable")}</CardDescription>
+          </CardContent>
+        )}
+        {activity && (
+          <CardFooter className="px-3 py-1.5 sm:px-4">
+            <Link className={actionClass} href={pathnames.workspaceAdminActivity} prefetch={false}>
+              {t("viewAllActivity")}
+              <ChevronRight aria-hidden="true" className="rtl:rotate-180" size={15} />
+            </Link>
+          </CardFooter>
         )}
       </Card>
     </section>

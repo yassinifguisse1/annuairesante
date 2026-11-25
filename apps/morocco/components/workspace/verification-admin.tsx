@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AdminReviewRowsSkeleton } from "@/components/loading/admin-skeletons";
 import { AdminPageHeading, AdminQueueEmpty, adminReviewPanelClass } from "@/components/workspace/admin-review-ui";
 import {
   dangerButtonClassName,
@@ -320,7 +321,7 @@ function VerificationQueue({
         {rows.length > 0 && <p className="text-sm text-[#50676b]" role="status">{t("loaded", { count: rows.length })}</p>}
       </div>
       {paginationStatus === "LoadingFirstPage" ? (
-        <p className={`${adminReviewPanelClass} p-5 text-sm text-[#50676b]`} role="status">{t("loading")}</p>
+        <AdminReviewRowsSkeleton kind="verification" />
       ) : rows.length === 0 ? (
         <AdminQueueEmpty title={t("empty")} description={t(onShowAll ? "filteredEmptyDescription" : "emptyDescription")}>
           {onShowAll && <button className={`${secondaryButtonClassName} mt-2`} onClick={onShowAll} type="button">{t("showAllStatuses")}</button>}

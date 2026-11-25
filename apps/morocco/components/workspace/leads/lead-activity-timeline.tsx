@@ -89,6 +89,18 @@ export function LeadActivityTimeline({ leadId, provider, leadCreatedAt }: {
                     })}
                   </div>
                   {item.dueAt !== null && <p className="text-xs text-[#50676b]">{t("activity.due", { due: date(item.dueAt) })}</p>}
+                  {"fromAssigneeDisplayName" in item && item.fromAssigneeDisplayName !== null && (
+                    <p className="text-xs text-[#50676b]">{t.rich("activity.fromAssignee", {
+                      assignee: (name) => <bdi className="font-semibold wrap-anywhere">{name}</bdi>,
+                      name: item.fromAssigneeDisplayName,
+                    })}</p>
+                  )}
+                  {"toAssigneeDisplayName" in item && item.toAssigneeDisplayName !== null && (
+                    <p className="text-xs text-[#50676b]">{t.rich("activity.toAssignee", {
+                      assignee: (name) => <bdi className="font-semibold wrap-anywhere">{name}</bdi>,
+                      name: item.toAssigneeDisplayName,
+                    })}</p>
+                  )}
                 </li>
               );
             })}

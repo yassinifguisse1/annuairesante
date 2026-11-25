@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 
+import { api } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   env,
@@ -7,14 +8,17 @@ import {
   mutation,
   type MutationCtx,
 } from "../_generated/server";
+import { getVerifiedEmail } from "../users/email";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS,
+  DELEGABLE_ADMINISTRATIVE_ROLE_KEYS,
   type PermissionKey,
   type RoleKey,
 } from "./catalog";
-import { requirePermission, requirePlatformOwner } from "./helpers";
+import { getAdminTeamAccess, hasRole, requirePermission, requirePlatformOwner } from "./helpers";
 import {
+  adminTeamAccessValidator,
   delegableAdministrativePermissionKeyValidator,
   delegableAdministrativeRoleKeyValidator,
 } from "./validators";
@@ -25,11 +29,6 @@ const INVITATION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1_000;
 const DELEGABLE_PERMISSION_KEYS = new Set<PermissionKey>(
   DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS,
 );
-const DELEGABLE_ADMINISTRATIVE_ROLE_KEYS = new Set([
-  "platform_admin",
-  "country_admin",
-  "country_staff",
-]);
 
 type AuditAction =
   | "worker.invited"
@@ -388,6 +387,13 @@ export const acceptMyInvitation = mutation({
   returns: v.object({ accepted: v.boolean() }),
   handler: async (ctx, args) => {
     const countryUser = await requireActiveCountryUser(ctx);
+    const verifiedEmail = await getVerifiedEmail(ctx);
+    if (verifiedEmail === null) {
+      throw new ConvexError({
+        code: "INVITATION_EMAIL_REQUIRED",
+        message: "A verified email sign-in is required to accept an administrative invitation.",
+      });
+    }
     const invitation = await ctx.db.get(
       "administrativeInvitations",
       args.invitationId,
@@ -407,7 +413,7 @@ export const acceptMyInvitation = mutation({
       });
     }
 
-    if (normalizeEmail(countryUser.email) !== invitation.email) {
+    if (verifiedEmail !== invitation.email) {
       throw new ConvexError({
         code: "INVITATION_RECIPIENT_MISMATCH",
         message: "This invitation belongs to another authenticated user.",
@@ -418,7 +424,7 @@ export const acceptMyInvitation = mutation({
 
     if (
       role === null ||
-      !DELEGABLE_ADMINISTRATIVE_ROLE_KEYS.has(role.key)
+      !DELEGABLE_ADMINISTRATIVE_ROLE_KEYS.some((key) => key === role.key)
     ) {
       throw new ConvexError({
         code: "INVALID_INVITATION_ROLE",
@@ -667,6 +673,45 @@ export const revokeAdministrativePermission = mutation({
     });
 
     return { revoked: true };
+  },
+});
+
+export const updateTeamMemberAccess = mutation({
+  args: {
+    countryUserId: v.id("countryUsers"),
+    expected: adminTeamAccessValidator,
+    access: adminTeamAccessValidator,
+  },
+  returns: v.null(),
+  handler: async (ctx, { countryUserId, expected, access }): Promise<null> => {
+    await requirePlatformOwner(ctx);
+    if (!(await ctx.db.get("countryUsers", countryUserId))) {
+      throw new ConvexError({ code: "COUNTRY_USER_NOT_FOUND", message: "Account not found." });
+    }
+    if (await hasRole(ctx, countryUserId, "platform_owner")) {
+      throw new ConvexError({ code: "PROTECTED_PLATFORM_OWNER", message: "Platform ownership is managed separately." });
+    }
+    const current = await getAdminTeamAccess(ctx, countryUserId);
+    if (JSON.stringify([...expected.roleKeys].sort()) !== JSON.stringify([...current.roleKeys].sort()) ||
+        JSON.stringify([...expected.permissionKeys].sort()) !== JSON.stringify([...current.permissionKeys].sort())) {
+      throw new ConvexError({ code: "ADMIN_ACCESS_CHANGED", message: "The member’s access has changed." });
+    }
+
+    // Each audited change runs in this transaction. An invalid grant rolls
+    // back the whole edit, including earlier revocations and audit events.
+    for (const roleKey of current.roleKeys.filter((key) => !access.roleKeys.includes(key))) {
+      await ctx.runMutation(api.authorization.admin.revokeAdministrativeRole, { countryUserId, roleKey });
+    }
+    for (const permissionKey of current.permissionKeys.filter((key) => !access.permissionKeys.includes(key))) {
+      await ctx.runMutation(api.authorization.admin.revokeAdministrativePermission, { countryUserId, permissionKey });
+    }
+    for (const roleKey of new Set(access.roleKeys.filter((key) => !current.roleKeys.includes(key)))) {
+      await ctx.runMutation(api.authorization.admin.grantAdministrativeRole, { countryUserId, roleKey });
+    }
+    for (const permissionKey of new Set(access.permissionKeys.filter((key) => !current.permissionKeys.includes(key)))) {
+      await ctx.runMutation(api.authorization.admin.grantAdministrativePermission, { countryUserId, permissionKey });
+    }
+    return null;
   },
 });
 

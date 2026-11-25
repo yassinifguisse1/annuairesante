@@ -13,21 +13,20 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 
+import { ProviderEditorLoading } from "@/components/loading/account-skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAccountWorkspace } from "@/components/workspace/account-workspace-shell";
 import { CompanyProfileEditor } from "@/components/workspace/company-profile-editor";
 import { ProfessionalProfileEditor } from "@/components/workspace/professional-profile-editor";
-import {
-  SettingsFeedback,
-  SettingsLoading,
-} from "@/components/workspace/settings-controls";
+import { SettingsFeedback } from "@/components/workspace/settings-controls";
 import {
   fieldClassName,
   primaryButtonClassName,
 } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import {
+  providerActivityEntryHref,
   providerEditorHref,
   providerWorkspacePaths,
   resolveProviderEditorSection,
@@ -98,15 +97,16 @@ function getListingOptions(
   activities: AccountWorkspaceData["activities"],
   current: ListingOption | undefined,
 ): readonly ListingOption[] {
+  const editable = activities.filter((activity) => activity.canManageListing);
   if (
     !current ||
-    activities.some(
+    editable.some(
       ({ type, slug }) => type === current.type && slug === current.slug,
     )
   ) {
-    return activities;
+    return editable;
   }
-  return [...activities, current];
+  return [...editable, current];
 }
 
 function getTabSlug(
@@ -117,8 +117,9 @@ function getTabSlug(
   options: readonly ListingOption[],
 ) {
   if (current?.type === type) return current.slug;
-  if (selected?.type === type) return selected.slug;
-  return recent[type] ?? options.find((entry) => entry.type === type)?.slug;
+  if (selected?.type === type && selected.canManageListing) return selected.slug;
+  return options.find((entry) => entry.type === type && entry.slug === recent[type])?.slug
+    ?? options.find((entry) => entry.type === type)?.slug;
 }
 
 function buildSettingsTabs({
@@ -185,7 +186,7 @@ export function AccountSettings() {
   const activeScope = editor?.type ?? "personal";
   const backHref = current
     ? providerWorkspacePaths[current.type](current.slug)
-    : (selectedActivity?.href ?? landingHref);
+    : selectedActivity ? providerActivityEntryHref(selectedActivity) : landingHref;
   const tabs = buildSettingsTabs({
     editor,
     editorSection,
@@ -354,7 +355,7 @@ function ProviderSettingsEditor({
   const provider = useTranslations("provider");
   const localeValue = useLocale();
   const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
-  if (editor.workspace === undefined) return <SettingsLoading />;
+  if (editor.workspace === undefined) return <ProviderEditorLoading provider={editor.type} section={editorSection} />;
   if (editor.workspace === null) {
     return (
       <Card>
@@ -394,6 +395,7 @@ function ProviderSettingsEditor({
 function PersonalAccountSettings() {
   const t = useTranslations("account");
   const auth = useTranslations("auth");
+  const team = useTranslations("adminTeam");
   const provider = useTranslations("provider");
   const { currentUser } = useAccountWorkspace();
   const updatePreferences = useMutation(api.users.mutations.updateMyPreferences);
@@ -458,6 +460,10 @@ function PersonalAccountSettings() {
           <dl className="min-w-0">
             <dt className="text-sm font-semibold text-[#29464b]">{auth("email")}</dt>
             <dd className="mt-1 text-sm text-[#50676b] wrap-anywhere"><bdi>{currentUser.email}</bdi></dd>
+          </dl>
+          <dl className="mt-4 min-w-0">
+            <dt className="text-sm font-semibold text-[#29464b]">{team("accountReference")}</dt>
+            <dd className="mt-1 text-sm text-[#50676b] wrap-anywhere"><code dir="ltr">{currentUser._id}</code></dd>
           </dl>
         </CardContent>
       </Card>

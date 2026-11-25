@@ -10,6 +10,7 @@ import { useState } from "react";
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
 import { ReasonConfirmDialog } from "@/components/ui/reason-confirm-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AdminReviewRowsSkeleton } from "@/components/loading/admin-skeletons";
 import { AdminPageHeading, AdminQueueEmpty, adminReviewPanelClass } from "@/components/workspace/admin-review-ui";
 import {
   dangerButtonClassName,
@@ -185,7 +186,7 @@ function ClaimsQueue<Claim extends AdminClaim>({
       </div>
       {notice && <p className="rounded-xl border border-[#dce6e3] bg-[#ecf6f3] px-4 py-3 text-sm font-semibold text-[#155e57]" role="status">{notice}</p>}
       {paginationStatus === "LoadingFirstPage" ? (
-        <p className={`${adminReviewPanelClass} p-5 text-sm text-[#50676b]`} role="status">{t("loading")}</p>
+        <AdminReviewRowsSkeleton kind="claims" />
       ) : rows.length === 0 ? (
         <AdminQueueEmpty title={t(showAll ? "empty" : "emptyAll")} description={t(showAll ? "filteredEmptyDescription" : "emptyDescription")}>
           {showAll && <button className={`${secondaryButtonClassName} mt-2`} onClick={showAll} type="button">{t("showAllStatuses")}</button>}

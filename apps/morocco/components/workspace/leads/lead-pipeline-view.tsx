@@ -17,6 +17,7 @@ import { ChevronRight, GripVertical } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type PointerEvent, type RefObject } from "react";
 
+import { LeadStageCardsSkeleton } from "@/components/loading/lead-skeletons";
 import { Card, CardContent } from "@/components/ui/card";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
 import { LeadAssigneeName } from "@/components/workspace/leads/company-lead-assignment";
@@ -28,7 +29,7 @@ import { useProviderLeadPage } from "@/components/workspace/leads/use-provider-l
 import { useWorkspaceTablePages } from "@/components/workspace/use-workspace-table-pages";
 import { countryConfig } from "@/config/country";
 import type { LeadDto, LeadProviderRef, LeadStatus } from "@/convex/leads/validators";
-import { LEAD_STATUS_KEYS, type LeadStatusFilter } from "@/domain/lead-display";
+import { LEAD_STATUS_KEYS, type LeadAssignmentScope, type LeadStatusFilter } from "@/domain/lead-display";
 import { formatDate, formatNumber } from "@/i18n/format";
 import { getLocaleDirection } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
@@ -80,12 +81,14 @@ function useRtlBoardAutoScroll(board: RefObject<HTMLElement | null>, enabled: bo
 }
 
 export function LeadPipelineView({
+  assignmentScope,
   buildDetailHref,
   counts,
   provider,
   search,
   statusFilter,
 }: {
+  assignmentScope: LeadAssignmentScope | undefined;
   buildDetailHref: (leadId: string) => string;
   counts: Readonly<Record<LeadStatus, StageCount>> | undefined;
   provider: LeadProviderRef;
@@ -168,6 +171,7 @@ export function LeadPipelineView({
         >
           {stages.map((stage) => (
             <LeadPipelineStage
+              assignmentScope={assignmentScope}
               buildDetailHref={buildDetailHref}
               count={counts?.[stage]}
               dragSource={activeLead?.status}
@@ -197,6 +201,7 @@ export function LeadPipelineView({
 }
 
 function LeadPipelineStage({
+  assignmentScope,
   buildDetailHref,
   count,
   dragSource,
@@ -207,6 +212,7 @@ function LeadPipelineStage({
   search,
   stage,
 }: {
+  assignmentScope: LeadAssignmentScope | undefined;
   buildDetailHref: (leadId: string) => string;
   count: StageCount | undefined;
   dragSource: LeadStatus | undefined;
@@ -223,11 +229,11 @@ function LeadPipelineStage({
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const { isOver, setNodeRef } = useDroppable({ id: stage, disabled: expanded });
-  const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, stage, search, PIPELINE_PAGE_SIZE);
+  const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, stage, search, PIPELINE_PAGE_SIZE, assignmentScope);
   const { rows, pagination } = useWorkspaceTablePages(
     { results: leads, status: paginationStatus, loadMore: onLoadMore },
     PIPELINE_PAGE_SIZE,
-    search,
+    JSON.stringify([search, assignmentScope]),
   );
   const loading = paginationStatus === "LoadingFirstPage";
   const countLabel = count === undefined ? undefined : formatNumber(count.count, locale);
@@ -235,7 +241,7 @@ function LeadPipelineStage({
 
   useEffect(() => {
     if (list.current) list.current.scrollTop = 0;
-  }, [page, search]);
+  }, [assignmentScope, page, search]);
 
   function handleMove(name: string, status: LeadStatus) {
     onMove(name, status);
@@ -278,7 +284,10 @@ function LeadPipelineStage({
         tabIndex={rows.length > 0 ? 0 : undefined}
       >
         {loading ? (
-          <output className="px-2 py-4 text-center text-sm text-[#50676b]">{t("loading")}</output>
+          <>
+            <span className="sr-only" role="status">{t("loading")}</span>
+            <div aria-hidden="true"><LeadStageCardsSkeleton /></div>
+          </>
         ) : rows.length === 0 ? (
           <p className="rounded-lg border border-dashed border-[#bed1c8] px-3 py-5 text-center text-sm text-[#50676b]">
             {t("emptyStage")}

@@ -6,6 +6,7 @@ import { ChevronDown, Clock3, History, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { VerificationPanelSkeleton } from "@/components/loading/account-skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
@@ -121,11 +122,11 @@ function VerificationPanel({ data, fallbackStatus, loading, target }: {
       </Card>
 
       <div aria-live="polite" className="sr-only">
-        {loading ? t("loading") : open?.status === "pending_review" ? t("workspace.pendingTitle") : null}
+        {open?.status === "pending_review" ? t("workspace.pendingTitle") : null}
       </div>
 
       {loading ? (
-        <Card><CardContent><p className="text-sm text-[#50676b]">{t("loading")}</p></CardContent></Card>
+        <VerificationPanelSkeleton />
       ) : null}
 
       {canEdit ? (

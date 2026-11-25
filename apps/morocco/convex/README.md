@@ -171,12 +171,25 @@ active successor. Revocation and suspension both count active owners using the
 `roleAssignments.by_role` index and reject any operation that would remove the
 last active owner.
 
-## Worker delegation
+## Administrative Team
+
+The Team & Permissions page at `/{locale}/espace/admin/equipe` is restricted
+to active Platform Owners. Its roster uses bounded reads by role and direct
+administrative permission. Platform Owners can look up an existing Morocco
+Country User by the account reference displayed in Personal Account Settings.
+
+The editor updates delegable roles and direct permissions in one transaction,
+checks for changes made after the editor opened, and reuses the audited grant
+and revoke operations. Platform Owner assignments use the separate ownership
+flow. Removing an Administrative Team member’s grants affects Administration
+access. Country User status and Provider memberships are managed separately.
+
+### Administrative invitations
 
 An owner can create a Morocco-only invitation containing a normalized email, a
 delegable administrative role, and normalized invitation-permission rows. No
-email is sent in this step. Acceptance derives the recipient from the active
-authenticated Morocco user and verifies the email before applying grants.
+email is sent in this step. Acceptance requires a verified email-code session
+for the invited address before applying grants.
 Owners can also grant/revoke delegable roles and permissions directly, suspend
 or reactivate workers, and revoke pending invitations. Each sensitive change
 writes an audit event in the same transaction.
@@ -412,11 +425,12 @@ catalog. Bare `platform_admin` and `country_staff` receive none implicitly.
 Active Company owners and managers may edit ordinary Company content,
 Categories, Services, Equipment capabilities, Service Areas, Company contacts,
 and contacts for existing Branches belonging to that Company. Sales and staff
-receive no profile-management authority in this phase. Members cannot publish,
-verify, establish memberships, modify Geography catalogs, or act on another
-Company. They may submit a draft for review (`draft` → `pending_review`) and
-withdraw it. Every Company, Branch, Service Area, and contact mutation verifies
-entity ownership server-side to prevent IDOR.
+receive no profile-management authority. Owners can manage existing Company
+memberships through the Team workspace. Publishing and Geography catalog
+changes require their respective administrative permissions. Profile managers
+may submit a draft for review (`draft` → `pending_review`) and withdraw it.
+Every Company, Branch, Service Area, and contact mutation verifies entity
+ownership server-side.
 
 Company and Branch primary contacts are unique per contact type. Website values
 accept only HTTP(S) URLs without embedded credentials. Account identity and
@@ -722,9 +736,9 @@ Convex project. Add `JWT_PRIVATE_KEY` and `JWKS` to that deployment and keep
 internal `authorization/seed:seedAuthorization` mutation after reviewed catalog
 changes. The seed is idempotent and additive; it never deletes custom mappings.
 
-Before production launch, connect verified email and password-reset delivery.
-Those authentication workflows and a global OIDC/control-plane deployment are
-outside this authorization task.
+Verified email-code sign-in uses the Morocco Resend configuration described
+under Company invitations. Password-reset delivery and a global OIDC
+control-plane deployment are separate work.
 
 ## Leads / Provider CRM foundation (Step 10.1)
 
@@ -910,12 +924,47 @@ the functions. Start with `{"cursor":null}` and use the returned
 index and preserves descriptions and original timed deadlines. Date-only
 follow-ups remain due through the end of their Morocco calendar day.
 
-`leads/assignment` authorizes owners and managers of the exact Company.
-The roster returns active membership references, display names, and roles.
-A Company Lead stores a nullable membership reference and revision. The
-mutation rechecks the candidate's active membership and Country User status.
-Lead list and detail projections show an inactive assignment when the
-referenced member loses eligibility. Assignment confers no Lead permissions.
+`leads/assignment` authorizes active Owners and Managers of the exact Company.
+A Company Lead stores a nullable membership reference and revision. Assignment
+requires an active Owner, Manager, or Sales membership and active Country User
+account. Writes check the revision and record actor and assignee names in Lead
+Activity History in the same transaction. Lead projections mark an assignment
+inactive if the referenced member loses eligibility.
+
+Company Sales access requires an active membership and an assignment to that
+membership. Detail, status, notes, follow-ups, and history enforce the rule on
+each operation. Inbox and Pipeline scope Sales searches, counts, and pagination
+to their own membership. Owners and Managers can also select All Leads and
+Unassigned. Unassigned includes existing Leads with no assignment field and
+Leads with an explicitly cleared reference. The Provider-wide follow-up
+summary is available to Owners and Managers.
+
+`companies/team` gives active Owners and Managers a roster of their exact
+Company. Owners update existing roles and suspend or reactivate memberships
+with an optimistic version check. The mutation protects the last active Owner.
+Membership is the authority for private CRM access, including on Admin accounts.
+The existing Admin provisioning mutation cannot grant or elevate the caller's
+own membership without active ownership of the Company.
+
+### Company invitations
+
+Set `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `SITE_URL` on the Morocco
+Convex deployment. Use a Resend-verified sender domain, disable click
+tracking on that domain, and set `SITE_URL` to the trusted Morocco frontend
+origin. For local verification, use a loopback frontend origin.
+
+An active Owner can create an invitation for Manager, Sales, or Staff, resend
+it, or revoke it. The email contains a seven-day, single-use link. The database
+stores a digest. The raw token travels in the email link's URL fragment. Sending and
+acceptance recheck Company scope, and Resend receives an idempotency key for
+each send. Acceptance creates the membership and consumes the invite in one
+transaction. Company role changes and reactivations use the Team page.
+
+Recipients authenticate with a Resend email code sent to the exact invited
+address. Existing password-only accounts keep their own identities. An email
+address on a password-only account confers no right to redeem an invite or
+inherit access granted to the email-code account. Code issuance is rate
+limited before replacing a previous code.
 
 ## Editorial content domain (Step 11.2)
 

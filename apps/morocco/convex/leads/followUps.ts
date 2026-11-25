@@ -5,7 +5,7 @@ import { isLeadCalendarDate, leadCalendarDate, leadFollowUpDeadline } from "../.
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { appendLeadActivity } from "./activity";
-import { assertLeadPageSize, leadError, requireLeadProviderAccess, requireProviderLead } from "./helpers";
+import { assertLeadPageSize, leadError, requireCompanyLeadAccess, requireProfessionalLeadAccess, requireProviderLead } from "./helpers";
 import {
   LEAD_FOLLOW_UP_DESCRIPTION_MAX_LENGTH,
   LEAD_FOLLOW_UP_TITLE_MAX_LENGTH,
@@ -134,7 +134,11 @@ export const getProviderFollowUps = query({
   args: { provider: leadProviderValidator, now: v.number() },
   returns: v.object({ overdue: overviewGroup, upcoming: overviewGroup }),
   handler: async (ctx, { provider, now }) => {
-    await requireLeadProviderAccess(ctx, provider);
+    if (provider.kind === "company") {
+      await requireCompanyLeadAccess(ctx, provider.id, true);
+    } else {
+      await requireProfessionalLeadAccess(ctx, provider.id);
+    }
     if (!Number.isSafeInteger(now)) leadError("INVALID_LEAD_FOLLOW_UP_DATE", "Choose a valid date.");
     async function group(overdue: boolean) {
       const rows = await ctx.db.query("leadFollowUps")
@@ -220,7 +224,7 @@ export const scheduleLeadFollowUp = mutation({
       completedAt: null,
       revision: 1,
     });
-    await appendLeadActivity(ctx, leadId, countryUser, "follow_up_scheduled", now, dueAt);
+    await appendLeadActivity(ctx, leadId, countryUser, "follow_up_scheduled", now, { dueAt });
     return id;
   },
 });
@@ -241,7 +245,7 @@ export const rescheduleLeadFollowUp = mutation({
       scheduleAt: leadFollowUpDeadline(args.dueDate, dueAt),
       revision: followUp.revision + 1,
     });
-    await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_rescheduled", Date.now(), dueAt);
+    await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_rescheduled", Date.now(), { dueAt });
     return null;
   },
 });
@@ -269,7 +273,7 @@ export const updateLeadFollowUp = mutation({
     });
     const now = Date.now();
     if (edited) await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_edited", now);
-    if (moved) await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_rescheduled", now, args.dueAt);
+    if (moved) await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_rescheduled", now, { dueAt: args.dueAt });
     return null;
   },
 });
@@ -283,7 +287,7 @@ export const completeLeadFollowUp = mutation({
     assertOpen(followUp, args.expectedRevision);
     const now = Date.now();
     await ctx.db.patch("leadFollowUps", followUp._id, { completedAt: now, revision: followUp.revision + 1 });
-    await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_completed", now, followUp.dueAt);
+    await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_completed", now, { dueAt: followUp.dueAt });
     return null;
   },
 });
@@ -297,7 +301,7 @@ export const cancelLeadFollowUp = mutation({
     assertOpen(followUp, args.expectedRevision);
     const now = Date.now();
     await ctx.db.patch("leadFollowUps", followUp._id, { cancelledAt: now, revision: followUp.revision + 1 });
-    await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_cancelled", now, followUp.dueAt);
+    await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_cancelled", now, { dueAt: followUp.dueAt });
     return null;
   },
 });

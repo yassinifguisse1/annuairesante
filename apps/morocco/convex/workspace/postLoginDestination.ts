@@ -12,6 +12,7 @@ const PROFESSIONAL_WORKSPACE_PREFIX = "/espace/professionnel/";
 const COMPANY_WORKSPACE_PREFIX = "/espace/entreprise/";
 const ADMIN_WORKSPACE = "/espace/admin";
 const adminDestinations = [
+  [pathnames.workspaceAdminTeam, "teamAccess"],
   [pathnames.workspaceAdminVerification, "verification"],
   [pathnames.workspaceAdminClaims, "claims"],
   [pathnames.workspaceAdminProfessionals, "professionals"],
@@ -20,8 +21,8 @@ const adminDestinations = [
 ] as const;
 
 type ProviderReturnTo =
-  | { kind: "professional"; path: string; slug: string }
-  | { kind: "company"; path: string; slug: string };
+  | { kind: "professional"; path: string; slug: string; section?: "leads" }
+  | { kind: "company"; path: string; slug: string; section?: "leads" | "members" };
 
 export type ClassifiedPostLoginReturnTo =
   | { kind: "missing" }
@@ -156,6 +157,19 @@ export function classifyPostLoginReturnTo(
     }
   }
 
+  const privateProvider = relative.match(
+    /^\/espace\/(professionnel|entreprise)\/([^/]+)\/(leads(?:\/[^/]+)?|members)\/?$/,
+  );
+  const [, provider, slug, section] = privateProvider ?? [];
+  if (slug && isValidSlug(slug)) {
+    if (section === "members" && provider === "entreprise") {
+      return { kind: "company", path, slug, section: "members" };
+    }
+    if (section?.startsWith("leads")) {
+      return { kind: provider === "entreprise" ? "company" : "professional", path, slug, section: "leads" };
+    }
+  }
+
   const professionalSlug = firstPathSegment(
     PROFESSIONAL_WORKSPACE_PREFIX,
     relative,
@@ -185,5 +199,6 @@ export function classifyPostLoginReturnTo(
 
 export function shouldCaptureAutomaticReturnTo(localizedPath: string): boolean {
   const classified = classifyPostLoginReturnTo(localizedPath);
-  return classified.kind === "public" || classified.kind === "workspace";
+  return classified.kind === "public" || classified.kind === "workspace" ||
+    ((classified.kind === "company" || classified.kind === "professional") && classified.section !== undefined);
 }

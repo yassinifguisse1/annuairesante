@@ -7,6 +7,7 @@ import {
   getAccountEditorActivity,
   getProviderWorkspaceRoute,
   isAccountNavItemActive,
+  providerActivityEntryHref,
   providerEditorHref,
   providerWorkspaceSectionHref,
   resolveProviderEditorSection,
@@ -107,6 +108,23 @@ describe("buildAccountNavigation", () => {
     });
     assert.equal(companyStaff.landingHref, "/espace/compte");
   });
+
+  it("opens the assigned inbox for Sales without exposing listing management", () => {
+    const salesActivity = { ...company, role: "sales" };
+    const model = buildAccountNavigation({ activities: [salesActivity], hasAdminAccess: false });
+    const [activity] = model.activities;
+    assert.ok(activity);
+    assert.equal(activity.canManageListing, false);
+    assert.equal(activity.canViewLeads, true);
+    assert.equal(providerActivityEntryHref(activity), "/espace/entreprise/company-example/leads");
+    assert.equal(model.landingHref, providerActivityEntryHref(activity));
+
+    const withManageableListing = buildAccountNavigation({
+      activities: [salesActivity, professional],
+      hasAdminAccess: false,
+    });
+    assert.equal(withManageableListing.landingHref, "/espace/professionnel/dr-example");
+  });
 });
 
 describe("activity navigation", () => {
@@ -118,6 +136,11 @@ describe("activity navigation", () => {
     });
     assert.equal(getProviderWorkspaceRoute("/espace/compte"), undefined);
     assert.equal(getProviderWorkspaceRoute("/espace/admin/professionnels/clinic"), undefined);
+    assert.deepEqual(getProviderWorkspaceRoute("/espace/entreprise/clinic/members"), {
+      type: "company",
+      slug: "clinic",
+      href: "/espace/entreprise/clinic",
+    });
   });
 
   it("resolves a section for the selected type and falls back to overview", () => {

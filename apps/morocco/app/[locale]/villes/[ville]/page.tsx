@@ -1,6 +1,8 @@
 import { evaluateIndexability } from "@annuaire-sante/seo/indexability";
 import { serializeJsonLd } from "@/seo/json-ld";
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DiscoverySkeleton } from "@/components/loading/public-skeletons";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -105,6 +107,18 @@ export default async function CityRoutePage({
   if (!city) notFound();
   const resolvedSearchParams = await searchParams;
   const cursors = parseDiscoveryPaginationParams(resolvedSearchParams);
+  return (
+    <Suspense fallback={<DiscoverySkeleton page="city" />}>
+      <CityDiscoveryContent locale={locale} city={city} cursors={cursors} />
+    </Suspense>
+  );
+}
+
+async function CityDiscoveryContent({ locale, city, cursors }: {
+  locale: ReturnType<typeof requireAppLocale>;
+  city: NonNullable<Awaited<ReturnType<typeof getPublicCity>>>;
+  cursors: ReturnType<typeof parseDiscoveryPaginationParams>;
+}) {
   const [[professionals, companies], t] = await Promise.all([
     cityResults(locale, city.slug, 12, cursors),
     getTranslations("citiesDirectory"),

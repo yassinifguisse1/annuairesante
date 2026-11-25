@@ -27,11 +27,15 @@ export const ADMIN_REVIEW_MODULES = {
 
 const overview = { key: "overview", href: pathnames.workspace.admin } as const;
 const activity = { key: "activity", href: pathnames.workspaceAdminActivity } as const;
+const team = { key: "teamAccess", href: pathnames.workspaceAdminTeam } as const;
 const modules = Object.values(ADMIN_REVIEW_MODULES);
 
-export type AdminNavigationItem = typeof overview | typeof activity | (typeof modules)[number];
+export type AdminNavigationItem = typeof overview | typeof activity | typeof team | (typeof modules)[number];
 
-export function buildAdminNavigation(permissionKeys: readonly string[]): AdminNavigationItem[] {
+export function buildAdminNavigation(
+  permissionKeys: readonly string[],
+  accessLevel: "platform_owner" | "admin_worker" = "admin_worker",
+): AdminNavigationItem[] {
   const items: AdminNavigationItem[] = [
     overview,
     ...modules.filter(({ permission }) => permissionKeys.includes(permission)),
@@ -39,5 +43,6 @@ export function buildAdminNavigation(permissionKeys: readonly string[]): AdminNa
   if (Object.values(ADMIN_ACTIVITY_PERMISSIONS).some((permission) => permissionKeys.includes(permission))) {
     items.push(activity);
   }
+  if (accessLevel === "platform_owner") items.push(team);
   return items;
 }

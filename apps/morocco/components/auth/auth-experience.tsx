@@ -4,8 +4,9 @@ import { useTranslations } from "next-intl";
 
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { AuthPanel } from "@/components/auth/auth-panel";
+import { AuthFormSkeleton } from "@/components/loading/auth-skeleton";
 
-export function AuthExperience() {
+export function AuthExperience({ loading = false }: { loading?: boolean }) {
   const t = useTranslations("auth");
 
   return (
@@ -21,7 +22,7 @@ export function AuthExperience() {
       }
       variant="signIn"
     >
-      <AuthPanel />
+      {loading ? <AuthFormSkeleton /> : <AuthPanel />}
     </AuthPageShell>
   );
 }

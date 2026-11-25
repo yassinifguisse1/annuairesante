@@ -323,9 +323,18 @@ describe("Admin Overview", () => {
     const t = await setup();
     const publisher = await createUser(t, "publisher", ["professionals.publish"]);
     const manager = await createUser(t, "publisher-manager", ["professionals.publish", "professionals.manage"]);
+    await createQueueRecords(t, publisher.countryUserId);
     const access = api.professionals.queries.getMyProfessionalPublishAdminAccess;
     await expect(publisher.authed.query(access, {})).resolves.toMatchObject({ canBrowsePublished: false });
     await expect(manager.authed.query(access, {})).resolves.toMatchObject({ canBrowsePublished: true });
+    const overview = api.adminOverview.queries.getOverview;
+    await expect(publisher.authed.query(overview, {})).resolves.toMatchObject({
+      moderation: { pending: { count: 1, capped: false } },
+      publishedProfessionals: null,
+    });
+    await expect(manager.authed.query(overview, {})).resolves.toMatchObject({
+      publishedProfessionals: { count: 1, capped: false },
+    });
   });
 
   it("separates company moderation access from published company inventory", async () => {
@@ -382,6 +391,7 @@ describe("Admin Overview", () => {
             id: records.pendingProfessionalId,
             targetKind: "professional",
             targetName: "Pending Professional",
+            targetSlug: "pending-professional",
             updatedAt: 25,
           },
         ],
@@ -393,6 +403,7 @@ describe("Admin Overview", () => {
             id: records.pendingCompanyId,
             targetKind: "company",
             targetName: "Pending Company",
+            targetSlug: "pending-company",
             updatedAt: 35,
           },
         ],
@@ -545,9 +556,9 @@ describe("Admin Overview", () => {
           claimantSelfAttestation: true,
           updatedAt: index * 2 + 1,
         });
-        if (index < 2) oldest.push(companyClaimId, professionalClaimId);
+        if (index < 3) oldest.push(companyClaimId, professionalClaimId);
       }
-      return { companyId, professionalId, oldest: oldest.slice(0, 3) };
+      return { companyId, professionalId, oldest: oldest.slice(0, 5) };
     });
     const overview = api.adminOverview.queries.getOverview;
     const atLimit = await authed.query(overview, {});
@@ -585,5 +596,10 @@ describe("Admin Overview", () => {
     expect(events.map((event) => event.occurredAt)).toEqual(
       Array.from({ length: limit }, (_, index) => 403 - index),
     );
+    await expect(authed.query(api.adminOverview.queries.getRecentActivity, { preview: true })).resolves.toEqual({
+      events: events.slice(0, 5),
+      kinds: ["claim"],
+      limit: 5,
+    });
   });
 });

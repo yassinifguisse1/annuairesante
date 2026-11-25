@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { CatalogSkeleton } from "@/components/loading/public-skeletons";
 import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -29,6 +31,16 @@ export async function generateMetadata({
 export default async function CitiesHubPage({ params }: CitiesHubPageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
+  return (
+    <Suspense fallback={<CatalogSkeleton page="cities-catalog" />}>
+      <CitiesCatalogContent locale={locale} />
+    </Suspense>
+  );
+}
+
+async function CitiesCatalogContent({ locale }: {
+  locale: ReturnType<typeof requireAppLocale>;
+}) {
   const [catalogs, t] = await Promise.all([
     getPublicDirectoryCatalogs(locale),
     getTranslations("citiesDirectory"),

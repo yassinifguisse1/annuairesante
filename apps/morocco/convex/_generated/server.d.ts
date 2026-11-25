@@ -32,6 +32,9 @@ type Env = {
   readonly CONVEX_SITE_URL: string;
   readonly EXPECTED_INITIAL_OWNER_AUTH_SUBJECT: string | undefined;
   readonly QA_DEV_MUTATIONS_ENABLED: string | undefined;
+  readonly RESEND_API_KEY: string | undefined;
+  readonly RESEND_FROM_EMAIL: string | undefined;
+  readonly SITE_URL: string | undefined;
   readonly STUDIO_BOOTSTRAP_AUTH_SUBJECT: string | undefined;
 };
 

@@ -209,6 +209,35 @@ describe("authorized post-login destination", () => {
     ).resolves.toEqual({ destination: "/en/espace" });
   });
 
+  it("allows Sales to return to its Company CRM and requires membership for private Company destinations", async () => {
+    const t = createConvexTest(schema);
+    await t.mutation(internal.authorization.seed.seedAuthorization, {});
+    const owner = await createUser(t, "team-redirect-owner@example.ma");
+    const sales = await createUser(t, "team-redirect-sales@example.ma");
+    const admin = await createUser(t, "team-redirect-admin@example.ma");
+    await assignPermission(t, admin.countryUser._id, "companies.manage");
+    const { companyId } = await owner.authenticated.mutation(
+      api.companies.selfService.createMyCompanyProfile,
+      { displayName: "Redirect Clinic", slug: "redirect-clinic" },
+    );
+    const salesMembershipId = await t.run((ctx) => ctx.db.insert("companyMembers", {
+      companyId, countryUserId: sales.countryUser._id, role: "sales",
+      status: "active", updatedAt: Date.now(),
+    }));
+
+    const teamPath = "/en/espace/entreprise/redirect-clinic/members";
+    const crmPath = "/en/espace/entreprise/redirect-clinic/leads?view=pipeline";
+    const fallback = { destination: "/en/espace" };
+    await expect(resolveDestination(sales, crmPath)).resolves.toEqual({ destination: crmPath });
+    await expect(resolveDestination(sales, teamPath)).resolves.toEqual(fallback);
+    await expect(resolveDestination(owner, teamPath)).resolves.toEqual({ destination: teamPath });
+    for (const path of [teamPath, crmPath]) {
+      await expect(resolveDestination(admin, path)).resolves.toEqual({ destination: "/en/espace/admin" });
+    }
+    await t.run((ctx) => ctx.db.patch("companyMembers", salesMembershipId, { status: "suspended" }));
+    await expect(resolveDestination(sales, crmPath)).resolves.toEqual(fallback);
+  });
+
   it("checks provider settings destinations against the selected listing and capability", async () => {
     const t = createConvexTest(schema);
     await t.mutation(internal.authorization.seed.seedAuthorization, {});
