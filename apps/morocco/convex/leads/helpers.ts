@@ -5,6 +5,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { findCompanyMembership } from "../companies/helpers";
 import { findMembership } from "../professionals/helpers";
 import { requireActiveCountryUser } from "../users/helpers";
+import type { LeadProviderRef } from "./validators";
 
 type DatabaseCtx = QueryCtx | MutationCtx;
 
@@ -23,14 +24,7 @@ function forbidden(): never {
   leadError("FORBIDDEN", "You do not have access to these leads.");
 }
 
-/**
- * Roles that may read/manage Provider CRM leads in Step 10.1.
- *
- * Professional memberships are only ever `owner` or `manager`. Company `sales`
- * and `staff` are intentionally excluded here — Step 10.6 will extend Company
- * access (assignment-aware) by widening this decision in one place, without
- * weakening cross-Provider isolation.
- */
+/** Provider CRM read and write access is restricted to owners and managers. */
 function isLeadManagerRole(role: string): boolean {
   return role === "owner" || role === "manager";
 }
@@ -74,8 +68,8 @@ export type CompanyLeadAccess = {
 
 /**
  * Authorize the caller for a Company's leads via an ACTIVE owner/manager
- * membership only. `sales` and `staff` are denied in Step 10.1 (extended in
- * Step 10.6). Admin capability never grants access; membership is authoritative.
+ * membership only. Company `sales` and `staff` are denied. Admin capability
+ * never grants access; membership is authoritative.
  */
 export async function requireCompanyLeadAccess(
   ctx: DatabaseCtx,
@@ -135,6 +129,24 @@ export async function requireCompanyLead(
     leadError("LEAD_NOT_FOUND", "Lead was not found.");
   }
   return lead;
+}
+
+export async function requireLeadProviderAccess(ctx: DatabaseCtx, provider: LeadProviderRef) {
+  return provider.kind === "professional"
+    ? await requireProfessionalLeadAccess(ctx, provider.id)
+    : await requireCompanyLeadAccess(ctx, provider.id);
+}
+
+export async function requireProviderLead(
+  ctx: DatabaseCtx,
+  provider: LeadProviderRef,
+  leadId: Id<"leads">,
+) {
+  const { countryUser } = await requireLeadProviderAccess(ctx, provider);
+  const lead = provider.kind === "professional"
+    ? await requireProfessionalLead(ctx, provider.id, leadId)
+    : await requireCompanyLead(ctx, provider.id, leadId);
+  return { countryUser, lead };
 }
 
 export function assertLeadPageSize(paginationOpts: { numItems: number }) {

@@ -869,6 +869,25 @@ Step 10.3 is strictly read-only. Status mutations, notes, follow-ups, reminders,
 assignment, deletion/archive, Admin oversight, notifications, and Company
 sales/staff access are not implemented.
 
+### Provider CRM status and Pipeline
+
+`leads/mutations:updateLeadStatus` authorizes the active owner or manager
+against the typed Professional or Company reference, then verifies that the
+Lead belongs to it. It checks the expected status to prevent stale edits.
+Selecting the current status is a no-op. The Lead update and status history
+insert are one transaction. History stores the actor's Country User ID and
+their display name at the time of the change, with the previous status, next
+status, and server timestamp.
+
+`leads/queries:getLeadStatusHistory` returns a paginated, newest-first
+projection after the same Lead-level authorization. It exposes the actor's
+display name and omits identity IDs. The Inbox and Pipeline reuse the
+provider-scoped list endpoints and `getLeadCounts`. The optional contact-name
+search uses a Convex search index filtered by exact Provider ID and optional
+status, including Leads created before this change. Counts are exact through
+150 per stage and return a lower bound above it.
+No Lead contact data or status history appears in a public projection.
+
 ## Editorial content domain (Step 11.2)
 
 The `editorial*` tables normalize stable Content, independent locale lifecycle,

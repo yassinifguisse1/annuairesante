@@ -1,18 +1,19 @@
 "use client";
 
 import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { ArrowLeft, ChevronRight, Inbox } from "lucide-react";
+import { ChevronRight, Inbox, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
-import { Card, CardDescription, CardFooter, CardTitle } from "@/components/ui/card";
-import { DashboardHeading } from "@/components/workspace/dashboard-section";
+import { Button } from "@/components/ui/button";
+import { Card, CardFooter, CardTitle } from "@/components/ui/card";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
+import { useProviderLeadPage } from "@/components/workspace/leads/use-provider-lead-page";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
 import { WorkspaceDataTable, workspaceTableActionClass } from "@/components/workspace/workspace-data-table";
-import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
-import type { LeadDto } from "@/convex/leads/validators";
-import { LEAD_STATUS_FILTERS, type LeadStatusFilter, leadSourceLabelKey } from "@/domain/lead-display";
+import { countryConfig } from "@/config/country";
+import type { LeadDto, LeadProviderRef } from "@/convex/leads/validators";
+import { type LeadStatusFilter, leadSourceLabelKey } from "@/domain/lead-display";
 import { formatDate } from "@/i18n/format";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -26,40 +27,35 @@ const columnClasses = {
   actions: "w-px text-end",
 };
 
-export type LeadInboxViewProps = {
-  providerName: string;
-  statusFilter: LeadStatusFilter;
-  buildFilterHref: (filter: LeadStatusFilter) => string;
+const INBOX_PAGE_SIZE = 24;
+
+type LeadInboxViewProps = {
   buildDetailHref: (leadId: string) => string;
-  backHref: string;
-  leads: LeadDto[];
-  paginationStatus: "LoadingFirstPage" | "CanLoadMore" | "LoadingMore" | "Exhausted";
-  onLoadMore: () => void;
+  provider: LeadProviderRef;
+  search: string | undefined;
+  statusFilter: LeadStatusFilter;
 };
 
 function LeadDate({ value, locale }: { value: number; locale: string }) {
   return (
     <time className="tabular-nums" dateTime={new Date(value).toISOString()}>
-      <bdi>{formatDate(value, locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" })}</bdi>
+      <bdi>{formatDate(value, locale, { dateStyle: "medium", timeStyle: "short", timeZone: countryConfig.timeZone })}</bdi>
     </time>
   );
 }
 
 export function LeadInboxView({
-  providerName,
-  statusFilter,
-  buildFilterHref,
   buildDetailHref,
-  backHref,
-  leads,
-  paginationStatus,
-  onLoadMore,
+  provider,
+  search,
+  statusFilter,
 }: LeadInboxViewProps) {
   const t = useTranslations("leadsInbox");
   const locale = useLocale();
+  const selectedStatus = statusFilter === "all" ? undefined : statusFilter;
+  const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, selectedStatus, search, INBOX_PAGE_SIZE);
   const loading = paginationStatus === "LoadingFirstPage";
   const loadingMore = paginationStatus === "LoadingMore";
-  const filtered = statusFilter !== "all";
 
   const columns = useMemo(() => [
     column.accessor("contactName", {
@@ -119,72 +115,39 @@ export function LeadInboxView({
     getRowId: (lead) => lead.id,
   });
 
+  const EmptyIcon = search ? Search : Inbox;
+  const emptyTitle = search ? "emptySearchTitle" : selectedStatus ? "emptyFilteredTitle" : "emptyTitle";
+  const emptyDescription = search ? "emptySearchDescription" : selectedStatus ? "emptyFilteredDescription" : "emptyDescription";
+
   return (
-    <div className="grid w-full min-w-0 gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <DashboardHeading title={t("heading")} type={providerName} />
-        <Link className={cn(secondaryButtonClassName, "rounded-lg px-3.5 text-[#09645f]")} href={backHref}>
-          <ArrowLeft aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
-          {t("back")}
-        </Link>
+    <Card className="overflow-hidden">
+      <div className="flex items-center gap-3 border-b border-[#dce6e3] px-3 py-3 sm:px-5">
+        <span className={cn(overviewIconClass, "size-8")}><Inbox aria-hidden="true" size={16} /></span>
+        <CardTitle>{t("inboxTitle")}</CardTitle>
       </div>
 
-      <Card className="overflow-hidden">
-        <div className="flex items-start gap-3 border-b border-[#dce9e3] bg-linear-to-br from-[#eaf5ef] to-[#f8fbf9] p-4 sm:px-6 sm:py-5">
-          <span className={cn(overviewIconClass, "size-10 bg-[#dbeee5]")}><Inbox aria-hidden="true" size={20} /></span>
-          <div>
-            <CardTitle className="text-lg">{t("inboxTitle")}</CardTitle>
-            <CardDescription className="mt-1">{t("subtitle")}</CardDescription>
+      <WorkspaceDataTable
+        columnClasses={columnClasses}
+        empty={loading ? (
+          <output className="block text-center text-sm text-[#50676b]">{t("loading")}</output>
+        ) : (
+          <div className="grid justify-items-center gap-1.5 text-center">
+            <span className={cn(overviewIconClass, "mb-1")}><EmptyIcon aria-hidden="true" size={18} /></span>
+            <p className="text-base font-semibold">{t(emptyTitle)}</p>
+            <p className="max-w-sm text-sm leading-relaxed text-[#50676b]">{t(emptyDescription)}</p>
           </div>
-        </div>
-
-        <nav aria-label={t("filterLabel")} className="flex flex-wrap gap-1.5 border-b border-[#dce6e3] px-3 py-3 sm:px-5">
-          {LEAD_STATUS_FILTERS.map((filter) => (
-            <Link
-              aria-current={filter === statusFilter ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#09645f]",
-                filter === statusFilter ? "bg-[#e2f1eb] text-[#09645f]" : "text-[#345459] hover:bg-[#f4f8f7] hover:text-[#09645f]",
-              )}
-              href={buildFilterHref(filter)}
-              key={filter}
-              prefetch={false}
-              scroll={false}
-            >
-              {filter === "all" ? t("filterAll") : t(`status.${filter}`)}
-            </Link>
-          ))}
-        </nav>
-
-        <WorkspaceDataTable
-          columnClasses={columnClasses}
-          empty={loading ? (
-            <output className="block text-center text-sm text-[#50676b]">{t("loading")}</output>
-          ) : (
-            <div className="grid justify-items-center gap-1.5 text-center">
-              <span className={cn(overviewIconClass, "mb-1")}><Inbox aria-hidden="true" size={18} /></span>
-              <p className="text-base font-semibold">{t(filtered ? "emptyFilteredTitle" : "emptyTitle")}</p>
-              <p className="max-w-sm text-sm leading-relaxed text-[#50676b]">{t(filtered ? "emptyFilteredDescription" : "emptyDescription")}</p>
-            </div>
-          )}
-          label={t("inboxTitle")}
-          table={table}
-        />
-
-        {(paginationStatus === "CanLoadMore" || loadingMore) && (
-          <CardFooter className="justify-center border-t border-[#dce6e3] px-3 py-3 sm:px-5 sm:py-4">
-            <button
-              aria-busy={loadingMore || undefined}
-              className={cn(secondaryButtonClassName, "rounded-lg")}
-              disabled={loadingMore}
-              onClick={onLoadMore}
-              type="button"
-            >
-              {t(loadingMore ? "loadingMore" : "loadMore")}
-            </button>
-          </CardFooter>
         )}
-      </Card>
-    </div>
+        label={t("inboxTitle")}
+        table={table}
+      />
+
+      {(paginationStatus === "CanLoadMore" || loadingMore) && (
+        <CardFooter className="justify-center border-t border-[#dce6e3] px-3 py-3 sm:px-5 sm:py-4">
+          <Button disabled={loadingMore} onClick={onLoadMore} variant="outline">
+            {t(loadingMore ? "loadingMore" : "loadMore")}
+          </Button>
+        </CardFooter>
+      )}
+    </Card>
   );
 }

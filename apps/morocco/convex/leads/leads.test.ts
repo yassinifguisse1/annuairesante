@@ -1,13 +1,14 @@
 /// <reference types="vite/client" />
 
 import type { FunctionReturnType } from "convex/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { RoleKey } from "../authorization/catalog";
 import schema from "../schema";
 import { createConvexTest } from "../test.setup";
+import type { LeadProviderRef, LeadStatus } from "./validators";
 
 type TestBackend = ReturnType<typeof createConvexTest<typeof schema.tables>>;
 
@@ -928,5 +929,353 @@ describe("Listing Lead overview", () => {
     });
     expect(overview.newLeads).toEqual({ count: 200, capped: true });
     expect(overview.months.at(-1)).toEqual({ count: 200, capped: true, monthStart });
+  });
+});
+
+describe("Provider CRM status changes", () => {
+  it.each(["professional", "company"] as const)(
+    "moves a public %s enquiry through all stages and preserves its audit history",
+    async (kind) => {
+      const t = createConvexTest(schema);
+      const slug = `crm-${kind}`;
+      const owner = await createUser(t, "crm-owner@example.ma");
+      const manager = await createUser(t, "crm-manager@example.ma");
+      const provider: LeadProviderRef = kind === "professional"
+        ? { kind, id: await createProfessional(t, slug) }
+        : { kind, id: await createCompany(t, slug) };
+      if (provider.kind === "professional") {
+        await addProfessionalMember(t, provider.id, owner.countryUser._id, "owner");
+        await addProfessionalMember(t, provider.id, manager.countryUser._id, "manager");
+      } else {
+        await addCompanyMember(t, provider.id, owner.countryUser._id, "owner");
+        await addCompanyMember(t, provider.id, manager.countryUser._id, "manager");
+      }
+
+      await expect(t.mutation(api.leads.mutations.submitPublicLead, {
+        targetType: kind,
+        slug,
+        contactName: "Recherche équipement",
+        contactEmail: "enquiry@example.ma",
+        message: "Je voudrais connaître vos disponibilités.",
+        source: kind === "professional" ? "professional_profile" : "company_profile",
+        submissionToken: `crm-enquiry-token-${kind}`,
+      })).resolves.toEqual({ status: "received" });
+
+      async function list(status?: LeadStatus) {
+        const args = {
+          locale: "fr" as const,
+          ...(status === undefined ? {} : { status }),
+          paginationOpts: PAGE,
+        };
+        return provider.kind === "professional"
+          ? await manager.authenticated.query(api.leads.queries.listProfessionalLeads, {
+              ...args, professionalId: provider.id,
+            })
+          : await manager.authenticated.query(api.leads.queries.listCompanyLeads, {
+              ...args, companyId: provider.id,
+            });
+      }
+      const inbox = await list();
+      expect(inbox.page).toHaveLength(1);
+      const enquiry = inbox.page[0]!;
+      expect(enquiry.status).toBe("new");
+      const leadId = enquiry.id;
+      const stages = [
+        "new", "contacted", "qualified", "in_progress", "won", "lost", "new",
+      ] as const;
+      const expectedEvents = [];
+      const start = Date.now() + 1000;
+      const clock = vi.spyOn(Date, "now");
+      try {
+        for (const [index, status] of stages.slice(1).entries()) {
+          const actor = index % 2 === 0 ? owner : manager;
+          const previousStatus = stages[index]!;
+          const createdAt = start + index * 1000;
+          clock.mockReturnValue(createdAt);
+          const args = { provider, leadId, status, expectedStatus: previousStatus };
+
+          const updated = await actor.authenticated.mutation(
+            api.leads.mutations.updateLeadStatus, args,
+          );
+          expect(updated).toEqual({ status, updatedAt: createdAt });
+
+          // Replaying the same request must neither advance the clock nor append a second event.
+          clock.mockReturnValue(createdAt + 25);
+          await expect(actor.authenticated.mutation(
+            api.leads.mutations.updateLeadStatus, args,
+          )).resolves.toEqual(updated);
+
+          expectedEvents.push({
+            previousStatus,
+            status,
+            createdAt,
+            actorDisplayName: actor.countryUser.displayName,
+            actorCountryUserId: actor.countryUser._id,
+          });
+          const [stage, previousStage, counts, detail] = await Promise.all([
+            list(status),
+            list(previousStatus),
+            owner.authenticated.query(api.leads.queries.getLeadCounts, { provider }),
+            provider.kind === "professional"
+              ? manager.authenticated.query(api.leads.queries.getProfessionalLead, {
+                  professionalId: provider.id, leadId, locale: "fr",
+                })
+              : manager.authenticated.query(api.leads.queries.getCompanyLead, {
+                  companyId: provider.id, leadId, locale: "fr",
+                }),
+          ]);
+          expect(stage.page).toEqual([{ ...enquiry, status, updatedAt: createdAt }]);
+          expect(previousStage.page).toEqual([]);
+          expect(counts.counts[status]).toEqual({ count: 1, capped: false });
+          expect(counts.counts[previousStatus]).toEqual({ count: 0, capped: false });
+          expect(counts.total).toEqual({ count: 1, capped: false });
+          expect(detail).toEqual({ ...enquiry, status, updatedAt: createdAt });
+        }
+      } finally {
+        clock.mockRestore();
+      }
+
+      await owner.authenticated.mutation(api.users.mutations.updateMyPreferences, {
+        displayName: "Renamed Owner",
+        preferredLocale: "fr",
+      });
+      expectedEvents.reverse();
+      const raw = await t.run((ctx) => ctx.db.query("leadStatusEvents")
+        .withIndex("by_lead_and_created_at", (q) => q.eq("leadId", leadId))
+        .order("desc")
+        .take(7));
+      expect(raw).toHaveLength(6);
+      expect(raw).toMatchObject(expectedEvents);
+
+      const paginationOpts = { numItems: 3, cursor: null };
+      const first = await manager.authenticated.query(api.leads.queries.getLeadStatusHistory, {
+        provider, leadId, paginationOpts,
+      });
+      expect(first.isDone).toBe(false);
+      const second = await manager.authenticated.query(api.leads.queries.getLeadStatusHistory, {
+        provider, leadId, paginationOpts: { ...paginationOpts, cursor: first.continueCursor },
+      });
+      expect(second.isDone).toBe(true);
+      expect([...first.page, ...second.page]).toEqual(expectedEvents.map(
+        ({ previousStatus, status, actorDisplayName, createdAt }, index) => ({
+          id: raw[index]!._id,
+          previousStatus,
+          status,
+          actorDisplayName,
+          createdAt,
+        }),
+      ));
+    },
+  );
+
+  it("keeps one transition when two members update the same prior state", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "crm-race");
+    const provider = { kind: "professional", id: professionalId } as const;
+    const owner = await createUser(t, "crm-race-owner@example.ma");
+    const manager = await createUser(t, "crm-race-manager@example.ma");
+    await addProfessionalMember(t, professionalId, owner.countryUser._id, "owner");
+    await addProfessionalMember(t, professionalId, manager.countryUser._id, "manager");
+    const leadId = await insertProfessionalLead(t, professionalId);
+    const args = { provider, leadId, expectedStatus: "new" as const };
+    const results = await Promise.allSettled([
+      owner.authenticated.mutation(api.leads.mutations.updateLeadStatus, {
+        ...args, status: "contacted",
+      }),
+      manager.authenticated.mutation(api.leads.mutations.updateLeadStatus, {
+        ...args, status: "qualified",
+      }),
+    ]);
+    const succeeded = results.filter((result) => result.status === "fulfilled");
+    const rejected = results.filter((result) => result.status === "rejected");
+    expect(succeeded).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(String(rejected[0]!.reason)).toContain("LEAD_STATUS_CHANGED");
+
+    const history = await manager.authenticated.query(api.leads.queries.getLeadStatusHistory, {
+      provider, leadId, paginationOpts: PAGE,
+    });
+    expect(history.page).toHaveLength(1);
+    expect(history.page[0]).toMatchObject({
+      previousStatus: "new",
+      status: succeeded[0]!.value.status,
+      createdAt: succeeded[0]!.value.updatedAt,
+    });
+    const lead = await t.run((ctx) => ctx.db.get("leads", leadId));
+    expect(lead?.status).toBe(succeeded[0]!.value.status);
+  });
+});
+
+describe("Provider CRM authorization", () => {
+  it("rejects anonymous, admin-only, unrelated, inactive, sales, and staff callers", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "crm-auth-company");
+    const professionalId = await createProfessional(t, "crm-auth-professional");
+    const company = { kind: "company", id: companyId } as const;
+    const professional = { kind: "professional", id: professionalId } as const;
+    const coLead = await insertCompanyLead(t, companyId);
+    const proLead = await insertProfessionalLead(t, professionalId);
+    const admin = await createAdmin(t, "crm-admin@example.ma");
+    const stranger = await createUser(t, "crm-stranger@example.ma");
+    const sales = await createUser(t, "crm-sales@example.ma");
+    const staff = await createUser(t, "crm-staff@example.ma");
+    const archived = await createUser(t, "crm-archived@example.ma");
+    const suspended = await createUser(t, "crm-suspended@example.ma");
+    const proOwner = await createUser(t, "crm-pro-owner@example.ma");
+
+    await addCompanyMember(t, companyId, sales.countryUser._id, "sales");
+    await addCompanyMember(t, companyId, staff.countryUser._id, "staff");
+    await addCompanyMember(t, companyId, archived.countryUser._id, "owner", "archived");
+    await addCompanyMember(t, companyId, suspended.countryUser._id, "manager");
+    await addProfessionalMember(t, professionalId, proOwner.countryUser._id, "owner");
+    await t.run((ctx) => ctx.db.patch("countryUsers", suspended.countryUser._id, {
+      status: "suspended",
+    }));
+
+    async function assertDenied(
+      caller: Pick<TestBackend, "mutation" | "query">,
+      provider: LeadProviderRef,
+      leadId: Id<"leads">,
+      code: string,
+    ) {
+      await expect(caller.mutation(api.leads.mutations.updateLeadStatus, {
+        provider, leadId, status: "won", expectedStatus: "new",
+      })).rejects.toThrow(code);
+      await expect(caller.query(api.leads.queries.getLeadStatusHistory, {
+        provider, leadId, paginationOpts: PAGE,
+      })).rejects.toThrow(code);
+      await expect(caller.query(api.leads.queries.getLeadCounts, {
+        provider, search: "Visitor",
+      })).rejects.toThrow(code);
+    }
+
+    for (const caller of [admin, stranger, sales, staff, archived, proOwner]) {
+      await assertDenied(caller.authenticated, company, coLead, "FORBIDDEN");
+    }
+    await assertDenied(admin.authenticated, professional, proLead, "FORBIDDEN");
+    await assertDenied(suspended.authenticated, company, coLead, "COUNTRY_USER_INACTIVE");
+    await assertDenied(t, company, coLead, "UNAUTHENTICATED");
+    expect(await t.run((ctx) => ctx.db.query("leadStatusEvents").take(1))).toEqual([]);
+    expect((await t.run((ctx) => ctx.db.get("leads", coLead)))?.status).toBe("new");
+    expect((await t.run((ctx) => ctx.db.get("leads", proLead)))?.status).toBe("new");
+  });
+
+  it("authorizes an admin by membership and rejects lead IDs from other provider contexts", async () => {
+    const t = createConvexTest(schema);
+    const owned = await createProfessional(t, "crm-owned");
+    const unrelated = await createProfessional(t, "crm-unrelated");
+    const company = await createCompany(t, "crm-unrelated-company");
+    const adminOwner = await createAdmin(t, "crm-member-admin@example.ma");
+    await addProfessionalMember(t, owned, adminOwner.countryUser._id, "owner");
+    const provider = { kind: "professional", id: owned } as const;
+    const leadIds = [
+      await insertProfessionalLead(t, unrelated),
+      await insertCompanyLead(t, company),
+    ];
+
+    for (const leadId of leadIds) {
+      await expect(adminOwner.authenticated.mutation(api.leads.mutations.updateLeadStatus, {
+        provider, leadId, status: "won", expectedStatus: "new",
+      })).rejects.toThrow("LEAD_NOT_FOUND");
+      await expect(adminOwner.authenticated.query(api.leads.queries.getLeadStatusHistory, {
+        provider, leadId, paginationOpts: PAGE,
+      })).rejects.toThrow("LEAD_NOT_FOUND");
+    }
+
+    const leadId = await insertProfessionalLead(t, owned);
+    await expect(adminOwner.authenticated.mutation(api.leads.mutations.updateLeadStatus, {
+      provider, leadId, status: "won", expectedStatus: "new",
+    })).resolves.toMatchObject({ status: "won" });
+    const history = await adminOwner.authenticated.query(api.leads.queries.getLeadStatusHistory, {
+      provider, leadId, paginationOpts: PAGE,
+    });
+    expect(history.page).toHaveLength(1);
+    expect(history.page[0]?.actorDisplayName).toBe(adminOwner.countryUser.displayName);
+  });
+});
+
+describe("Provider CRM search and counts", () => {
+  it("finds legacy contacts by name with pagination and filters inside each listing", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "crm-search-practice");
+    const otherProfessional = await createProfessional(t, "crm-search-other");
+    const companyId = await createCompany(t, "crm-search-company");
+    const { authenticated, countryUser } = await createUser(t, "crm-search@example.ma");
+    await addProfessionalMember(t, professionalId, countryUser._id, "owner");
+    await addProfessionalMember(t, otherProfessional, countryUser._id, "owner");
+    await addCompanyMember(t, companyId, countryUser._id, "manager");
+    const firstId = await insertProfessionalLead(t, professionalId, {
+      contactName: "Zohra El Amrani", status: "new",
+    });
+    const secondId = await insertProfessionalLead(t, professionalId, {
+      contactName: "Zohra Alaoui", status: "won",
+    });
+    await insertProfessionalLead(t, professionalId, { contactName: "Ahmed", status: "lost" });
+    await insertProfessionalLead(t, otherProfessional, { contactName: "Zohra Jalil" });
+    const companyLead = await insertCompanyLead(t, companyId, {
+      contactName: "Zohra El Amrani", status: "qualified",
+    });
+
+    const search = "  ZOH  ";
+    const searchArgs = { professionalId, locale: "fr" as const, search };
+    const pageOne = await authenticated.query(api.leads.queries.listProfessionalLeads, {
+      ...searchArgs, paginationOpts: { numItems: 1, cursor: null },
+    });
+    expect(pageOne.isDone).toBe(false);
+    const pageTwo = await authenticated.query(api.leads.queries.listProfessionalLeads, {
+      ...searchArgs, paginationOpts: { numItems: 1, cursor: pageOne.continueCursor },
+    });
+    expect(pageTwo.isDone).toBe(true);
+    expect(new Set([...pageOne.page, ...pageTwo.page].map((lead) => lead.id)))
+      .toEqual(new Set([firstId, secondId]));
+
+    const matches = await authenticated.query(api.leads.queries.listProfessionalLeads, {
+      ...searchArgs, status: "won", paginationOpts: PAGE,
+    });
+    expect(matches.page.map((lead) => lead.id)).toEqual([secondId]);
+
+    const companyMatches = await authenticated.query(api.leads.queries.listCompanyLeads, {
+      companyId, locale: "fr", search, status: "qualified", paginationOpts: PAGE,
+    });
+    expect(companyMatches.page.map((lead) => lead.id)).toEqual([companyLead]);
+
+    const provider = { kind: "professional", id: professionalId } as const;
+    const all = await authenticated.query(api.leads.queries.getLeadCounts, { provider });
+    expect(all.total).toEqual({ count: 3, capped: false });
+    const filtered = await authenticated.query(api.leads.queries.getLeadCounts, { provider, search });
+    expect(filtered).toEqual({
+      total: { count: 2, capped: false },
+      counts: {
+        new: { count: 1, capped: false },
+        contacted: { count: 0, capped: false },
+        qualified: { count: 0, capped: false },
+        in_progress: { count: 0, capped: false },
+        won: { count: 1, capped: false },
+        lost: { count: 0, capped: false },
+      },
+    });
+  });
+
+  it("marks capped statuses and the combined lower bound", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "crm-capped");
+    const { authenticated, countryUser } = await createUser(t, "crm-capped@example.ma");
+    await addCompanyMember(t, companyId, countryUser._id, "owner");
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 151; index += 1) {
+        await ctx.db.insert("leads", {
+          targetType: "company", companyId, status: "new", source: "company_profile",
+          contactName: "Amina", message: "Enquiry", createdAt: 1000 + index, updatedAt: 1000 + index,
+        });
+      }
+    });
+    await insertCompanyLead(t, companyId, { status: "contacted" });
+
+    const counts = await authenticated.query(api.leads.queries.getLeadCounts, {
+      provider: { kind: "company", id: companyId },
+    });
+    expect(counts.counts.new).toEqual({ count: 150, capped: true });
+    expect(counts.counts.contacted).toEqual({ count: 1, capped: false });
+    expect(counts.total).toEqual({ count: 151, capped: true });
   });
 });

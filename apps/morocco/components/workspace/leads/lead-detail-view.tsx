@@ -1,15 +1,20 @@
 "use client";
 
-import { ArrowLeft, ClipboardList, Info, MessageSquare, UserRound } from "lucide-react";
+import { usePaginatedQuery } from "convex/react";
+import { ArrowLeft, ArrowRight, ClipboardList, History, Info, MessageSquare, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ComponentType, ReactNode } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DashboardHeading } from "@/components/workspace/dashboard-section";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
+import { LeadStatusControl } from "@/components/workspace/leads/lead-status-control";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
 import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
-import type { LeadDto } from "@/convex/leads/validators";
+import { countryConfig } from "@/config/country";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import type { LeadDto, LeadProviderRef } from "@/convex/leads/validators";
 import { leadSourceLabelKey } from "@/domain/lead-display";
 import { formatDate, formatTime } from "@/i18n/format";
 import { Link } from "@/i18n/navigation";
@@ -18,9 +23,11 @@ import { cn } from "@/lib/utils";
 export function LeadDetailView({
   backHref,
   lead,
+  provider,
 }: {
   backHref: string;
   lead: LeadDto;
+  provider: LeadProviderRef;
 }) {
   const t = useTranslations("leadsInbox");
   const locale = useLocale();
@@ -48,9 +55,9 @@ export function LeadDetailView({
           <ArrowLeft aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
           {t("backToLeads")}
         </Link>
-        <div className="flex w-full flex-wrap items-center justify-between gap-3">
+        <div className="grid w-full items-start justify-between gap-4 sm:flex">
           <DashboardHeading title={lead.contactName} type={lead.provider.displayName} />
-          <LeadStatusBadge status={lead.status} />
+          <LeadStatusControl lead={lead} provider={provider} />
         </div>
       </div>
 
@@ -82,12 +89,12 @@ export function LeadDetailView({
                       day: "numeric",
                       month: "long",
                       year: "numeric",
-                      timeZone: "Africa/Casablanca",
+                      timeZone: countryConfig.timeZone,
                     })} ·{" "}
                     {formatTime(lead.createdAt, locale, {
                       hour: "2-digit",
                       minute: "2-digit",
-                      timeZone: "Africa/Casablanca",
+                      timeZone: countryConfig.timeZone,
                     })}
                   </time>
                 </dd>
@@ -110,7 +117,77 @@ export function LeadDetailView({
           ) : null}
         </div>
       </div>
+      <LeadStatusHistory leadId={lead.id} provider={provider} />
     </div>
+  );
+}
+
+function LeadStatusHistory({ leadId, provider }: { leadId: Id<"leads">; provider: LeadProviderRef }) {
+  const t = useTranslations("leadsInbox");
+  const locale = useLocale();
+  const historyPageSize = 10;
+  const history = usePaginatedQuery(
+    api.leads.queries.getLeadStatusHistory,
+    { leadId, provider },
+    { initialNumItems: historyPageSize },
+  );
+  const loading = history.status === "LoadingFirstPage" || history.status === "LoadingMore";
+
+  return (
+    <LeadDetailCard icon={History} title={t("statusHistory")}>
+      {history.status === "LoadingFirstPage" && (
+        <output className="text-sm text-[#50676b]">{t("loadingHistory")}</output>
+      )}
+      {history.status === "Exhausted" && history.results.length === 0 && (
+        <p className="text-sm text-[#50676b]">{t("emptyHistory")}</p>
+      )}
+      {history.results.length > 0 && (
+        <ol className="divide-y divide-[#dce6e3]">
+          {history.results.map((entry) => (
+            <li className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3 first:pt-0" key={entry.id}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span aria-hidden="true" className="flex flex-wrap items-center gap-2">
+                  <LeadStatusBadge status={entry.previousStatus} />
+                  <ArrowRight className="text-[#567176] rtl:rotate-180" size={14} />
+                  <LeadStatusBadge status={entry.status} />
+                </span>
+                <span className="sr-only">
+                  {t("statusTransition", {
+                    before: t(`status.${entry.previousStatus}`),
+                    after: t(`status.${entry.status}`),
+                  })}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#50676b]">
+                <span>
+                  {t.rich("statusChangedBy", {
+                    actor: (name) => <bdi className="font-semibold text-[#29464b]">{name}</bdi>,
+                    name: entry.actorDisplayName,
+                  })}
+                </span>
+                <time dateTime={new Date(entry.createdAt).toISOString()}>
+                  {formatDate(entry.createdAt, locale, {
+                    dateStyle: "medium",
+                    timeStyle: "medium",
+                    timeZone: countryConfig.timeZone,
+                  })}
+                </time>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {(history.status === "CanLoadMore" || history.status === "LoadingMore") && (
+        <button
+          className={cn(secondaryButtonClassName, "mt-2 rounded-lg")}
+          disabled={loading}
+          onClick={() => history.loadMore(historyPageSize)}
+          type="button"
+        >
+          {t(loading ? "loadingMore" : "loadMore")}
+        </button>
+      )}
+    </LeadDetailCard>
   );
 }
 

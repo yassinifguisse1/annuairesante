@@ -20,6 +20,13 @@ export const leadTargetTypeValidator = v.union(
 );
 export type LeadTargetType = Infer<typeof leadTargetTypeValidator>;
 
+export const leadProviderValidator = v.union(
+  v.object({ kind: v.literal("professional"), id: v.id("professionals") }),
+  v.object({ kind: v.literal("company"), id: v.id("companies") }),
+);
+export type LeadProviderRef = Infer<typeof leadProviderValidator>;
+
+
 /** Stable, language-neutral CRM lifecycle. Translated labels live in UI catalogs later. */
 export const leadStatusValidator = v.union(
   v.literal("new"),
@@ -41,6 +48,24 @@ export const LEAD_STATUSES: readonly LeadStatus[] = [
 ] as const;
 
 export const DEFAULT_LEAD_STATUS: LeadStatus = "new";
+
+export const leadStatusEventFields = {
+  leadId: v.id("leads"),
+  previousStatus: leadStatusValidator,
+  status: leadStatusValidator,
+  actorDisplayName: v.string(),
+  actorCountryUserId: v.id("countryUsers"),
+  createdAt: v.number(),
+};
+
+export const leadStatusEventDtoValidator = v.object({
+  id: v.id("leadStatusEvents"),
+  previousStatus: leadStatusEventFields.previousStatus,
+  status: leadStatusEventFields.status,
+  actorDisplayName: leadStatusEventFields.actorDisplayName,
+  createdAt: leadStatusEventFields.createdAt,
+});
+
 
 /**
  * Where a Lead originated. Bounded enum aligned with the Step 9 public route

@@ -2269,6 +2269,29 @@
     }
   },
   "leadsInbox": {
+    "views": "طرق عرض الطلبات",
+    "viewInbox": "صندوق الوارد",
+    "viewPipeline": "مراحل المتابعة",
+    "searchLabel": "البحث باسم صاحب الطلب",
+    "searchPlaceholder": "ابحثوا باسم صاحب الطلب",
+    "clearSearch": "مسح البحث",
+    "emptySearchTitle": "لا توجد طلبات مطابقة",
+    "emptySearchDescription": "جرّبوا اسماً آخر أو حالة أخرى.",
+    "emptyStage": "لا توجد طلبات في هذه المرحلة.",
+    "pipelineLabel": "مراحل متابعة الطلبات",
+    "cappedCount": "{count} على الأقل",
+    "changeStatus": "حالة الطلب",
+    "changeStatusFor": "تغيير حالة طلب {name}",
+    "savingStatus": "جارٍ حفظ الحالة…",
+    "statusSaved": "تم تحديث الحالة.",
+    "statusSaveError": "تعذّر تحديث الحالة. حاولوا مجدداً.",
+    "statusChangedElsewhere": "تم تعديل هذا الطلب. تحققوا من حالته الحالية ثم حاولوا مجدداً.",
+    "statusMoved": "انتقل طلب {name} إلى حالة «{status}».",
+    "statusHistory": "سجل تغييرات الحالة",
+    "loadingHistory": "جارٍ تحميل سجل تغييرات الحالة…",
+    "emptyHistory": "ستظهر تغييرات الحالة هنا.",
+    "statusTransition": "تغيّرت الحالة من «{before}» إلى «{after}».",
+    "statusChangedBy": "عدّل الحالة <actor>{name}</actor>",
     "inboxTitle": "الطلبات الواردة",
     "statusLabel": "الحالة",
     "emptyFilteredTitle": "لا توجد طلبات بهذه الحالة",
@@ -2322,7 +2345,7 @@
       "qualified": "مؤهَّل",
       "in_progress": "قيد المعالجة",
       "won": "ناجح",
-      "lost": "مفقود"
+      "lost": "غير ناجح"
     }
   },
   "studio": {

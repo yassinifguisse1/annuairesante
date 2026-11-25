@@ -6,8 +6,10 @@ import {
   LEAD_SOURCE_KEYS,
   LEAD_STATUS_FILTERS,
   LEAD_STATUS_KEYS,
+  leadRouteHref,
   leadSourceLabelKey,
   leadStatusLabelKey,
+  resolveLeadRouteSelection,
   resolveLeadStatusFilter,
 } from "./lead-display.ts";
 
@@ -23,6 +25,7 @@ function messages(locale: "en" | "fr" | "ar") {
       source: Record<string, string>;
       heading: string;
       emptyTitle: string;
+      [key: string]: unknown;
     };
     provider: { nav: { leads: string } };
   };
@@ -37,12 +40,40 @@ describe("Lead inbox display model", () => {
     assert.deepEqual(LEAD_STATUS_FILTERS, ["all", ...LEAD_STATUS_KEYS]);
   });
 
+  it("preserves only safe stage and view selections for list and detail links", () => {
+    const route = "/espace/entreprise/company-slug/leads";
+    const searchParams = {
+      view: ["pipeline", "unexpected"],
+      status: ["qualified", "lost"],
+      search: "private contact name",
+    };
+    const selection = resolveLeadRouteSelection(searchParams);
+    assert.deepEqual(selection, { view: "pipeline", statusFilter: "qualified" });
+    assert.equal(leadRouteHref(route, selection), route + "?view=pipeline&status=qualified");
+    assert.equal(
+      leadRouteHref(route + "/lead-id", selection),
+      route + "/lead-id?view=pipeline&status=qualified",
+    );
+    assert.equal(
+      leadRouteHref(route, resolveLeadRouteSelection({ view: "unexpected", status: "forged" })),
+      route,
+    );
+  });
+
   it("provides complete localized status, source, navigation and empty-state copy", () => {
     for (const locale of ["en", "fr", "ar"] as const) {
       const catalog = messages(locale);
       assert.ok(catalog.provider.nav.leads.length > 0);
       assert.ok(catalog.leadsInbox.heading.length > 0);
       assert.ok(catalog.leadsInbox.emptyTitle.length > 0);
+      for (const key of [
+        "views", "viewInbox", "viewPipeline", "searchLabel", "searchPlaceholder",
+        "clearSearch", "emptySearchTitle", "emptySearchDescription", "emptyStage",
+        "pipelineLabel", "cappedCount", "statusMoved",
+      ]) {
+        const copy = catalog.leadsInbox[key];
+        assert.ok(typeof copy === "string" && copy.trim().length > 0, locale + ": " + key);
+      }
       for (const status of LEAD_STATUS_KEYS) {
         assert.ok(catalog.leadsInbox.status[status]?.length > 0);
         assert.equal(leadStatusLabelKey(status), `status.${status}`);

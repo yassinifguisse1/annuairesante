@@ -1,5 +1,5 @@
 /**
- * Pure display helpers for the Provider Lead Inbox (Step 10.3, read-only).
+ * Display and navigation helpers for the Provider CRM.
  *
  * These map stable Lead enum keys to `leadsInbox` message keys. Enum values are
  * never translated in the database. The arrays mirror the Convex validators in
@@ -29,7 +29,7 @@ export const LEAD_SOURCE_KEYS = [
 ] as const;
 export type LeadSourceKey = (typeof LEAD_SOURCE_KEYS)[number];
 
-/** Filter values for the read-only status filter: every status plus "all". */
+/** Filter values for the status filter: every status plus "all". */
 export const LEAD_STATUS_FILTERS = ["all", ...LEAD_STATUS_KEYS] as const;
 export type LeadStatusFilter = (typeof LEAD_STATUS_FILTERS)[number];
 
@@ -45,6 +45,37 @@ export function resolveLeadStatusFilter(
   return candidate !== undefined && isLeadStatusFilter(candidate)
     ? candidate
     : "all";
+}
+
+export type LeadView = "inbox" | "pipeline";
+
+export type LeadRouteSelection = {
+  statusFilter: LeadStatusFilter;
+  view: LeadView;
+};
+
+export type LeadRouteSearchParams = {
+  status?: string | string[];
+  view?: string | string[];
+};
+
+export function resolveLeadRouteSelection(
+  searchParams: LeadRouteSearchParams,
+): LeadRouteSelection {
+  const { status, view } = searchParams;
+  const viewValue = Array.isArray(view) ? view[0] : view;
+  return {
+    statusFilter: resolveLeadStatusFilter(status),
+    view: viewValue === "pipeline" ? "pipeline" : "inbox",
+  };
+}
+
+export function leadRouteHref(path: string, { statusFilter, view }: LeadRouteSelection): string {
+  const searchParams = new URLSearchParams();
+  if (view === "pipeline") searchParams.set("view", view);
+  if (statusFilter !== "all") searchParams.set("status", statusFilter);
+  const query = searchParams.toString();
+  return query ? path + "?" + query : path;
 }
 
 function isLeadStatusKey(value: string): value is LeadStatusKey {
