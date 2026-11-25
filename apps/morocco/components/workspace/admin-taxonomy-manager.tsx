@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useDeferredValue, useState, type ReactNode } from "react";
 
+import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -80,6 +81,7 @@ export function AdminTaxonomyManager({ section }: { section: TaxonomySection }) 
   const common = useTranslations("adminConfiguration.common");
   const denied = useTranslations("workspace.admin");
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
+  const { isSigningOut } = useAuthTransition();
   return (
     <div className="grid min-w-0 gap-5">
       <AdminPageHeading title={t("title")} description={t("description")} />
@@ -99,7 +101,7 @@ export function AdminTaxonomyManager({ section }: { section: TaxonomySection }) 
           </Link>
         ))}
       </nav>
-      {isLoading ? <p role="status">{common("loading")}</p> : !isAuthenticated ? <p role="alert">{denied("deniedDescription")}</p> :
+      {isLoading || isSigningOut ? <p role="status">{common("loading")}</p> : !isAuthenticated ? <p role="alert">{denied("deniedDescription")}</p> :
         section === "professionSpecialties" ? <CompatibilityList /> : <TaxonomyList key={section} section={section} />}
     </div>
   );

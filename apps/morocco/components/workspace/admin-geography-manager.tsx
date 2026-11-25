@@ -4,6 +4,8 @@ import { useMutation, useQuery } from "convex/react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useDeferredValue, useId, useRef, useState } from "react";
 
+import { useAuthTransition } from "@/components/auth/auth-transition";
+import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { LoadingRegion, TableSkeleton } from "@/components/loading/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,6 +27,7 @@ const rowsPerPage = 20;
 type Section = typeof sections[number];
 type GeographyRow = Doc<"regions"> | Doc<"provincesPrefectures"> | Doc<"cities">;
 type ParentRow = Doc<"regions"> | Doc<"provincesPrefectures">;
+type GeographyProps = { kind: Section; locale: AppLocale };
 
 function isRegion(record: GeographyRow): record is Doc<"regions"> {
   return !("regionId" in record);
@@ -40,7 +43,25 @@ function geographyTarget(record: GeographyRow): GeographyCatalogTarget {
   return { kind: "cities", id: record._id };
 }
 
-export function AdminGeographyManager({ kind, locale }: { kind: Section; locale: AppLocale }) {
+function GeographyResultsLoading() {
+  const t = useTranslations("adminGeography");
+  return (
+    <LoadingRegion label={t("loading")} name="admin-geography-results">
+      <TableSkeleton columns={[{ width: "60%" }, { width: "20%" }, { width: "20%" }]} rows={5} />
+    </LoadingRegion>
+  );
+}
+
+export function AdminGeographyManager(props: GeographyProps) {
+  const admin = useTranslations("workspace.admin");
+  const { isAuthenticated, isLoading } = useResolvedConvexAuth();
+  const { isSigningOut } = useAuthTransition();
+  if (isLoading || isSigningOut) return <GeographyResultsLoading />;
+  if (!isAuthenticated) return <p role="alert">{admin("deniedDescription")}</p>;
+  return <GeographyCatalog {...props} />;
+}
+
+function GeographyCatalog({ kind, locale }: GeographyProps) {
   const t = useTranslations("adminGeography");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<CatalogStatusFilter>("");
@@ -122,9 +143,7 @@ export function AdminGeographyManager({ kind, locale }: { kind: Section; locale:
 
       {catalog?.truncated && <p className="rounded-lg border border-[#ead7b5] bg-[#fff8ea] p-3 text-sm text-[#684309]" role="status">{t("truncated")}</p>}
       {!catalog || !loadedParents ? (
-        <LoadingRegion label={t("loading")} name="admin-geography-results">
-          <TableSkeleton columns={[{ width: "60%" }, { width: "20%" }, { width: "20%" }]} rows={5} />
-        </LoadingRegion>
+        <GeographyResultsLoading />
       ) : catalog.records.length === 0 ? (
         <AdminQueueEmpty description={t("emptyHint")} title={t("empty")} />
       ) : (

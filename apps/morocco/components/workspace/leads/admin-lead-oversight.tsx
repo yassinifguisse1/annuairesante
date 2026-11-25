@@ -6,6 +6,7 @@ import { Filter, Search, X } from "lucide-react";
 import { useDeferredValue, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 
+import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { LoadingRegion, Skeleton, TableSkeleton } from "@/components/loading/skeleton";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import type { AdminLeadFilters, AdminLeadOversightRow } from "@/convex/leads/adm
 import { LEAD_STATUSES, type LeadStatus, type LeadTargetType } from "@/convex/leads/validators";
 import { formatDate, formatNumber, formatPercent } from "@/i18n/format";
 import type { AppLocale } from "@/i18n/locales";
+import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 import { leadCalendarDate, parseLeadLocalDateTime } from "@/lib/lead-calendar";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +61,9 @@ export function AdminLeadOversight({ locale, initialObservedAt }: {
 }) {
   const t = useTranslations("adminLeads");
   const statusText = useTranslations("leadsInbox");
-  const { isAuthenticated } = useResolvedConvexAuth();
+  const { isAuthenticated, isLoading } = useResolvedConvexAuth();
+  const { isSigningOut } = useAuthTransition();
+  const canSubscribe = shouldSubscribeToPrivateQuery({ isAuthenticated, isAuthLoading: isLoading, isSigningOut });
   const today = leadCalendarDate(initialObservedAt);
   const firstDay = offsetDate(today, -29);
   const [applied, setApplied] = useState<{ filters: AdminLeadFilters; observedAt: number }>(() => ({
@@ -80,16 +84,16 @@ export function AdminLeadOversight({ locale, initialObservedAt }: {
   const providerSearch = useDeferredValue(providerTerm.trim());
   const citySearch = useDeferredValue(cityTerm.trim());
   const providers = useQuery(api.leads.adminQueries.searchAdminLeadProviders,
-    isAuthenticated && provider === null && providerSearch.length >= 2
+    canSubscribe && provider === null && providerSearch.length >= 2
       ? { term: providerSearch, ...(targetType === "" ? {} : { targetType }) } : "skip",
   );
   const cities = useQuery(api.leads.adminQueries.searchAdminLeadCities,
-    isAuthenticated && city === null && citySearch.length >= 2
+    canSubscribe && city === null && citySearch.length >= 2
       ? { term: citySearch, locale } : "skip",
   );
-  const stats = useQuery(api.leads.adminQueries.getAdminLeadOversightStats, isAuthenticated ? applied : "skip");
+  const stats = useQuery(api.leads.adminQueries.getAdminLeadOversightStats, canSubscribe ? applied : "skip");
   const page = usePaginatedQuery(api.leads.adminQueries.listAdminLeadOversight,
-    isAuthenticated ? { filters: applied.filters, locale } : "skip",
+    canSubscribe ? { filters: applied.filters, locale } : "skip",
     { initialNumItems: ADMIN_TABLE_PAGE_SIZE },
   );
   const { rows, pagination } = useAdminTablePages(page);
@@ -286,7 +290,7 @@ export function AdminLeadOversight({ locale, initialObservedAt }: {
           <h2 className="text-lg font-semibold" id="admin-lead-detail-heading">{t("detailTitle")}</h2>
           <Button variant="ghost" onClick={() => dialog.current?.close()}><X aria-hidden="true" />{t("close")}</Button>
         </div>
-        {isAuthenticated && selectedLead !== null && <LeadDetail leadId={selectedLead} locale={locale} />}
+        {canSubscribe && selectedLead !== null && <LeadDetail leadId={selectedLead} locale={locale} />}
       </dialog>
     </div>
   );
