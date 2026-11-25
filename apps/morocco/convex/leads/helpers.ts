@@ -119,7 +119,7 @@ export async function requireCompanyLead(
   ctx: DatabaseCtx,
   companyId: Id<"companies">,
   leadId: Id<"leads">,
-): Promise<Doc<"leads">> {
+): Promise<Extract<Doc<"leads">, { targetType: "company" }>> {
   const lead = await ctx.db.get("leads", leadId);
   if (
     lead === null ||
@@ -160,4 +160,18 @@ export function assertLeadPageSize(paginationOpts: { numItems: number }) {
       `Lead pages must request between 1 and ${MAXIMUM_LEAD_PAGE_SIZE} items.`,
     );
   }
+}
+
+/** Resolve an assignment candidate only through an active membership in the exact Company. */
+export async function resolveCompanyLeadMember(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+  membership: Doc<"companyMembers"> | null,
+) {
+  if (membership === null || membership.companyId !== companyId || membership.status !== "active") {
+    return null;
+  }
+  const user = await ctx.db.get("countryUsers", membership.countryUserId);
+  if (user === null || user.status !== "active") return null;
+  return { memberId: membership._id, displayName: user.displayName, role: membership.role };
 }

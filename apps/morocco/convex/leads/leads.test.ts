@@ -3,6 +3,7 @@
 import type { FunctionReturnType } from "convex/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { leadCalendarDate } from "../../lib/lead-calendar";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { RoleKey } from "../authorization/catalog";
@@ -1277,5 +1278,399 @@ describe("Provider CRM search and counts", () => {
     expect(counts.counts.new).toEqual({ count: 150, capped: true });
     expect(counts.counts.contacted).toEqual({ count: 1, capped: false });
     expect(counts.total).toEqual({ count: 151, capped: true });
+  });
+});
+
+describe("Private Lead Notes", () => {
+  it.each(["professional", "company"] as const)(
+    "lets an owner and manager share notes on a %s Lead with server timestamps",
+    async (kind) => {
+      const t = createConvexTest(schema);
+      const owner = await createUser(t, "notes-owner@example.ma");
+      const manager = await createUser(t, "notes-manager@example.ma");
+      const provider: LeadProviderRef = kind === "professional"
+        ? { kind, id: await createProfessional(t, "notes-practice") }
+        : { kind, id: await createCompany(t, "notes-business") };
+      const leadId = provider.kind === "professional"
+        ? await insertProfessionalLead(t, provider.id)
+        : await insertCompanyLead(t, provider.id);
+
+      for (const [member, role] of [[owner, "owner"], [manager, "manager"]] as const) {
+        if (provider.kind === "professional") {
+          await addProfessionalMember(t, provider.id, member.countryUser._id, role);
+        } else {
+          await addCompanyMember(t, provider.id, member.countryUser._id, role);
+        }
+      }
+
+      const scope = { provider, leadId };
+      const list = () => owner.authenticated.query(api.leads.notes.listLeadNotes, {
+        ...scope, paginationOpts: PAGE,
+      });
+      expect((await list()).page).toEqual([]);
+      const createdAt = Date.now();
+      const updatedAt = createdAt + 1000;
+      const clock = vi.spyOn(Date, "now");
+      try {
+        clock.mockReturnValue(createdAt);
+        const noteId = await manager.authenticated.mutation(api.leads.notes.addLeadNote, {
+          ...scope,
+          body: "  Called back.\r\nShared opening hours.  ",
+        });
+        const original = {
+          id: noteId, body: "Called back.\nShared opening hours.",
+          authorDisplayName: manager.countryUser.displayName, createdAt,
+          updatedAt: createdAt, revision: 1,
+        };
+        expect((await list()).page).toEqual([original]);
+
+        const noteScope = { ...scope, noteId, expectedRevision: 1 };
+        clock.mockReturnValue(updatedAt);
+        await owner.authenticated.mutation(api.leads.notes.updateLeadNote, {
+          ...noteScope, body: "Shared opening hours by phone.",
+        });
+        expect((await list()).page).toEqual([{
+          ...original, body: "Shared opening hours by phone.", updatedAt, revision: 2,
+        }]);
+
+        await expect(owner.authenticated.mutation(api.leads.notes.removeLeadNote, noteScope))
+          .rejects.toThrow("LEAD_NOTE_CHANGED");
+        await expect(owner.authenticated.mutation(api.leads.notes.updateLeadNote, {
+          ...noteScope, body: "Stale edit",
+        })).rejects.toThrow("LEAD_NOTE_CHANGED");
+        await owner.authenticated.mutation(api.leads.notes.removeLeadNote, {
+          ...noteScope, expectedRevision: 2,
+        });
+        expect((await list()).page).toEqual([]);
+      } finally {
+        clock.mockRestore();
+      }
+    },
+  );
+
+  it("denies all note operations without active owner or manager membership", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "notes-access");
+    const leadId = await insertCompanyLead(t, companyId);
+    const scope = { provider: { kind: "company", id: companyId } as const, leadId };
+    const owner = await createUser(t, "notes-access-owner@example.ma");
+    await addCompanyMember(t, companyId, owner.countryUser._id, "owner");
+    const noteId = await owner.authenticated.mutation(api.leads.notes.addLeadNote, {
+      ...scope, body: "Private information",
+    });
+    const admin = await createAdmin(t, "notes-admin@example.ma");
+    const staff = await createUser(t, "notes-staff@example.ma");
+    const archived = await createUser(t, "notes-archived@example.ma");
+    await addCompanyMember(t, companyId, staff.countryUser._id, "staff");
+    await addCompanyMember(t, companyId, archived.countryUser._id, "manager", "archived");
+
+    for (const [caller, code] of [
+      [admin.authenticated, "FORBIDDEN"],
+      [staff.authenticated, "FORBIDDEN"],
+      [archived.authenticated, "FORBIDDEN"],
+      [t, "UNAUTHENTICATED"],
+    ] as const) {
+      await expect(caller.query(api.leads.notes.listLeadNotes, {
+        ...scope, paginationOpts: PAGE,
+      })).rejects.toThrow(code);
+      await expect(caller.mutation(api.leads.notes.addLeadNote, {
+        ...scope, body: "Unauthorized",
+      })).rejects.toThrow(code);
+      await expect(caller.mutation(api.leads.notes.updateLeadNote, {
+        ...scope, noteId, expectedRevision: 1, body: "Unauthorized",
+      })).rejects.toThrow(code);
+      await expect(caller.mutation(api.leads.notes.removeLeadNote, {
+        ...scope, noteId, expectedRevision: 1,
+      })).rejects.toThrow(code);
+    }
+  });
+
+  it("isolates notes by Lead and bounds validation and pagination", async () => {
+    const t = createConvexTest(schema);
+    const professionalId = await createProfessional(t, "notes-scope");
+    const companyId = await createCompany(t, "notes-other-kind");
+    const actor = await createUser(t, "notes-mixed-owner@example.ma");
+    await addProfessionalMember(t, professionalId, actor.countryUser._id, "owner");
+    await addCompanyMember(t, companyId, actor.countryUser._id, "owner");
+    const { authenticated } = actor;
+    const provider = { kind: "professional", id: professionalId } as const;
+    const leadId = await insertProfessionalLead(t, professionalId);
+    const otherLeadId = await insertProfessionalLead(t, professionalId);
+    const companyLeadId = await insertCompanyLead(t, companyId);
+    const scope = { provider, leadId };
+
+    for (const body of [" \n\t ", "x".repeat(2001)]) {
+      await expect(authenticated.mutation(api.leads.notes.addLeadNote, {
+        ...scope, body,
+      })).rejects.toThrow("INVALID_LEAD_NOTE");
+    }
+    const first = await authenticated.mutation(api.leads.notes.addLeadNote, {
+      ...scope, body: "First note",
+    });
+    const second = await authenticated.mutation(api.leads.notes.addLeadNote, {
+      ...scope, body: "Second note",
+    });
+    const page = await authenticated.query(api.leads.notes.listLeadNotes, {
+      ...scope, paginationOpts: { numItems: 1, cursor: null },
+    });
+    expect(page.page.map((note) => note.id)).toEqual([second]);
+    expect(page.isDone).toBe(false);
+    const earlier = await authenticated.query(api.leads.notes.listLeadNotes, {
+      ...scope, paginationOpts: { numItems: 1, cursor: page.continueCursor },
+    });
+    expect(earlier.page.map((note) => note.id)).toEqual([first]);
+    expect((await authenticated.query(api.leads.notes.listLeadNotes, {
+      ...scope, leadId: otherLeadId, paginationOpts: PAGE,
+    })).page).toEqual([]);
+    await expect(authenticated.mutation(api.leads.notes.updateLeadNote, {
+      ...scope, leadId: otherLeadId, noteId: first, expectedRevision: 1, body: "Wrong Lead",
+    })).rejects.toThrow("LEAD_NOTE_NOT_FOUND");
+    await expect(authenticated.mutation(api.leads.notes.removeLeadNote, {
+      provider: { kind: "company", id: companyId },
+      leadId: companyLeadId, noteId: first, expectedRevision: 1,
+    })).rejects.toThrow("LEAD_NOTE_NOT_FOUND");
+    await expect(authenticated.query(api.leads.notes.listLeadNotes, {
+      provider, leadId: companyLeadId, paginationOpts: PAGE,
+    })).rejects.toThrow("LEAD_NOT_FOUND");
+    const detail = await authenticated.query(api.leads.queries.getProfessionalLead, {
+      professionalId, leadId, locale: "en",
+    });
+    expect(detail).not.toHaveProperty("notes");
+  });
+});
+
+describe("Lead Follow-ups", () => {
+  const followUps = api.leads.followUps;
+
+  it.each(["professional", "company"] as const)(
+    "schedules, reschedules, and completes a %s Lead follow-up",
+    async (kind) => {
+      const t = createConvexTest(schema);
+      const { authenticated, countryUser } = await createUser(t, "follow-up-manager@example.ma");
+      const provider: LeadProviderRef = kind === "professional"
+        ? { kind, id: await createProfessional(t, "follow-ups-practice") }
+        : { kind, id: await createCompany(t, "follow-ups-company") };
+      if (provider.kind === "professional") {
+        await addProfessionalMember(t, provider.id, countryUser._id, "manager");
+      } else {
+        await addCompanyMember(t, provider.id, countryUser._id, "owner");
+      }
+
+      const leadId = provider.kind === "professional"
+        ? await insertProfessionalLead(t, provider.id)
+        : await insertCompanyLead(t, provider.id);
+      const scope = { provider, leadId };
+      const list = (completed: boolean) => authenticated.query(followUps.listLeadFollowUps, {
+        ...scope, completed, paginationOpts: PAGE,
+      });
+
+      const followUpId = await authenticated.mutation(followUps.scheduleLeadFollowUp, {
+        ...scope, dueDate: "2026-11-24",
+      });
+      const futureId = await authenticated.mutation(followUps.scheduleLeadFollowUp, {
+        ...scope, dueDate: "2026-11-28",
+      });
+      expect((await list(false)).page.map(({ id }) => id)).toEqual([followUpId, futureId]);
+      expect((await list(true)).page).toEqual([]);
+
+      const original = { ...scope, followUpId, expectedRevision: 1 };
+      await authenticated.mutation(followUps.rescheduleLeadFollowUp, {
+        ...original, dueDate: "2026-12-02",
+      });
+      expect((await list(false)).page).toEqual([
+        { id: futureId, dueDate: "2026-11-28", completedAt: null, revision: 1 },
+        { id: followUpId, dueDate: "2026-12-02", completedAt: null, revision: 2 },
+      ]);
+      await expect(authenticated.mutation(followUps.completeLeadFollowUp, original))
+        .rejects.toThrow("LEAD_FOLLOW_UP_CHANGED");
+
+      const before = Date.now();
+      const latest = { ...original, expectedRevision: 2 };
+      await authenticated.mutation(followUps.completeLeadFollowUp, latest);
+      const result = (await list(true)).page;
+      expect(result).toEqual([
+        { id: followUpId, dueDate: "2026-12-02", completedAt: expect.any(Number), revision: 3 },
+      ]);
+      expect(result[0]?.completedAt).toBeGreaterThanOrEqual(before);
+      expect(result[0]?.completedAt).toBeLessThanOrEqual(Date.now());
+      expect((await list(false)).page.map(({ id }) => id)).toEqual([futureId]);
+
+      await authenticated.mutation(followUps.completeLeadFollowUp, latest);
+      expect((await list(true)).page).toEqual(result);
+      await expect(authenticated.mutation(followUps.rescheduleLeadFollowUp, {
+        ...latest, expectedRevision: 3, dueDate: "2026-12-03",
+      })).rejects.toThrow("LEAD_FOLLOW_UP_COMPLETED");
+    },
+  );
+
+  it("rejects invalid dates and scopes each follow-up to its own Lead", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "follow-ups-privacy");
+    const professionalId = await createProfessional(t, "follow-ups-other");
+    const owner = await createUser(t, "follow-up-owner@example.ma");
+    await addCompanyMember(t, companyId, owner.countryUser._id, "owner");
+    await addProfessionalMember(t, professionalId, owner.countryUser._id, "manager");
+    const provider = { kind: "company", id: companyId } as const;
+    const leadId = await insertCompanyLead(t, companyId);
+    const otherLeadId = await insertCompanyLead(t, companyId);
+    const professionalLeadId = await insertProfessionalLead(t, professionalId);
+    const scope = { provider, leadId };
+    const { authenticated } = owner;
+    for (const dueDate of ["2026-02-29", "2026-02-30", "0000-01-01", "2026-5-01", "2026-11-24T00:00:00Z"]) {
+      await expect(authenticated.mutation(followUps.scheduleLeadFollowUp, { ...scope, dueDate }))
+        .rejects.toThrow("INVALID_LEAD_FOLLOW_UP_DATE");
+    }
+    const followUpId = await authenticated.mutation(followUps.scheduleLeadFollowUp, {
+      ...scope, dueDate: "2028-02-29",
+    });
+    await expect(authenticated.mutation(followUps.rescheduleLeadFollowUp, {
+      provider, leadId: otherLeadId, followUpId, expectedRevision: 1, dueDate: "2028-03-01",
+    })).rejects.toThrow("LEAD_FOLLOW_UP_NOT_FOUND");
+    await expect(authenticated.mutation(followUps.completeLeadFollowUp, {
+      provider: { kind: "professional", id: professionalId },
+      leadId: professionalLeadId, followUpId, expectedRevision: 1,
+    })).rejects.toThrow("LEAD_FOLLOW_UP_NOT_FOUND");
+    await expect(authenticated.query(followUps.listLeadFollowUps, {
+      provider, leadId: professionalLeadId, completed: false, paginationOpts: PAGE,
+    })).rejects.toThrow("LEAD_NOT_FOUND");
+
+    const admin = await createAdmin(t, "follow-up-admin@example.ma");
+    const staff = await createUser(t, "follow-up-staff@example.ma");
+    await addCompanyMember(t, companyId, staff.countryUser._id, "staff");
+    const args = { ...scope, followUpId, expectedRevision: 1 };
+    for (const caller of [admin.authenticated, staff.authenticated]) {
+      await expect(caller.query(followUps.listLeadFollowUps, {
+        ...scope, completed: false, paginationOpts: PAGE,
+      })).rejects.toThrow("FORBIDDEN");
+      await expect(caller.mutation(followUps.scheduleLeadFollowUp, {
+        ...scope, dueDate: "2028-03-01",
+      })).rejects.toThrow("FORBIDDEN");
+      await expect(caller.mutation(followUps.rescheduleLeadFollowUp, {
+        ...args, dueDate: "2028-03-01",
+      })).rejects.toThrow("FORBIDDEN");
+      await expect(caller.mutation(followUps.completeLeadFollowUp, args))
+        .rejects.toThrow("FORBIDDEN");
+    }
+  });
+
+  it("uses the Morocco calendar day at the overdue boundary", () => {
+    expect(leadCalendarDate(Date.parse("2025-12-31T22:59:59Z"))).toBe("2025-12-31");
+    expect(leadCalendarDate(Date.parse("2025-12-31T23:00:00Z"))).toBe("2026-01-01");
+  });
+});
+
+describe("Company Lead Assignment", () => {
+  const assignments = api.leads.assignment;
+
+  it("assigns, reassigns, and unassigns a Company Lead across list and detail projections", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "lead-assignment-team");
+    const leadId = await insertCompanyLead(t, companyId);
+    const owner = await createUser(t, "assignment-owner@example.ma");
+    const manager = await createUser(t, "assignment-manager@example.ma");
+    const staff = await createUser(t, "assignment-staff@example.ma");
+    const ownerMember = await addCompanyMember(t, companyId, owner.countryUser._id, "owner");
+    const managerMember = await addCompanyMember(t, companyId, manager.countryUser._id, "manager");
+    const staffMember = await addCompanyMember(t, companyId, staff.countryUser._id, "staff");
+
+    const roster = await manager.authenticated.query(assignments.listCompanyLeadAssignees, { companyId });
+    expect(roster).toEqual(expect.arrayContaining([
+      { memberId: ownerMember, displayName: owner.countryUser.displayName, role: "owner" },
+      { memberId: managerMember, displayName: manager.countryUser.displayName, role: "manager" },
+      { memberId: staffMember, displayName: staff.countryUser.displayName, role: "staff" },
+    ]));
+    expect(roster).toHaveLength(3);
+
+    const detail = () => owner.authenticated.query(api.leads.queries.getCompanyLead, {
+      companyId, leadId, locale: "fr",
+    });
+    expect(await detail()).not.toHaveProperty("assignment");
+
+    const first = { companyId, leadId, memberId: staffMember, expectedRevision: 0 };
+    await owner.authenticated.mutation(assignments.setCompanyLeadAssignee, first);
+    const current = {
+      revision: 1,
+      assignee: { status: "active", memberId: staffMember, displayName: staff.countryUser.displayName },
+    };
+    expect((await detail()).assignment).toEqual(current);
+    const inbox = await owner.authenticated.query(api.leads.queries.listCompanyLeads, {
+      companyId, locale: "fr", paginationOpts: PAGE,
+    });
+    const lane = await owner.authenticated.query(api.leads.queries.listCompanyLeads, {
+      companyId, status: "new", locale: "fr", paginationOpts: PAGE,
+    });
+    expect(inbox.page[0]?.assignment).toEqual(current);
+    expect(lane.page[0]?.assignment).toEqual(current);
+    await expect(staff.authenticated.query(api.leads.queries.getCompanyLead, {
+      companyId, leadId, locale: "en",
+    })).rejects.toThrow("FORBIDDEN");
+
+    await expect(owner.authenticated.mutation(assignments.setCompanyLeadAssignee, {
+      ...first, memberId: null,
+    })).rejects.toThrow("LEAD_ASSIGNMENT_CHANGED");
+    await manager.authenticated.mutation(assignments.setCompanyLeadAssignee, {
+      ...first, expectedRevision: 1, memberId: ownerMember,
+    });
+    expect((await detail()).assignment).toMatchObject({ revision: 2, assignee: { memberId: ownerMember } });
+    await manager.authenticated.mutation(assignments.setCompanyLeadAssignee, {
+      ...first, expectedRevision: 2, memberId: ownerMember,
+    });
+    expect((await detail()).assignment?.revision).toBe(2);
+
+    await manager.authenticated.mutation(assignments.setCompanyLeadAssignee, {
+      ...first, expectedRevision: 2, memberId: null,
+    });
+    expect((await detail()).assignment).toEqual({ revision: 3, assignee: null });
+  });
+
+  it("only accepts active members of the exact Company and rechecks assignment eligibility on read", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "assignment-access");
+    const otherCompanyId = await createCompany(t, "assignment-other");
+    const owner = await createUser(t, "assignment-active-owner@example.ma");
+    const sales = await createUser(t, "assignment-active-sales@example.ma");
+    const suspended = await createUser(t, "assignment-suspended@example.ma");
+    const archived = await createUser(t, "assignment-archived@example.ma");
+    const outsider = await createUser(t, "assignment-outsider@example.ma");
+    await addCompanyMember(t, companyId, owner.countryUser._id, "owner");
+    const salesMember = await addCompanyMember(t, companyId, sales.countryUser._id, "sales");
+    const suspendedMember = await addCompanyMember(t, companyId, suspended.countryUser._id, "staff");
+    const archivedMember = await addCompanyMember(t, companyId, archived.countryUser._id, "staff", "archived");
+    const outsiderMember = await addCompanyMember(t, otherCompanyId, outsider.countryUser._id, "staff");
+    await t.run((ctx) => ctx.db.patch("countryUsers", suspended.countryUser._id, { status: "suspended" }));
+
+    const leadId = await insertCompanyLead(t, companyId);
+    const scope = { companyId, leadId, expectedRevision: 0 };
+    const roster = await owner.authenticated.query(assignments.listCompanyLeadAssignees, { companyId });
+    expect(roster.map(({ role }) => role)).toEqual(["owner", "sales"]);
+    for (const memberId of [suspendedMember, archivedMember, outsiderMember]) {
+      await expect(owner.authenticated.mutation(assignments.setCompanyLeadAssignee, {
+        ...scope, memberId,
+      })).rejects.toThrow("LEAD_ASSIGNEE_UNAVAILABLE");
+    }
+    const admin = await createAdmin(t, "assignment-admin@example.ma");
+    for (const caller of [sales.authenticated, outsider.authenticated, admin.authenticated]) {
+      await expect(caller.query(assignments.listCompanyLeadAssignees, { companyId })).rejects.toThrow("FORBIDDEN");
+      await expect(caller.mutation(assignments.setCompanyLeadAssignee, {
+        ...scope, memberId: salesMember,
+      })).rejects.toThrow("FORBIDDEN");
+    }
+    const otherLeadId = await insertCompanyLead(t, otherCompanyId);
+    const professionalId = await createProfessional(t, "assignment-professional");
+    const professionalLeadId = await insertProfessionalLead(t, professionalId);
+    for (const invalidLeadId of [otherLeadId, professionalLeadId]) {
+      await expect(owner.authenticated.mutation(assignments.setCompanyLeadAssignee, {
+        ...scope, leadId: invalidLeadId, memberId: salesMember,
+      })).rejects.toThrow("LEAD_NOT_FOUND");
+    }
+
+    await owner.authenticated.mutation(assignments.setCompanyLeadAssignee, { ...scope, memberId: salesMember });
+    const detail = () => owner.authenticated.query(api.leads.queries.getCompanyLead, { companyId, leadId, locale: "ar" });
+    await t.run((ctx) => ctx.db.patch("companyMembers", salesMember, { status: "archived" }));
+    expect((await detail()).assignment).toEqual({ revision: 1, assignee: { status: "inactive" } });
+    await owner.authenticated.mutation(assignments.setCompanyLeadAssignee, {
+      ...scope, expectedRevision: 1, memberId: null,
+    });
+    expect((await detail()).assignment).toEqual({ revision: 2, assignee: null });
   });
 });

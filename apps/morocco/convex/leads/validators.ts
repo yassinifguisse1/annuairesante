@@ -95,6 +95,43 @@ export const LEAD_SOURCES: readonly LeadSource[] = [
   "other",
 ] as const;
 
+export const LEAD_NOTE_MAX_LENGTH = 2_000;
+
+export const leadNoteFields = {
+  leadId: v.id("leads"),
+  body: v.string(),
+  authorCountryUserId: v.id("countryUsers"),
+  authorDisplayName: v.string(),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+  revision: v.number(),
+};
+
+export const leadNoteDtoValidator = v.object({
+  id: v.id("leadNotes"),
+  body: leadNoteFields.body,
+  authorDisplayName: leadNoteFields.authorDisplayName,
+  createdAt: leadNoteFields.createdAt,
+  updatedAt: leadNoteFields.updatedAt,
+  revision: leadNoteFields.revision,
+});
+export type LeadNoteDto = Infer<typeof leadNoteDtoValidator>;
+
+export const leadFollowUpFields = {
+  leadId: v.id("leads"),
+  dueDate: v.string(),
+  completedAt: v.union(v.number(), v.null()),
+  revision: v.number(),
+};
+
+export const leadFollowUpDtoValidator = v.object({
+  id: v.id("leadFollowUps"),
+  dueDate: leadFollowUpFields.dueDate,
+  completedAt: leadFollowUpFields.completedAt,
+  revision: leadFollowUpFields.revision,
+});
+export type LeadFollowUpDto = Infer<typeof leadFollowUpDtoValidator>;
+
 // Fields shared by both target variants. `contactEmailNormalized` is reserved
 // (kept separate from the submitted display value) for future duplicate/spam
 // detection in Step 10.2; Step 10.1 never writes it.
@@ -115,6 +152,29 @@ const leadSharedFields = {
   updatedAt: v.number(),
 };
 
+const companyLeadMemberIdValidator = v.id("companyMembers");
+
+export const companyLeadAssignmentValidator = v.object({
+  memberId: v.union(companyLeadMemberIdValidator, v.null()),
+  revision: v.number(),
+});
+
+const leadAssigneeValidator = v.union(
+  v.object({
+    status: v.literal("active"),
+    memberId: companyLeadMemberIdValidator,
+    displayName: v.string(),
+  }),
+  v.object({ status: v.literal("inactive") }),
+  v.null(),
+);
+
+const leadAssignmentDtoValidator = v.object({
+  assignee: leadAssigneeValidator,
+  revision: companyLeadAssignmentValidator.fields.revision,
+});
+export type LeadAssignmentDto = Infer<typeof leadAssignmentDtoValidator>;
+
 export const leadDocumentValidator = v.union(
   v.object({
     targetType: v.literal("professional"),
@@ -124,6 +184,7 @@ export const leadDocumentValidator = v.union(
   v.object({
     targetType: v.literal("company"),
     companyId: v.id("companies"),
+    assignment: v.optional(companyLeadAssignmentValidator),
     ...leadSharedFields,
   }),
 );
@@ -159,6 +220,7 @@ export const leadDtoValidator = v.object({
     city: v.union(leadCatalogRefValidator, v.null()),
   }),
   requesterIsAuthenticated: v.boolean(),
+  assignment: v.optional(leadAssignmentDtoValidator),
   status: leadStatusValidator,
   createdAt: v.number(),
   updatedAt: v.number(),

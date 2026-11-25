@@ -6,6 +6,7 @@ import { useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { LeadAssigneeName } from "@/components/workspace/leads/company-lead-assignment";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
 import { LeadStatusControl } from "@/components/workspace/leads/lead-status-control";
 import { useProviderLeadPage } from "@/components/workspace/leads/use-provider-lead-page";
@@ -189,6 +190,12 @@ function PipelineLeadCard({
         >
           <bdi>{formatDate(lead.createdAt, locale, { dateStyle: "medium", timeZone: countryConfig.timeZone })}</bdi>
         </time>
+        {provider.kind === "company" && (
+          <p className="text-xs leading-relaxed text-[#50676b]">
+            <span className="font-semibold">{t("assignment.assignee")}</span>{" · "}
+            <LeadAssigneeName assignment={lead.assignment} />
+          </p>
+        )}
         <div className="border-t border-[#e4ede8] pt-2">
           <LeadStatusControl compact lead={lead} onUpdated={onUpdated} provider={provider} />
         </div>

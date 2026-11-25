@@ -2,7 +2,12 @@ import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-import { leadDocumentValidator, leadStatusEventFields } from "./leads/validators";
+import {
+  leadDocumentValidator,
+  leadFollowUpFields,
+  leadNoteFields,
+  leadStatusEventFields,
+} from "./leads/validators";
 
 import {
   countryUserStatusValidator,
@@ -679,6 +684,12 @@ export default defineSchema({
 
   leadStatusEvents: defineTable(leadStatusEventFields)
     .index("by_lead_and_created_at", ["leadId", "createdAt"]),
+
+  leadNotes: defineTable(leadNoteFields)
+    .index("by_lead_and_created_at", ["leadId", "createdAt"]),
+
+  leadFollowUps: defineTable(leadFollowUpFields)
+    .index("by_lead_and_completed_at_and_due_date", ["leadId", "completedAt", "dueDate"]),
 
   // Step 10.2 anti-abuse — kept separate from the canonical Lead record.
   // Fixed-window counters keyed by a non-PII abuse key (account / target).

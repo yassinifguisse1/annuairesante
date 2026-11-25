@@ -7,6 +7,9 @@ import type { ComponentType, ReactNode } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DashboardHeading } from "@/components/workspace/dashboard-section";
+import { CompanyLeadAssignment } from "@/components/workspace/leads/company-lead-assignment";
+import { LeadFollowUps } from "@/components/workspace/leads/lead-follow-ups";
+import { LeadNotes } from "@/components/workspace/leads/lead-notes";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
 import { LeadStatusControl } from "@/components/workspace/leads/lead-status-control";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
@@ -72,6 +75,15 @@ export function LeadDetailView({
         </LeadDetailCard>
 
         <div className="grid content-start gap-5">
+          {provider.kind === "company" && (
+            <CompanyLeadAssignment
+              assignment={lead.assignment}
+              companyId={provider.id}
+              key={lead.id}
+              leadId={lead.id}
+            />
+          )}
+
           <LeadDetailCard icon={UserRound} title={t("contact")}>
             <dl className="grid gap-4 text-sm">
               <DetailRow label={t("email")} value={lead.contactEmail} />
@@ -117,6 +129,8 @@ export function LeadDetailView({
           ) : null}
         </div>
       </div>
+      <LeadFollowUps key={`follow-ups-${lead.id}`} leadId={lead.id} provider={provider} />
+      <LeadNotes key={lead.id} leadId={lead.id} provider={provider} />
       <LeadStatusHistory leadId={lead.id} provider={provider} />
     </div>
   );

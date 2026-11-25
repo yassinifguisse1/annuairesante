@@ -7,6 +7,7 @@ import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardFooter, CardTitle } from "@/components/ui/card";
+import { LeadAssigneeName } from "@/components/workspace/leads/company-lead-assignment";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
 import { useProviderLeadPage } from "@/components/workspace/leads/use-provider-lead-page";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
@@ -22,6 +23,7 @@ const column = createColumnHelper<LeadDto>();
 const columnClasses = {
   contactName: "w-full md:w-[45%]",
   status: "whitespace-nowrap md:w-[13%]",
+  assignment: "hidden min-w-28 md:table-cell",
   source: "hidden whitespace-nowrap md:table-cell md:w-[17%]",
   createdAt: "hidden whitespace-nowrap md:table-cell md:w-[17%]",
   actions: "w-px text-end",
@@ -54,6 +56,7 @@ export function LeadInboxView({
   const locale = useLocale();
   const selectedStatus = statusFilter === "all" ? undefined : statusFilter;
   const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, selectedStatus, search, INBOX_PAGE_SIZE);
+  const isCompany = provider.kind === "company";
   const loading = paginationStatus === "LoadingFirstPage";
   const loadingMore = paginationStatus === "LoadingMore";
 
@@ -69,6 +72,12 @@ export function LeadInboxView({
             </p>
           )}
           <p className="mt-0.5 line-clamp-1 text-xs wrap-anywhere text-[#50676b]" dir="auto">{row.original.message}</p>
+          {isCompany && (
+            <div className="mt-1.5 text-xs text-[#50676b] md:hidden">
+              <span className="font-semibold">{t("assignment.assignee")}</span>{" · "}
+              <LeadAssigneeName assignment={row.original.assignment} />
+            </div>
+          )}
           <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-xs text-[#50676b] md:hidden">
             <LeadDate locale={locale} value={row.original.createdAt} />
             <span aria-hidden="true">·</span>
@@ -81,6 +90,10 @@ export function LeadInboxView({
       header: t("statusLabel"),
       cell: ({ getValue }) => <LeadStatusBadge status={getValue()} />,
     }),
+    ...(isCompany ? [column.accessor("assignment", {
+      header: t("assignment.assignee"),
+      cell: ({ getValue }) => <LeadAssigneeName assignment={getValue()} />,
+    })] : []),
     column.accessor("source", {
       header: t("sourceLabel"),
       cell: ({ getValue }) => <span className="text-[#50676b]">{t(leadSourceLabelKey(getValue()) as never)}</span>,
@@ -104,7 +117,7 @@ export function LeadInboxView({
         </Link>
       ),
     }),
-  ], [buildDetailHref, locale, t]);
+  ], [buildDetailHref, isCompany, locale, t]);
 
   // Convex supplies the ordered and filtered pages.
   // eslint-disable-next-line react-hooks/incompatible-library

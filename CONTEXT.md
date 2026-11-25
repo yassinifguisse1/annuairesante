@@ -310,7 +310,11 @@ _Avoid_: Global Lead inbox, public CRM, Admin fallback, Company sales/staff acce
 
 **Provider Lead Pipeline**:
 The private board that groups a single Provider's Leads by their current status. The Inbox, Pipeline, and Lead Detail all read the same Lead records. A status change records the previous and next status, the acting Country User, and the server time in a private Lead history entry.
-_Avoid_: Separate Pipeline records, Admin fallback, Company assignment, client-supplied actor or timestamp
+_Avoid_: Separate Pipeline records, Admin fallback, client-supplied actor or timestamp
+
+**Company Lead Assignment**:
+An optional reference on a Company Lead to one active membership of that Company. Its owners and managers can set, replace, or clear the assignment in Lead Detail. The Inbox, Pipeline, and Lead Detail show the same assignment. Assignment grants no CRM access.
+_Avoid_: Professional Lead assignment, cross-Company assignment, permissions derived from assignment
 
 **Editorial Content**:
 The stable, language-neutral Morocco Guide identity with one Public Slug and one

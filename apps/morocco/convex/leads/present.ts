@@ -1,7 +1,8 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { getLocalizedName, type AppLocale } from "../localization";
-import type { LeadDto } from "./validators";
+import { resolveCompanyLeadMember } from "./helpers";
+import type { LeadAssignmentDto, LeadDto } from "./validators";
 
 type DatabaseCtx = QueryCtx | MutationCtx;
 
@@ -28,12 +29,30 @@ async function catalogRef(
   return await pending;
 }
 
+async function presentAssignment(
+  ctx: DatabaseCtx,
+  lead: Doc<"leads">,
+): Promise<LeadAssignmentDto | undefined> {
+  if (lead.targetType !== "company" || lead.assignment === undefined) return undefined;
+  const { memberId, revision } = lead.assignment;
+  if (memberId === null) return { assignee: null, revision };
+
+  const membership = await ctx.db.get("companyMembers", memberId);
+  const member = await resolveCompanyLeadMember(ctx, lead.companyId, membership);
+  return {
+    assignee: member
+      ? { status: "active", memberId: member.memberId, displayName: member.displayName }
+      : { status: "inactive" },
+    revision,
+  };
+}
+
 /**
  * Project a stored Lead into the private Provider CRM DTO. Exposes operational
  * data only: contact snapshot, message, attribution, resolved context names,
  * status, and timestamps. It intentionally omits `requesterCountryUserId`
  * (surfacing only the derived `requesterIsAuthenticated` presence),
- * `contactEmailNormalized`, and every identity/membership/authorization field.
+ * `contactEmailNormalized`, and Country User identities.
  */
 export async function presentLead(
   ctx: DatabaseCtx,
@@ -42,7 +61,7 @@ export async function presentLead(
   locale: AppLocale,
   catalogCache?: CatalogRefCache,
 ): Promise<LeadDto> {
-  const [service, equipmentType, city] = await Promise.all([
+  const [service, equipmentType, city, assignment] = await Promise.all([
     catalogRef(ctx, "services", lead.serviceId, locale, catalogCache),
     catalogRef(
       ctx,
@@ -52,6 +71,7 @@ export async function presentLead(
       catalogCache,
     ),
     catalogRef(ctx, "cities", lead.cityId, locale, catalogCache),
+    presentAssignment(ctx, lead),
   ]);
 
   return {
@@ -66,6 +86,7 @@ export async function presentLead(
     sourcePath: lead.sourcePath ?? null,
     context: { service, equipmentType, city },
     requesterIsAuthenticated: lead.requesterCountryUserId !== undefined,
+    ...(assignment === undefined ? {} : { assignment }),
     status: lead.status,
     createdAt: lead.createdAt,
     updatedAt: lead.updatedAt,

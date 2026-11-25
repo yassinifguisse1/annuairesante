@@ -888,6 +888,25 @@ status, including Leads created before this change. Counts are exact through
 150 per stage and return a lower bound above it.
 No Lead contact data or status history appears in a public projection.
 
+`leads/notes` rechecks the same Provider and Lead access for every operation.
+Notes are paginated by Lead and stored as plain text up to 2,000 characters.
+The server records the original author and creation and edit timestamps.
+The private note projection exposes the author's display name and timestamps.
+An edit or removal checks the revision the caller saw before changing the note.
+
+`leads/followUps` uses the same Lead-level authorization. Follow-ups store a
+calendar due date, a revision, and the server completion timestamp. Open
+follow-ups are indexed by due date and completed follow-ups by completion time.
+Lead Detail compares the due date against the current Morocco calendar day.
+Rescheduling and completing an open follow-up check the current revision.
+
+`leads/assignment` authorizes owners and managers of the exact Company.
+The roster returns active membership references, display names, and roles.
+A Company Lead stores a nullable membership reference and revision. The
+mutation rechecks the candidate's active membership and Country User status.
+Lead list and detail projections show an inactive assignment when the
+referenced member loses eligibility. Assignment confers no Lead permissions.
+
 ## Editorial content domain (Step 11.2)
 
 The `editorial*` tables normalize stable Content, independent locale lifecycle,

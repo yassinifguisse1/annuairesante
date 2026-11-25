@@ -80,7 +80,21 @@ matching Provider membership are denied. Lead routes inherit `noindex,
 nofollow` and never include contact data in URLs or metadata. The CRM
 supports French, Arabic (RTL), and English.
 
-Notes, follow-ups, Company assignment, and Admin Lead oversight are deferred.
+Lead Detail includes private notes. Active owners and managers of the exact
+Provider can add, edit, and remove its notes. Each note shows the original
+author and the times it was added and last edited.
+
+Lead Detail also lets owners and managers schedule, reschedule, and complete
+follow-ups. Open follow-ups become overdue after their due date in the Morocco
+time zone. Completed follow-ups stay visible in their own list.
+
+Company owners and managers can assign, reassign, or unassign Leads from Lead
+Detail. Active Company members with active Country User accounts can be
+selected. The Inbox, Pipeline, and Detail show the current assignee. A member
+who loses eligibility appears as an inactive assignee until the assignment is
+reviewed. Assignment grants no CRM permissions.
+
+Admin Lead oversight is deferred.
 
 ## Public Lead submission (Step 10.2)
 
