@@ -28,6 +28,7 @@ const permissionLabels = {
   "platform.audit.read": "readAudit",
   "admin.providers.review": "reviewProviders",
   "admin.verification.review": "reviewVerification",
+  "admin.leads.review": "reviewLeadOversight",
   "geography.manage": "manageGeography",
   "taxonomy.manage": "manageTaxonomies",
   "professionals.manage": "manageProfessionals",

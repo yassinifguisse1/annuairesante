@@ -28,7 +28,12 @@ export const ADMIN_REVIEW_MODULES = {
 const overview = { key: "overview", href: pathnames.workspace.admin } as const;
 const activity = { key: "activity", href: pathnames.workspaceAdminActivity } as const;
 const team = { key: "teamAccess", href: pathnames.workspaceAdminTeam } as const;
-const modules = Object.values(ADMIN_REVIEW_MODULES);
+const modules = [
+  ...Object.values(ADMIN_REVIEW_MODULES),
+  { key: "leads", href: pathnames.workspaceAdminLeads, permission: "admin.leads.review" },
+  { key: "geography", href: pathnames.workspaceAdminGeography, permission: "geography.manage" },
+  { key: "taxonomies", href: pathnames.workspaceAdminTaxonomies, permission: "taxonomy.manage" },
+] as const;
 
 export type AdminNavigationItem = typeof overview | typeof activity | typeof team | (typeof modules)[number];
 

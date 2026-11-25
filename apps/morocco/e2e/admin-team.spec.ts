@@ -43,6 +43,22 @@ test("Platform Owner grants and removes Morocco administrative access", async ({
     const workerNav = worker.getByRole("navigation", { name: en.workspace.admin.dashboard.navigation });
     await expect(workerNav.getByRole("link", { name: en.workspace.admin.sections.claims })).toBeVisible();
     await expect(workerNav.getByRole("link", { name: en.adminTeam.title })).toHaveCount(0);
+    const sections = en.workspace.admin.sections;
+    for (const name of [sections.leads, sections.geography, sections.taxonomies]) {
+      await expect(workerNav.getByRole("link", { name, exact: true })).toHaveCount(0);
+    }
+    for (const route of ["leads", "geographie", "taxonomies"]) {
+      await worker.goto(`/en/espace/admin/${route}`);
+      await expect(worker).toHaveURL("/en/espace/admin");
+    }
+
+    await page.getByRole("checkbox", { name: en.adminTeam.permission.reviewLeadOversight }).check();
+    await page.getByRole("button", { name: en.adminTeam.save }).click();
+    await expect(page.getByText(en.adminTeam.saved)).toBeVisible();
+    await worker.reload();
+    await workerNav.getByRole("link", { name: sections.leads, exact: true }).click();
+    await expect(worker).toHaveURL("/en/espace/admin/leads");
+    await expect(worker.getByRole("heading", { name: sections.leads, exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: en.adminTeam.clear }).click();
     await page.getByRole("button", { name: en.adminTeam.save }).click();

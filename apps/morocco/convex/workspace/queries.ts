@@ -256,6 +256,9 @@ export const resolveAuthorizedPostLoginDestination = query({
       verification: "admin.verification.review",
       claims: "claims.manage",
       companies: "companies.publish",
+      leads: "admin.leads.review",
+      geography: "geography.manage",
+      taxonomies: "taxonomy.manage",
       portal: null,
       professionals: null,
     } as const;

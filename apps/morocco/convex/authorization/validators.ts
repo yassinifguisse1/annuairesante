@@ -16,6 +16,7 @@ export const delegableAdministrativeRoleKeyValidator = v.union(
 export const delegableAdministrativePermissionKeyValidator = v.union(
   v.literal("admin.providers.review"),
   v.literal("admin.verification.review"),
+  v.literal("admin.leads.review"),
   v.literal("geography.manage"),
   v.literal("taxonomy.manage"),
   v.literal("professionals.manage"),

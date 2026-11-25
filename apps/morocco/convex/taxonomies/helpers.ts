@@ -3,6 +3,7 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { REVIEWED_EQUIPMENT_TYPES, REVIEWED_SERVICES, REVIEWED_SPECIALTIES } from "./data/reviewed";
 import type { TaxonomyStatus } from "./validators";
 
 type DatabaseCtx = QueryCtx | MutationCtx;
@@ -502,18 +503,104 @@ export async function assertServiceCanBeArchived(
   ctx: DatabaseCtx,
   serviceId: Id<"services">,
 ) {
-  const professionalAssignment = await ctx.db
-    .query("professionalServices")
-    .withIndex("by_service_and_status", (index) =>
-      index.eq("serviceId", serviceId).eq("status", "active"),
-    )
-    .take(1);
-  if (professionalAssignment.length > 0) {
+  const [professionalAssignment, companyAssignment] = await Promise.all([
+    ctx.db.query("professionalServices").withIndex("by_service_and_status", (index) =>
+      index.eq("serviceId", serviceId).eq("status", "active")).first(),
+    ctx.db.query("companyServices").withIndex("by_service_and_status", (index) =>
+      index.eq("serviceId", serviceId).eq("status", "active")).first(),
+  ]);
+  if (professionalAssignment) {
     taxonomyError(
       "ACTIVE_PROFESSIONAL_SERVICES",
       "Archive active Professional service assignments first.",
     );
   }
+  if (companyAssignment) {
+    taxonomyError("ACTIVE_COMPANY_SERVICES", "This service has active Company assignments.");
+  }
+}
+
+export async function assertCompanyCategoryCanBeDisabled(ctx: DatabaseCtx, categoryId: Id<"companyCategories">) {
+  const assignment = await ctx.db.query("companyCategoryLinks").withIndex("by_category_and_status", (index) =>
+    index.eq("companyCategoryId", categoryId).eq("status", "active")).first();
+  if (assignment) taxonomyError("ACTIVE_COMPANY_CATEGORIES", "This category has active Company assignments.");
+}
+
+export async function assertEquipmentTypeCanBeDisabled(ctx: DatabaseCtx, equipmentTypeId: Id<"equipmentTypes">) {
+  const assignment = await ctx.db.query("companyEquipment").withIndex("by_equipment_type_and_status", (index) =>
+    index.eq("equipmentTypeId", equipmentTypeId).eq("status", "active")).first();
+  if (assignment) taxonomyError("ACTIVE_COMPANY_EQUIPMENT", "This equipment type has active Company assignments.");
+}
+
+export async function assertCompatibilityCanBeDisabled(ctx: DatabaseCtx, relationship: Doc<"professionSpecialties">) {
+  const assignment = await ctx.db.query("professionalSpecialties").withIndex("by_profession_and_specialty_and_status", (index) => index
+    .eq("professionId", relationship.professionId).eq("specialtyId", relationship.specialtyId).eq("status", "active")).first();
+  if (assignment) taxonomyError("ACTIVE_PROFESSIONAL_SPECIALTIES", "This compatibility relationship has active Professional assignments.");
+}
+
+const reviewedRouteRecords = {
+  specialty: REVIEWED_SPECIALTIES,
+  service: REVIEWED_SERVICES,
+  equipment_type: REVIEWED_EQUIPMENT_TYPES,
+} satisfies Record<string, ReadonlyArray<{ slug: string }>>;
+
+type EditorialTaxonomyType =
+  | keyof typeof reviewedRouteRecords
+  | "profession"
+  | "service_category"
+  | "company_category"
+  | "equipment_category";
+
+async function editorialDiscoveryReferences(ctx: DatabaseCtx, type: EditorialTaxonomyType, id: string, limit: number) {
+  const links = ctx.db.query("editorialDiscoveryLinks");
+  switch (type) {
+    case "specialty": {
+      const specialtyId = ctx.db.normalizeId("specialties", id);
+      return specialtyId ? await links.withIndex("by_target_specialty", (index) =>
+        index.eq("target.specialtyId", specialtyId)).take(limit) : [];
+    }
+    case "service": {
+      const serviceId = ctx.db.normalizeId("services", id);
+      return serviceId ? await links.withIndex("by_target_service", (index) =>
+        index.eq("target.serviceId", serviceId)).take(limit) : [];
+    }
+    case "equipment_type": {
+      const equipmentTypeId = ctx.db.normalizeId("equipmentTypes", id);
+      return equipmentTypeId ? await links.withIndex("by_target_equipment_type", (index) =>
+        index.eq("target.equipmentTypeId", equipmentTypeId)).take(limit) : [];
+    }
+    default:
+      return [];
+  }
+}
+
+export async function loadEditorialTaxonomyReferences(
+  ctx: DatabaseCtx,
+  type: EditorialTaxonomyType,
+  record: { _id: string; slug: string },
+  limit: number,
+) {
+  const [relations, discoveryLinks] = await Promise.all([
+    ctx.db.query("editorialEntityRelations").withIndex("by_target_key", (index) =>
+      index.eq("targetKey", `${type}:${record.slug}`)).take(limit),
+    editorialDiscoveryReferences(ctx, type, record._id, limit),
+  ]);
+  return [...relations, ...discoveryLinks];
+}
+
+export async function assertTaxonomyHasNoPublicReferences(
+  ctx: DatabaseCtx,
+  type: EditorialTaxonomyType,
+  record: { _id: string; slug: string; status: TaxonomyStatus },
+) {
+  // These reviewed public landing pages exist independently of current Provider coverage.
+  const routeRecords: ReadonlyArray<{ slug: string }> =
+    type === "specialty" || type === "service" || type === "equipment_type" ? reviewedRouteRecords[type] : [];
+  if (record.status === "active" && routeRecords.some(({ slug }) => slug === record.slug)) {
+    taxonomyError("PROTECTED_PUBLIC_TAXONOMY", "This record supports an established public directory URL.");
+  }
+  const references = await loadEditorialTaxonomyReferences(ctx, type, record, 1);
+  if (references.length > 0) taxonomyError("REFERENCED_TAXONOMY", "This record has editorial references.");
 }
 
 export async function assertServiceCategoryHasNoActiveServices(

@@ -198,6 +198,23 @@ No mutation accepts a country code. This deployment is already bounded to
 Morocco, so an active Morocco profile plus local authorization grants represents
 Morocco access.
 
+## Admin Lead Oversight and directory catalogs
+
+`admin.leads.review` gates the Admin read model and route. Lead Oversight uses
+the Morocco Lead lifecycle, recorded attribution and aggregate outcomes. Its
+validated projection excludes customer identity and contact channels' values,
+enquiry text, private notes, and follow-up content. Provider CRM access remains
+governed by Provider membership and, for Company Sales members, assignment.
+
+On an existing Morocco environment, run the existing idempotent authorization
+seed after syncing the functions to add this permission to the catalog and
+standard role mappings. Platform Owners can also grant it through Team &
+Permissions. Use `geography.manage` and `taxonomy.manage` for their respective
+catalogs. Admin catalog updates retain stable IDs and slugs. Geography permits
+parent corrections only for unreferenced records outside the reviewed public
+catalog. Deactivation checks existing references, and the catalog editors offer
+no hard deletion.
+
 ## Morocco geography
 
 The app-local geography hierarchy is Region → Province / Prefecture → City →

@@ -105,8 +105,6 @@ Invitees sign in with an email code sent to the invited address and then
 accept the invitation. They can use **Sign in with an email code** to return
 to that account later.
 
-Admin Lead oversight is deferred.
-
 ## Administration Team & Permissions
 
 Open **Team & Permissions** from the Morocco Administration sidebar as a
@@ -115,6 +113,14 @@ reference from **Account Settings**. Select the administrative roles and
 direct permissions, then save. The member view shows effective permissions
 from both sources. Clearing and saving the grants removes Administration
 access for that account. Administrative invitation email delivery is deferred.
+
+## Administration Lead Oversight and directory catalogs
+
+- **Lead Oversight** at `/{locale}/espace/admin/leads` requires `admin.leads.review`. It shows enquiry volumes, statuses, conversion, and unattended Leads using a dedicated read-only projection. City refers to the Lead's recorded discovery context. A Lead still marked New after 24 hours is unattended, and conversion compares Won with the total of Won and Lost.
+- **Geography** at `/{locale}/espace/admin/geographie` requires `geography.manage`. It manages Regions, Provinces and Prefectures, and Cities.
+- **Taxonomies** at `/{locale}/espace/admin/taxonomies` requires `taxonomy.manage`. It manages Professions, Specialties and their compatibility, Company Categories, Service Categories and Services, and Equipment Categories and Equipment Types.
+
+Catalog managers use the same canonical records as the public directories and Provider settings. Edited labels can differ by language. Existing identifiers and Public Slugs stay stable, and availability changes are guarded by usage and relationships. See the [Convex module notes](convex/README.md#admin-lead-oversight-and-directory-catalogs) for access and rollout details.
 
 ## Public Lead submission (Step 10.2)
 

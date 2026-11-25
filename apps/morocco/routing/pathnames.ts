@@ -35,6 +35,9 @@ export const pathnames = {
   workspaceAdminProfessionalDetail: (slug: string) =>
     `/espace/admin/professionnels/${slug}`,
   workspaceAdminCompanies: "/espace/admin/entreprises",
+  workspaceAdminLeads: "/espace/admin/leads",
+  workspaceAdminGeography: "/espace/admin/geographie",
+  workspaceAdminTaxonomies: "/espace/admin/taxonomies",
   workspaceAdminTeam: "/espace/admin/equipe",
   workspaceAdminCompanyDetail: (slug: string) =>
     `/espace/admin/entreprises/${slug}`,

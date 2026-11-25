@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 import { leadCalendarDate } from "../lib/lead-calendar";
+import ar from "../messages/ar.json";
+import en from "../messages/en.json";
 import { createListing, registerProvider, signInAdmin } from "./fixtures";
 
 for (const kind of ["professional", "company"] as const) {
@@ -133,6 +135,36 @@ for (const kind of ["professional", "company"] as const) {
       await outsider.goto(detail);
       await expect(outsider.getByRole("heading", { name: "Access denied" })).toBeVisible();
       await expect(outsider.getByRole("list", { name: "Activity timeline" })).toHaveCount(0);
+
+      await outsider.goto("/en/espace/admin/leads");
+      await expect(outsider.getByRole("heading", { name: "Lead Oversight", exact: true })).toBeVisible();
+      const oversightRow = outsider.getByRole("row").filter({ hasText: name });
+      await expect(oversightRow).toContainText("Contacted");
+      await oversightRow.getByRole("button", { name: "View oversight details" }).click();
+      const oversightDetail = outsider.getByRole("dialog", { name: "Enquiry details" });
+      await expect(oversightDetail.getByText("Provider activity", { exact: true })).toBeVisible();
+      for (const privateText of [contact, `contact-${kind}@example.test`, "Could you share your opening hours?", "Opening hours confirmed by email.", "Confirm the opening hours with the contact."]) {
+        await expect(outsider.getByText(privateText, { exact: true })).toHaveCount(0);
+      }
+      if (company) {
+        const labels = en.adminLeads;
+        await oversightDetail.getByRole("button", { name: labels.close, exact: true }).click();
+        await outsider.getByRole("combobox", { name: labels.providerType }).selectOption("company");
+        const providerSearch = outsider.getByRole("searchbox", { name: labels.provider, exact: true });
+        await providerSearch.fill(name);
+        await outsider.getByRole("button", { name: labels.apply, exact: true }).click();
+        await expect(providerSearch).toHaveAttribute("aria-invalid", "true");
+        await outsider.getByRole("list", { name: labels.provider, exact: true }).getByRole("button", { name: new RegExp(name) }).click();
+        await outsider.getByRole("button", { name: labels.apply, exact: true }).click();
+        await expect(outsider.getByRole("row").filter({ hasText: "CRM professional browser test" })).toHaveCount(0);
+        await expect(oversightRow).toBeVisible();
+        await outsider.setViewportSize({ width: 390, height: 844 });
+        await outsider.goto("/ar/espace/admin/leads");
+        await expect(outsider.locator("html")).toHaveAttribute("dir", "rtl");
+        await expect(outsider.getByRole("heading", { name: ar.adminLeads.title, exact: true })).toBeVisible();
+        await expect(outsider.getByText(name, { exact: true }).filter({ visible: true })).toBeVisible();
+        await expect.poll(() => outsider.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+      }
     } finally {
       await outsider.close();
     }
