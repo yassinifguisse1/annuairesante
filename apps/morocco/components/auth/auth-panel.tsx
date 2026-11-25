@@ -2,7 +2,7 @@
 
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
-import { LoaderCircle } from "lucide-react";
+import { ArrowRight, CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import {
@@ -11,6 +11,7 @@ import {
   Suspense,
   useEffect,
   useId,
+  useRef,
   useState,
 } from "react";
 
@@ -31,54 +32,70 @@ import {
 type AuthFlow = "signIn" | "signUp";
 
 const fieldClassName =
-  "min-h-12 w-full rounded-xl border border-[#142d3220] bg-[#fcfcfa] px-4 text-[0.95rem] font-medium text-[#142d32] outline-none transition-[border-color,box-shadow,background-color] placeholder:font-normal placeholder:text-[#6b8185] hover:border-[#087f7840] focus:border-[#087f78] focus:bg-white focus:ring-3 focus:ring-[#087f7820]";
+  "min-h-[3.25rem] w-full rounded-lg border border-[#7c9087] bg-white px-3.5 text-base text-[#142d32] outline-none transition-colors placeholder:text-[#60716e] hover:border-[#536e65] focus-visible:border-[#08685e] focus-visible:ring-2 focus-visible:ring-[#08685e]/25 disabled:bg-[#f0f2ee]";
 
 const primaryButtonClassName =
-  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#087f78] px-5 text-sm font-bold text-white shadow-[0_12px_28px_rgba(8,127,120,0.18)] transition-[background-color,transform,box-shadow] hover:-translate-y-px hover:bg-[#09645f] hover:shadow-[0_16px_32px_rgba(8,127,120,0.22)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transform-none motion-reduce:transition-none";
+  "inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-lg bg-[#08685e] px-5 text-sm font-semibold text-white transition-colors enabled:hover:bg-[#064f48] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#08685e] disabled:cursor-wait disabled:bg-[#3e7169]";
 
-function AuthField({
-  id,
-  label,
-  hint,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  children: ReactNode;
-}) {
+const headingClassName = "rounded-sm font-['Figtree_Variable','Noto_Sans_Variable',sans-serif] text-[clamp(2.15rem,5vw,3.35rem)] leading-[1.14] font-semibold tracking-tight text-[#143634]";
+
+function AuthField({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1.5">
-      <label
-        className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase"
-        htmlFor={id}
-      >
-        {label}
-      </label>
+    <div className="grid gap-2">
+      <label className="text-sm font-semibold text-[#203d39]" htmlFor={id}>{label}</label>
       {children}
-      {hint ? (
-        <p className="text-[0.8rem] leading-5 text-[#6b8185]">{hint}</p>
-      ) : null}
     </div>
+  );
+}
+
+function PasswordField({ id, flow }: { id: string; flow: AuthFlow }) {
+  const t = useTranslations("auth");
+  const [visible, setVisible] = useState(false);
+  const isSignUp = flow === "signUp";
+  const hintId = `${id}-hint`;
+  const VisibilityIcon = visible ? EyeOff : Eye;
+
+  return (
+    <AuthField id={id} label={t("password")}>
+      <div className="relative">
+        <input
+          aria-describedby={isSignUp ? hintId : undefined}
+          autoComplete={isSignUp ? "new-password" : "current-password"}
+          className={cn(fieldClassName, "pe-14")}
+          id={id}
+          maxLength={128}
+          minLength={isSignUp ? 12 : undefined}
+          name="password"
+          required
+          type={visible ? "text" : "password"}
+        />
+        <button
+          aria-label={t(visible ? "hidePassword" : "showPassword")}
+          className="absolute inset-e-1 top-1 flex size-11 items-center justify-center rounded-md text-[#516763] enabled:hover:bg-[#eef3ee] enabled:hover:text-[#08685e] focus-visible:outline-2 focus-visible:outline-[#08685e]"
+          onClick={() => setVisible((previous) => !previous)}
+          type="button"
+        >
+          <VisibilityIcon aria-hidden="true" size={20} strokeWidth={1.75} />
+        </button>
+      </div>
+      {isSignUp && (
+        <p className="text-sm leading-5 text-[#516763]" id={hintId}>{t("passwordHint")}</p>
+      )}
+    </AuthField>
   );
 }
 
 function AuthLoadingState({ label }: { label: string }) {
   return (
-    <div
-      aria-busy="true"
-      aria-live="polite"
-      className="flex min-h-[14rem] flex-col items-center justify-center gap-3 text-center"
-      role="status"
-    >
+    <output className="flex min-h-[24rem] items-center justify-center gap-3 text-sm font-semibold text-[#38524f]">
       <LoaderCircle
         aria-hidden="true"
-        className="animate-spin text-[#087f78] motion-reduce:animate-none"
-        size={28}
+        className="shrink-0 animate-spin text-[#08685e] motion-reduce:animate-none"
+        size={22}
         strokeWidth={1.8}
       />
-      <p className="text-sm font-[650] text-[#567176]">{label}</p>
-    </div>
+      {label}
+    </output>
   );
 }
 
@@ -101,121 +118,94 @@ function PasswordAuthForm({
   const passwordId = `${formId}-password`;
   const isSignIn = flow === "signIn";
   const submitLabel = t(authSubmitLabelKey(flow, submitting));
+  const heading = useRef<HTMLHeadingElement>(null);
+  const restoreFocus = useRef(false);
+
+  useEffect(() => {
+    if (restoreFocus.current) {
+      heading.current?.focus();
+      restoreFocus.current = false;
+    }
+  }, [flow]);
 
   return (
-    <div className="grid gap-6">
-      <div
-        aria-label={t("flowLabel")}
-        className="grid grid-cols-2 gap-1 rounded-full border border-[#142d3214] bg-[#f4f7f6] p-1"
-        role="tablist"
-      >
-        {(["signIn", "signUp"] as const).map((value) => {
-          const active = flow === value;
-          return (
-            <button
-              aria-selected={active}
-              className={cn(
-                "min-h-11 rounded-full px-3 text-sm font-[700] transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] disabled:cursor-not-allowed disabled:opacity-60",
-                active
-                  ? "bg-white text-[#09645f] shadow-[0_8px_18px_rgba(35,65,67,0.08)]"
-                  : "text-[#567176] hover:text-[#29464b]",
-              )}
-              disabled={submitting}
-              key={value}
-              onClick={() => onFlowChange(value)}
-              role="tab"
-              type="button"
-            >
-              {t(value)}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="grid gap-1">
-        <h2 className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.35rem] font-medium tracking-[-0.035em] text-[#171d1f]">
+    <div className="grid gap-8">
+      <div className="grid gap-3">
+        <h1
+          className={`${headingClassName} focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#08685e]`}
+          ref={heading}
+          tabIndex={-1}
+        >
           {isSignIn ? t("signInHeading") : t("signUpHeading")}
-        </h2>
-        <p className="text-sm leading-6 text-[#567176]">
+        </h1>
+        <p className="max-w-[39ch] text-[0.975rem] leading-7 text-[#516763]">
           {isSignIn ? t("signInLead") : t("signUpLead")}
         </p>
       </div>
 
-      <form aria-busy={submitting || undefined} className="grid gap-4" onSubmit={onSubmit}>
+      <form aria-busy={submitting || undefined} onSubmit={onSubmit}>
         <fieldset
-          className="m-0 grid min-w-0 gap-4 border-0 p-0 disabled:opacity-100"
+          className="m-0 grid min-w-0 gap-5 border-0 p-0"
           disabled={submitting}
         >
           <AuthField id={emailId} label={t("email")}>
             <input
-              autoComplete="email"
+              autoCapitalize="none"
+              autoComplete="username"
               className={fieldClassName}
+              dir="ltr"
               id={emailId}
+              maxLength={254}
               name="email"
               placeholder={t("emailPlaceholder")}
               required
+              spellCheck={false}
               type="email"
             />
           </AuthField>
 
-          <AuthField
-            id={passwordId}
-            label={t("password")}
-            {...(!isSignIn ? { hint: t("passwordHint") } : {})}
-          >
-            <input
-              autoComplete={
-                isSignIn ? "current-password" : "new-password"
-              }
-              className={fieldClassName}
-              id={passwordId}
-              maxLength={128}
-              minLength={12}
-              name="password"
-              placeholder={t("passwordPlaceholder")}
-              required
-              type="password"
-            />
-          </AuthField>
+          <PasswordField key={flow} id={passwordId} flow={flow} />
 
           {error ? (
             <p
-              className="rounded-xl border border-[#c5303026] bg-[#fff5f5] px-3.5 py-3 text-sm font-semibold text-[#9b2c2c]"
+              className="flex items-start gap-2.5 rounded-lg border border-[#ca8d7e] bg-[#fff2ed] px-3.5 py-3 text-sm leading-5 text-[#8d382b]"
               role="alert"
             >
-              {error}
+              <CircleAlert aria-hidden="true" className="mt-px shrink-0" size={17} />
+              <span>{error}</span>
             </p>
           ) : null}
 
           <button className={primaryButtonClassName} type="submit">
-            {submitting ? (
+            {submitting && (
               <LoaderCircle
                 aria-hidden="true"
                 className="animate-spin motion-reduce:animate-none"
                 size={18}
                 strokeWidth={2}
               />
-            ) : null}
+            )}
             {submitLabel}
+            {!submitting && <ArrowRight aria-hidden="true" className="rtl:rotate-180" size={17} />}
           </button>
         </fieldset>
-
-        <p aria-live="assertive" className="sr-only" role="status">
-          {submitting ? submitLabel : ""}
-        </p>
       </form>
+      <output className="sr-only">{submitting ? submitLabel : ""}</output>
 
-      <p className="text-center text-sm leading-6 text-[#567176]">
+      <div className="-mt-1 flex flex-wrap items-center gap-x-2 border-t border-[#d5ded6] pt-4 text-sm leading-6 text-[#516763]">
         {isSignIn ? t("needAccount") : t("haveAccount")}{" "}
         <button
-          className="font-bold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
+          className="min-h-11 rounded-sm font-semibold text-[#08685e] underline decoration-[#08685e]/45 underline-offset-4 enabled:hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08685e] disabled:cursor-wait disabled:opacity-60"
           disabled={submitting}
-          onClick={() => onFlowChange(isSignIn ? "signUp" : "signIn")}
+          onClick={() => {
+            restoreFocus.current = true;
+            onFlowChange(isSignIn ? "signUp" : "signIn");
+          }}
           type="button"
         >
           {isSignIn ? t("switchToSignUp") : t("switchToSignIn")}
         </button>
-      </p>
+      </div>
     </div>
   );
 }
@@ -226,7 +216,7 @@ function ConfiguredAuthPanel() {
   const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
   const searchParams = useSearchParams();
   const requestedReturnTo = searchParams.get("returnTo");
-  const startOnRegister = searchParams.get("mode") === "register";
+  const flow = searchParams.get("mode") === "register" ? "signUp" : "signIn";
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { signIn } = useAuthActions();
   const { isSigningOut } = useSignOutWithoutReturnTo();
@@ -235,9 +225,6 @@ function ConfiguredAuthPanel() {
     isAuthenticated ? {} : "skip",
   );
   const router = useRouter();
-  const [flow, setFlow] = useState<AuthFlow>(
-    startOnRegister ? "signUp" : "signIn",
-  );
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const authRouteIntent = resolveAuthRouteIntent({
@@ -271,6 +258,7 @@ function ConfiguredAuthPanel() {
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     setError(null);
     setSubmitting(true);
     const formData = new FormData(event.currentTarget);
@@ -280,14 +268,20 @@ function ConfiguredAuthPanel() {
       // The loading state stays active until Convex resolves the signed-in destination.
       await signIn("password", formData);
     } catch {
-      setError(t("authError"));
+      setError(t(flow === "signIn" ? "authError" : "registrationError"));
       setSubmitting(false);
     }
   }
 
   function changeFlow(nextFlow: AuthFlow) {
+    const url = new URL(window.location.href);
+    if (nextFlow === "signUp") {
+      url.searchParams.set("mode", "register");
+    } else {
+      url.searchParams.delete("mode");
+    }
     setError(null);
-    setFlow(nextFlow);
+    window.history.replaceState(null, "", url);
   }
 
   if (isSigningOut) {
@@ -321,14 +315,17 @@ export function AuthPanel() {
 
   if (!isConfigured) {
     return (
-      <p className="rounded-2xl border border-[#d69e2e55] bg-[#fffaf0] px-4 py-4 text-sm leading-6 text-[#744210]">
-        {t("notConfigured")}
-      </p>
+      <div className="grid gap-3">
+        <h1 className={headingClassName}>{t("signIn")}</h1>
+        <p className="rounded-lg border border-[#d8b98c] bg-[#fff6e6] px-4 py-3 text-sm leading-6 text-[#694920]">
+          {t("unavailable")}
+        </p>
+      </div>
     );
   }
 
   return (
-    <Suspense>
+    <Suspense fallback={<AuthLoadingState label={t("loading")} />}>
       <ConfiguredAuthPanel />
     </Suspense>
   );
