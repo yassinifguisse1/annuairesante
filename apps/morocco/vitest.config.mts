@@ -37,6 +37,7 @@ export default defineConfig({
       "convex/providers/selfService.test.ts",
       "convex/studio/studio.test.ts",
       "convex/workspace/postLoginDestination.test.ts",
+      "convex/verification/verification.test.ts",
       "lib/studio-access.test.ts",
       "seo/editorial.integration.test.ts",
       "components/auth/auth-transition.integration.test.tsx",
