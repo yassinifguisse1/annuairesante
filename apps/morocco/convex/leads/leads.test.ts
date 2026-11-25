@@ -933,6 +933,76 @@ describe("Listing Lead overview", () => {
   });
 });
 
+it("preserves Lead history, notes, and follow-ups from before the CRM upgrade", async () => {
+  const t = createConvexTest(schema);
+  const professionalId = await createProfessional(t, "legacy-crm");
+  const owner = await createUser(t, "legacy-owner@example.ma");
+  const countryUserId = owner.countryUser._id;
+  await addProfessionalMember(t, professionalId, countryUserId, "owner");
+  const leadId = await insertProfessionalLead(t, professionalId, { status: "contacted" });
+  const provider = { kind: "professional", id: professionalId } as const;
+  const scope = { provider, leadId };
+  const createdAt = Date.parse("2025-01-10T12:00:00Z");
+  const updatedAt = createdAt + 1000;
+  const dueAt = Date.parse("2025-01-10T23:30:00Z");
+  const legacyScope = { targetType: "professional", professionalId, leadId, createdAt } as const;
+  const { historyId, noteId, scheduledId, completedId, cancelledId } = await t.run(async (ctx) => {
+    const historyId = await ctx.db.insert("leadStatusEvents", {
+      ...legacyScope, fromStatus: "new", toStatus: "contacted", actorCountryUserId: countryUserId,
+    });
+    const noteId = await ctx.db.insert("leadNotes", {
+      ...legacyScope, content: "Legacy note", createdByCountryUserId: countryUserId, updatedAt,
+    });
+    const followUp = { ...legacyScope, dueAt, createdByCountryUserId: countryUserId, updatedAt };
+    const scheduledId = await ctx.db.insert("leadFollowUps", {
+      ...followUp, status: "scheduled", description: "Legacy follow-up",
+    });
+    const completedId = await ctx.db.insert("leadFollowUps", {
+      ...followUp, status: "completed", completedAt: updatedAt,
+    });
+    const cancelledId = await ctx.db.insert("leadFollowUps", {
+      ...followUp, status: "cancelled", cancelledAt: updatedAt,
+    });
+    return { historyId, noteId, scheduledId, completedId, cancelledId };
+  });
+  const pageScope = { ...scope, paginationOpts: PAGE };
+  const readNotes = () => owner.authenticated.query(api.leads.notes.listLeadNotes, pageScope);
+  const history = await owner.authenticated.query(api.leads.queries.getLeadStatusHistory, pageScope);
+  expect(history.page).toEqual([{
+    id: historyId, previousStatus: "new", status: "contacted",
+    actorDisplayName: owner.countryUser.displayName, createdAt,
+  }]);
+  expect((await readNotes()).page).toEqual([{
+    id: noteId, body: "Legacy note", authorDisplayName: owner.countryUser.displayName,
+    createdAt, updatedAt, revision: 1,
+  }]);
+  await owner.authenticated.mutation(api.leads.notes.updateLeadNote, {
+    ...scope, noteId, expectedRevision: 1, body: "Updated note",
+  });
+  expect((await readNotes()).page[0]).toMatchObject({ id: noteId, body: "Updated note", createdAt, revision: 2 });
+
+  const migrate = () => t.mutation(internal.leads.followUps.migrateLegacyLeadFollowUps, { cursor: null });
+  expect(await migrate()).toMatchObject({ count: 2, isDone: true });
+  expect(await migrate()).toMatchObject({ count: 0, isDone: true });
+  const readFollowUps = (completed: boolean) =>
+    owner.authenticated.query(api.leads.followUps.listLeadFollowUps, { ...pageScope, completed });
+  expect((await readFollowUps(false)).page).toEqual([{
+    id: scheduledId, dueDate: "2025-01-11", completedAt: null, revision: 1, description: "Legacy follow-up",
+  }]);
+  expect((await readFollowUps(true)).page).toEqual([{
+    id: completedId, dueDate: "2025-01-11", completedAt: updatedAt, revision: 1,
+  }]);
+  await owner.authenticated.mutation(api.leads.followUps.rescheduleLeadFollowUp, {
+    ...scope, followUpId: scheduledId, dueDate: "2026-11-26", expectedRevision: 1,
+  });
+  expect((await readFollowUps(false)).page[0]).toMatchObject({
+    id: scheduledId, dueDate: "2026-11-26", description: "Legacy follow-up", revision: 2,
+  });
+  expect(await t.run((ctx) => ctx.db.get("leadFollowUps", cancelledId))).toMatchObject({
+    status: "cancelled", cancelledAt: updatedAt,
+  });
+});
+
 describe("Provider CRM status changes", () => {
   it.each(["professional", "company"] as const)(
     "moves a public %s enquiry through all stages and preserves its audit history",

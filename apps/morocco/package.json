@@ -23,6 +23,7 @@
     "@annuaire-sante/ui": "workspace:*",
     "@auth/core": "0.41.1",
     "@convex-dev/auth": "^0.0.95",
+    "@dnd-kit/core": "^6.3.1",
     "@fontsource-variable/figtree": "catalog:",
     "@fontsource-variable/noto-sans": "catalog:",
     "@radix-ui/react-select": "catalog:",

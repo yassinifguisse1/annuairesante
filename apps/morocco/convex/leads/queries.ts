@@ -218,13 +218,15 @@ export const getLeadStatusHistory = query({
       .paginate(paginationOpts);
     return {
       ...result,
-      page: result.page.map(({ _id, previousStatus, status, actorDisplayName, createdAt }) => ({
-        id: _id,
-        previousStatus,
-        status,
-        actorDisplayName,
-        createdAt,
-      })),
+      page: await Promise.all(result.page.map(async (event) => ({
+        id: event._id,
+        previousStatus: "previousStatus" in event ? event.previousStatus : event.fromStatus,
+        status: "status" in event ? event.status : event.toStatus,
+        actorDisplayName: "actorDisplayName" in event
+          ? event.actorDisplayName
+          : (await ctx.db.get("countryUsers", event.actorCountryUserId))?.displayName ?? null,
+        createdAt: event.createdAt,
+      }))),
     };
   },
 });

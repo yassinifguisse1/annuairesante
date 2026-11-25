@@ -78,13 +78,16 @@ export function LeadWorkspaceView({
   );
 
   return (
-    <div className="grid w-full min-w-0 gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <DashboardHeading title={t("heading")} type={providerName} />
-        <Link className={cn(secondaryButtonClassName, "rounded-lg px-3.5 text-[#09645f]")} href={backHref}>
+    <div className={cn(
+      "grid w-full min-w-0 gap-5",
+      view === "pipeline" && "min-[960px]:h-[max(36rem,var(--workspace-content-height))] min-[960px]:grid-rows-[auto_auto_minmax(0,1fr)]",
+    )}>
+      <div className="grid gap-3">
+        <Link className={cn(secondaryButtonClassName, "justify-self-start rounded-lg px-3.5 text-[#09645f]")} href={backHref}>
           <ArrowLeft aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
           {t("back")}
         </Link>
+        <DashboardHeading title={t("heading")} type={providerName} />
       </div>
 
       <LeadWorkspaceToolbar

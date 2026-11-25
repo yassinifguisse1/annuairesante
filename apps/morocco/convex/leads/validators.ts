@@ -62,7 +62,7 @@ export const leadStatusEventDtoValidator = v.object({
   id: v.id("leadStatusEvents"),
   previousStatus: leadStatusEventFields.previousStatus,
   status: leadStatusEventFields.status,
-  actorDisplayName: leadStatusEventFields.actorDisplayName,
+  actorDisplayName: v.union(v.string(), v.null()),
   createdAt: leadStatusEventFields.createdAt,
 });
 
@@ -101,7 +101,7 @@ export const leadNoteFields = {
   leadId: v.id("leads"),
   body: v.string(),
   authorCountryUserId: v.id("countryUsers"),
-  authorDisplayName: v.string(),
+  authorDisplayName: v.union(v.string(), v.null()),
   createdAt: v.number(),
   updatedAt: v.number(),
   revision: v.number(),
@@ -122,6 +122,13 @@ export const leadFollowUpFields = {
   dueDate: v.string(),
   completedAt: v.union(v.number(), v.null()),
   revision: v.number(),
+  legacy: v.optional(v.object({
+    dueAt: v.number(),
+    description: v.optional(v.string()),
+    createdByCountryUserId: v.id("countryUsers"),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })),
 };
 
 export const leadFollowUpDtoValidator = v.object({
@@ -129,8 +136,56 @@ export const leadFollowUpDtoValidator = v.object({
   dueDate: leadFollowUpFields.dueDate,
   completedAt: leadFollowUpFields.completedAt,
   revision: leadFollowUpFields.revision,
+  description: v.optional(v.string()),
 });
 export type LeadFollowUpDto = Infer<typeof leadFollowUpDtoValidator>;
+
+// Earlier CRM records include the Provider on every child record.
+const legacyProfessionalTarget = {
+  targetType: v.literal("professional"),
+  professionalId: v.id("professionals"),
+};
+const legacyCompanyTarget = {
+  targetType: v.literal("company"),
+  companyId: v.id("companies"),
+};
+const legacyStatusEventFields = {
+  leadId: leadStatusEventFields.leadId,
+  actorCountryUserId: leadStatusEventFields.actorCountryUserId,
+  createdAt: leadStatusEventFields.createdAt,
+  fromStatus: leadStatusValidator,
+  toStatus: leadStatusValidator,
+};
+const legacyNoteFields = {
+  leadId: leadNoteFields.leadId,
+  content: v.string(),
+  createdByCountryUserId: leadNoteFields.authorCountryUserId,
+  createdAt: leadNoteFields.createdAt,
+  updatedAt: leadNoteFields.updatedAt,
+};
+const legacyFollowUpFields = {
+  leadId: leadFollowUpFields.leadId,
+  ...leadFollowUpFields.legacy.fields,
+  status: v.union(v.literal("scheduled"), v.literal("completed"), v.literal("cancelled")),
+  completedAt: v.optional(v.number()),
+  cancelledAt: v.optional(v.number()),
+};
+
+export const leadStatusEventDocumentValidator = v.union(
+  v.object(leadStatusEventFields),
+  v.object({ ...legacyProfessionalTarget, ...legacyStatusEventFields }),
+  v.object({ ...legacyCompanyTarget, ...legacyStatusEventFields }),
+);
+export const leadNoteDocumentValidator = v.union(
+  v.object(leadNoteFields),
+  v.object({ ...legacyProfessionalTarget, ...legacyNoteFields }),
+  v.object({ ...legacyCompanyTarget, ...legacyNoteFields }),
+);
+export const leadFollowUpDocumentValidator = v.union(
+  v.object(leadFollowUpFields),
+  v.object({ ...legacyProfessionalTarget, ...legacyFollowUpFields }),
+  v.object({ ...legacyCompanyTarget, ...legacyFollowUpFields }),
+);
 
 // Fields shared by both target variants. `contactEmailNormalized` is reserved
 // (kept separate from the submitted display value) for future duplicate/spam

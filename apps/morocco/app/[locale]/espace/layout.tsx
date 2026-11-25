@@ -36,7 +36,7 @@ export default async function WorkspaceLayout({
 
   return (
     <main
-      className="relative isolate min-h-[calc(100dvh-4.65rem)] scroll-mt-20 overflow-hidden px-[clamp(0.75rem,2vw,1.8rem)] pt-[clamp(1.5rem,3vw,2.5rem)] pb-[clamp(2rem,4vw,3.5rem)] min-[960px]:[&:has(>[data-workspace-sidebar])]:px-3"
+      className="relative isolate min-h-[calc(100dvh-4.65rem)] scroll-mt-20 overflow-hidden px-[clamp(0.75rem,2vw,1.8rem)] pt-[var(--workspace-padding-top)] pb-[var(--workspace-padding-bottom)] [--workspace-padding-top:clamp(1.5rem,3vw,2.5rem)] [--workspace-padding-bottom:clamp(2rem,4vw,3.5rem)] [--workspace-content-height:calc(100dvh-4.65rem-1px-var(--workspace-padding-top)-var(--workspace-padding-bottom))] min-[960px]:[&:has(>[data-workspace-sidebar])]:px-3"
       id="contenu-principal"
       tabIndex={-1}
     >

@@ -4,9 +4,9 @@ import { v } from "convex/values";
 
 import {
   leadDocumentValidator,
-  leadFollowUpFields,
-  leadNoteFields,
-  leadStatusEventFields,
+  leadFollowUpDocumentValidator,
+  leadNoteDocumentValidator,
+  leadStatusEventDocumentValidator,
 } from "./leads/validators";
 
 import {
@@ -682,13 +682,13 @@ export default defineSchema({
       filterFields: ["professionalId", "companyId", "status"],
     }),
 
-  leadStatusEvents: defineTable(leadStatusEventFields)
+  leadStatusEvents: defineTable(leadStatusEventDocumentValidator)
     .index("by_lead_and_created_at", ["leadId", "createdAt"]),
 
-  leadNotes: defineTable(leadNoteFields)
+  leadNotes: defineTable(leadNoteDocumentValidator)
     .index("by_lead_and_created_at", ["leadId", "createdAt"]),
 
-  leadFollowUps: defineTable(leadFollowUpFields)
+  leadFollowUps: defineTable(leadFollowUpDocumentValidator)
     .index("by_lead_and_completed_at_and_due_date", ["leadId", "completedAt", "dueDate"]),
 
   // Step 10.2 anti-abuse — kept separate from the canonical Lead record.

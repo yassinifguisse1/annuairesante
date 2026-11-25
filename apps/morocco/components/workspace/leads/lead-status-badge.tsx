@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { leadStatusLabelKey } from "@/domain/lead-display";
 import { cn } from "@/lib/utils";
 
@@ -15,13 +16,13 @@ const STATUS_CLASS: Record<string, string> = {
 export function LeadStatusBadge({ status }: { status: string }) {
   const t = useTranslations("leadsInbox");
   return (
-    <span
+    <Badge
       className={cn(
         "inline-flex min-h-7 items-center rounded-full border px-3 text-[0.72rem] font-[740] tracking-[0.04em]",
         STATUS_CLASS[status] ?? STATUS_CLASS.new,
       )}
     >
       {t(leadStatusLabelKey(status) as never)}
-    </span>
+    </Badge>
   );
 }

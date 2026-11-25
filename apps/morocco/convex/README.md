@@ -899,6 +899,11 @@ calendar due date, a revision, and the server completion timestamp. Open
 follow-ups are indexed by due date and completed follow-ups by completion time.
 Lead Detail compares the due date against the current Morocco calendar day.
 Rescheduling and completing an open follow-up check the current revision.
+When upgrading a deployment that has earlier timestamp-based follow-ups, run
+`leads/followUps:migrateLegacyLeadFollowUps` on that deployment after syncing
+the functions. Start with `{"cursor":null}` and use the returned
+`continueCursor` until `isDone` is true. The migration preserves descriptions
+and original timestamps while indexing the due date in Morocco time.
 
 `leads/assignment` authorizes owners and managers of the exact Company.
 The roster returns active membership references, display names, and roles.

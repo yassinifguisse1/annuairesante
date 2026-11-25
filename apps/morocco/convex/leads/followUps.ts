@@ -1,9 +1,9 @@
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
 
-import { isLeadCalendarDate } from "../../lib/lead-calendar";
+import { isLeadCalendarDate, leadCalendarDate } from "../../lib/lead-calendar";
 import type { Id } from "../_generated/dataModel";
-import { mutation, query, type MutationCtx } from "../_generated/server";
+import { internalMutation, mutation, query, type MutationCtx } from "../_generated/server";
 import { assertLeadPageSize, leadError, requireProviderLead } from "./helpers";
 import { leadFollowUpDtoValidator, leadProviderValidator } from "./validators";
 
@@ -30,7 +30,7 @@ async function requireLeadFollowUp(
   followUpId: Id<"leadFollowUps">,
 ) {
   const followUp = await ctx.db.get("leadFollowUps", followUpId);
-  if (followUp === null || followUp.leadId !== leadId) {
+  if (followUp === null || followUp.leadId !== leadId || !("dueDate" in followUp)) {
     leadError("LEAD_FOLLOW_UP_NOT_FOUND", "This follow-up is unavailable.");
   }
   return followUp;
@@ -62,13 +62,42 @@ export const listLeadFollowUps = query({
       .paginate(paginationOpts);
     return {
       ...result,
-      page: result.page.map(({ _id, dueDate, completedAt, revision }) => ({
-        id: _id,
-        dueDate,
-        completedAt,
-        revision,
-      })),
+      page: result.page.flatMap((followUp) => {
+        if (!("dueDate" in followUp)) return [];
+        const { _id, dueDate, completedAt, revision, legacy } = followUp;
+        return [{
+          id: _id, dueDate, completedAt, revision,
+          ...(legacy?.description === undefined ? {} : { description: legacy.description }),
+        }];
+      }),
     };
+  },
+});
+
+/** Normalize earlier follow-ups for the calendar-date index. Cancelled records remain archived. */
+export const migrateLegacyLeadFollowUps = internalMutation({
+  args: { cursor: v.union(v.string(), v.null()) },
+  returns: v.object({ count: v.number(), isDone: v.boolean(), continueCursor: v.string() }),
+  handler: async (ctx, { cursor }) => {
+    const { page, isDone, continueCursor } = await ctx.db.query("leadFollowUps")
+      .paginate({ cursor, numItems: 50 });
+    let count = 0;
+    for (const followUp of page) {
+      if ("dueDate" in followUp || followUp.status === "cancelled") continue;
+      const { dueAt, description, createdByCountryUserId, createdAt, updatedAt } = followUp;
+      await ctx.db.replace("leadFollowUps", followUp._id, {
+        leadId: followUp.leadId,
+        dueDate: leadCalendarDate(dueAt),
+        completedAt: followUp.status === "completed" ? followUp.completedAt ?? updatedAt : null,
+        revision: 1,
+        legacy: {
+          dueAt, createdByCountryUserId, createdAt, updatedAt,
+          ...(description === undefined ? {} : { description }),
+        },
+      });
+      count += 1;
+    }
+    return { count, isDone, continueCursor };
   },
 });
 

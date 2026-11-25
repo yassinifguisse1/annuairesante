@@ -2,7 +2,7 @@ import { paginationOptsValidator, paginationResultValidator } from "convex/serve
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
-import { mutation, query, type MutationCtx } from "../_generated/server";
+import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { assertLeadPageSize, leadError, requireProviderLead } from "./helpers";
 import { LEAD_NOTE_MAX_LENGTH, leadNoteDtoValidator, leadProviderValidator } from "./validators";
 
@@ -35,20 +35,30 @@ async function requireCurrentNote(
   if (note === null || note.leadId !== leadId) {
     leadError("LEAD_NOTE_NOT_FOUND", "This note is unavailable.");
   }
-  if (note.revision !== expectedRevision) {
+  if (("revision" in note ? note.revision : 1) !== expectedRevision) {
     leadError("LEAD_NOTE_CHANGED", "This note has already been updated.");
   }
   return note;
 }
 
-function presentNote(note: Doc<"leadNotes">) {
-  return {
-    id: note._id,
+async function normalizeStoredNote(ctx: QueryCtx, note: Doc<"leadNotes">) {
+  if ("revision" in note) return {
+    leadId: note.leadId,
     body: note.body,
+    authorCountryUserId: note.authorCountryUserId,
     authorDisplayName: note.authorDisplayName,
     createdAt: note.createdAt,
     updatedAt: note.updatedAt,
     revision: note.revision,
+  };
+  return {
+    leadId: note.leadId,
+    body: note.content,
+    authorCountryUserId: note.createdByCountryUserId,
+    authorDisplayName: (await ctx.db.get("countryUsers", note.createdByCountryUserId))?.displayName ?? null,
+    createdAt: note.createdAt,
+    updatedAt: note.updatedAt,
+    revision: 1,
   };
 }
 
@@ -63,7 +73,11 @@ export const listLeadNotes = query({
       .withIndex("by_lead_and_created_at", (index) => index.eq("leadId", leadId))
       .order("desc")
       .paginate(paginationOpts);
-    return { ...result, page: result.page.map(presentNote) };
+    const page = await Promise.all(result.page.map(async (note) => {
+      const { body, authorDisplayName, createdAt, updatedAt, revision } = await normalizeStoredNote(ctx, note);
+      return { id: note._id, body, authorDisplayName, createdAt, updatedAt, revision };
+    }));
+    return { ...result, page };
   },
 });
 
@@ -91,10 +105,12 @@ export const updateLeadNote = mutation({
   returns: v.null(),
   handler: async (ctx, { provider, leadId, noteId, expectedRevision, body }) => {
     await requireProviderLead(ctx, provider, leadId);
-    const note = await requireCurrentNote(ctx, leadId, noteId, expectedRevision);
+    const stored = await requireCurrentNote(ctx, leadId, noteId, expectedRevision);
+    const note = await normalizeStoredNote(ctx, stored);
     const text = normalizeNoteBody(body);
     if (text !== note.body) {
-      await ctx.db.patch("leadNotes", noteId, {
+      await ctx.db.replace("leadNotes", noteId, {
+        ...note,
         body: text,
         updatedAt: Date.now(),
         revision: note.revision + 1,

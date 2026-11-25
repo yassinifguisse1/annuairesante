@@ -1,10 +1,11 @@
 "use client";
 
 import { useMutation, usePaginatedQuery } from "convex/react";
-import { CalendarClock, Check, LoaderCircle } from "lucide-react";
+import { CalendarClock, Check, LoaderCircle, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
@@ -22,9 +23,9 @@ type LeadScope = { leadId: Id<"leads">; provider: LeadProviderRef };
 
 const PAGE_SIZE = 10;
 const timingClasses = {
-  overdue: "bg-[#fff1f1] text-[#942529]",
-  dueToday: "bg-[#fff2de] text-[#81500c]",
-  scheduled: "bg-[#edf5f2] text-[#345459]",
+  overdue: "border-[#edc2c0] bg-[#fdf1ef] text-[#8c2d2d]",
+  dueToday: "border-[#ead0a7] bg-[#fff5e5] text-[#81500c]",
+  scheduled: "border-[#d4e6dc] bg-[#edf5f2] text-[#345459]",
 };
 
 const errorKeys = {
@@ -48,7 +49,9 @@ export function LeadFollowUps({ leadId, provider }: LeadScope) {
   const t = useTranslations("leadsInbox.followUps");
   const [today, setToday] = useState(() => leadCalendarDate(Date.now()));
   const [announcement, setAnnouncement] = useState("");
+  const [scheduling, setScheduling] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const scheduleButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const refreshDate = () => setToday(leadCalendarDate(Date.now()));
@@ -72,24 +75,41 @@ export function LeadFollowUps({ leadId, provider }: LeadScope) {
   );
   const schedule = useMutation(api.leads.followUps.scheduleLeadFollowUp);
 
+  function closeScheduler() {
+    setScheduling(false);
+    requestAnimationFrame(() => scheduleButton.current?.focus({ preventScroll: true }));
+  }
+
   return (
     <Card>
-      <CardHeader className="flex items-center gap-3">
-        <span className={overviewIconClass}><CalendarClock aria-hidden="true" size={18} /></span>
-        <CardTitle ref={heading} tabIndex={-1}>{t("title")}</CardTitle>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className={overviewIconClass}><CalendarClock aria-hidden="true" size={18} /></span>
+          <CardTitle ref={heading} tabIndex={-1}>{t("title")}</CardTitle>
+        </div>
+        {!scheduling && (
+          <Button ref={scheduleButton} onClick={() => setScheduling(true)}>
+            <Plus aria-hidden="true" /> {t("schedule")}
+          </Button>
+        )}
       </CardHeader>
-      <CardContent className="grid gap-5">
-        <DueDateForm onSave={async (dueDate) => {
-          await schedule({ leadId, provider, dueDate });
-          setAnnouncement(t("added"));
-        }} />
+      <CardContent className="grid gap-4">
+        {scheduling && (
+          <div className="rounded-xl border border-[#deebe3] bg-[#f6faf8] p-3.5">
+            <DueDateForm onCancel={closeScheduler} onSave={async (dueDate) => {
+              await schedule({ leadId, provider, dueDate });
+              setAnnouncement(t("added"));
+              closeScheduler();
+            }} />
+          </div>
+        )}
         <output className="sr-only">{announcement}</output>
 
         {open.status === "LoadingFirstPage" && (
           <output className="text-sm text-[#50676b]">{t("loading")}</output>
         )}
         {open.status === "Exhausted" && open.results.length === 0 && (
-          <p className="rounded-lg border border-dashed border-[#c8d8d1] px-4 py-4 text-sm text-[#50676b]">{t("empty")}</p>
+          <p className="rounded-lg bg-[#f3f7f5] px-4 py-3.5 text-sm text-[#50676b]">{t("empty")}</p>
         )}
         {open.results.length > 0 && (
           <ul className="grid gap-2.5" aria-label={t("open")}>
@@ -182,11 +202,11 @@ function ScheduledFollowUp({ leadId, provider, followUp, today, onCompleted, onR
   }
 
   return (
-    <li className="grid gap-2.5 rounded-xl border border-[#dce6e3] px-4 py-3">
+    <li className={cn("grid min-w-0 gap-2.5 rounded-xl border border-[#dce6e3] bg-[#fcfdfc] px-3.5 py-3", timing === "overdue" && "border-[#ebd6d1] bg-[#fdf8f6]")}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="text-sm font-semibold text-[#29464b]" id={dueDateId}><FollowUpDate date={followUp.dueDate} /></span>
-          <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", timingClasses[timing])}>{t(timing)}</span>
+          <Badge className={timingClasses[timing]}>{t(timing)}</Badge>
         </div>
         {!editing && (
           <div className="flex flex-wrap items-center gap-2">
@@ -215,6 +235,9 @@ function ScheduledFollowUp({ leadId, provider, followUp, today, onCompleted, onR
           </div>
         )}
       </div>
+      {followUp.description && (
+        <p className="text-sm whitespace-pre-wrap wrap-anywhere text-[#50676b]" dir="auto">{followUp.description}</p>
+      )}
       {editing && (
         <DueDateForm
           initialDate={editing.dueDate}
@@ -258,13 +281,16 @@ function CompletedFollowUp({ followUp }: { followUp: LeadFollowUpDto }) {
           {formatDate(completedAt, locale, { dateStyle: "medium", timeStyle: "short", timeZone: countryConfig.timeZone })}
         </time>
       </span>
+      {followUp.description && (
+        <p className="basis-full whitespace-pre-wrap wrap-anywhere" dir="auto">{followUp.description}</p>
+      )}
     </li>
   );
 }
 
 function DueDateForm({ initialDate, onCancel, onSave }: {
   initialDate?: string;
-  onCancel?: () => void;
+  onCancel: () => void;
   onSave: (date: string) => Promise<void>;
 }) {
   const t = useTranslations("leadsInbox.followUps");
@@ -278,8 +304,8 @@ function DueDateForm({ initialDate, onCancel, onSave }: {
   const canSave = date !== initialDate && isLeadCalendarDate(date);
 
   useEffect(() => {
-    if (editing) input.current?.focus();
-  }, [editing]);
+    input.current?.focus();
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -289,7 +315,6 @@ function DueDateForm({ initialDate, onCancel, onSave }: {
     setError(null);
     try {
       await onSave(date);
-      if (!editing) setDate("");
     } catch (failure) {
       setError(t(followUpErrorKey(failure)));
     } finally {
@@ -323,7 +348,7 @@ function DueDateForm({ initialDate, onCancel, onSave }: {
           {saving && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
           {t(saving ? "saving" : editing ? "saveDate" : "schedule")}
         </Button>
-        {onCancel && <Button disabled={saving} onClick={onCancel} variant="outline">{t("cancel")}</Button>}
+        <Button disabled={saving} onClick={onCancel} variant="ghost">{t("cancel")}</Button>
       </div>
       {error && <p className="text-sm text-[#942529]" id={fieldId + "-error"} role="alert">{error}</p>}
     </form>

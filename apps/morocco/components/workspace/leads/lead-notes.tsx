@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, usePaginatedQuery } from "convex/react";
-import { LoaderCircle, Pencil, Plus, StickyNote } from "lucide-react";
+import { LoaderCircle, LockKeyhole, Pencil, Plus, StickyNote } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
@@ -41,11 +41,18 @@ type NoteScope = { leadId: Id<"leads">; provider: LeadProviderRef };
 export function LeadNotes({ leadId, provider }: NoteScope) {
   const t = useTranslations("leadsInbox.notes");
   const [announcement, setAnnouncement] = useState("");
+  const [composing, setComposing] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
   const notes = usePaginatedQuery(api.leads.notes.listLeadNotes, { leadId, provider }, {
     initialNumItems: pageSize,
   });
   const addNote = useMutation(api.leads.notes.addLeadNote);
+
+  function closeComposer() {
+    setComposing(false);
+    requestAnimationFrame(() => addButton.current?.focus({ preventScroll: true }));
+  }
 
   function afterRemoval() {
     setAnnouncement(t("removed"));
@@ -56,28 +63,42 @@ export function LeadNotes({ leadId, provider }: NoteScope) {
 
   return (
     <Card>
-      <CardHeader className="grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
-        <span className={overviewIconClass}><StickyNote aria-hidden="true" size={18} /></span>
-        <div className="grid gap-1">
-          <CardTitle ref={heading} tabIndex={-1}>{t("title")}</CardTitle>
-          <CardDescription>{t("privacy")}</CardDescription>
+      <CardHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className={overviewIconClass}><StickyNote aria-hidden="true" size={18} /></span>
+            <CardTitle ref={heading} tabIndex={-1}>{t("title")}</CardTitle>
+          </div>
+          {!composing && (
+            <Button ref={addButton} variant="outline" onClick={() => setComposing(true)}>
+              <Plus aria-hidden="true" /> {t("add")}
+            </Button>
+          )}
         </div>
+        <CardDescription className="mt-1.5 flex items-baseline gap-1.5">
+          <LockKeyhole aria-hidden="true" className="size-3.5 shrink-0 self-center" /> {t("privacy")}
+        </CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-5">
-        <NoteEditor onSave={async (body) => {
-          await addNote({ leadId, provider, body });
-          setAnnouncement(t("added"));
-        }} />
+      <CardContent className="grid gap-4">
+        {composing && (
+          <div className="rounded-xl border border-[#deebe3] bg-[#f6faf8] p-3.5">
+            <NoteEditor onCancel={closeComposer} onSave={async (body) => {
+              await addNote({ leadId, provider, body });
+              setAnnouncement(t("added"));
+              closeComposer();
+            }} />
+          </div>
+        )}
         <output className="sr-only">{announcement}</output>
 
         {notes.status === "LoadingFirstPage" && (
           <output className="text-sm text-[#50676b]">{t("loading")}</output>
         )}
         {notes.status === "Exhausted" && notes.results.length === 0 && (
-          <p className="rounded-lg border border-dashed border-[#c8d8d1] px-4 py-4 text-sm text-[#50676b]">{t("empty")}</p>
+          <p className="rounded-lg bg-[#f3f7f5] px-4 py-3.5 text-sm text-[#50676b]">{t("empty")}</p>
         )}
         {notes.results.length > 0 && (
-          <ul className="grid gap-2.5" aria-label={t("title")}>
+          <ul className="divide-y divide-[#e0eae5] border-y border-[#e0eae5]" aria-label={t("title")}>
             {notes.results.map((note) => (
               <LeadNoteItem
                 key={note.id}
@@ -131,12 +152,14 @@ function LeadNoteItem({ leadId, note, provider, onRemoved, onSaved }: NoteScope 
   }
 
   return (
-    <li className="grid min-w-0 gap-2 rounded-xl border border-[#dce6e3] px-4 py-3">
+    <li className="grid min-w-0 gap-2 py-3">
       <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
         <div className="grid gap-0.5 text-sm text-[#50676b]">
-          <bdi className="font-semibold wrap-anywhere text-[#29464b]">{note.authorDisplayName}</bdi>
+          {note.authorDisplayName !== null && (
+            <bdi className="font-semibold wrap-anywhere text-[#29464b]">{note.authorDisplayName}</bdi>
+          )}
           <span>{t("created")} {noteTime(note.createdAt)}</span>
-          {note.revision > 1 && <span>{t("edited")} {noteTime(note.updatedAt)}</span>}
+          {(note.revision > 1 || note.updatedAt > note.createdAt) && <span>{t("edited")} {noteTime(note.updatedAt)}</span>}
         </div>
         {!editing && (
           <div className="flex flex-wrap items-center gap-1">
@@ -181,7 +204,7 @@ function LeadNoteItem({ leadId, note, provider, onRemoved, onSaved }: NoteScope 
 
 function NoteEditor({ note, onCancel, onSave }: {
   note?: LeadNoteDto;
-  onCancel?: () => void;
+  onCancel: () => void;
   onSave: (body: string) => Promise<void>;
 }) {
   const t = useTranslations("leadsInbox.notes");
@@ -195,8 +218,8 @@ function NoteEditor({ note, onCancel, onSave }: {
   const editing = note !== undefined;
 
   useEffect(() => {
-    if (editing) input.current?.focus();
-  }, [editing]);
+    input.current?.focus();
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -206,7 +229,6 @@ function NoteEditor({ note, onCancel, onSave }: {
     setError(null);
     try {
       await onSave(body);
-      if (!editing) setBody("");
     } catch (failure) {
       setError(t(noteErrorKey(failure), { max: LEAD_NOTE_MAX_LENGTH }));
     } finally {
@@ -240,9 +262,7 @@ function NoteEditor({ note, onCancel, onSave }: {
           {!pending && !editing && <Plus aria-hidden="true" />}
           {t(pending ? "saving" : editing ? "save" : "add")}
         </Button>
-        {onCancel && (
-          <Button disabled={pending} onClick={onCancel} variant="outline">{t("cancel")}</Button>
-        )}
+        <Button disabled={pending} onClick={onCancel} variant="ghost">{t("cancel")}</Button>
       </div>
     </form>
   );
