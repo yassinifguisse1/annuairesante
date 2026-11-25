@@ -6,12 +6,34 @@ test("returns to the protected settings page and persists an account edit", asyn
   const email = "morocco-settings@example.test";
   await registerProvider(page, email);
 
-  const visitor = await browser.newContext();
+  const visitor = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
     const account = await visitor.newPage();
     await account.goto("/en/espace/compte");
     await expect(account).toHaveURL(/\/en\/connexion\?/);
     expect(new URL(account.url()).searchParams.get("returnTo")).toBe("/en/espace/compte");
+    await account.getByRole("button", { name: "Create an account", exact: true }).click();
+    await expect(account.getByRole("heading", { name: "Create your account" })).toBeFocused();
+    await expect(account).toHaveURL((url) =>
+      url.searchParams.get("mode") === "register" &&
+      url.searchParams.get("returnTo") === "/en/espace/compte",
+    );
+
+    const password = account.getByLabel("Password", { exact: true });
+    await password.fill("synthetic-visibility-check");
+    await account.getByRole("button", { name: "Show password" }).click();
+    await expect(password).toHaveAttribute("type", "text");
+    await account.getByRole("button", { name: "Hide password" }).click();
+    await expect(password).toHaveAttribute("type", "password");
+    await account.getByRole("button", { name: "Show password" }).click();
+
+    await account.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(account.getByRole("heading", { name: "Welcome back" })).toBeFocused();
+    await expect(account).toHaveURL((url) =>
+      !url.searchParams.has("mode") && url.searchParams.get("returnTo") === "/en/espace/compte",
+    );
+    await expect(password).toHaveAttribute("type", "password");
+    await expect(password).toHaveValue("");
     await submitCredentials(account, email, "sign-in");
     await expect(account).toHaveURL(/\/en\/espace\/compte$/);
 

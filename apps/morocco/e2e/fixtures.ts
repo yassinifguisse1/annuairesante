@@ -4,8 +4,11 @@ export const adminEmail = "morocco-admin@example.test";
 const password = "synthetic-morocco-passphrase";
 
 export async function submitCredentials(page: Page, email: string, mode: "sign-in" | "register") {
-  if (mode === "register") await page.getByRole("tab", { name: "Create Account" }).click();
-  await page.getByLabel("Email Address").fill(email);
+  if (mode === "register") {
+    await page.getByRole("button", { name: "Create an account", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  }
+  await page.getByLabel("Email address", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.locator("form").getByRole("button", {
     name: mode === "register" ? "Create Account" : "Sign In",

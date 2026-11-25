@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { AuthExperience } from "@/components/auth/auth-experience";
+import { AuthPageShell } from "@/components/auth/auth-page-shell";
+import { AuthPanel } from "@/components/auth/auth-panel";
 import { requireAppLocale } from "@/routing/resolve";
 
 type SignInPageProps = {
@@ -29,5 +30,9 @@ export default async function SignInPage({ params }: SignInPageProps) {
   const locale = requireAppLocale(localeValue);
   setRequestLocale(locale);
 
-  return <AuthExperience />;
+  return (
+    <AuthPageShell>
+      <AuthPanel />
+    </AuthPageShell>
+  );
 }
