@@ -60,7 +60,7 @@ export const setCompanyLeadAssignee = mutation({
       nextAssigneeName = candidate.displayName;
     }
     const previous = lead.assignment?.memberId ?? null;
-    if (previous === memberId) return null;
+    if (previous === memberId) return;
 
     const previousAssigneeName = await getCompanyAssigneeActivityName(ctx, companyId, previous ?? undefined);
     const now = Date.now();
@@ -75,6 +75,5 @@ export const setCompanyLeadAssignee = mutation({
       ...(previousAssigneeName === null ? {} : { fromAssigneeDisplayName: previousAssigneeName }),
       ...(nextAssigneeName === undefined ? {} : { toAssigneeDisplayName: nextAssigneeName }),
     });
-    return null;
   },
 });

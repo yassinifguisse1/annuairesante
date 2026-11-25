@@ -16,7 +16,7 @@ import {
   type PermissionKey,
   type RoleKey,
 } from "./catalog";
-import { getAdminTeamAccess, hasRole, requirePermission, requirePlatformOwner } from "./helpers";
+import { getAdminTeamAccess, hasPermission, hasRole, requirePermission, requirePlatformOwner } from "./helpers";
 import {
   adminTeamAccessValidator,
   delegableAdministrativePermissionKeyValidator,
@@ -420,6 +420,14 @@ export const acceptMyInvitation = mutation({
       });
     }
 
+    const inviter = await ctx.db.get("countryUsers", invitation.invitedBy);
+    if (inviter?.status !== "active" || !(await hasPermission(ctx, inviter._id, "platform.admins.invite"))) {
+      throw new ConvexError({
+        code: "INVITATION_UNAVAILABLE",
+        message: "The administrative inviter no longer has authority to invite workers.",
+      });
+    }
+
     const role = await ctx.db.get("roles", invitation.roleId);
 
     if (
@@ -676,6 +684,10 @@ export const revokeAdministrativePermission = mutation({
   },
 });
 
+function matchesAccessKeys(current: readonly string[], expected: readonly string[]): boolean {
+  return current.length === expected.length && current.every((key) => expected.includes(key));
+}
+
 export const updateTeamMemberAccess = mutation({
   args: {
     countryUserId: v.id("countryUsers"),
@@ -692,8 +704,8 @@ export const updateTeamMemberAccess = mutation({
       throw new ConvexError({ code: "PROTECTED_PLATFORM_OWNER", message: "Platform ownership is managed separately." });
     }
     const current = await getAdminTeamAccess(ctx, countryUserId);
-    if (JSON.stringify([...expected.roleKeys].sort()) !== JSON.stringify([...current.roleKeys].sort()) ||
-        JSON.stringify([...expected.permissionKeys].sort()) !== JSON.stringify([...current.permissionKeys].sort())) {
+    if (!matchesAccessKeys(current.roleKeys, expected.roleKeys) ||
+        !matchesAccessKeys(current.permissionKeys, expected.permissionKeys)) {
       throw new ConvexError({ code: "ADMIN_ACCESS_CHANGED", message: "The member’s access has changed." });
     }
 

@@ -137,6 +137,29 @@ export function getAccountEditorReturnTo(
   return { kind, path, slug };
 }
 
+function getProviderReturnTo(path: string, relative: string): ProviderReturnTo | null {
+  const privateProvider = relative.match(
+    /^\/espace\/(professionnel|entreprise)\/([^/]+)\/(leads(?:\/[^/]+)?|members)\/?$/,
+  );
+  const [, provider, slug, section] = privateProvider ?? [];
+  if (slug && isValidSlug(slug)) {
+    if (section === "members" && provider === "entreprise") {
+      return { kind: "company", path, slug, section: "members" };
+    }
+    if (section?.startsWith("leads")) {
+      return { kind: provider === "entreprise" ? "company" : "professional", path, slug, section: "leads" };
+    }
+  }
+
+  const professionalSlug = firstPathSegment(PROFESSIONAL_WORKSPACE_PREFIX, relative);
+  if (professionalSlug !== null) return { kind: "professional", path, slug: professionalSlug };
+
+  const companySlug = firstPathSegment(COMPANY_WORKSPACE_PREFIX, relative);
+  if (companySlug !== null) return { kind: "company", path, slug: companySlug };
+
+  return null;
+}
+
 export function classifyPostLoginReturnTo(
   value: string | null | undefined,
 ): ClassifiedPostLoginReturnTo {
@@ -157,31 +180,8 @@ export function classifyPostLoginReturnTo(
     }
   }
 
-  const privateProvider = relative.match(
-    /^\/espace\/(professionnel|entreprise)\/([^/]+)\/(leads(?:\/[^/]+)?|members)\/?$/,
-  );
-  const [, provider, slug, section] = privateProvider ?? [];
-  if (slug && isValidSlug(slug)) {
-    if (section === "members" && provider === "entreprise") {
-      return { kind: "company", path, slug, section: "members" };
-    }
-    if (section?.startsWith("leads")) {
-      return { kind: provider === "entreprise" ? "company" : "professional", path, slug, section: "leads" };
-    }
-  }
-
-  const professionalSlug = firstPathSegment(
-    PROFESSIONAL_WORKSPACE_PREFIX,
-    relative,
-  );
-  if (professionalSlug !== null) {
-    return { kind: "professional", path, slug: professionalSlug };
-  }
-
-  const companySlug = firstPathSegment(COMPANY_WORKSPACE_PREFIX, relative);
-  if (companySlug !== null) {
-    return { kind: "company", path, slug: companySlug };
-  }
+  const providerReturnTo = getProviderReturnTo(path, relative);
+  if (providerReturnTo !== null) return providerReturnTo;
 
   const adminDestination = adminDestinations.find(([target]) =>
     matchesSection(relative, target),

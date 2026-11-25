@@ -89,7 +89,7 @@ export const updateCompanyTeamMember = mutation({
     if (membership.updatedAt !== expectedUpdatedAt) {
       companyError("COMPANY_TEAM_MEMBER_CHANGED", "This Company membership has already changed.");
     }
-    if (membership.role === role && membership.status === status) return null;
+    if (membership.role === role && membership.status === status) return;
 
     if (status === "active") {
       const account = await ctx.db.get("countryUsers", membership.countryUserId);
@@ -103,6 +103,5 @@ export const updateCompanyTeamMember = mutation({
       status,
       updatedAt: Math.max(Date.now(), membership.updatedAt + 1),
     });
-    return null;
   },
 });

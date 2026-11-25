@@ -111,4 +111,24 @@ describe("Morocco administrative Team & Permissions", () => {
     await expect(verified.client.mutation(admin.acceptMyInvitation, { invitationId })).resolves.toEqual({ accepted: true });
     await expect(verified.client.query(accessQueries.getMyAdminAccess, {})).resolves.toMatchObject({ permissionKeys: ["claims.manage"] });
   });
+
+  it.each(["suspendWorker", "revokePlatformOwnership"] as const)(
+    "denies a pending invitation after the inviter loses authority via %s",
+    async (removeAuthority) => {
+      const t = createConvexTest(schema);
+      const owner = await createPlatformOwner(t);
+      const secondOwner = await createAccount(t, "second-owner@example.test");
+      await owner.client.mutation(admin.grantPlatformOwnership, { countryUserId: secondOwner.id });
+
+      const email = "pending@example.test";
+      const invitee = await createAccount(t, email, true);
+      const { invitationId } = await owner.client.mutation(admin.inviteWorker, {
+        email, roleKey: "country_staff", permissionKeys: ["claims.manage"],
+      });
+
+      await secondOwner.client.mutation(admin[removeAuthority], { countryUserId: owner.id });
+      await expect(invitee.client.mutation(admin.acceptMyInvitation, { invitationId })).rejects.toThrow("INVITATION_UNAVAILABLE");
+      await expect(invitee.client.query(accessQueries.getMyAdminAccess, {})).rejects.toThrow("FORBIDDEN");
+    },
+  );
 });
