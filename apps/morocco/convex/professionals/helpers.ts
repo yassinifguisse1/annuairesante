@@ -325,6 +325,19 @@ export async function requireActiveProfessionalProfession(
   return assignment;
 }
 
+export async function findSpecialtyAssignment(
+  ctx: DatabaseCtx,
+  professionalId: Id<"professionals">,
+  specialtyId: Id<"specialties">,
+) {
+  return await ctx.db
+    .query("professionalSpecialties")
+    .withIndex("by_professional_and_specialty", (q) =>
+      q.eq("professionalId", professionalId).eq("specialtyId", specialtyId),
+    )
+    .unique();
+}
+
 export async function clearOtherPrimaryProfessions(
   ctx: MutationCtx,
   professionalId: Id<"professionals">,
@@ -341,7 +354,7 @@ export async function clearOtherPrimaryProfessions(
     if (assignment._id !== keepId && assignment.isPrimary) {
       await ctx.db.patch("professionalProfessions", assignment._id, {
         isPrimary: false,
-        updatedAt: now,
+        updatedAt: Math.max(now, assignment.updatedAt + 1),
       });
     }
   }

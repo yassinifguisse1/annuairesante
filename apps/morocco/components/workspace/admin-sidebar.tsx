@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import {
   Activity,
   BriefcaseBusiness,
+  Building2,
   ChevronDown,
   ClipboardCheck,
   LayoutDashboard,
@@ -31,6 +32,7 @@ import { pathnames } from "@/routing/pathnames";
 const icons = {
   overview: LayoutDashboard,
   professionals: Stethoscope,
+  companies: Building2,
   verification: ShieldCheck,
   claims: ClipboardCheck,
   activity: Activity,

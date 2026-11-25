@@ -23,7 +23,7 @@ export function professionalCompleteness(input: {
   hasService: boolean;
   hasContact: boolean;
   hasPlace: boolean;
-}): CompletenessItem[] {
+}) {
   return [
     { id: "profile", done: input.hasProfile },
     { id: "profession", done: input.hasProfession },
@@ -31,7 +31,7 @@ export function professionalCompleteness(input: {
     { id: "services", done: input.hasService },
     { id: "contact", done: input.hasContact },
     { id: "place", done: input.hasPlace },
-  ];
+  ] as const;
 }
 
 export function companyCompleteness(input: {
@@ -40,12 +40,12 @@ export function companyCompleteness(input: {
   hasOffer: boolean;
   hasContact: boolean;
   hasPlace: boolean;
-}): CompletenessItem[] {
+}) {
   return [
     { id: "profile", done: input.hasProfile },
     { id: "category", done: input.hasCategory },
     { id: "offer", done: input.hasOffer },
     { id: "contact", done: input.hasContact },
     { id: "place", done: input.hasPlace },
-  ];
+  ] as const;
 }

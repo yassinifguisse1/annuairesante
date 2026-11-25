@@ -10,6 +10,7 @@ import {
   assertProfessionHasNoActiveSpecialties,
   clearOtherPrimaryProfessions,
   findProfessionAssignment,
+  findSpecialtyAssignment,
   professionalError,
   requireActiveLanguage,
   requireActiveProfessionalProfession,
@@ -52,7 +53,7 @@ export const assignProfession = mutation({
       await ctx.db.patch("professionalProfessions", existing._id, {
         status: "active",
         isPrimary,
-        updatedAt: now,
+        updatedAt: Math.max(now, existing.updatedAt + 1),
       });
       if (isPrimary) {
         await clearOtherPrimaryProfessions(
@@ -85,9 +86,96 @@ export const assignProfession = mutation({
       updatedAt: now,
     });
     if (isPrimary) {
-      await clearOtherPrimaryProfessions(ctx, args.professionalId, assignmentId);
+      await clearOtherPrimaryProfessions(
+        ctx,
+        args.professionalId,
+        assignmentId,
+      );
     }
     return assignmentId;
+  },
+});
+
+export const updateProfessionAssignment = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    assignmentId: v.id("professionalProfessions"),
+    expectedUpdatedAt: v.number(),
+    professionId: v.id("professions"),
+    isPrimary: v.boolean(),
+  },
+  returns: v.id("professionalProfessions"),
+  handler: async (ctx, args) => {
+    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const assignment = await ctx.db.get(
+      "professionalProfessions",
+      args.assignmentId,
+    );
+    if (
+      assignment?.professionalId !== args.professionalId ||
+      assignment.status !== "active" ||
+      assignment.updatedAt !== args.expectedUpdatedAt
+    ) {
+      professionalError(
+        "SETTINGS_ENTRY_CHANGED",
+        "This profession assignment has changed.",
+      );
+    }
+    if (
+      assignment.professionId === args.professionId &&
+      assignment.isPrimary === args.isPrimary
+    )
+      return assignment._id;
+
+    const profession = await requireProfession(ctx, args.professionId);
+    if (profession.status !== "active") {
+      professionalError(
+        "INACTIVE_PROFESSION",
+        "Only an active profession can be assigned.",
+      );
+    }
+    const target = await findProfessionAssignment(
+      ctx,
+      args.professionalId,
+      args.professionId,
+    );
+    if (target?.status === "active" && target._id !== assignment._id) {
+      professionalError(
+        "DUPLICATE_PROFESSIONAL_PROFESSION",
+        "This profession is already assigned.",
+      );
+    }
+    if (assignment.professionId !== args.professionId) {
+      await assertProfessionHasNoActiveSpecialties(
+        ctx,
+        args.professionalId,
+        assignment.professionId,
+      );
+    }
+
+    const updatedAt = Math.max(
+      Date.now(),
+      assignment.updatedAt + 1,
+      (target?.updatedAt ?? 0) + 1,
+    );
+    const nextId = target?._id ?? assignment._id;
+    if (nextId !== assignment._id) {
+      await ctx.db.patch("professionalProfessions", assignment._id, {
+        status: "archived",
+        isPrimary: false,
+        updatedAt,
+      });
+    }
+    await ctx.db.patch("professionalProfessions", nextId, {
+      professionId: args.professionId,
+      status: "active",
+      isPrimary: args.isPrimary,
+      updatedAt,
+    });
+    if (args.isPrimary) {
+      await clearOtherPrimaryProfessions(ctx, args.professionalId, nextId);
+    }
+    return nextId;
   },
 });
 
@@ -113,7 +201,7 @@ export const removeProfession = mutation({
     await ctx.db.patch("professionalProfessions", assignment._id, {
       status: "archived",
       isPrimary: false,
-      updatedAt: Date.now(),
+      updatedAt: Math.max(Date.now(), assignment.updatedAt + 1),
     });
     return null;
   },
@@ -140,14 +228,11 @@ export const assignSpecialty = mutation({
       args.specialtyId,
     );
 
-    const existing = await ctx.db
-      .query("professionalSpecialties")
-      .withIndex("by_professional_and_specialty", (index) =>
-        index
-          .eq("professionalId", args.professionalId)
-          .eq("specialtyId", args.specialtyId),
-      )
-      .unique();
+    const existing = await findSpecialtyAssignment(
+      ctx,
+      args.professionalId,
+      args.specialtyId,
+    );
     const now = Date.now();
     if (existing !== null) {
       if (existing.status === "active") {
@@ -160,7 +245,7 @@ export const assignSpecialty = mutation({
         professionId: args.professionId,
         isPrimary: args.isPrimary,
         status: "active",
-        updatedAt: now,
+        updatedAt: Math.max(now, existing.updatedAt + 1),
       });
       return existing._id;
     }
@@ -189,6 +274,82 @@ export const assignSpecialty = mutation({
   },
 });
 
+export const updateSpecialtyAssignment = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    assignmentId: v.id("professionalSpecialties"),
+    expectedUpdatedAt: v.number(),
+    professionId: v.id("professions"),
+    specialtyId: v.id("specialties"),
+  },
+  returns: v.id("professionalSpecialties"),
+  handler: async (ctx, args) => {
+    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const assignment = await ctx.db.get(
+      "professionalSpecialties",
+      args.assignmentId,
+    );
+    if (
+      assignment?.professionalId !== args.professionalId ||
+      assignment.status !== "active" ||
+      assignment.updatedAt !== args.expectedUpdatedAt
+    ) {
+      professionalError(
+        "SETTINGS_ENTRY_CHANGED",
+        "This specialty assignment has changed.",
+      );
+    }
+    if (
+      assignment.professionId === args.professionId &&
+      assignment.specialtyId === args.specialtyId
+    )
+      return assignment._id;
+    await requireActiveProfessionalProfession(
+      ctx,
+      args.professionalId,
+      args.professionId,
+    );
+    await requireCompatibleProfessionSpecialty(
+      ctx,
+      args.professionId,
+      args.specialtyId,
+    );
+
+    const target = await findSpecialtyAssignment(
+      ctx,
+      args.professionalId,
+      args.specialtyId,
+    );
+    if (target?.status === "active" && target._id !== assignment._id) {
+      professionalError(
+        "DUPLICATE_PROFESSIONAL_SPECIALTY",
+        "This specialty is already assigned.",
+      );
+    }
+
+    const updatedAt = Math.max(
+      Date.now(),
+      assignment.updatedAt + 1,
+      (target?.updatedAt ?? 0) + 1,
+    );
+    const nextId = target?._id ?? assignment._id;
+    if (nextId !== assignment._id) {
+      await ctx.db.patch("professionalSpecialties", assignment._id, {
+        status: "archived",
+        updatedAt,
+      });
+    }
+    await ctx.db.patch("professionalSpecialties", nextId, {
+      professionId: args.professionId,
+      specialtyId: args.specialtyId,
+      isPrimary: assignment.isPrimary,
+      status: "active",
+      updatedAt,
+    });
+    return nextId;
+  },
+});
+
 export const removeSpecialty = mutation({
   args: {
     professionalId: v.id("professionals"),
@@ -197,18 +358,15 @@ export const removeSpecialty = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     await requireProfessionalManageAccess(ctx, args.professionalId);
-    const existing = await ctx.db
-      .query("professionalSpecialties")
-      .withIndex("by_professional_and_specialty", (index) =>
-        index
-          .eq("professionalId", args.professionalId)
-          .eq("specialtyId", args.specialtyId),
-      )
-      .unique();
+    const existing = await findSpecialtyAssignment(
+      ctx,
+      args.professionalId,
+      args.specialtyId,
+    );
     if (existing === null || existing.status === "archived") return null;
     await ctx.db.patch("professionalSpecialties", existing._id, {
       status: "archived",
-      updatedAt: Date.now(),
+      updatedAt: Math.max(Date.now(), existing.updatedAt + 1),
     });
     return null;
   },
@@ -265,6 +423,68 @@ export const assignService = mutation({
       status: "active",
       updatedAt: now,
     });
+  },
+});
+
+export const updateServiceAssignment = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    assignmentId: v.id("professionalServices"),
+    expectedServiceId: v.id("services"),
+    serviceId: v.id("services"),
+  },
+  returns: v.id("professionalServices"),
+  handler: async (ctx, args) => {
+    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const assignment = await ctx.db.get(
+      "professionalServices",
+      args.assignmentId,
+    );
+    if (
+      assignment?.professionalId !== args.professionalId ||
+      assignment.status !== "active" ||
+      assignment.serviceId !== args.expectedServiceId
+    ) {
+      professionalError(
+        "SETTINGS_ENTRY_CHANGED",
+        "This service assignment has changed.",
+      );
+    }
+    if (assignment.serviceId === args.serviceId) return assignment._id;
+
+    await requireAssignableService(ctx, args.serviceId);
+    const target = await ctx.db
+      .query("professionalServices")
+      .withIndex("by_professional_and_service", (q) =>
+        q
+          .eq("professionalId", args.professionalId)
+          .eq("serviceId", args.serviceId),
+      )
+      .unique();
+    if (target?.status === "active") {
+      professionalError(
+        "DUPLICATE_PROFESSIONAL_SERVICE",
+        "This service is already assigned to the Professional.",
+      );
+    }
+
+    const updatedAt = Date.now();
+    if (target) {
+      await ctx.db.patch("professionalServices", target._id, {
+        status: "active",
+        updatedAt,
+      });
+      await ctx.db.patch("professionalServices", assignment._id, {
+        status: "archived",
+        updatedAt,
+      });
+    } else {
+      await ctx.db.patch("professionalServices", assignment._id, {
+        serviceId: args.serviceId,
+        updatedAt,
+      });
+    }
+    return target?._id ?? assignment._id;
   },
 });
 
@@ -344,6 +564,68 @@ export const assignLanguage = mutation({
       status: "active",
       updatedAt: now,
     });
+  },
+});
+
+export const updateLanguageAssignment = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    assignmentId: v.id("professionalLanguages"),
+    expectedLanguageId: v.id("languages"),
+    languageId: v.id("languages"),
+  },
+  returns: v.id("professionalLanguages"),
+  handler: async (ctx, args) => {
+    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const assignment = await ctx.db.get(
+      "professionalLanguages",
+      args.assignmentId,
+    );
+    if (
+      assignment?.professionalId !== args.professionalId ||
+      assignment.status !== "active" ||
+      assignment.languageId !== args.expectedLanguageId
+    ) {
+      professionalError(
+        "SETTINGS_ENTRY_CHANGED",
+        "This language assignment has changed.",
+      );
+    }
+    if (assignment.languageId === args.languageId) return assignment._id;
+
+    await requireActiveLanguage(ctx, args.languageId);
+    const target = await ctx.db
+      .query("professionalLanguages")
+      .withIndex("by_professional_and_language", (q) =>
+        q
+          .eq("professionalId", args.professionalId)
+          .eq("languageId", args.languageId),
+      )
+      .unique();
+    if (target?.status === "active") {
+      professionalError(
+        "DUPLICATE_PROFESSIONAL_LANGUAGE",
+        "This language is already assigned to the Professional.",
+      );
+    }
+
+    const updatedAt = Date.now();
+    if (target) {
+      await ctx.db.patch("professionalLanguages", target._id, {
+        status: "active",
+        updatedAt,
+      });
+      await ctx.db.patch("professionalLanguages", assignment._id, {
+        status: "archived",
+        updatedAt,
+      });
+    } else {
+      await ctx.db.patch("professionalLanguages", assignment._id, {
+        languageId: args.languageId,
+        updatedAt,
+      });
+    }
+    return target?._id ?? assignment._id;
   },
 });
 

@@ -245,16 +245,17 @@ export const resolveAuthorizedPostLoginDestination = query({
       return { destination: authorized ? classified.path : fallback };
     }
 
-    const authorized =
-      classified.section === "verification"
-        ? await hasPermission(
-            ctx,
-            countryUser._id,
-            "admin.verification.review",
-          )
-        : classified.section === "claims"
-          ? await hasPermission(ctx, countryUser._id, "claims.manage")
-          : hasAdminAccess;
+    const sectionPermissions = {
+      verification: "admin.verification.review",
+      claims: "claims.manage",
+      companies: "companies.publish",
+      portal: null,
+      professionals: null,
+    } as const;
+    const permission = sectionPermissions[classified.section];
+    const authorized = permission === null
+      ? hasAdminAccess
+      : await hasPermission(ctx, countryUser._id, permission);
 
     return { destination: authorized ? classified.path : fallback };
   },

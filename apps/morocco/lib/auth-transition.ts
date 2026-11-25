@@ -139,6 +139,8 @@ export type SignOutTransitionDeps = {
   navigateToSignIn: () => void;
   /** Convex Auth sign-out; destroys the session. */
   convexSignOut: () => Promise<void>;
+  /** Record completion before returning to idle, even if navigation is pending. */
+  onSignOutComplete: () => void;
 };
 
 /**
@@ -170,6 +172,7 @@ export async function runSignOutTransition(
     return;
   }
 
+  deps.onSignOutComplete();
   deps.setInFlight(false);
   deps.setPhase("idle");
 }

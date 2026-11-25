@@ -15,7 +15,9 @@ import { useMemo } from "react";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { activityDateOptions, activityKindColors, activityLabel, type AdminActivity, type AdminActivityEvent } from "@/components/workspace/admin-activity-display";
-import { fieldClassName, secondaryButtonClassName } from "@/components/workspace/workspace-styles";
+import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
+import { ADMIN_TABLE_PAGE_SIZE } from "@/components/workspace/use-admin-table-pages";
+import { fieldClassName } from "@/components/workspace/workspace-styles";
 import { formatDate } from "@/i18n/format";
 import { Link } from "@/i18n/navigation";
 import { pathnames } from "@/routing/pathnames";
@@ -83,7 +85,7 @@ export function AdminActivityTable({ events, kinds }: Pick<AdminActivity, "event
     // A subject may be blank on the first (authorization) event.
     getColumnCanGlobalFilter: (entry) => entry.id === "event" || entry.id === "target",
     enableSortingRemoval: false,
-    initialState: { sorting: [{ id: "occurredAt", desc: true }], pagination: { pageIndex: 0, pageSize: 10 } },
+    initialState: { sorting: [{ id: "occurredAt", desc: true }], pagination: { pageIndex: 0, pageSize: ADMIN_TABLE_PAGE_SIZE } },
   });
   const kindColumn = table.getColumn("kind");
   const rows = table.getRowModel().rows;
@@ -154,12 +156,13 @@ export function AdminActivityTable({ events, kinds }: Pick<AdminActivity, "event
 
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[#50676b]">
         <p role="status">{t("results", { count })}</p>
-        {table.getPageCount() > 1 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="me-1">{t("page", { current: table.getState().pagination.pageIndex + 1, total: table.getPageCount() })}</span>
-            <button className={secondaryButtonClassName} disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()} type="button">{t("previous")}</button>
-            <button className={secondaryButtonClassName} disabled={!table.getCanNextPage()} onClick={() => table.nextPage()} type="button">{t("next")}</button>
-          </div>
+        {count > 0 && (
+          <AdminTablePagination
+            next={table.getCanNextPage() ? () => table.nextPage() : undefined}
+            page={table.getState().pagination.pageIndex + 1}
+            previous={table.getCanPreviousPage() ? () => table.previousPage() : undefined}
+            totalPages={table.getPageCount()}
+          />
         )}
       </div>
     </div>

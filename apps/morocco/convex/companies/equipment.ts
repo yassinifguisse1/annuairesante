@@ -18,10 +18,13 @@ const equipmentCapabilityArgs = {
   offersMaintenance: v.boolean(),
 };
 
+const equipmentCapabilitiesValidator = v.object(equipmentCapabilityArgs);
+
 export const upsertCompanyEquipment = mutation({
   args: {
     companyId: v.id("companies"),
     equipmentTypeId: v.id("equipmentTypes"),
+    createOnly: v.optional(v.boolean()),
     ...equipmentCapabilityArgs,
   },
   returns: v.id("companyEquipment"),
@@ -48,6 +51,12 @@ export const upsertCompanyEquipment = mutation({
       .unique();
     const now = Date.now();
     if (existing !== null) {
+      if (args.createOnly && existing.status === "active") {
+        companyError(
+          "DUPLICATE_COMPANY_EQUIPMENT",
+          "This Equipment Type is already assigned to the Company.",
+        );
+      }
       await ctx.db.patch("companyEquipment", existing._id, {
         ...capabilities,
         status: "active",
@@ -73,6 +82,69 @@ export const upsertCompanyEquipment = mutation({
       status: "active",
       updatedAt: now,
     });
+  },
+});
+
+export const updateCompanyEquipment = mutation({
+  args: {
+    companyId: v.id("companies"),
+    equipmentId: v.id("companyEquipment"),
+    expectedUpdatedAt: v.number(),
+    equipmentTypeId: v.id("equipmentTypes"),
+    capabilities: equipmentCapabilitiesValidator,
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
+    assertCompanyMutable(company);
+    const equipment = await ctx.db.get("companyEquipment", args.equipmentId);
+    if (
+      equipment?.companyId !== args.companyId ||
+      equipment.status !== "active" ||
+      equipment.updatedAt !== args.expectedUpdatedAt
+    ) {
+      companyError(
+        "SETTINGS_ENTRY_CHANGED",
+        "This Equipment assignment has changed.",
+      );
+    }
+    await requireActiveCompanyEquipmentType(ctx, args.equipmentTypeId);
+    assertEquipmentCapabilities(args.capabilities);
+
+    const target = await ctx.db
+      .query("companyEquipment")
+      .withIndex("by_company_and_equipment_type", (q) =>
+        q
+          .eq("companyId", args.companyId)
+          .eq("equipmentTypeId", args.equipmentTypeId),
+      )
+      .unique();
+    if (target?.status === "active" && target._id !== equipment._id) {
+      companyError(
+        "DUPLICATE_COMPANY_EQUIPMENT",
+        "This Equipment Type is already assigned to the Company.",
+      );
+    }
+
+    const updatedAt = Math.max(
+      Date.now(),
+      equipment.updatedAt + 1,
+      (target?.updatedAt ?? 0) + 1,
+    );
+    const nextId = target?._id ?? equipment._id;
+    if (nextId !== equipment._id) {
+      await ctx.db.patch("companyEquipment", equipment._id, {
+        status: "archived",
+        updatedAt,
+      });
+    }
+    await ctx.db.patch("companyEquipment", nextId, {
+      equipmentTypeId: args.equipmentTypeId,
+      ...args.capabilities,
+      status: "active",
+      updatedAt,
+    });
+    return null;
   },
 });
 

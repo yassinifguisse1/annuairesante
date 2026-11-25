@@ -550,19 +550,21 @@ export async function assertLocationCanBeArchived(
   }
 }
 
-export async function insertPhysicalLocation(
-  ctx: MutationCtx,
-  args: {
-    regionId: Id<"regions">;
-    provincePrefectureId: Id<"provincesPrefectures">;
-    cityId: Id<"cities">;
-    neighborhoodId?: Id<"neighborhoods">;
-    addressLine1: string;
-    addressLine2?: string;
-    postalCode?: string;
-    latitude?: number;
-    longitude?: number;
-  },
+type PhysicalLocationInput = {
+  regionId: Id<"regions">;
+  provincePrefectureId: Id<"provincesPrefectures">;
+  cityId: Id<"cities">;
+  neighborhoodId?: Id<"neighborhoods">;
+  addressLine1: string;
+  addressLine2?: string;
+  postalCode?: string;
+  latitude?: number;
+  longitude?: number;
+};
+
+async function preparePhysicalLocation(
+  ctx: DatabaseCtx,
+  args: PhysicalLocationInput,
 ) {
   await validateLocationHierarchy(ctx, { ...args, status: "active" });
   const addressLine2 =
@@ -573,7 +575,7 @@ export async function insertPhysicalLocation(
   const latitude = sanitizeLatitude(args.latitude);
   const longitude = sanitizeLongitude(args.longitude);
 
-  return await ctx.db.insert("locations", {
+  return {
     regionId: args.regionId,
     provincePrefectureId: args.provincePrefectureId,
     cityId: args.cityId,
@@ -585,7 +587,80 @@ export async function insertPhysicalLocation(
     ...(postalCode === undefined ? {} : { postalCode }),
     ...(latitude === undefined ? {} : { latitude }),
     ...(longitude === undefined ? {} : { longitude }),
-    status: "active",
+    status: "active" as const,
+  };
+}
+
+export async function insertPhysicalLocation(
+  ctx: MutationCtx,
+  args: PhysicalLocationInput,
+) {
+  const location = await preparePhysicalLocation(ctx, args);
+  return await ctx.db.insert("locations", {
+    ...location,
     updatedAt: Date.now(),
   });
+}
+
+export async function updateLinkedPhysicalLocation(
+  ctx: MutationCtx,
+  location: Doc<"locations">,
+  linkId: Id<"professionalLocations"> | Id<"companyBranches">,
+  input: Omit<PhysicalLocationInput, "latitude" | "longitude">,
+) {
+  const address = await preparePhysicalLocation(ctx, input);
+  const {
+    regionId,
+    provincePrefectureId,
+    cityId,
+    neighborhoodId,
+    addressLine1,
+    addressLine2,
+    postalCode,
+  } = address;
+  if (
+    regionId === location.regionId &&
+    provincePrefectureId === location.provincePrefectureId &&
+    cityId === location.cityId &&
+    neighborhoodId === location.neighborhoodId &&
+    addressLine1 === location.addressLine1 &&
+    addressLine2 === location.addressLine2 &&
+    postalCode === location.postalCode
+  )
+    return null;
+
+  const [professionalLinks, companyBranches] = await Promise.all([
+    ctx.db
+      .query("professionalLocations")
+      .withIndex("by_location", (q) => q.eq("locationId", location._id))
+      .take(2),
+    ctx.db
+      .query("companyBranches")
+      .withIndex("by_location", (q) => q.eq("locationId", location._id))
+      .take(2),
+  ]);
+  const updatedAt = Math.max(Date.now(), location.updatedAt + 1);
+
+  // Move only the edited link when another listing uses the address.
+  if (
+    professionalLinks.some(({ _id }) => _id !== linkId) ||
+    companyBranches.some(({ _id }) => _id !== linkId)
+  ) {
+    const locationId = await ctx.db.insert("locations", {
+      ...address,
+      updatedAt,
+    });
+    return { locationId, updatedAt };
+  }
+
+  await ctx.db.patch("locations", location._id, {
+    ...address,
+    neighborhoodId,
+    addressLine2,
+    postalCode,
+    latitude: undefined,
+    longitude: undefined,
+    updatedAt,
+  });
+  return { locationId: location._id, updatedAt };
 }

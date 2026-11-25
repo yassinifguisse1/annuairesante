@@ -4,11 +4,13 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 
+import { leadMonthBoundary } from "../../lib/lead-calendar";
 import { query } from "../_generated/server";
 import { appLocaleValidator } from "../localization";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   assertLeadPageSize,
+  leadError,
   requireCompanyLead,
   requireCompanyLeadAccess,
   requireProfessionalLead,
@@ -21,6 +23,72 @@ import {
   leadStatusValidator,
   professionalLeadContextValidator,
 } from "./validators";
+
+const overviewMonthCount = 6;
+const overviewCountLimit = 200;
+const overviewCountValidator = v.object({ count: v.number(), capped: v.boolean() });
+
+function overviewCount(rows: readonly unknown[]) {
+  return { count: Math.min(rows.length, overviewCountLimit), capped: rows.length > overviewCountLimit };
+}
+
+export const getLeadOverview = query({
+  args: {
+    provider: v.union(
+      v.object({ kind: v.literal("professional"), id: v.id("professionals") }),
+      v.object({ kind: v.literal("company"), id: v.id("companies") }),
+    ),
+    monthStart: v.number(),
+  },
+  returns: v.object({
+    newLeads: overviewCountValidator,
+    months: v.array(overviewCountValidator.extend({ monthStart: v.number() })),
+  }),
+  handler: async (ctx, { provider, monthStart }) => {
+    if (provider.kind === "professional") {
+      await requireProfessionalLeadAccess(ctx, provider.id);
+    } else {
+      await requireCompanyLeadAccess(ctx, provider.id);
+    }
+
+    const month = new Date(monthStart);
+    const year = month.getUTCFullYear();
+    const monthIndex = month.getUTCMonth();
+    if (year < 1970 || year > 9999 || monthStart !== Date.UTC(year, monthIndex, 1)) {
+      leadError("INVALID_MONTH", "Provide a calendar month key.");
+    }
+
+    const readLimit = overviewCountLimit + 1;
+    const newLeads = provider.kind === "professional"
+      ? ctx.db.query("leads").withIndex("by_professional_status_and_created", (q) =>
+          q.eq("professionalId", provider.id).eq("status", "new"),
+        ).take(readLimit)
+      : ctx.db.query("leads").withIndex("by_company_status_and_created", (q) =>
+          q.eq("companyId", provider.id).eq("status", "new"),
+        ).take(readLimit);
+
+    const monthKeys = Array.from({ length: overviewMonthCount + 1 }, (_, index) => {
+      const offset = index - overviewMonthCount + 1;
+      return Date.UTC(year, monthIndex + offset, 1);
+    });
+    const starts = monthKeys.map(leadMonthBoundary);
+    const months = monthKeys.slice(0, overviewMonthCount).map((key, index) => {
+      const start = starts[index]!;
+      const end = starts[index + 1]!;
+      const rows = provider.kind === "professional"
+        ? ctx.db.query("leads").withIndex("by_professional_and_created", (q) =>
+            q.eq("professionalId", provider.id).gte("createdAt", start).lt("createdAt", end),
+          ).take(readLimit)
+        : ctx.db.query("leads").withIndex("by_company_and_created", (q) =>
+            q.eq("companyId", provider.id).gte("createdAt", start).lt("createdAt", end),
+          ).take(readLimit);
+      return rows.then((page) => ({ ...overviewCount(page), monthStart: key }));
+    });
+
+    const [newRows, monthCounts] = await Promise.all([newLeads, Promise.all(months)]);
+    return { newLeads: overviewCount(newRows), months: monthCounts };
+  },
+});
 
 /**
  * Resolve a route slug to the minimum context required by the Professional Lead

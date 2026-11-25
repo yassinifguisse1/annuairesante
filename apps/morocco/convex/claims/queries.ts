@@ -4,6 +4,8 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 
+import type { Doc } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import {
   MAXIMUM_MY_CLAIMS_PER_TYPE,
@@ -32,6 +34,9 @@ const companyCandidateValidator = v.object({
   displayName: v.string(),
   claimable: v.boolean(),
 });
+
+const MAXIMUM_CANDIDATE_RESULTS = 12;
+const MAXIMUM_CANDIDATE_SEARCH_LENGTH = 120;
 
 const claimSummaryFields = {
   status: claimStatusValidator,
@@ -86,29 +91,57 @@ const adminCompanyClaimValidator = v.object({
   ...adminClaimFields,
 });
 
+async function findPublishedProfessional(ctx: QueryCtx, slug: string | null) {
+  if (slug === null) return null;
+  const professional = await ctx.db
+    .query("professionals")
+    .withIndex("by_slug", (index) => index.eq("slug", slug))
+    .unique();
+  return professional?.profileStatus === "published" ? professional : null;
+}
+
+async function findPublishedCompany(ctx: QueryCtx, slug: string | null) {
+  if (slug === null) return null;
+  const company = await ctx.db
+    .query("companies")
+    .withIndex("by_slug", (index) => index.eq("slug", slug))
+    .unique();
+  return company?.profileStatus === "published" ? company : null;
+}
+
+async function professionalCandidate(
+  ctx: QueryCtx,
+  professional: Doc<"professionals">,
+) {
+  return {
+    type: "professional" as const,
+    slug: professional.slug,
+    displayName: professional.displayName,
+    claimable: !(await hasActiveProfessionalMembership(ctx, professional._id)),
+  };
+}
+
+async function companyCandidate(ctx: QueryCtx, company: Doc<"companies">) {
+  return {
+    type: "company" as const,
+    slug: company.slug,
+    displayName: company.displayName,
+    claimable: !(await hasActiveCompanyMembership(ctx, company._id)),
+  };
+}
+
 export const lookupProfessionalClaimCandidate = query({
   args: { slug: v.string() },
   returns: v.union(professionalCandidateValidator, v.null()),
   handler: async (ctx, args) => {
     await requireClaimant(ctx);
-    const slug = normalizeClaimSlug(args.slug);
-    if (slug === null) return null;
-    const professional = await ctx.db
-      .query("professionals")
-      .withIndex("by_slug", (index) => index.eq("slug", slug))
-      .unique();
-    if (professional === null || professional.profileStatus !== "published") {
-      return null;
-    }
-    return {
-      type: "professional" as const,
-      slug: professional.slug,
-      displayName: professional.displayName,
-      claimable: !(await hasActiveProfessionalMembership(
-        ctx,
-        professional._id,
-      )),
-    };
+    const professional = await findPublishedProfessional(
+      ctx,
+      normalizeClaimSlug(args.slug),
+    );
+    return professional === null
+      ? null
+      : professionalCandidate(ctx, professional);
   },
 });
 
@@ -117,19 +150,78 @@ export const lookupCompanyClaimCandidate = query({
   returns: v.union(companyCandidateValidator, v.null()),
   handler: async (ctx, args) => {
     await requireClaimant(ctx);
-    const slug = normalizeClaimSlug(args.slug);
-    if (slug === null) return null;
-    const company = await ctx.db
-      .query("companies")
-      .withIndex("by_slug", (index) => index.eq("slug", slug))
-      .unique();
-    if (company === null || company.profileStatus !== "published") return null;
-    return {
-      type: "company" as const,
-      slug: company.slug,
-      displayName: company.displayName,
-      claimable: !(await hasActiveCompanyMembership(ctx, company._id)),
-    };
+    const company = await findPublishedCompany(
+      ctx,
+      normalizeClaimSlug(args.slug),
+    );
+    return company === null ? null : companyCandidate(ctx, company);
+  },
+});
+
+function includeExactMatch<T extends { slug: string }>(
+  matches: T[],
+  exact: T | null,
+) {
+  if (exact === null) return matches;
+  return [exact, ...matches.filter(({ slug }) => slug !== exact.slug)].slice(
+    0,
+    MAXIMUM_CANDIDATE_RESULTS,
+  );
+}
+
+export const searchClaimCandidates = query({
+  args: {
+    type: v.union(v.literal("professional"), v.literal("company")),
+    search: v.string(),
+  },
+  returns: v.array(
+    v.union(professionalCandidateValidator, companyCandidateValidator),
+  ),
+  handler: async (ctx, args) => {
+    await requireClaimant(ctx);
+    const search = args.search.trim();
+    if (search.length < 2 || search.length > MAXIMUM_CANDIDATE_SEARCH_LENGTH)
+      return [];
+
+    // Full-text search accepts up to 16 terms.
+    const terms = search
+      .match(/[\p{L}\p{N}]+/gu)
+      ?.slice(0, 16)
+      .join(" ");
+    if (!terms) return [];
+    const slug = normalizeClaimSlug(search);
+
+    if (args.type === "professional") {
+      const [matches, exact] = await Promise.all([
+        ctx.db
+          .query("professionals")
+          .withSearchIndex("search_display_name", (index) =>
+            index.search("displayName", terms).eq("profileStatus", "published"),
+          )
+          .take(MAXIMUM_CANDIDATE_RESULTS),
+        findPublishedProfessional(ctx, slug),
+      ]);
+      return Promise.all(
+        includeExactMatch(matches, exact).map((row) =>
+          professionalCandidate(ctx, row),
+        ),
+      );
+    }
+
+    const [matches, exact] = await Promise.all([
+      ctx.db
+        .query("companies")
+        .withSearchIndex("search_display_name", (index) =>
+          index.search("displayName", terms).eq("profileStatus", "published"),
+        )
+        .take(MAXIMUM_CANDIDATE_RESULTS),
+      findPublishedCompany(ctx, slug),
+    ]);
+    return Promise.all(
+      includeExactMatch(matches, exact).map((row) =>
+        companyCandidate(ctx, row),
+      ),
+    );
   },
 });
 

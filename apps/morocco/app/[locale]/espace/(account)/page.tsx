@@ -12,5 +12,5 @@ export default async function ProviderWorkspacePage({
 }: WorkspacePageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
-  return <ProviderWorkspaceHome />;
+  return <ProviderWorkspaceHome locale={locale} />;
 }

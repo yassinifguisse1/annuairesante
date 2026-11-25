@@ -850,3 +850,83 @@ describe("Company Lead inbox pagination", () => {
     expect(result.isDone).toBe(true);
   });
 });
+
+describe("Listing Lead overview", () => {
+  it("counts calendar months and new leads for each authorized listing without returning lead details", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated, countryUser } = await createUser(t, "overview-owner@example.com");
+    const professionalId = await createProfessional(t, "overview-practice");
+    const companyId = await createCompany(t, "overview-company");
+    const otherCompanyId = await createCompany(t, "overview-other-company");
+    await addProfessionalMember(t, professionalId, countryUser._id, "owner");
+    await addCompanyMember(t, companyId, countryUser._id, "manager");
+
+    const monthStart = Date.UTC(2026, 0, 1);
+    await Promise.all([
+      insertProfessionalLead(t, professionalId, { createdAt: Date.UTC(2025, 6, 31) }),
+      insertProfessionalLead(t, professionalId, { createdAt: Date.UTC(2025, 11, 31, 22, 59), status: "won" }),
+      insertProfessionalLead(t, professionalId, { createdAt: Date.UTC(2025, 11, 31, 23) }),
+      insertCompanyLead(t, companyId, { createdAt: monthStart }),
+      insertCompanyLead(t, companyId, { createdAt: Date.UTC(2026, 1, 1), status: "lost" }),
+      insertCompanyLead(t, otherCompanyId, { createdAt: monthStart }),
+    ]);
+
+    const [professional, company] = await Promise.all([
+      authenticated.query(api.leads.queries.getLeadOverview, { provider: { kind: "professional", id: professionalId }, monthStart }),
+      authenticated.query(api.leads.queries.getLeadOverview, { provider: { kind: "company", id: companyId }, monthStart }),
+    ]);
+    expect(professional.months.map(({ count }) => count)).toEqual([0, 0, 0, 0, 1, 1]);
+    expect(professional.newLeads).toEqual({ count: 2, capped: false });
+    expect(company.months.map(({ count }) => count)).toEqual([0, 0, 0, 0, 0, 1]);
+    expect(company.months.at(-1)).toEqual({ count: 1, capped: false, monthStart });
+    expect(company.newLeads).toEqual({ count: 1, capped: false });
+    expect(JSON.stringify({ professional, company })).not.toContain("Visitor");
+    await expect(authenticated.query(api.leads.queries.getLeadOverview, {
+      provider: { kind: "company", id: otherCompanyId }, monthStart,
+    })).rejects.toThrow("FORBIDDEN");
+  });
+
+  it("aligns counts with Casablanca month boundaries when the UTC offset changes", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated, countryUser } = await createUser(t, "overview-timezone@example.com");
+    const companyId = await createCompany(t, "overview-timezone");
+    await addCompanyMember(t, companyId, countryUser._id, "owner");
+
+    await Promise.all([
+      insertCompanyLead(t, companyId, { createdAt: Date.UTC(2026, 0, 31, 23, 30) }),
+      insertCompanyLead(t, companyId, { createdAt: Date.UTC(2026, 1, 28, 23, 30) }),
+      insertCompanyLead(t, companyId, { createdAt: Date.UTC(2026, 2, 1) }),
+      insertCompanyLead(t, companyId, { createdAt: Date.UTC(2026, 2, 31, 23, 30) }),
+    ]);
+
+    const monthStart = Date.UTC(2026, 3, 1);
+    const result = await authenticated.query(api.leads.queries.getLeadOverview, {
+      provider: { kind: "company", id: companyId },
+      monthStart,
+    });
+    expect(result.months.map(({ count }) => count)).toEqual([0, 0, 0, 2, 1, 1]);
+    expect(result.months.at(-1)?.monthStart).toBe(monthStart);
+  });
+
+  it("marks counts as a lower bound when a listing exceeds the read limit", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated, countryUser } = await createUser(t, "overview-capped@example.com");
+    const companyId = await createCompany(t, "overview-capped");
+    await addCompanyMember(t, companyId, countryUser._id, "owner");
+    const monthStart = Date.UTC(2026, 0, 1);
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 201; i++) {
+        await ctx.db.insert("leads", {
+          targetType: "company", companyId, status: "new", source: "company_profile",
+          contactName: "Example", message: "Example", createdAt: monthStart + i, updatedAt: monthStart + i,
+        });
+      }
+    });
+
+    const overview = await authenticated.query(api.leads.queries.getLeadOverview, {
+      provider: { kind: "company", id: companyId }, monthStart,
+    });
+    expect(overview.newLeads).toEqual({ count: 200, capped: true });
+    expect(overview.months.at(-1)).toEqual({ count: 200, capped: true, monthStart });
+  });
+});

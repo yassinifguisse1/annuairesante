@@ -30,7 +30,7 @@ const queueValidator = v.object({
   pending: countValidator,
   tasks: v.array(
     v.object({
-      id: v.union(v.id("professionals"), requestIdValidator),
+      id: v.union(v.id("professionals"), v.id("companies"), requestIdValidator),
       targetKind: targetKindValidator,
       targetName: v.union(v.string(), v.null()),
       updatedAt: v.number(),
@@ -114,32 +114,32 @@ function cappedCount(rows: number) {
   return { count: Math.min(rows, COUNT_LIMIT), capped: rows > COUNT_LIMIT };
 }
 
-async function getProfessionalModeration(ctx: QueryCtx) {
-  const [pending, published] = await Promise.all([
-    ctx.db
-      .query("professionals")
-      .withIndex("by_profile_status_and_updated", (q) =>
-        q.eq("profileStatus", "pending_review"),
-      )
-      .take(COUNT_LIMIT + 1),
-    ctx.db
-      .query("professionals")
-      .withIndex("by_profile_status", (q) => q.eq("profileStatus", "published"))
-      .take(COUNT_LIMIT + 1),
-  ]);
+const publicationTables = { professional: "professionals", company: "companies" } as const;
 
+async function getPublicationQueue(ctx: QueryCtx, targetKind: keyof typeof publicationTables) {
+  const pending = await ctx.db
+    .query(publicationTables[targetKind])
+    .withIndex("by_profile_status_and_updated", (q) =>
+      q.eq("profileStatus", "pending_review"),
+    )
+    .take(COUNT_LIMIT + 1);
   return {
-    queue: {
-      pending: cappedCount(pending.length),
-      tasks: pending.slice(0, TASK_LIMIT).map((row) => ({
-        id: row._id,
-        targetKind: "professional" as const,
-        targetName: row.displayName,
-        updatedAt: row.updatedAt,
-      })),
-    },
-    published: cappedCount(published.length),
+    pending: cappedCount(pending.length),
+    tasks: pending.slice(0, TASK_LIMIT).map((row) => ({
+      id: row._id,
+      targetKind,
+      targetName: row.displayName,
+      updatedAt: row.updatedAt,
+    })),
   };
+}
+
+async function getPublishedCount(ctx: QueryCtx, targetKind: keyof typeof publicationTables) {
+  const published = await ctx.db
+    .query(publicationTables[targetKind])
+    .withIndex("by_profile_status", (q) => q.eq("profileStatus", "published"))
+    .take(COUNT_LIMIT + 1);
+  return cappedCount(published.length);
 }
 
 async function getRequestQueue(ctx: QueryCtx, tables: readonly RequestTable[]) {
@@ -346,9 +346,11 @@ export const getOverview = query({
   args: {},
   returns: v.object({
     moderation: v.union(queueValidator, v.null()),
+    companyModeration: v.union(queueValidator, v.null()),
     verification: v.union(queueValidator, v.null()),
     claims: v.union(queueValidator, v.null()),
     publishedProfessionals: v.union(countValidator, v.null()),
+    publishedCompanies: v.union(countValidator, v.null()),
   }),
   handler: async (ctx) => {
     const { permissionKeys } = await requireAnyPermission(
@@ -356,19 +358,26 @@ export const getOverview = query({
       ADMIN_PORTAL_PERMISSION_KEYS,
     );
     const canPublishProfessionals = permissionKeys.has("professionals.publish");
+    const canPublishCompanies = permissionKeys.has("companies.publish");
+    const canBrowsePublishedCompanies = canPublishCompanies && permissionKeys.has("companies.manage");
     const canReviewVerification = permissionKeys.has(
       "admin.verification.review",
     );
     const canReviewClaims = permissionKeys.has("claims.manage");
-    const [professionals, verification, claims] = await Promise.all([
-      canPublishProfessionals ? getProfessionalModeration(ctx) : null,
+    const [moderation, companyModeration, publishedProfessionals, publishedCompanies, verification, claims] = await Promise.all([
+      canPublishProfessionals ? getPublicationQueue(ctx, "professional") : null,
+      canPublishCompanies ? getPublicationQueue(ctx, "company") : null,
+      canPublishProfessionals ? getPublishedCount(ctx, "professional") : null,
+      canBrowsePublishedCompanies ? getPublishedCount(ctx, "company") : null,
       canReviewVerification ? getRequestQueue(ctx, verificationTables) : null,
       canReviewClaims ? getRequestQueue(ctx, claimTables) : null,
     ]);
 
     return {
-      moderation: professionals?.queue ?? null,
-      publishedProfessionals: professionals?.published ?? null,
+      moderation,
+      companyModeration,
+      publishedProfessionals,
+      publishedCompanies,
       verification,
       claims,
     };

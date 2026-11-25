@@ -31,6 +31,11 @@ export const pathnames = {
   workspaceAdminClaims: "/espace/admin/revendications",
   workspaceAdminVerification: "/espace/admin/verification",
   workspaceAdminProfessionals: "/espace/admin/professionnels",
+  workspaceAdminProfessionalDetail: (slug: string) =>
+    `/espace/admin/professionnels/${slug}`,
+  workspaceAdminCompanies: "/espace/admin/entreprises",
+  workspaceAdminCompanyDetail: (slug: string) =>
+    `/espace/admin/entreprises/${slug}`,
   workspaceAdminActivity: "/espace/admin/activite",
   workspaceAdminActivityDetail: (eventId: string) =>
     `/espace/admin/activite/${encodeURIComponent(eventId)}`,

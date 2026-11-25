@@ -436,8 +436,10 @@ export default defineSchema({
   professionalCompanyAffiliations: defineTable(
     professionalCompanyAffiliationFieldsValidator.fields,
   )
+    .index("by_professional", ["professionalId"])
     .index("by_professional_and_company", ["professionalId", "companyId"])
     .index("by_professional_and_status", ["professionalId", "status"])
+    .index("by_company", ["companyId"])
     .index("by_company_and_status", ["companyId", "status"])
     .index("by_status", ["status"]),
 
@@ -449,6 +451,7 @@ export default defineSchema({
     .index("by_branch_and_status", ["branchId", "status"]),
 
   professionalClaims: defineTable(professionalClaimFieldsValidator.fields)
+    .index("by_professional", ["professionalId"])
     .index("by_claimant_and_target", [
       "claimantCountryUserId",
       "professionalId",
@@ -459,6 +462,7 @@ export default defineSchema({
     .index("by_status_and_updated", ["status", "updatedAt"]),
 
   companyClaims: defineTable(companyClaimFieldsValidator.fields)
+    .index("by_company", ["companyId"])
     .index("by_claimant_and_target", ["claimantCountryUserId", "companyId"])
     .index("by_claimant_and_status", ["claimantCountryUserId", "status"])
     .index("by_target_and_status", ["companyId", "status"])
@@ -469,6 +473,7 @@ export default defineSchema({
     professionalVerificationRequestFieldsValidator.fields,
   )
     .index("by_professional", ["professionalId"])
+    .index("by_professional_and_submitted", ["professionalId", "submittedAt"])
     .index("by_professional_and_status", ["professionalId", "status"])
     .index("by_submitter_and_status", ["submittedByCountryUserId", "status"])
     .index("by_status", ["status"])
@@ -478,6 +483,7 @@ export default defineSchema({
     companyVerificationRequestFieldsValidator.fields,
   )
     .index("by_company", ["companyId"])
+    .index("by_company_and_submitted_at", ["companyId", "submittedAt"])
     .index("by_company_and_status", ["companyId", "status"])
     .index("by_submitter_and_status", ["submittedByCountryUserId", "status"])
     .index("by_status", ["status"])

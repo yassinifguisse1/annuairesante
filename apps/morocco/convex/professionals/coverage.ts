@@ -163,14 +163,18 @@ export const removeProfessionalLocation = mutation({
   },
 });
 
+const serviceAreaArgs = {
+  scopeLevel: serviceAreaScopeLevelValidator,
+  regionId: v.id("regions"),
+  provincePrefectureId: v.optional(v.id("provincesPrefectures")),
+  cityId: v.optional(v.id("cities")),
+  neighborhoodId: v.optional(v.id("neighborhoods")),
+};
+
 export const addServiceArea = mutation({
   args: {
     professionalId: v.id("professionals"),
-    scopeLevel: serviceAreaScopeLevelValidator,
-    regionId: v.id("regions"),
-    provincePrefectureId: v.optional(v.id("provincesPrefectures")),
-    cityId: v.optional(v.id("cities")),
-    neighborhoodId: v.optional(v.id("neighborhoods")),
+    ...serviceAreaArgs,
   },
   returns: v.id("professionalServiceAreas"),
   handler: async (ctx, args) => {
@@ -223,6 +227,50 @@ export const addServiceArea = mutation({
       status: "active",
       updatedAt: now,
     });
+  },
+});
+
+export const updateServiceArea = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    serviceAreaId: v.id("professionalServiceAreas"),
+    expectedUpdatedAt: v.number(),
+    ...serviceAreaArgs,
+  },
+  returns: v.id("professionalServiceAreas"),
+  handler: async (ctx, args) => {
+    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const area = await ctx.db.get("professionalServiceAreas", args.serviceAreaId);
+    if (
+      area?.professionalId !== args.professionalId ||
+      area.status !== "active" ||
+      area.updatedAt !== args.expectedUpdatedAt
+    ) {
+      professionalError("SETTINGS_ENTRY_CHANGED", "This service area has changed.");
+    }
+
+    await validateServiceAreaHierarchy(ctx, args);
+    const target = await findDuplicateServiceArea(ctx, args.professionalId, args);
+    if (target?._id === area._id) return area._id;
+    if (target?.status === "active") {
+      professionalError("DUPLICATE_SERVICE_AREA", "This service area is already assigned to the Professional.");
+    }
+
+    const updatedAt = Math.max(Date.now(), area.updatedAt + 1, (target?.updatedAt ?? 0) + 1);
+    if (target) {
+      await ctx.db.patch("professionalServiceAreas", target._id, { status: "active", updatedAt });
+      await ctx.db.patch("professionalServiceAreas", area._id, { status: "archived", updatedAt });
+    } else {
+      await ctx.db.patch("professionalServiceAreas", area._id, {
+        scopeLevel: args.scopeLevel,
+        regionId: args.regionId,
+        provincePrefectureId: args.provincePrefectureId,
+        cityId: args.cityId,
+        neighborhoodId: args.neighborhoodId,
+        updatedAt,
+      });
+    }
+    return target?._id ?? area._id;
   },
 });
 

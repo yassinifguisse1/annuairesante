@@ -31,6 +31,7 @@ import type * as companies_equipment from "../companies/equipment.js";
 import type * as companies_helpers from "../companies/helpers.js";
 import type * as companies_mutations from "../companies/mutations.js";
 import type * as companies_present from "../companies/present.js";
+import type * as companies_publicationReview from "../companies/publicationReview.js";
 import type * as companies_queries from "../companies/queries.js";
 import type * as companies_relations from "../companies/relations.js";
 import type * as companies_selfService from "../companies/selfService.js";
@@ -130,6 +131,7 @@ declare const fullApi: ApiFromModules<{
   "companies/helpers": typeof companies_helpers;
   "companies/mutations": typeof companies_mutations;
   "companies/present": typeof companies_present;
+  "companies/publicationReview": typeof companies_publicationReview;
   "companies/queries": typeof companies_queries;
   "companies/relations": typeof companies_relations;
   "companies/selfService": typeof companies_selfService;

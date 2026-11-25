@@ -1,10 +1,14 @@
 "use client";
 
+import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { useMutation, useQuery } from "convex/react";
-import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { ChevronDown, FileCheck, History, ShieldCheck } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
 
-import { DashboardSection } from "@/components/workspace/dashboard-section";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
+import { WorkspaceDataTable, workspaceTableActionClass } from "@/components/workspace/workspace-data-table";
 import {
   fieldClassName,
   primaryButtonClassName,
@@ -12,6 +16,8 @@ import {
 } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { formatDate } from "@/i18n/format";
+import { cn } from "@/lib/utils";
 import { verificationErrorMessageKey } from "@/lib/verification-errors";
 
 function tx(t: (key: never) => string, key: string) {
@@ -28,6 +34,33 @@ type CompanyKind =
   | "identity_document"
   | "company_registration"
   | "supporting_document";
+
+type VerificationRequest = {
+  requestId: string;
+  requestedLevel: string;
+  status: string;
+  applicantStatement: string;
+  updatedAt: number;
+  requestedInfoMessage?: string;
+  applicantResponse?: string;
+  decisionReason?: string;
+  evidence?: Array<{ evidenceId: string; kind: string; fileName: string }>;
+};
+
+const requestColumn = createColumnHelper<VerificationRequest>();
+const historyColumnClasses = {
+  requestedLevel: "w-full sm:w-[46%]",
+  status: "sm:w-[26%]",
+  updatedAt: "hidden whitespace-nowrap sm:table-cell sm:w-[18%]",
+  actions: "w-px text-end",
+};
+const badgeClass = "inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-xs leading-snug font-semibold";
+const requestStatusClasses: Record<string, string> = {
+  pending_review: "bg-[#eef6ff] text-[#1d4f91]",
+  needs_more_information: "bg-[#fff1dc] text-[#805020]",
+  approved: "bg-[#e2f1eb] text-[#0f6b54]",
+  rejected: "bg-[#fdecec] text-[#9b2c2c]",
+};
 
 const ALLOWED_TYPES = [
   "application/pdf",
@@ -105,22 +138,7 @@ function VerificationPanel({
     | {
         verificationStatus: string;
         isOwner: boolean;
-        requests: Array<{
-          requestId: string;
-          requestedLevel: string;
-          status: string;
-          applicantStatement: string;
-          requestedInfoMessage?: string;
-          applicantResponse?: string;
-          decisionReason?: string;
-          evidence?: Array<{
-            evidenceId: string;
-            kind: string;
-            fileName: string;
-            contentType: string;
-            byteSize: number;
-          }>;
-        }>;
+        requests: VerificationRequest[];
       }
     | undefined;
   membershipRole: string | null;
@@ -136,64 +154,183 @@ function VerificationPanel({
       request.status === "needs_more_information",
   );
   const canSubmit = data?.isOwner === true;
+  const loading = data === undefined && membershipRole !== null;
+  const alreadyComplete = listingStatus === "professional_verified" || listingStatus === "company_verified";
+  const canAddEvidence = canSubmit && !alreadyComplete && open?.status !== "pending_review";
+  const history = useMemo(() => data?.requests.filter((request) => request !== open) ?? [], [data, open]);
+  const evidenceForm = canAddEvidence ? (
+    <OwnerVerificationForm
+      kind={kind}
+      {...(open ? { openRequest: open } : {})}
+      {...(professionalId ? { professionalId } : {})}
+      {...(companyId ? { companyId } : {})}
+    />
+  ) : null;
 
   return (
-    <DashboardSection
-      description={t("lead")}
-      title={t("title")}
-    >
-      {data === undefined && membershipRole !== null ? (
-        <p className="text-sm text-[#567176]">{t("loading")}</p>
-      ) : (
-        <>
-          <p>
-            <span className="inline-flex min-h-8 items-center rounded-full border border-[#d5dddf] bg-[#f4f6f6] px-3 text-[0.72rem] font-[740] tracking-[0.06em] text-[#29464b] uppercase">
+    <div className="grid min-w-0 gap-5">
+      <VerificationListingStatusCard
+        alreadyComplete={alreadyComplete}
+        canSubmit={canSubmit}
+        listingStatus={listingStatus}
+        loading={loading}
+      />
+
+      {open || evidenceForm ? (
+        <Card>
+          <CardHeader className="flex items-center gap-3">
+            <span className={overviewIconClass}><FileCheck aria-hidden="true" size={18} /></span>
+            <CardTitle>{t(open ? "activeRequest" : "startRequest")}</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            {evidenceForm}
+            {open && (
+              <RequestCard key={open.requestId} kind={kind} request={open} showActions={canSubmit} />
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {data && <VerificationHistory kind={kind} requests={history} />}
+    </div>
+  );
+}
+
+function VerificationListingStatusCard({
+  alreadyComplete,
+  canSubmit,
+  listingStatus,
+  loading,
+}: Readonly<{
+  alreadyComplete: boolean;
+  canSubmit: boolean;
+  listingStatus: string;
+  loading: boolean;
+}>) {
+  const t = useTranslations("verification");
+  const ownerGuidance = alreadyComplete ? "alreadyComplete" : "ownerGuide";
+  const guidance = canSubmit ? ownerGuidance : "ownerOnly";
+
+  return (
+    <Card className="overflow-hidden border-[#c9e0d7]">
+      <div className="flex items-start gap-3 bg-linear-to-br from-[#eaf5ef] to-[#f8fbf9] p-4 sm:px-6 sm:py-5">
+        <span className={cn(overviewIconClass, "size-10 bg-[#dbeee5]")}><ShieldCheck aria-hidden="true" size={20} /></span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <CardTitle className="text-lg">{t("title")}</CardTitle>
+            <span className={cn(badgeClass, listingStatus === "unverified" ? "bg-white text-[#345459]" : "bg-[#dbeee5] text-[#09645f]")}>
               {tx(t, `listingStatus.${listingStatus}`)}
             </span>
-          </p>
-          <p className="text-sm leading-6 text-[#567176]">
-            {tx(t, `listingStatusHelp.${listingStatus}`)}
-          </p>
-          {canSubmit ? (
-            <OwnerVerificationForm
-              kind={kind}
-              verificationStatus={listingStatus}
-              {...(open
-                ? { openRequest: { requestId: open.requestId, status: open.status } }
-                : {})}
-              {...(professionalId ? { professionalId } : {})}
-              {...(companyId ? { companyId } : {})}
-            />
-          ) : (
-            <p className="text-sm leading-6 text-[#567176]">{t("ownerOnly")}</p>
-          )}
-          {open ? (
-            <RequestCard
-              kind={kind}
-              request={open}
-              showActions={canSubmit}
-            />
-          ) : null}
-          {(data?.requests ?? [])
-            .filter((request) => request !== open)
-            .length > 0 ? (
-            <div className="grid gap-3">
-              <h3 className="text-sm font-bold text-[#171d1f]">{t("history")}</h3>
-              {(data?.requests ?? [])
-                .filter((request) => request !== open)
-                .map((request) => (
-                  <RequestCard
-                    key={request.requestId}
-                    kind={kind}
-                    request={request}
-                    showActions={false}
-                  />
-                ))}
-            </div>
-          ) : null}
-        </>
-      )}
-    </DashboardSection>
+          </div>
+          <CardDescription className="mt-1">{tx(t, `listingStatusHelp.${listingStatus}`)}</CardDescription>
+        </div>
+      </div>
+      <div className="border-t border-[#dce9e3] px-4 py-3 sm:px-6">
+        {loading ? (
+          <output className="text-sm text-[#50676b]">{t("loading")}</output>
+        ) : (
+          <CardDescription>{t(guidance)}</CardDescription>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function RequestStatusBadge({ status }: { status: string }) {
+  const t = useTranslations("verification");
+
+  return (
+    <span className={cn(badgeClass, requestStatusClasses[status] ?? "bg-[#edf3f1] text-[#345459]")}>
+      {tx(t, `status.${status}`)}
+    </span>
+  );
+}
+
+function VerificationRequestDate({ locale, value }: { locale: string; value: number }) {
+  return (
+    <time className="text-[#50676b] tabular-nums" dateTime={new Date(value).toISOString()}>
+      <bdi>{formatDate(value, locale, { dateStyle: "medium", timeZone: "Africa/Casablanca" })}</bdi>
+    </time>
+  );
+}
+
+function VerificationHistory({ kind, requests }: {
+  kind: "professional" | "company";
+  requests: VerificationRequest[];
+}) {
+  const t = useTranslations("verification");
+  const locale = useLocale();
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const columns = useMemo(() => [
+    requestColumn.accessor("requestedLevel", {
+      header: t("requestedLevel"),
+      cell: ({ row, getValue }) => (
+        <div>
+          <p className="font-semibold" id={`verification-level-${row.id}`}>{tx(t, `levels.${getValue()}`)}</p>
+          <p className="mt-0.5 text-xs sm:hidden"><VerificationRequestDate locale={locale} value={row.original.updatedAt} /></p>
+        </div>
+      ),
+    }),
+    requestColumn.accessor("status", {
+      header: t("requestStatus"),
+      cell: ({ getValue }) => <RequestStatusBadge status={getValue()} />,
+    }),
+    requestColumn.accessor("updatedAt", {
+      header: t("lastUpdated"),
+      cell: ({ getValue }) => <VerificationRequestDate locale={locale} value={getValue()} />,
+    }),
+    requestColumn.display({
+      id: "actions",
+      header: () => <span className="sr-only">{t("viewRequest")}</span>,
+    }),
+  ], [locale, t]);
+
+  function renderRowActions(request: VerificationRequest) {
+    const id = request.requestId;
+    const expanded = expandedId === id;
+    return (
+      <button
+        aria-controls={expanded ? `verification-details-${id}` : undefined}
+        aria-describedby={`verification-level-${id}`}
+        aria-expanded={expanded}
+        className={workspaceTableActionClass}
+        onClick={() => setExpandedId(expanded ? null : id)}
+        type="button"
+      >
+        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">{t(expanded ? "hideRequest" : "viewRequest")}</span>
+        <ChevronDown aria-hidden="true" className={cn("shrink-0", expanded && "rotate-180")} size={16} />
+      </button>
+    );
+  }
+
+  // The workspace query supplies the history in most-recently-updated order.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const table = useReactTable({
+    columns,
+    data: requests,
+    getCoreRowModel: getCoreRowModel(),
+    getRowId: (request) => request.requestId,
+  });
+
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader className="flex items-center gap-3 border-b border-[#dce6e3] p-4 sm:px-5">
+        <span className={overviewIconClass}><History aria-hidden="true" size={18} /></span>
+        <CardTitle>{t("requestHistory")}</CardTitle>
+      </CardHeader>
+      <WorkspaceDataTable
+        columnClasses={historyColumnClasses}
+        empty={<p className="text-center text-sm text-[#50676b]">{t("emptyHistory")}</p>}
+        label={t("requestHistory")}
+        renderRowActions={renderRowActions}
+        renderRowDetails={(request) => expandedId === request.requestId ? (
+          <div className="rounded-xl border border-[#dce6e3] bg-white p-4" id={`verification-details-${request.requestId}`}>
+            <RequestCard kind={kind} request={request} showActions={false} />
+          </div>
+        ) : null}
+        table={table}
+      />
+    </Card>
   );
 }
 
@@ -202,13 +339,11 @@ function OwnerVerificationForm({
   openRequest,
   professionalId,
   companyId,
-  verificationStatus,
 }: {
   kind: "professional" | "company";
   openRequest?: { requestId: string; status: string };
   professionalId?: Id<"professionals">;
   companyId?: Id<"companies">;
-  verificationStatus: string;
 }) {
   const t = useTranslations("verification");
   const startProfessional = useMutation(
@@ -235,13 +370,6 @@ function OwnerVerificationForm({
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const alreadyComplete =
-    verificationStatus === "professional_verified" ||
-    verificationStatus === "company_verified";
-
-  if (alreadyComplete) {
-    return <p className="text-sm leading-6 text-[#0f6b54]">{t("alreadyComplete")}</p>;
-  }
 
   async function ensureRequestId() {
     if (openRequest !== undefined) return openRequest.requestId;
@@ -266,15 +394,15 @@ function OwnerVerificationForm({
 
   return (
     <form
-      className="grid gap-3"
+      className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault();
       }}
     >
       {openRequest === undefined ? (
         <>
-          <label className="grid gap-1.5" htmlFor="verification-level">
-            <span className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase">
+          <label className="grid gap-1.5 sm:max-w-sm" htmlFor="verification-level">
+            <span className="text-sm font-semibold text-[#345459]">
               {t("requestedLevel")}
             </span>
             <select
@@ -292,7 +420,7 @@ function OwnerVerificationForm({
             </select>
           </label>
           <label className="grid gap-1.5" htmlFor="verification-statement">
-            <span className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase">
+            <span className="text-sm font-semibold text-[#345459]">
               {t("statementLabel")}
             </span>
             <textarea
@@ -311,12 +439,11 @@ function OwnerVerificationForm({
       {(openRequest === undefined ||
         openRequest.status === "draft" ||
         openRequest.status === "needs_more_information") && (
-        <label className="grid gap-1.5" htmlFor="verification-file">
-          <span className="text-xs font-bold tracking-[0.05em] text-[#567176] uppercase">
-            {t("uploadLabel")}
-          </span>
+        <fieldset className="grid min-w-0 gap-3 rounded-xl border border-[#dce6e3] bg-[#f4f8f7] px-4 pb-4">
+          <legend className="px-1 text-sm font-semibold text-[#345459]">{t("uploadLabel")}</legend>
+          <label className="sr-only" htmlFor="verification-kind">{t("documentType")}</label>
           <select
-            className={fieldClassName}
+            className={cn(fieldClassName, "sm:max-w-sm")}
             id="verification-kind"
             onChange={(event) => setKindValue(event.target.value)}
             value={kindValue}
@@ -335,9 +462,11 @@ function OwnerVerificationForm({
               {t("kinds.supporting_document")}
             </option>
           </select>
+          <label className="sr-only" htmlFor="verification-file">{t("uploadLabel")}</label>
           <input
             accept=".pdf,image/jpeg,image/png,image/webp"
-            className="text-sm text-[#29464b]"
+            aria-describedby="verification-file-help"
+            className="min-w-0 max-w-full rounded-lg text-sm text-[#29464b] file:me-3 file:min-h-11 file:rounded-lg file:border file:border-[#c9e0d7] file:bg-white file:px-3 file:font-semibold file:text-[#09645f] focus-visible:outline-2 focus-visible:outline-[#09645f]"
             disabled={busy}
             id="verification-file"
             onChange={(event) => {
@@ -407,8 +536,8 @@ function OwnerVerificationForm({
             }}
             type="file"
           />
-          <span className="text-xs leading-5 text-[#567176]">{t("uploadHelp")}</span>
-        </label>
+          <span className="text-xs leading-5 text-[#50676b]" id="verification-file-help">{t("uploadHelp")}</span>
+        </fieldset>
       )}
       {error ? (
         <p className="text-sm font-semibold text-[#9b2c2c]" role="alert">
@@ -425,20 +554,7 @@ function RequestCard({
   showActions,
 }: {
   kind: "professional" | "company";
-  request: {
-    requestId: string;
-    requestedLevel: string;
-    status: string;
-    applicantStatement: string;
-    requestedInfoMessage?: string;
-    applicantResponse?: string;
-    decisionReason?: string;
-    evidence?: Array<{
-      evidenceId: string;
-      kind: string;
-      fileName: string;
-    }>;
-  };
+  request: VerificationRequest;
   showActions: boolean;
 }) {
   const t = useTranslations("verification");
@@ -485,30 +601,28 @@ function RequestCard({
   }
 
   return (
-    <article className="grid gap-3 rounded-2xl border border-[#142d3212] bg-[#fcfcfa] px-4 py-4">
+    <article className="grid min-w-0 gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex min-h-8 items-center rounded-full border border-[#087f7840] bg-[#eefaf7] px-3 text-[0.72rem] font-[740] tracking-[0.06em] text-[#09645f] uppercase">
-          {tx(t, `status.${request.status}`)}
-        </span>
-        <span className="text-xs font-bold tracking-[0.04em] text-[#567176] uppercase">
+        <span className="text-sm font-semibold text-[#142d32]">
           {tx(t, `levels.${request.requestedLevel}`)}
         </span>
+        <RequestStatusBadge status={request.status} />
       </div>
-      <p className="text-sm leading-6 text-[#29464b]">
+      <p className="text-sm leading-6 text-[#50676b]">
         {tx(t, `statusHelp.${request.status}`)}
       </p>
       <p className="text-sm leading-6 text-[#29464b]">
         <strong className="block text-xs tracking-[0.05em] text-[#567176] uppercase">
           {t("yourStatement")}
         </strong>
-        {request.applicantStatement}
+        <span className="whitespace-pre-wrap wrap-anywhere" dir="auto">{request.applicantStatement}</span>
       </p>
       {request.requestedInfoMessage ? (
         <p className="text-sm leading-6 text-[#29464b]">
           <strong className="block text-xs tracking-[0.05em] text-[#567176] uppercase">
             {t("informationRequested")}
           </strong>
-          {request.requestedInfoMessage}
+          <span className="whitespace-pre-wrap wrap-anywhere" dir="auto">{request.requestedInfoMessage}</span>
         </p>
       ) : null}
       {request.applicantResponse ? (
@@ -516,7 +630,7 @@ function RequestCard({
           <strong className="block text-xs tracking-[0.05em] text-[#567176] uppercase">
             {t("yourResponse")}
           </strong>
-          {request.applicantResponse}
+          <span className="whitespace-pre-wrap wrap-anywhere" dir="auto">{request.applicantResponse}</span>
         </p>
       ) : null}
       {request.decisionReason ? (
@@ -524,18 +638,18 @@ function RequestCard({
           <strong className="block text-xs tracking-[0.05em] text-[#567176] uppercase">
             {t("decisionReason")}
           </strong>
-          {request.decisionReason}
+          <span className="whitespace-pre-wrap wrap-anywhere" dir="auto">{request.decisionReason}</span>
         </p>
       ) : null}
-      {request.evidence ? (
-        <ul className="grid gap-2">
+      {request.evidence && request.evidence.length > 0 ? (
+        <ul className="grid gap-2 rounded-xl border border-[#dce6e3] px-3 py-2">
           {request.evidence.map((file) => (
             <li
               className="flex flex-wrap items-center justify-between gap-2 text-sm"
               key={file.evidenceId}
             >
               <a
-                className="font-semibold text-[#09645f] underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center font-semibold wrap-anywhere text-[#09645f] underline-offset-4 hover:underline"
                 href={`/api/verification-evidence/${kind}/${file.evidenceId}`}
               >
                 {file.fileName}
@@ -545,7 +659,7 @@ function RequestCard({
               </span>
               {showActions && mutable ? (
                 <button
-                  className="text-xs font-bold text-[#9b2c2c]"
+                  className="min-h-11 rounded-lg px-2 text-xs font-bold text-[#9b2c2c] hover:bg-[#fdecec]"
                   disabled={busy}
                   onClick={() => {
                     void run(() =>
@@ -571,7 +685,7 @@ function RequestCard({
       ) : null}
       {showActions && request.status === "draft" ? (
         <button
-          className={primaryButtonClassName}
+          className={cn(primaryButtonClassName, "justify-self-start rounded-lg")}
           disabled={busy}
           onClick={() => {
             void run(() =>
@@ -604,7 +718,7 @@ function RequestCard({
             />
           </label>
           <button
-            className={primaryButtonClassName}
+            className={cn(primaryButtonClassName, "justify-self-start rounded-lg")}
             disabled={busy}
             onClick={() => {
               void run(() =>
@@ -632,7 +746,7 @@ function RequestCard({
         request.status === "pending_review" ||
         request.status === "needs_more_information") ? (
         <button
-          className={secondaryButtonClassName}
+          className={cn(secondaryButtonClassName, "justify-self-start rounded-lg")}
           disabled={busy}
           onClick={() => {
             void run(() =>

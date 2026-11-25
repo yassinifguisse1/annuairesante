@@ -1,7 +1,35 @@
 import { CheckCircle2 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { Link } from "@/i18n/navigation";
+
 export const adminReviewPanelClass = "min-w-0 rounded-2xl border border-[#dce6e3] bg-white";
+
+export type PublicationView = "pending" | "published";
+
+export function PublicationViewLinks({ label, pathname, pendingLabel, publishedLabel, view }: Readonly<{
+  label: string;
+  pathname: "/espace/admin/professionnels" | "/espace/admin/entreprises";
+  pendingLabel: string;
+  publishedLabel: string;
+  view: PublicationView;
+}>) {
+  return (
+    <nav aria-label={label} className="grid w-full max-w-md grid-cols-2 gap-1 rounded-xl border border-[#dce6e3] bg-[#edf3f1] p-1">
+      {(["pending", "published"] as const).map((item) => (
+        <Link
+          aria-current={view === item ? "page" : undefined}
+          className={`flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09645f] ${view === item ? "bg-white text-[#09645f] shadow-sm" : "text-[#345459] hover:bg-white/70"}`}
+          href={item === "pending" ? pathname : { pathname, query: { view: "published" } }}
+          key={item}
+          scroll={false}
+        >
+          {item === "pending" ? pendingLabel : publishedLabel}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 export function AdminPageHeading({ title, description }: { title: string; description?: string }) {
   return (

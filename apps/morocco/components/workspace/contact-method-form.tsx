@@ -3,118 +3,232 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
+import { SettingsActionButton } from "@/components/workspace/settings-controls";
+import { SettingsDataTable } from "@/components/workspace/settings-data-table";
 import {
   fieldClassName,
-  primaryButtonClassName,
+  secondaryButtonClassName,
 } from "@/components/workspace/workspace-styles";
 
 const CONTACT_TYPES = ["phone", "whatsapp", "email", "website"] as const;
 
-export type ContactDraft = {
+type ContactDraft = {
   type: (typeof CONTACT_TYPES)[number];
   value: string;
   isPublic: boolean;
   isPrimary: boolean;
 };
+type ContactUpdate = Omit<ContactDraft, "type">;
+type ContactRecord<Id extends string> = ContactDraft & {
+  _id: Id;
+  status: "active" | "archived";
+};
 
-export function ContactMethodForm({
-  onSubmit,
-  submitting,
+export function ContactSettings<Id extends string>({
+  contacts,
+  label,
+  onAdd,
+  onEdit,
+  onRemove,
 }: {
-  onSubmit: (draft: ContactDraft) => Promise<void>;
-  submitting: boolean;
+  contacts: ContactRecord<Id>[];
+  label?: string;
+  onAdd: (draft: ContactDraft) => Promise<unknown>;
+  onEdit: (id: Id, draft: ContactUpdate) => Promise<unknown>;
+  onRemove: (id: Id) => Promise<unknown>;
 }) {
   const t = useTranslations("provider");
-  const [draft, setDraft] = useState<ContactDraft>({
-    type: "phone",
-    value: "",
-    isPublic: false,
-    isPrimary: false,
-  });
+
+  return (
+    <SettingsDataTable
+      addLabel={t("addContact")}
+      columnClasses={{
+        type: "hidden sm:table-cell",
+        visibility: "hidden sm:table-cell",
+      }}
+      columns={[
+        {
+          id: "contact",
+          header: t("settings.contactDetails"),
+          cell: ({ row: { original: contact } }) => (
+            <div className="grid min-w-0 gap-1">
+              <p className="font-semibold wrap-anywhere">
+                <bdi>{contact.value}</bdi>
+              </p>
+              <p className="text-xs text-[#50676b] sm:hidden">
+                {t(`contactTypes.${contact.type}`)} ·{" "}
+                {t(contact.isPublic ? "isPublic" : "isPrivate")}
+              </p>
+              {contact.isPrimary && (
+                <Badge className="w-fit border-[#bddfd5] bg-[#edf8f4] text-[#126044]">
+                  {t("isPrimary")}
+                </Badge>
+              )}
+            </div>
+          ),
+        },
+        {
+          id: "type",
+          header: t("contactType"),
+          cell: ({ row }) => t(`contactTypes.${row.original.type}`),
+        },
+        {
+          id: "visibility",
+          header: t("settings.visibility"),
+          cell: ({ row }) =>
+            t(row.original.isPublic ? "isPublic" : "isPrivate"),
+        },
+      ]}
+      empty={t("emptyContacts")}
+      label={label ?? t("nav.contacts")}
+      onAdd={onAdd}
+      onEdit={({ _id }, { isPrimary, isPublic, value }) =>
+        onEdit(_id, { isPrimary, isPublic, value })
+      }
+      onRemove={({ _id }) => onRemove(_id)}
+      renderEditor={({ row, pending, ...props }) => (
+        <ContactMethodForm
+          {...(row ? { initial: row } : {})}
+          disabled={pending}
+          pending={pending}
+          {...props}
+        />
+      )}
+      rowId={({ _id }) => _id}
+      rowName={({ value }) => value}
+      rows={contacts.filter(({ status }) => status === "active")}
+    />
+  );
+}
+
+const EMPTY_CONTACT: ContactDraft = {
+  type: "phone",
+  value: "",
+  isPublic: false,
+  isPrimary: false,
+};
+
+function ContactMethodForm({
+  initial,
+  onSubmit,
+  onCancel,
+  onChange,
+  pending,
+  disabled,
+}: {
+  initial?: ContactDraft;
+  onSubmit: (draft: ContactDraft) => Promise<boolean>;
+  onCancel?: () => void;
+  onChange: () => void;
+  pending: boolean;
+  disabled: boolean;
+}) {
+  const t = useTranslations("provider");
+  const [draft, setDraft] = useState(initial ?? EMPTY_CONTACT);
+  const inputType =
+    draft.type === "email" ? "email" : draft.type === "website" ? "url" : "tel";
+  const unchanged =
+    initial &&
+    draft.value === initial.value &&
+    draft.isPublic === initial.isPublic &&
+    draft.isPrimary === initial.isPrimary;
 
   return (
     <form
-      className="grid gap-3"
-      onSubmit={(event) => {
+      aria-busy={pending}
+      className="grid gap-3 rounded-xl bg-[#f5f9f7] p-3 sm:p-4"
+      onChange={onChange}
+      onSubmit={async (event) => {
         event.preventDefault();
-        void onSubmit(draft).then(() =>
-          setDraft({
-            type: draft.type,
-            value: "",
-            isPublic: false,
-            isPrimary: false,
-          }),
-        );
+        if (disabled || unchanged || !draft.value.trim()) return;
+        if ((await onSubmit(draft)) && !initial)
+          setDraft({ ...EMPTY_CONTACT, type: draft.type });
       }}
     >
-      <label className="grid gap-1.5">
-        <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
-          {t("contactType")}
-        </span>
-        <select
-          className={fieldClassName}
-          onChange={(event) =>
-            setDraft((current) => ({
-              ...current,
-              type: event.target.value as ContactDraft["type"],
-            }))
-          }
-          value={draft.type}
-        >
-          {CONTACT_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {t(`contactTypes.${type}`)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="grid gap-1.5">
-        <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
-          {t("contactValue")}
-        </span>
-        <input
-          className={fieldClassName}
-          onChange={(event) =>
-            setDraft((current) => ({ ...current, value: event.target.value }))
-          }
-          required
-          value={draft.value}
-        />
-      </label>
-      <label className="flex items-center gap-2 text-sm font-medium text-[#29464b]">
-        <input
-          checked={draft.isPublic}
-          onChange={(event) =>
-            setDraft((current) => ({
-              ...current,
-              isPublic: event.target.checked,
-            }))
-          }
-          type="checkbox"
-        />
-        {t("isPublic")}
-      </label>
-      <label className="flex items-center gap-2 text-sm font-medium text-[#29464b]">
-        <input
-          checked={draft.isPrimary}
-          onChange={(event) =>
-            setDraft((current) => ({
-              ...current,
-              isPrimary: event.target.checked,
-            }))
-          }
-          type="checkbox"
-        />
-        {t("isPrimary")}
-      </label>
-      <p className="text-xs leading-5 text-[#6b8185]">{t("contactPrivacyHint")}</p>
-      <button
-        className={primaryButtonClassName}
-        disabled={submitting || draft.value.trim().length === 0}
-        type="submit"
+      <fieldset
+        className="grid min-w-0 gap-3 sm:grid-cols-2"
+        disabled={disabled}
       >
-        {t("addContact")}
-      </button>
+        {!initial && (
+          <label className="grid gap-1.5 text-sm font-semibold text-[#29464b]">
+            {t("contactType")}
+            <select
+              className={fieldClassName}
+              value={draft.type}
+              onChange={(event) =>
+                setDraft({
+                  ...draft,
+                  type: event.target.value as ContactDraft["type"],
+                })
+              }
+            >
+              {CONTACT_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {t(`contactTypes.${type}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="grid gap-1.5 text-sm font-semibold text-[#29464b]">
+          {t(`contactTypes.${draft.type}`)}
+          <input
+            className={fieldClassName}
+            dir="ltr"
+            placeholder={inputType === "tel" ? "+212612345678" : undefined}
+            required
+            type={inputType}
+            value={draft.value}
+            onChange={(event) =>
+              setDraft({ ...draft, value: event.target.value })
+            }
+          />
+        </label>
+        <div className="flex flex-wrap gap-x-4 sm:col-span-2">
+          <label className="flex min-h-10 items-center gap-2 text-sm text-[#29464b]">
+            <input
+              checked={draft.isPublic}
+              onChange={(event) =>
+                setDraft({ ...draft, isPublic: event.target.checked })
+              }
+              type="checkbox"
+            />
+            {t("settings.showPublic")}
+          </label>
+          <label className="flex min-h-10 items-center gap-2 text-sm text-[#29464b]">
+            <input
+              checked={draft.isPrimary}
+              onChange={(event) =>
+                setDraft({ ...draft, isPrimary: event.target.checked })
+              }
+              type="checkbox"
+            />
+            {t("isPrimary")}
+          </label>
+        </div>
+      </fieldset>
+      <p className="text-sm text-[#50676b]">{t("contactPrivacyHint")}</p>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {onCancel && (
+          <button
+            className={secondaryButtonClassName}
+            disabled={disabled}
+            onClick={onCancel}
+            type="button"
+          >
+            {t("settings.cancel")}
+          </button>
+        )}
+        <SettingsActionButton
+          action={initial ? "save" : "add"}
+          disabled={disabled || unchanged || !draft.value.trim()}
+          pending={pending}
+          type="submit"
+        >
+          {t(initial ? "save" : "addContact")}
+        </SettingsActionButton>
+      </div>
     </form>
   );
 }

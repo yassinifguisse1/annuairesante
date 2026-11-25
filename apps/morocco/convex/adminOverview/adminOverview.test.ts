@@ -82,6 +82,20 @@ async function createQueueRecords(
       verificationStatus: "unverified",
       updatedAt: 10,
     });
+    const pendingCompanyId = await ctx.db.insert("companies", {
+      slug: "pending-company",
+      displayName: "Pending Company",
+      profileStatus: "pending_review",
+      verificationStatus: "unverified",
+      updatedAt: 35,
+    });
+    await ctx.db.insert("companies", {
+      slug: "draft-company",
+      displayName: "Draft Company",
+      profileStatus: "draft",
+      verificationStatus: "unverified",
+      updatedAt: 15,
+    });
     const claimFields = {
       claimantCountryUserId: claimant,
       claimantStatement: "Private explanation",
@@ -175,6 +189,7 @@ async function createQueueRecords(
     });
     return {
       pendingProfessionalId,
+      pendingCompanyId,
       professionalClaimId,
       companyClaimId,
       approvedClaimId,
@@ -223,7 +238,9 @@ describe("Admin Overview", () => {
     const overview = api.adminOverview.queries.getOverview;
     await expect(reviewer.authed.query(overview, {})).resolves.toMatchObject({
       moderation: null,
+      companyModeration: null,
       publishedProfessionals: null,
+      publishedCompanies: null,
       verification: null,
       claims: { pending: { count: 2, capped: false } },
     });
@@ -235,7 +252,9 @@ describe("Admin Overview", () => {
     await expect(taxonomyManager.authed.query(activity, {})).rejects.toThrow("required permission");
     await expect(taxonomyManager.authed.query(overview, {})).resolves.toEqual({
       moderation: null,
+      companyModeration: null,
       publishedProfessionals: null,
+      publishedCompanies: null,
       verification: null,
       claims: null,
     });
@@ -309,6 +328,31 @@ describe("Admin Overview", () => {
     await expect(manager.authed.query(access, {})).resolves.toMatchObject({ canBrowsePublished: true });
   });
 
+  it("separates company moderation access from published company inventory", async () => {
+    const t = await setup();
+    const publisher = await createUser(t, "company-publisher", ["companies.publish"]);
+    const manager = await createUser(t, "company-publisher-manager", ["companies.publish", "companies.manage"]);
+    const managementOnly = await createUser(t, "company-manager", ["companies.manage"]);
+    const { pendingCompanyId } = await createQueueRecords(t, publisher.countryUserId);
+    const overview = api.adminOverview.queries.getOverview;
+
+    await expect(publisher.authed.query(overview, {})).resolves.toMatchObject({
+      moderation: null,
+      companyModeration: {
+        pending: { count: 1, capped: false },
+        tasks: [{ id: pendingCompanyId, targetKind: "company" }],
+      },
+      publishedCompanies: null,
+    });
+    await expect(manager.authed.query(overview, {})).resolves.toMatchObject({
+      publishedCompanies: { count: 1, capped: false },
+    });
+    await expect(managementOnly.authed.query(overview, {})).resolves.toMatchObject({
+      companyModeration: null,
+      publishedCompanies: null,
+    });
+  });
+
   it("projects real queue counts, oldest tasks and dated activity without private details", async () => {
     const t = await setup();
     const owner = await createUser(t, "owner");
@@ -342,7 +386,19 @@ describe("Admin Overview", () => {
           },
         ],
       },
+      companyModeration: {
+        pending: { count: 1, capped: false },
+        tasks: [
+          {
+            id: records.pendingCompanyId,
+            targetKind: "company",
+            targetName: "Pending Company",
+            updatedAt: 35,
+          },
+        ],
+      },
       publishedProfessionals: { count: 1, capped: false },
+      publishedCompanies: { count: 1, capped: false },
       claims: {
         pending: { count: 2, capped: false },
         tasks: [
@@ -424,11 +480,23 @@ describe("Admin Overview", () => {
         updatedAt: 110,
       }),
     );
+    const locale = "en" as const;
+    const review = await owner.authed.query(api.companies.queries.getCompanyPublicationReviewBySlug, {
+      slug: "pending-company",
+      locale,
+    });
+    await owner.authed.mutation(api.companies.mutations.publishCompanyFromReview, {
+      companyId: records.pendingCompanyId,
+      locale,
+      expectedRevision: review!.revision,
+    });
     const afterReview = await owner.authed.query(
       api.adminOverview.queries.getOverview,
       {},
     );
     expect(afterReview.claims?.pending).toEqual({ count: 1, capped: false });
+    expect(afterReview.companyModeration).toEqual({ pending: { count: 0, capped: false }, tasks: [] });
+    expect(afterReview.publishedCompanies).toEqual({ count: 2, capped: false });
     const updatedActivity = await owner.authed.query(activity, {});
     expect(updatedActivity.events[0]).toMatchObject({
       id: records.professionalClaimId,

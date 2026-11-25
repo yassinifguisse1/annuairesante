@@ -150,31 +150,15 @@ creates a Professional, Company, membership, or role. **Professional and Company
 are entities/memberships, never account types** — there is no `accountType`,
 `userType`, `providerType`, `isAdmin`, or visitor/client role.
 
-The dashboard is composed as: header → personal account (name, account email,
-account settings) → Administration (only when `hasAdminAccess`) → My activities
-(active memberships from `getMyProviderActivities`, or an optional-activity
-empty state) → optional Add Professional / Add Company → a clearly separate
-Claim entry point. Future client modules (saved listings, requests, messages,
-appointments, reviews, notifications) are added as new sections once real
-backends exist — no placeholder counters or "coming soon" cards are shipped
-before then. Beyond the personal sections, `/espace` also offers a Quick access
-row linking to the public discovery hubs (professionals, companies, medical
-equipment, home care), so a customer account is useful without any Provider
-activity.
+The account workspace at `/espace` opens the first manageable Professional
+or Company activity, or personal settings when the account has no manageable
+activities. The account sidebar links to claims, public discovery, adding or
+switching activities, and Administration when the user has access.
 
-The authenticated area shares one dashboard shell, `account-workspace-shell.tsx`
-(a persistent account sidebar on desktop, an accessible drawer on mobile with
-Escape-to-close and close-on-select), wrapping `/espace`, `/espace/compte`, and
-`/espace/revendications`. The sidebar navigation model is the pure
-`buildAccountNavigation` in `domain/account-navigation.ts` (Personal · Discover ·
-My activities · Administration-when-authorized), with `isAccountNavItemActive`
-driving `aria-current` against next-intl's locale-stripped pathname. The shell is
-navigation only — every route keeps its own server-side authorization. The
-component split is `provider-workspace-home.tsx` (shell + overview connector) →
-`account-dashboard.tsx` (presentation, prop-driven); presentation flags come from
-`deriveAccountDashboard` in `domain/account-activity.ts`. Provider entity
-dashboards (`/espace/professionnel/[slug]`, `/espace/entreprise/[slug]`) keep
-their own entity-specific navigation.
+The account route group shares `account-workspace-shell.tsx` across personal
+settings, claims, onboarding, Provider workspaces, and Leads. The shell builds
+sidebar navigation from `domain/account-navigation.ts`. Each private query and
+mutation enforces its own permissions.
 
 ## Onboarding
 
@@ -189,9 +173,10 @@ authentication gate. The form reuses `getCurrentUser` and
 `updateMyPreferences`: display name and preferred language are editable, and
 the session account email is read-only. Saving confirms in place; the language
 selector controls the current page language. No second identity or provider
-membership is required. The dashboard and desktop/mobile account menus link
-to this one route. It inherits `noindex, nofollow` and has no public sitemap
-or hreflang entry.
+membership is required. The desktop and mobile account menus link to this
+route. Provider settings use the same page with an activity and settings
+section in the URL. The route inherits `noindex, nofollow` and has no public
+sitemap or hreflang entry.
 
 1. Normal **Créer un compte** registration creates only Convex Auth + an active
    `countryUser`. Zero provider memberships is a valid permanent Authenticated

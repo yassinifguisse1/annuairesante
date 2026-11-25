@@ -3,6 +3,17 @@ function closeAndFocusSummary(disclosure: HTMLDetailsElement) {
   disclosure.querySelector<HTMLElement>(":scope > summary")?.focus();
 }
 
+export function isSameWindowLinkClick(event: MouseEvent, container: HTMLElement) {
+  if (
+    event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+    event.shiftKey || event.altKey || !(event.target instanceof Element)
+  ) return false;
+
+  const link = event.target.closest<HTMLAnchorElement>("a[href]");
+  if (!link || !container.contains(link) || link.hasAttribute("download")) return false;
+  return !link.target || link.target.toLowerCase() === "_self";
+}
+
 export function attachNavigationDisclosure(node: HTMLDetailsElement | null) {
   if (!node) return;
   const disclosure = node;
@@ -19,16 +30,9 @@ export function attachNavigationDisclosure(node: HTMLDetailsElement | null) {
   }
 
   function handleClick(event: MouseEvent) {
-    if (
-      event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
-      event.shiftKey || event.altKey || !(event.target instanceof Element) || !disclosure.open
-    ) return;
-
-    const link = event.target.closest<HTMLAnchorElement>("a[href]");
-    if (!link || !disclosure.contains(link) || link.hasAttribute("download")) return;
-    if (link.target && link.target.toLowerCase() !== "_self") return;
-
-    closeAndFocusSummary(disclosure);
+    if (disclosure.open && isSameWindowLinkClick(event, disclosure)) {
+      closeAndFocusSummary(disclosure);
+    }
   }
 
   disclosure.addEventListener("keydown", handleKeyDown);

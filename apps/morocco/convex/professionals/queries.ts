@@ -2,11 +2,15 @@ import { isValidSlug } from "@annuaire-sante/seo/slug";
 import {
   paginationOptsValidator,
   paginationResultValidator,
+  type PaginationResult,
 } from "convex/server";
-import { v } from "convex/values";
+import { ConvexError, v, type Infer } from "convex/values";
 
 import { query } from "../_generated/server";
-import { hasPermission, requirePermission } from "../authorization/helpers";
+import { affiliationStatusValidator } from "../affiliations/validators";
+import { ADMIN_ACTIVITY_PERMISSIONS, type PermissionKey } from "../authorization/catalog";
+import { hasPermission, requireAnyPermission, requirePermission } from "../authorization/helpers";
+import { claimStatusValidator } from "../claims/validators";
 import { appLocaleValidator } from "../localization";
 import {
   loadPublicProfessionalCard,
@@ -17,6 +21,7 @@ import {
   publicProfessionalProfileValidator,
 } from "../publicDirectory/validators";
 import { requireActiveCountryUser } from "../users/helpers";
+import { professionalVerificationLevelValidator, verificationRequestStatusValidator } from "../verification/validators";
 import {
   MAXIMUM_PROFESSIONAL_CONTACTS,
   MAXIMUM_PROFESSIONAL_MEMBERS,
@@ -135,6 +140,7 @@ const adminListItemValidator = v.object({
   slug: v.string(),
   displayName: v.string(),
   profileStatus: professionalProfileStatusValidator,
+  verificationStatus: professionalVerificationStatusValidator,
   updatedAt: v.number(),
   publishedAt: v.optional(v.number()),
 });
@@ -276,6 +282,7 @@ export const listProfessionals = query({
         slug: professional.slug,
         displayName: professional.displayName,
         profileStatus: professional.profileStatus,
+        verificationStatus: professional.verificationStatus,
         updatedAt: professional.updatedAt,
         ...(professional.publishedAt === undefined
           ? {}
@@ -302,6 +309,154 @@ export const getProfessionalAdminDetail = query({
       ...publicProfile,
       managed: presentManagedProfessional(professional),
     };
+  },
+});
+
+const historyKindValidator = v.union(
+  v.literal("claims"),
+  v.literal("verification"),
+  v.literal("revocations"),
+  v.literal("affiliations"),
+  v.literal("members"),
+);
+type HistoryKind = Infer<typeof historyKindValidator>;
+
+const historyPermissions = {
+  claims: ADMIN_ACTIVITY_PERMISSIONS.claim,
+  verification: ADMIN_ACTIVITY_PERMISSIONS.verification,
+  revocations: ADMIN_ACTIVITY_PERMISSIONS.verification,
+  affiliations: "affiliations.manage",
+  members: "professionals.members.manage",
+} as const satisfies Record<HistoryKind, PermissionKey>;
+
+const historyMetadata = v.object({
+  updatedAt: v.number(),
+  eventId: v.optional(v.union(
+    v.id("professionalClaims"),
+    v.id("professionalVerificationRequests"),
+    v.id("professionalVerificationEvents"),
+  )),
+});
+const historyItemValidator = v.union(
+  historyMetadata.extend({ kind: v.literal("claims"), _id: v.id("professionalClaims"), status: claimStatusValidator }),
+  historyMetadata.extend({
+    kind: v.literal("verification"), _id: v.id("professionalVerificationRequests"),
+    status: verificationRequestStatusValidator, level: professionalVerificationLevelValidator,
+  }),
+  historyMetadata.extend({
+    kind: v.literal("revocations"), _id: v.id("professionalVerificationEvents"),
+    status: v.literal("revoked"), previousStatus: professionalVerificationStatusValidator,
+  }),
+  historyMetadata.extend({
+    kind: v.literal("affiliations"), _id: v.id("professionalCompanyAffiliations"),
+    status: affiliationStatusValidator, name: v.union(v.string(), v.null()),
+  }),
+  historyMetadata.extend({
+    kind: v.literal("members"), _id: v.id("professionalMembers"),
+    status: professionalRelationshipStatusValidator, name: v.union(v.string(), v.null()), role: professionalMemberRoleValidator,
+  }),
+);
+
+async function mapHistoryPage<Row>(
+  result: PaginationResult<Row>,
+  present: (row: Row) => Infer<typeof historyItemValidator> | Promise<Infer<typeof historyItemValidator>>,
+) {
+  return { ...result, page: await Promise.all(result.page.map(present)) };
+}
+
+export const getProfessionalOverviewAdmin = query({
+  args: { slug: v.string(), locale: appLocaleValidator },
+  returns: v.union(publicProfessionalProfileValidator.extend({
+    professionalId: v.id("professionals"),
+    profileStatus: professionalProfileStatusValidator,
+    verificationStatus: professionalVerificationStatusValidator,
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    publishedAt: v.optional(v.number()),
+    canBrowsePublished: v.boolean(),
+    historyKinds: v.array(historyKindValidator),
+  }), v.null()),
+  handler: async (ctx, { slug, locale }) => {
+    const { permissionKeys } = await requireAnyPermission(ctx, ["professionals.manage"]);
+    if (!isValidSlug(slug)) return null;
+    const professional = await ctx.db.query("professionals")
+      .withIndex("by_slug", (index) => index.eq("slug", slug))
+      .unique();
+    if (!professional) return null;
+    return {
+      ...await loadPublicProfessionalProfile(ctx, professional, locale),
+      professionalId: professional._id,
+      profileStatus: professional.profileStatus,
+      verificationStatus: professional.verificationStatus,
+      createdAt: professional._creationTime,
+      updatedAt: professional.updatedAt,
+      ...(professional.publishedAt === undefined ? {} : { publishedAt: professional.publishedAt }),
+      canBrowsePublished: permissionKeys.has("professionals.publish"),
+      historyKinds: (Object.keys(historyPermissions) as HistoryKind[]).filter((kind) => permissionKeys.has(historyPermissions[kind])),
+    };
+  },
+});
+
+export const listProfessionalHistoryAdmin = query({
+  args: {
+    professionalId: v.id("professionals"),
+    kind: historyKindValidator,
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: paginationResultValidator(historyItemValidator),
+  handler: async (ctx, { professionalId, kind, paginationOpts }) => {
+    const { permissionKeys } = await requireAnyPermission(ctx, ["professionals.manage"]);
+    if (!permissionKeys.has(historyPermissions[kind])) {
+      throw new ConvexError({ code: "FORBIDDEN", message: "You do not have permission to view this listing history." });
+    }
+    await requireProfessional(ctx, professionalId);
+    const options = { ...paginationOpts, numItems: Math.min(25, paginationOpts.numItems) };
+
+    switch (kind) {
+      case "claims": {
+        const result = await ctx.db.query("professionalClaims")
+          .withIndex("by_professional", (index) => index.eq("professionalId", professionalId))
+          .order("desc").paginate(options);
+        return await mapHistoryPage(result, ({ _id, status, updatedAt }) => ({
+          _id, kind, status, updatedAt,
+          ...(status === "approved" || status === "rejected" ? { eventId: _id } : {}),
+        }));
+      }
+      case "verification": {
+        const result = await ctx.db.query("professionalVerificationRequests")
+          .withIndex("by_professional_and_submitted", (index) =>
+            index.eq("professionalId", professionalId).gt("submittedAt", undefined),
+          ).order("desc").paginate(options);
+        return await mapHistoryPage(result, ({ _id, status, requestedLevel, updatedAt }) => ({
+          _id, kind, status, level: requestedLevel, updatedAt,
+          ...(status === "approved" || status === "rejected" ? { eventId: _id } : {}),
+        }));
+      }
+      case "revocations": {
+        const result = await ctx.db.query("professionalVerificationEvents")
+          .withIndex("by_professional", (index) => index.eq("professionalId", professionalId))
+          .order("desc").paginate(options);
+        return await mapHistoryPage(result, ({ _id, previousStatus, createdAt }) => ({
+          _id, kind, status: "revoked", previousStatus, updatedAt: createdAt, eventId: _id,
+        }));
+      }
+      case "affiliations": {
+        const result = await ctx.db.query("professionalCompanyAffiliations")
+          .withIndex("by_professional", (index) => index.eq("professionalId", professionalId))
+          .order("desc").paginate(options);
+        return await mapHistoryPage(result, async ({ _id, companyId, status, updatedAt }) => ({
+          _id, kind, status, updatedAt, name: (await ctx.db.get("companies", companyId))?.displayName ?? null,
+        }));
+      }
+      case "members": {
+        const result = await ctx.db.query("professionalMembers")
+          .withIndex("by_professional", (index) => index.eq("professionalId", professionalId))
+          .order("desc").paginate(options);
+        return await mapHistoryPage(result, async ({ _id, countryUserId, role, status, updatedAt }) => ({
+          _id, kind, status, role, updatedAt, name: (await ctx.db.get("countryUsers", countryUserId))?.displayName ?? null,
+        }));
+      }
+    }
   },
 });
 

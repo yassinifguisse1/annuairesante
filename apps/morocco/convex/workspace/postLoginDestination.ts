@@ -1,3 +1,8 @@
+import { isValidSlug } from "@annuaire-sante/seo/slug";
+
+import { resolveProviderEditorSection } from "../../domain/account-navigation.ts";
+import { pathnames } from "../../routing/pathnames.ts";
+
 export const postLoginLocales = ["fr", "ar", "en"] as const;
 export type PostLoginLocale = (typeof postLoginLocales)[number];
 
@@ -6,21 +11,28 @@ const WORKSPACE_HOME = "/espace";
 const PROFESSIONAL_WORKSPACE_PREFIX = "/espace/professionnel/";
 const COMPANY_WORKSPACE_PREFIX = "/espace/entreprise/";
 const ADMIN_WORKSPACE = "/espace/admin";
-const ADMIN_VERIFICATION = "/espace/admin/verification";
-const ADMIN_CLAIMS = "/espace/admin/revendications";
-const ADMIN_PROFESSIONALS = "/espace/admin/professionnels";
+const adminDestinations = [
+  [pathnames.workspaceAdminVerification, "verification"],
+  [pathnames.workspaceAdminClaims, "claims"],
+  [pathnames.workspaceAdminProfessionals, "professionals"],
+  [pathnames.workspaceAdminCompanies, "companies"],
+  [ADMIN_WORKSPACE, "portal"],
+] as const;
+
+type ProviderReturnTo =
+  | { kind: "professional"; path: string; slug: string }
+  | { kind: "company"; path: string; slug: string };
 
 export type ClassifiedPostLoginReturnTo =
   | { kind: "missing" }
   | { kind: "unsafe" }
   | { kind: "public"; path: string }
   | { kind: "workspace"; path: string }
-  | { kind: "professional"; path: string; slug: string }
-  | { kind: "company"; path: string; slug: string }
+  | ProviderReturnTo
   | {
       kind: "admin";
       path: string;
-      section: "portal" | "verification" | "claims" | "professionals";
+      section: (typeof adminDestinations)[number][1];
     };
 
 export function isPostLoginLocale(value: string): value is PostLoginLocale {
@@ -88,6 +100,42 @@ function firstPathSegment(prefix: string, relativePath: string): string | null {
   return slug;
 }
 
+function isAccountSettingsPath(localizedPath: string): boolean {
+  const relative = localeRelativePathname(localizedPath);
+  return (
+    relative === pathnames.workspaceAccount ||
+    relative === `${pathnames.workspaceAccount}/`
+  );
+}
+
+function matchesSection(path: string, section: string): boolean {
+  return path === section || path.startsWith(`${section}/`);
+}
+
+export function getAccountEditorReturnTo(
+  localizedPathname: string,
+  params: Pick<URLSearchParams, "getAll" | "get">,
+): ProviderReturnTo | null {
+  if (!isAccountSettingsPath(localizedPathname)) return null;
+
+  const professionals = params.getAll("professional");
+  const companies = params.getAll("company");
+  if (professionals.length + companies.length !== 1) return null;
+
+  const kind = professionals.length === 1 ? "professional" : "company";
+  const slug = professionals[0] ?? companies[0];
+  if (!slug || !isValidSlug(slug)) return null;
+
+  const section =
+    resolveProviderEditorSection(kind, params.get("section")) ?? "profile";
+  const selection = new URLSearchParams({
+    [kind]: slug,
+    section,
+  });
+  const path = `${localizedPathname.replace(/\/$/, "")}?${selection}`;
+  return { kind, path, slug };
+}
+
 export function classifyPostLoginReturnTo(
   value: string | null | undefined,
 ): ClassifiedPostLoginReturnTo {
@@ -99,6 +147,14 @@ export function classifyPostLoginReturnTo(
   if (path === null) return { kind: "unsafe" };
 
   const relative = localeRelativePathname(path);
+  if (isAccountSettingsPath(path)) {
+    const { pathname, searchParams } = new URL(path, "https://example.invalid");
+    if (searchParams.has("professional") || searchParams.has("company")) {
+      return (
+        getAccountEditorReturnTo(pathname, searchParams) ?? { kind: "unsafe" }
+      );
+    }
+  }
 
   const professionalSlug = firstPathSegment(
     PROFESSIONAL_WORKSPACE_PREFIX,
@@ -113,43 +169,21 @@ export function classifyPostLoginReturnTo(
     return { kind: "company", path, slug: companySlug };
   }
 
-  if (
-    relative === ADMIN_VERIFICATION ||
-    relative.startsWith(`${ADMIN_VERIFICATION}/`)
-  ) {
-    return { kind: "admin", path, section: "verification" };
-  }
-  if (relative === ADMIN_CLAIMS || relative.startsWith(`${ADMIN_CLAIMS}/`)) {
-    return { kind: "admin", path, section: "claims" };
-  }
-  if (
-    relative === ADMIN_PROFESSIONALS ||
-    relative.startsWith(`${ADMIN_PROFESSIONALS}/`)
-  ) {
-    return { kind: "admin", path, section: "professionals" };
-  }
-  if (
-    relative === ADMIN_WORKSPACE ||
-    relative.startsWith(`${ADMIN_WORKSPACE}/`)
-  ) {
-    return { kind: "admin", path, section: "portal" };
+  const adminDestination = adminDestinations.find(([target]) =>
+    matchesSection(relative, target),
+  );
+  if (adminDestination) {
+    return { kind: "admin", path, section: adminDestination[1] };
   }
 
-  if (
-    relative === WORKSPACE_HOME ||
-    relative.startsWith(`${WORKSPACE_HOME}/`)
-  ) {
+  if (matchesSection(relative, WORKSPACE_HOME)) {
     return { kind: "workspace", path };
   }
 
   return { kind: "public", path };
 }
 
-export function shouldCaptureAutomaticReturnTo(
-  localizedPath: string,
-): boolean {
+export function shouldCaptureAutomaticReturnTo(localizedPath: string): boolean {
   const classified = classifyPostLoginReturnTo(localizedPath);
-  return (
-    classified.kind === "public" || classified.kind === "workspace"
-  );
+  return classified.kind === "public" || classified.kind === "workspace";
 }

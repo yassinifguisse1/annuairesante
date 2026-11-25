@@ -83,6 +83,80 @@ export const assignCompanyCategory = mutation({
   },
 });
 
+export const updateCompanyCategoryAssignment = mutation({
+  args: {
+    companyId: v.id("companies"),
+    assignmentId: v.id("companyCategoryLinks"),
+    expectedUpdatedAt: v.number(),
+    companyCategoryId: v.id("companyCategories"),
+    isPrimary: v.boolean(),
+  },
+  returns: v.id("companyCategoryLinks"),
+  handler: async (ctx, args) => {
+    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
+    assertCompanyMutable(company);
+    const assignment = await ctx.db.get(
+      "companyCategoryLinks",
+      args.assignmentId,
+    );
+    if (
+      assignment?.companyId !== args.companyId ||
+      assignment.status !== "active" ||
+      assignment.updatedAt !== args.expectedUpdatedAt
+    ) {
+      companyError(
+        "SETTINGS_ENTRY_CHANGED",
+        "This Category assignment has changed.",
+      );
+    }
+
+    await requireActiveCompanyCategory(ctx, args.companyCategoryId);
+    if (
+      assignment.companyCategoryId === args.companyCategoryId &&
+      assignment.isPrimary === args.isPrimary
+    )
+      return assignment._id;
+    const target = await ctx.db
+      .query("companyCategoryLinks")
+      .withIndex("by_company_and_category", (q) =>
+        q
+          .eq("companyId", args.companyId)
+          .eq("companyCategoryId", args.companyCategoryId),
+      )
+      .unique();
+    if (target?.status === "active" && target._id !== assignment._id) {
+      companyError(
+        "DUPLICATE_COMPANY_CATEGORY",
+        "This Company Category is already assigned.",
+      );
+    }
+
+    const updatedAt = Math.max(
+      Date.now(),
+      assignment.updatedAt + 1,
+      (target?.updatedAt ?? 0) + 1,
+    );
+    const nextId = target?._id ?? assignment._id;
+    if (nextId !== assignment._id) {
+      await ctx.db.patch("companyCategoryLinks", assignment._id, {
+        status: "archived",
+        isPrimary: false,
+        updatedAt,
+      });
+    }
+    await ctx.db.patch("companyCategoryLinks", nextId, {
+      companyCategoryId: args.companyCategoryId,
+      status: "active",
+      isPrimary: args.isPrimary,
+      updatedAt,
+    });
+    if (args.isPrimary) {
+      await clearOtherPrimaryCompanyCategories(ctx, args.companyId, nextId);
+    }
+    return nextId;
+  },
+});
+
 export const removeCompanyCategory = mutation({
   args: {
     companyId: v.id("companies"),
@@ -157,6 +231,64 @@ export const assignCompanyService = mutation({
       status: "active",
       updatedAt: now,
     });
+  },
+});
+
+export const updateCompanyServiceAssignment = mutation({
+  args: {
+    companyId: v.id("companies"),
+    assignmentId: v.id("companyServices"),
+    expectedServiceId: v.id("services"),
+    serviceId: v.id("services"),
+  },
+  returns: v.id("companyServices"),
+  handler: async (ctx, args) => {
+    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
+    assertCompanyMutable(company);
+    const assignment = await ctx.db.get("companyServices", args.assignmentId);
+    if (
+      assignment?.companyId !== args.companyId ||
+      assignment.status !== "active" ||
+      assignment.serviceId !== args.expectedServiceId
+    ) {
+      companyError(
+        "SETTINGS_ENTRY_CHANGED",
+        "This Service assignment has changed.",
+      );
+    }
+    if (assignment.serviceId === args.serviceId) return assignment._id;
+
+    await requireActiveCompanyService(ctx, args.serviceId);
+    const target = await ctx.db
+      .query("companyServices")
+      .withIndex("by_company_and_service", (q) =>
+        q.eq("companyId", args.companyId).eq("serviceId", args.serviceId),
+      )
+      .unique();
+    if (target?.status === "active") {
+      companyError(
+        "DUPLICATE_COMPANY_SERVICE",
+        "This Service is already assigned to the Company.",
+      );
+    }
+
+    const updatedAt = Date.now();
+    if (target) {
+      await ctx.db.patch("companyServices", target._id, {
+        status: "active",
+        updatedAt,
+      });
+      await ctx.db.patch("companyServices", assignment._id, {
+        status: "archived",
+        updatedAt,
+      });
+    } else {
+      await ctx.db.patch("companyServices", assignment._id, {
+        serviceId: args.serviceId,
+        updatedAt,
+      });
+    }
+    return target?._id ?? assignment._id;
   },
 });
 

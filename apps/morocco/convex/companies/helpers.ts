@@ -360,7 +360,7 @@ export async function clearOtherPrimaryCompanyCategories(
       .map((row) =>
         ctx.db.patch("companyCategoryLinks", row._id, {
           isPrimary: false,
-          updatedAt: Date.now(),
+          updatedAt: Math.max(Date.now(), row.updatedAt + 1),
         }),
       ),
   );
@@ -389,7 +389,7 @@ export async function clearOtherPrimaryCompanyBranches(
       .map((row) =>
         ctx.db.patch("companyBranches", row._id, {
           isPrimary: false,
-          updatedAt: Date.now(),
+          updatedAt: Math.max(Date.now(), row.updatedAt + 1),
         }),
       ),
   );

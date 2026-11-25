@@ -4,7 +4,13 @@ import { describe, it } from "node:test";
 
 import {
   buildAccountNavigation,
+  getAccountEditorActivity,
+  getProviderWorkspaceRoute,
   isAccountNavItemActive,
+  providerEditorHref,
+  providerWorkspaceSectionHref,
+  resolveProviderEditorSection,
+  resolveProviderWorkspaceSection,
 } from "./account-navigation.ts";
 
 const professional = {
@@ -12,16 +18,18 @@ const professional = {
   membershipId: "m1",
   slug: "dr-example",
   displayName: "Dr Example",
+  role: "owner",
 };
 const company = {
   type: "company" as const,
   membershipId: "m2",
   slug: "company-example",
   displayName: "Company Example",
+  role: "manager",
 };
 
 describe("buildAccountNavigation", () => {
-  it("gives a pure Visitor the full personal + discover navigation, no admin", () => {
+  it("keeps claims and discovery available and opens the profile for an account without activities", () => {
     const model = buildAccountNavigation({
       activities: [],
       hasAdminAccess: false,
@@ -29,9 +37,9 @@ describe("buildAccountNavigation", () => {
 
     assert.deepEqual(
       model.personal.map((item) => item.href),
-      ["/espace", "/espace/revendications", "/espace/compte"],
+      ["/espace/revendications"],
     );
-    assert.equal(model.personal[0]?.exact, true);
+    assert.equal(model.landingHref, "/espace/compte");
     assert.deepEqual(
       model.discover.map((item) => item.href),
       [
@@ -62,6 +70,7 @@ describe("buildAccountNavigation", () => {
       new Set(model.activities.map((item) => item.key)).size,
       model.activities.length,
     );
+    assert.equal(model.landingHref, "/espace/professionnel/dr-example");
     assert.equal(model.showAdministration, false);
   });
 
@@ -78,6 +87,71 @@ describe("buildAccountNavigation", () => {
       }).administrationHref,
       "/espace/admin",
     );
+  });
+
+  it("selects a manageable workspace and excludes staff-only memberships", () => {
+    const model = buildAccountNavigation({
+      activities: [{ ...company, role: "staff" }, professional],
+      hasAdminAccess: false,
+    });
+    assert.deepEqual(model.activities.map(({ key }) => key), [professional.membershipId]);
+    assert.equal(model.landingHref, "/espace/professionnel/dr-example");
+  });
+
+  it("supports company workspaces and falls back to the profile for staff-only accounts", () => {
+    const companyManager = buildAccountNavigation({ activities: [company], hasAdminAccess: false });
+    assert.equal(companyManager.landingHref, "/espace/entreprise/company-example");
+    const companyStaff = buildAccountNavigation({
+      activities: [{ ...company, role: "staff" }],
+      hasAdminAccess: false,
+    });
+    assert.equal(companyStaff.landingHref, "/espace/compte");
+  });
+});
+
+describe("activity navigation", () => {
+  it("keeps the activity selected on its Leads routes", () => {
+    assert.deepEqual(getProviderWorkspaceRoute("/espace/entreprise/clinic/leads/inquiry-1"), {
+      type: "company",
+      slug: "clinic",
+      href: "/espace/entreprise/clinic",
+    });
+    assert.equal(getProviderWorkspaceRoute("/espace/compte"), undefined);
+    assert.equal(getProviderWorkspaceRoute("/espace/admin/professionnels/clinic"), undefined);
+  });
+
+  it("resolves a section for the selected type and falls back to overview", () => {
+    const link = providerWorkspaceSectionHref("/espace/professionnel/dr-example", "languages");
+    assert.equal(resolveProviderWorkspaceSection("professional", link.query.section), "languages");
+    assert.equal(resolveProviderWorkspaceSection("company", link.query.section), "overview");
+    assert.equal(resolveProviderWorkspaceSection("company", "verification"), "verification");
+  });
+
+  it("opens professional editing on the account page and keeps verification on its own view", () => {
+    const section = resolveProviderEditorSection("professional", "profession");
+    assert.equal(section, "profession");
+    assert.deepEqual(providerEditorHref("professional", "dr-example", section), {
+      pathname: "/espace/compte",
+      query: { professional: "dr-example", section: "profession" },
+    });
+    assert.equal(resolveProviderEditorSection("professional", "verification"), undefined);
+    assert.equal(resolveProviderEditorSection("professional", "branches"), undefined);
+  });
+
+  it("preserves the company and selected tab in the account editor URL", () => {
+    const section = resolveProviderEditorSection("company", "equipment");
+    assert.equal(section, "equipment");
+    const link = providerEditorHref("company", "company-example", section);
+    assert.deepEqual(link, {
+      pathname: "/espace/compte",
+      query: { company: "company-example", section: "equipment" },
+    });
+    assert.deepEqual(getAccountEditorActivity(new URLSearchParams(link.query)), {
+      type: "company",
+      slug: "company-example",
+      href: "/espace/entreprise/company-example",
+    });
+    assert.equal(resolveProviderEditorSection("company", "profession"), undefined);
   });
 });
 
@@ -145,6 +219,9 @@ describe("sidebar copy", () => {
       "findProfessional",
       "findCompany",
       "openDashboardMenu",
+      "accountOverview",
+      "selectActivity",
+      "editActivityProfile",
     ] as const;
     for (const locale of ["fr", "ar", "en"] as const) {
       const copy = provider(locale);
