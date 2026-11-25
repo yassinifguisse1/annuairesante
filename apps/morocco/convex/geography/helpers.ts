@@ -3,6 +3,12 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import {
+  geographyReferenceSources,
+  hasHistoricalGeographyReference,
+  isProtectedPublicCity,
+  type GeographyCatalogTarget,
+} from "./references";
 import type { GeographyStatus } from "./validators";
 
 type DatabaseCtx = QueryCtx | MutationCtx;
@@ -382,116 +388,49 @@ export async function ensureUniqueNeighborhoodSlug(
   }
 }
 
-export async function assertRegionCanBeArchived(
-  ctx: DatabaseCtx,
-  regionId: Id<"regions">,
+export function assertGeographyRevision(
+  record: { updatedAt: number },
+  expectedUpdatedAt?: number,
+  required = false,
 ) {
-  const [province, city, location, serviceArea] = await Promise.all([
-    ctx.db
-      .query("provincesPrefectures")
-      .withIndex("by_region_and_status", (query) =>
-        query.eq("regionId", regionId).eq("status", "active"),
-      )
-      .first(),
-    ctx.db
-      .query("cities")
-      .withIndex("by_region_and_status", (query) =>
-        query.eq("regionId", regionId).eq("status", "active"),
-      )
-      .first(),
-    ctx.db
-      .query("locations")
-      .withIndex("by_region_and_status", (query) =>
-        query.eq("regionId", regionId).eq("status", "active"),
-      )
-      .first(),
-    ctx.db
-      .query("professionalServiceAreas")
-      .withIndex("by_region_and_status", (query) =>
-        query.eq("regionId", regionId).eq("status", "active"),
-      )
-      .first(),
-  ]);
-  if (
-    province !== null ||
-    city !== null ||
-    location !== null ||
-    serviceArea !== null
-  ) {
-    geographyError(
-      "ACTIVE_REGION_DEPENDENCIES",
-      "Region cannot be archived while active children, locations, or Professional service areas depend on it.",
-    );
+  if ((required || expectedUpdatedAt !== undefined) && record.updatedAt !== expectedUpdatedAt) {
+    geographyError("STALE_GEOGRAPHY", "This geography record changed after the editor was opened.");
   }
 }
 
-export async function assertProvincePrefectureCanBeArchived(
+export async function assertGeographyCanDeactivate(
   ctx: DatabaseCtx,
-  provincePrefectureId: Id<"provincesPrefectures">,
+  target: GeographyCatalogTarget,
+  slug: string,
 ) {
-  const [city, location, serviceArea] = await Promise.all([
-    ctx.db
-      .query("cities")
-      .withIndex("by_province_prefecture_and_status", (query) =>
-        query
-          .eq("provincePrefectureId", provincePrefectureId)
-          .eq("status", "active"),
-      )
-      .first(),
-    ctx.db
-      .query("locations")
-      .withIndex("by_province_prefecture_and_status", (query) =>
-        query
-          .eq("provincePrefectureId", provincePrefectureId)
-          .eq("status", "active"),
-      )
-      .first(),
-    ctx.db
-      .query("professionalServiceAreas")
-      .withIndex("by_province_prefecture_and_status", (query) =>
-        query
-          .eq("provincePrefectureId", provincePrefectureId)
-          .eq("status", "active"),
-      )
-      .first(),
-  ]);
-  if (city !== null || location !== null || serviceArea !== null) {
-    geographyError(
-      "ACTIVE_PROVINCE_PREFECTURE_DEPENDENCIES",
-      "Province or prefecture cannot be archived while active cities, locations, or Professional service areas depend on it.",
-    );
+  if (target.kind === "cities" && isProtectedPublicCity(slug)) {
+    geographyError("PROTECTED_CITY_URL", "This city has a protected public URL.");
+  }
+
+  const sources = geographyReferenceSources(ctx, target, slug, true);
+  const references = await Promise.all(sources.map(([, source]) => source.first()));
+  if (references.some((reference) => reference !== null)) {
+    const code = {
+      regions: "ACTIVE_REGION_DEPENDENCIES",
+      provinces: "ACTIVE_PROVINCE_PREFECTURE_DEPENDENCIES",
+      cities: "ACTIVE_CITY_DEPENDENCIES",
+    }[target.kind];
+    geographyError(code, "This geography record is referenced by the directory or editorial content.");
   }
 }
 
-export async function assertCityCanBeArchived(
+export async function assertGeographyCanChangeParent(
   ctx: DatabaseCtx,
-  cityId: Id<"cities">,
+  target: GeographyCatalogTarget,
+  slug: string,
 ) {
-  const [neighborhood, location, serviceArea] = await Promise.all([
-    ctx.db
-      .query("neighborhoods")
-      .withIndex("by_city_and_status", (query) =>
-        query.eq("cityId", cityId).eq("status", "active"),
-      )
-      .first(),
-    ctx.db
-      .query("locations")
-      .withIndex("by_city_and_status", (query) =>
-        query.eq("cityId", cityId).eq("status", "active"),
-      )
-      .first(),
-    ctx.db
-      .query("professionalServiceAreas")
-      .withIndex("by_city_and_status", (query) =>
-        query.eq("cityId", cityId).eq("status", "active"),
-      )
-      .first(),
+  const sources = geographyReferenceSources(ctx, target, slug, false);
+  const [historicalReference, references] = await Promise.all([
+    hasHistoricalGeographyReference(ctx, target, slug),
+    Promise.all(sources.map(([, source]) => source.first())),
   ]);
-  if (neighborhood !== null || location !== null || serviceArea !== null) {
-    geographyError(
-      "ACTIVE_CITY_DEPENDENCIES",
-      "City cannot be archived while active neighborhoods, locations, or Professional service areas depend on it.",
-    );
+  if (historicalReference || references.some((reference) => reference !== null)) {
+    geographyError("GEOGRAPHY_PARENT_LOCKED", "This geography record has references and its parent cannot be changed.");
   }
 }
 

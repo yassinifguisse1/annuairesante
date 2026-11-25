@@ -401,4 +401,21 @@ describe("authorized post-login destination", () => {
     await expect(resolveDestination(publisher, destination, "ar")).resolves.toEqual({ destination });
     await expect(resolveDestination(manager, destination, "ar")).resolves.toEqual({ destination: "/ar/espace/admin" });
   });
+
+  it.each([
+    ["leads", "admin.leads.review"],
+    ["geographie", "geography.manage"],
+    ["taxonomies", "taxonomy.manage"],
+  ] as const)("requires the dedicated permission for the %s Admin deep link", async (section, permission) => {
+    const t = createConvexTest(schema);
+    await t.mutation(internal.authorization.seed.seedAuthorization, {});
+    const moduleAdmin = await createUser(t, "module-admin@example.ma");
+    const unrelatedAdmin = await createUser(t, "unrelated-admin@example.ma");
+    await assignPermission(t, moduleAdmin.countryUser._id, permission);
+    await assignPermission(t, unrelatedAdmin.countryUser._id, "admin.providers.review");
+    const destination = `/ar/espace/admin/${section}`;
+
+    await expect(resolveDestination(moduleAdmin, destination, "ar")).resolves.toEqual({ destination });
+    await expect(resolveDestination(unrelatedAdmin, destination, "ar")).resolves.toEqual({ destination: "/ar/espace/admin" });
+  });
 });

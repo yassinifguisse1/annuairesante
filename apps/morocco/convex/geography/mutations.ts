@@ -4,12 +4,12 @@ import type { Doc } from "../_generated/dataModel";
 import { mutation } from "../_generated/server";
 import { requirePermission } from "../authorization/helpers";
 import {
-  assertCityCanBeArchived,
+  assertGeographyCanChangeParent,
+  assertGeographyCanDeactivate,
+  assertGeographyRevision,
   assertLocationCanBeArchived,
   assertNeighborhoodCanBeArchived,
-  assertProvincePrefectureCanBeArchived,
   assertRecordMutable,
-  assertRegionCanBeArchived,
   ensureUniqueCitySlug,
   ensureUniqueNeighborhoodSlug,
   ensureUniqueProvincePrefectureSlug,
@@ -38,6 +38,7 @@ import {
 } from "./validators";
 
 const optionalGeographyFields = {
+  expectedUpdatedAt: v.optional(v.number()),
   code: v.optional(v.string()),
   nameFr: v.optional(v.string()),
   nameAr: v.optional(v.string()),
@@ -86,9 +87,10 @@ export const updateRegion = mutation({
     await requirePermission(ctx, "geography.manage");
     const region = await requireRegion(ctx, args.regionId);
     assertRecordMutable(region);
+    assertGeographyRevision(region, args.expectedUpdatedAt);
 
-    if (args.status === "archived") {
-      await assertRegionCanBeArchived(ctx, region._id);
+    if (args.status && args.status !== "active" && args.status !== region.status) {
+      await assertGeographyCanDeactivate(ctx, { kind: "regions", id: region._id }, region.slug);
     }
 
     const patch: Partial<
@@ -96,7 +98,7 @@ export const updateRegion = mutation({
         Doc<"regions">,
         "code" | "nameFr" | "nameAr" | "nameEn" | "status" | "sortOrder"
       >
-    > & { updatedAt: number } = { updatedAt: Date.now() };
+    > & { updatedAt: number } = { updatedAt: Math.max(Date.now(), region.updatedAt + 1) };
     if (args.code !== undefined) {
       patch.code = sanitizeOptionalText(args.code, "code");
     }
@@ -126,7 +128,7 @@ export const archiveRegion = mutation({
     await requirePermission(ctx, "geography.manage");
     const region = await requireRegion(ctx, args.regionId);
     if (region.status === "archived") return null;
-    await assertRegionCanBeArchived(ctx, region._id);
+    await assertGeographyCanDeactivate(ctx, { kind: "regions", id: region._id }, region.slug);
     await ctx.db.patch("regions", region._id, {
       status: "archived",
       updatedAt: Date.now(),
@@ -176,6 +178,7 @@ export const createProvincePrefecture = mutation({
 export const updateProvincePrefecture = mutation({
   args: {
     provincePrefectureId: v.id("provincesPrefectures"),
+    regionId: v.optional(v.id("regions")),
     type: v.optional(provincePrefectureTypeValidator),
     ...optionalGeographyFields,
   },
@@ -188,19 +191,22 @@ export const updateProvincePrefecture = mutation({
     );
     assertRecordMutable(provincePrefecture);
     const nextStatus = args.status ?? provincePrefecture.status;
-    await validateProvincePrefectureParent(
-      ctx,
-      provincePrefecture.regionId,
-      nextStatus,
-    );
-    if (nextStatus === "archived") {
-      await assertProvincePrefectureCanBeArchived(ctx, provincePrefecture._id);
+    const regionId = args.regionId ?? provincePrefecture.regionId;
+    const changingParent = regionId !== provincePrefecture.regionId;
+    assertGeographyRevision(provincePrefecture, args.expectedUpdatedAt, changingParent);
+    if (changingParent) {
+      await assertGeographyCanChangeParent(ctx, { kind: "provinces", id: provincePrefecture._id }, provincePrefecture.slug);
+    }
+    await validateProvincePrefectureParent(ctx, regionId, nextStatus);
+    if (nextStatus !== "active" && nextStatus !== provincePrefecture.status) {
+      await assertGeographyCanDeactivate(ctx, { kind: "provinces", id: provincePrefecture._id }, provincePrefecture.slug);
     }
 
     const patch: Partial<
       Pick<
         Doc<"provincesPrefectures">,
         | "type"
+        | "regionId"
         | "code"
         | "nameFr"
         | "nameAr"
@@ -208,7 +214,8 @@ export const updateProvincePrefecture = mutation({
         | "status"
         | "sortOrder"
       >
-    > & { updatedAt: number } = { updatedAt: Date.now() };
+    > & { updatedAt: number } = { updatedAt: Math.max(Date.now(), provincePrefecture.updatedAt + 1) };
+    if (changingParent) patch.regionId = regionId;
     if (args.type !== undefined) patch.type = args.type;
     if (args.code !== undefined) {
       patch.code = sanitizeOptionalText(args.code, "code");
@@ -246,7 +253,7 @@ export const archiveProvincePrefecture = mutation({
       args.provincePrefectureId,
     );
     if (provincePrefecture.status === "archived") return null;
-    await assertProvincePrefectureCanBeArchived(ctx, provincePrefecture._id);
+    await assertGeographyCanDeactivate(ctx, { kind: "provinces", id: provincePrefecture._id }, provincePrefecture.slug);
     await ctx.db.patch("provincesPrefectures", provincePrefecture._id, {
       status: "archived",
       updatedAt: Date.now(),
@@ -302,6 +309,7 @@ export const createCity = mutation({
 export const updateCity = mutation({
   args: {
     cityId: v.id("cities"),
+    provincePrefectureId: v.optional(v.id("provincesPrefectures")),
     ...optionalGeographyFields,
     latitude: v.optional(v.number()),
     longitude: v.optional(v.number()),
@@ -312,18 +320,24 @@ export const updateCity = mutation({
     const city = await requireCity(ctx, args.cityId);
     assertRecordMutable(city);
     const nextStatus = args.status ?? city.status;
-    await validateCityHierarchy(ctx, {
-      regionId: city.regionId,
-      provincePrefectureId: city.provincePrefectureId,
-      status: nextStatus,
-    });
-    if (nextStatus === "archived") {
-      await assertCityCanBeArchived(ctx, city._id);
+    const provincePrefectureId = args.provincePrefectureId ?? city.provincePrefectureId;
+    const changingParent = provincePrefectureId !== city.provincePrefectureId;
+    assertGeographyRevision(city, args.expectedUpdatedAt, changingParent);
+    if (changingParent) {
+      await assertGeographyCanChangeParent(ctx, { kind: "cities", id: city._id }, city.slug);
+    }
+    // A City always follows the Region of its Province / Prefecture.
+    const regionId = changingParent ? (await requireProvincePrefecture(ctx, provincePrefectureId)).regionId : city.regionId;
+    await validateCityHierarchy(ctx, { regionId, provincePrefectureId, status: nextStatus });
+    if (nextStatus !== "active" && nextStatus !== city.status) {
+      await assertGeographyCanDeactivate(ctx, { kind: "cities", id: city._id }, city.slug);
     }
 
     const patch: Partial<
       Pick<
         Doc<"cities">,
+        | "regionId"
+        | "provincePrefectureId"
         | "code"
         | "nameFr"
         | "nameAr"
@@ -333,7 +347,11 @@ export const updateCity = mutation({
         | "latitude"
         | "longitude"
       >
-    > & { updatedAt: number } = { updatedAt: Date.now() };
+    > & { updatedAt: number } = { updatedAt: Math.max(Date.now(), city.updatedAt + 1) };
+    if (changingParent) {
+      patch.regionId = regionId;
+      patch.provincePrefectureId = provincePrefectureId;
+    }
     if (args.code !== undefined) {
       patch.code = sanitizeOptionalText(args.code, "code");
     }
@@ -369,7 +387,7 @@ export const archiveCity = mutation({
     await requirePermission(ctx, "geography.manage");
     const city = await requireCity(ctx, args.cityId);
     if (city.status === "archived") return null;
-    await assertCityCanBeArchived(ctx, city._id);
+    await assertGeographyCanDeactivate(ctx, { kind: "cities", id: city._id }, city.slug);
     await ctx.db.patch("cities", city._id, {
       status: "archived",
       updatedAt: Date.now(),

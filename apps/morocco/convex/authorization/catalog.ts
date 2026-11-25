@@ -58,6 +58,10 @@ export const PERMISSIONS = [
     description: "Review verification requests as a Morocco administrator.",
   },
   {
+    key: "admin.leads.review",
+    description: "Read privacy-safe Lead activity and outcomes for Morocco Providers.",
+  },
+  {
     key: "geography.manage",
     description: "Manage the Morocco geography catalog and physical locations.",
   },
@@ -117,6 +121,7 @@ export const OWNER_ONLY_PERMISSION_KEYS = [
 export const DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS = [
   "admin.providers.review",
   "admin.verification.review",
+  "admin.leads.review",
   "geography.manage",
   "taxonomy.manage",
   "professionals.manage",

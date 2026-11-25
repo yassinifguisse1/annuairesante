@@ -10,10 +10,13 @@
     "./authorization/adminTeam.test.ts",
     "./companies/invitations.test.ts",
     "./editorial/editorial.test.ts",
+    "./geography/adminGeography.test.ts",
+    "./leads/adminLeadOversight.test.ts",
     "./leads/leads.test.ts",
     "./leads/submitPublicLead.test.ts",
     "./providers/selfService.test.ts",
     "./studio/studio.test.ts",
+    "./taxonomies/taxonomies.test.ts",
     "./workspace/postLoginDestination.test.ts"
   ],
   "include": ["./**/*.ts"],

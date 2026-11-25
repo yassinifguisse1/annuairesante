@@ -164,6 +164,10 @@ _Avoid_: Free-form area label, Neighborhood, service zone
 A stable localized geographic entity belonging to one Province / Prefecture and one matching Region. A City may support public discovery without guaranteeing providers or indexability. Display names may differ by locale; the Public Slug does not.
 _Avoid_: Locale-specific city record, provider count, service coverage claim
 
+**Directory Catalog Management**:
+The Administrative Workspace capability for maintaining Geography and Taxonomy records, their localized labels, and their relationships. Canonical identities, Public Slugs, and existing references survive edits, and referenced records remain protected when changing availability.
+_Avoid_: Hard deletion, replacing an entity to rename it, rewriting published URL paths
+
 **Neighborhood**:
 A City-scoped geographic entity whose identity and slug are meaningful within that City. Cities are not required to have Neighborhoods.
 _Avoid_: Globally unique neighborhood assumption, Service Area assignment
@@ -303,6 +307,10 @@ _Avoid_: Merged professional/author profile, inferred qualification, empty index
 **Lead**:
 A private customer request directed at exactly one Provider target, either a Professional or a Company, enforced by a schema-level discriminated union. It carries a contact snapshot preserved as submitted (name, optional email, optional phone, message), typed source attribution with optional context (Service, Equipment Type, City), an optional authenticated requester reference, and a stable language-neutral CRM status (`new`, `contacted`, `qualified`, `in_progress`, `won`, `lost`, defaulting to `new`). Lead contact data stays out of public projections, sitemaps, metadata, JSON-LD, and discovery queries. Active Owners and Managers can manage Leads for their exact Provider. Active Company Sales members can manage Company Leads assigned to their membership.
 _Avoid_: Both-target or target-less Lead, `providerId` string foreign key, email as account identity, storing `authSubject` on the Lead, Admin-capability bypass of membership, SKU/price/stock/inventory, public Lead exposure
+
+**Admin Lead Oversight**:
+Read-only Administrative Workspace reporting on enquiry volume, Provider activity, and CRM outcomes from privacy-safe Lead fields. City filters use recorded enquiry attribution, and a Lead still marked New 24 hours after receipt counts as unattended.
+_Avoid_: Global Provider CRM, customer identity or contact details, enquiry text, internal notes, follow-up descriptions
 
 **Public Lead Submission**:
 The Step 10.2 write path by which an anonymous or authenticated Visitor creates a Lead for a **published** Professional or Company through the public `leads/mutations:submitPublicLead` mutation. The target is addressed by public slug and re-resolved server-side (published-only; unpublished/unknown targets return a uniform "not available"). Required: a name, a message, and at least one contact channel (email or phone), all server-validated. The authenticated requester is resolved from trusted server session (never a client-supplied id); anonymous stays absent; `status` is always server-set to `new`. It is protected by a honeypot, a client submission token for idempotency (a repeat is a no-op), and fixed-window rate limits keyed by account and by target (non-PII keys in a separate `leadRateLimits` table). It returns only a minimal receipt (`{ status: "received" }`), grants no Lead read/list/enumeration ability, and never places Lead PII in URLs, logs, metadata, or public projections.

@@ -4,11 +4,15 @@ import type { Doc } from "../_generated/dataModel";
 import { mutation } from "../_generated/server";
 import { requirePermission } from "../authorization/helpers";
 import {
+  assertCompanyCategoryCanBeDisabled,
+  assertCompatibilityCanBeDisabled,
   assertEquipmentCategoryHasNoActiveTypes,
+  assertEquipmentTypeCanBeDisabled,
   assertProfessionCanBeArchived,
   assertServiceCanBeArchived,
   assertServiceCategoryHasNoActiveServices,
   assertSpecialtyCanBeArchived,
+  assertTaxonomyHasNoPublicReferences,
   assertTaxonomyMutable,
   ensureUniqueCompanyCategoryIdentity,
   ensureUniqueEquipmentCategoryIdentity,
@@ -30,6 +34,7 @@ import {
   sanitizeTaxonomyName,
   sanitizeTaxonomySlug,
   sanitizeTaxonomySortOrder,
+  taxonomyError,
   validateEquipmentParent,
   validateProfessionSpecialtyParents,
   validateServiceParent,
@@ -47,11 +52,12 @@ const canonicalCreateArgs = {
 };
 
 const canonicalUpdateArgs = {
+  expectedUpdatedAt: v.optional(v.number()),
   nameFr: v.optional(v.string()),
   nameAr: v.optional(v.string()),
   nameEn: v.optional(v.string()),
   status: v.optional(taxonomyStatusValidator),
-  sortOrder: v.optional(v.number()),
+  sortOrder: v.optional(v.union(v.number(), v.null())),
 };
 
 type CanonicalUpdateInput = {
@@ -59,15 +65,15 @@ type CanonicalUpdateInput = {
   nameAr?: string;
   nameEn?: string;
   status?: TaxonomyStatus;
-  sortOrder?: number;
+  sortOrder?: number | null;
 };
 
 type CanonicalPatch = Partial<
   Pick<
     Doc<"professions">,
-    "nameFr" | "nameAr" | "nameEn" | "status" | "sortOrder"
+    "nameFr" | "nameAr" | "nameEn" | "status"
   >
-> & { updatedAt: number };
+> & { updatedAt: number; sortOrder?: number | undefined };
 
 function canonicalCreateFields(args: {
   key: string;
@@ -93,8 +99,8 @@ function canonicalCreateFields(args: {
   };
 }
 
-function canonicalPatch(args: CanonicalUpdateInput): CanonicalPatch {
-  const patch: CanonicalPatch = { updatedAt: Date.now() };
+function canonicalPatch(args: CanonicalUpdateInput, previousUpdatedAt: number): CanonicalPatch {
+  const patch: CanonicalPatch = { updatedAt: Math.max(Date.now(), previousUpdatedAt + 1) };
   if (args.nameFr !== undefined) {
     patch.nameFr = sanitizeTaxonomyName(args.nameFr, "nameFr");
   }
@@ -106,9 +112,19 @@ function canonicalPatch(args: CanonicalUpdateInput): CanonicalPatch {
   }
   if (args.status !== undefined) patch.status = args.status;
   if (args.sortOrder !== undefined) {
-    patch.sortOrder = sanitizeTaxonomySortOrder(args.sortOrder);
+    patch.sortOrder = args.sortOrder === null ? undefined : sanitizeTaxonomySortOrder(args.sortOrder);
   }
   return patch;
+}
+
+function assertTaxonomyRevision(record: { updatedAt: number }, expectedUpdatedAt: number | undefined) {
+  if (expectedUpdatedAt !== undefined && record.updatedAt !== expectedUpdatedAt) {
+    taxonomyError("TAXONOMY_CHANGED", "This taxonomy record changed since it was opened.");
+  }
+}
+
+function disablesTaxonomy(status: TaxonomyStatus | undefined) {
+  return status === "inactive" || status === "archived";
 }
 
 export const createProfession = mutation({
@@ -129,10 +145,12 @@ export const updateProfession = mutation({
     await requirePermission(ctx, "taxonomy.manage");
     const profession = await requireProfession(ctx, args.professionId);
     assertTaxonomyMutable(profession);
-    if (args.status === "archived") {
+    assertTaxonomyRevision(profession, args.expectedUpdatedAt);
+    if (disablesTaxonomy(args.status) && args.status !== profession.status) {
       await assertProfessionCanBeArchived(ctx, profession._id);
+      await assertTaxonomyHasNoPublicReferences(ctx, "profession", profession);
     }
-    await ctx.db.patch("professions", profession._id, canonicalPatch(args));
+    await ctx.db.patch("professions", profession._id, canonicalPatch(args, profession.updatedAt));
     return null;
   },
 });
@@ -145,6 +163,7 @@ export const archiveProfession = mutation({
     const profession = await requireProfession(ctx, args.professionId);
     if (profession.status === "archived") return null;
     await assertProfessionCanBeArchived(ctx, profession._id);
+    await assertTaxonomyHasNoPublicReferences(ctx, "profession", profession);
     await ctx.db.patch("professions", profession._id, {
       status: "archived",
       updatedAt: Date.now(),
@@ -171,10 +190,12 @@ export const updateSpecialty = mutation({
     await requirePermission(ctx, "taxonomy.manage");
     const specialty = await requireSpecialty(ctx, args.specialtyId);
     assertTaxonomyMutable(specialty);
-    if (args.status === "archived") {
+    assertTaxonomyRevision(specialty, args.expectedUpdatedAt);
+    if (disablesTaxonomy(args.status) && args.status !== specialty.status) {
       await assertSpecialtyCanBeArchived(ctx, specialty._id);
+      await assertTaxonomyHasNoPublicReferences(ctx, "specialty", specialty);
     }
-    await ctx.db.patch("specialties", specialty._id, canonicalPatch(args));
+    await ctx.db.patch("specialties", specialty._id, canonicalPatch(args, specialty.updatedAt));
     return null;
   },
 });
@@ -187,6 +208,7 @@ export const archiveSpecialty = mutation({
     const specialty = await requireSpecialty(ctx, args.specialtyId);
     if (specialty.status === "archived") return null;
     await assertSpecialtyCanBeArchived(ctx, specialty._id);
+    await assertTaxonomyHasNoPublicReferences(ctx, "specialty", specialty);
     await ctx.db.patch("specialties", specialty._id, {
       status: "archived",
       updatedAt: Date.now(),
@@ -230,9 +252,40 @@ export const archiveProfessionSpecialty = mutation({
       args.professionSpecialtyId,
     );
     if (relationship.status === "archived") return null;
+    await assertCompatibilityCanBeDisabled(ctx, relationship);
     await ctx.db.patch("professionSpecialties", relationship._id, {
       status: "archived",
       updatedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+export const updateProfessionSpecialtyStatus = mutation({
+  args: {
+    professionSpecialtyId: v.id("professionSpecialties"),
+    status: v.union(v.literal("active"), v.literal("inactive")),
+    expectedUpdatedAt: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { professionSpecialtyId, status, expectedUpdatedAt }) => {
+    await requirePermission(ctx, "taxonomy.manage");
+    const relationship = await requireProfessionSpecialty(ctx, professionSpecialtyId);
+    assertTaxonomyMutable(relationship);
+    assertTaxonomyRevision(relationship, expectedUpdatedAt);
+    if (relationship.status === status) return null;
+    if (status === "inactive") {
+      await assertCompatibilityCanBeDisabled(ctx, relationship);
+    } else {
+      await validateProfessionSpecialtyParents(ctx, {
+        professionId: relationship.professionId,
+        specialtyId: relationship.specialtyId,
+        status,
+      });
+    }
+    await ctx.db.patch("professionSpecialties", relationship._id, {
+      status,
+      updatedAt: Math.max(Date.now(), relationship.updatedAt + 1),
     });
     return null;
   },
@@ -259,13 +312,15 @@ export const updateServiceCategory = mutation({
     await requirePermission(ctx, "taxonomy.manage");
     const category = await requireServiceCategory(ctx, args.serviceCategoryId);
     assertTaxonomyMutable(category);
-    if (args.status !== undefined && args.status !== "active") {
+    assertTaxonomyRevision(category, args.expectedUpdatedAt);
+    if (disablesTaxonomy(args.status) && args.status !== category.status) {
       await assertServiceCategoryHasNoActiveServices(ctx, category._id);
+      await assertTaxonomyHasNoPublicReferences(ctx, "service_category", category);
     }
     await ctx.db.patch(
       "serviceCategories",
       category._id,
-      canonicalPatch(args),
+      canonicalPatch(args, category.updatedAt),
     );
     return null;
   },
@@ -279,6 +334,7 @@ export const archiveServiceCategory = mutation({
     const category = await requireServiceCategory(ctx, args.serviceCategoryId);
     if (category.status === "archived") return null;
     await assertServiceCategoryHasNoActiveServices(ctx, category._id);
+    await assertTaxonomyHasNoPublicReferences(ctx, "service_category", category);
     await ctx.db.patch("serviceCategories", category._id, {
       status: "archived",
       updatedAt: Date.now(),
@@ -309,15 +365,17 @@ export const updateService = mutation({
     await requirePermission(ctx, "taxonomy.manage");
     const service = await requireService(ctx, args.serviceId);
     assertTaxonomyMutable(service);
-    if (args.status === "archived") {
+    assertTaxonomyRevision(service, args.expectedUpdatedAt);
+    if (disablesTaxonomy(args.status) && args.status !== service.status) {
       await assertServiceCanBeArchived(ctx, service._id);
+      await assertTaxonomyHasNoPublicReferences(ctx, "service", service);
     }
     await validateServiceParent(
       ctx,
       service.serviceCategoryId,
       args.status ?? service.status,
     );
-    await ctx.db.patch("services", service._id, canonicalPatch(args));
+    await ctx.db.patch("services", service._id, canonicalPatch(args, service.updatedAt));
     return null;
   },
 });
@@ -330,6 +388,7 @@ export const archiveService = mutation({
     const service = await requireService(ctx, args.serviceId);
     if (service.status === "archived") return null;
     await assertServiceCanBeArchived(ctx, service._id);
+    await assertTaxonomyHasNoPublicReferences(ctx, "service", service);
     await ctx.db.patch("services", service._id, {
       status: "archived",
       updatedAt: Date.now(),
@@ -356,10 +415,15 @@ export const updateCompanyCategory = mutation({
     await requirePermission(ctx, "taxonomy.manage");
     const category = await requireCompanyCategory(ctx, args.companyCategoryId);
     assertTaxonomyMutable(category);
+    assertTaxonomyRevision(category, args.expectedUpdatedAt);
+    if (disablesTaxonomy(args.status) && args.status !== category.status) {
+      await assertCompanyCategoryCanBeDisabled(ctx, category._id);
+      await assertTaxonomyHasNoPublicReferences(ctx, "company_category", category);
+    }
     await ctx.db.patch(
       "companyCategories",
       category._id,
-      canonicalPatch(args),
+      canonicalPatch(args, category.updatedAt),
     );
     return null;
   },
@@ -372,6 +436,8 @@ export const archiveCompanyCategory = mutation({
     await requirePermission(ctx, "taxonomy.manage");
     const category = await requireCompanyCategory(ctx, args.companyCategoryId);
     if (category.status === "archived") return null;
+    await assertCompanyCategoryCanBeDisabled(ctx, category._id);
+    await assertTaxonomyHasNoPublicReferences(ctx, "company_category", category);
     await ctx.db.patch("companyCategories", category._id, {
       status: "archived",
       updatedAt: Date.now(),
@@ -404,13 +470,15 @@ export const updateEquipmentCategory = mutation({
       args.equipmentCategoryId,
     );
     assertTaxonomyMutable(category);
-    if (args.status !== undefined && args.status !== "active") {
+    assertTaxonomyRevision(category, args.expectedUpdatedAt);
+    if (disablesTaxonomy(args.status) && args.status !== category.status) {
       await assertEquipmentCategoryHasNoActiveTypes(ctx, category._id);
+      await assertTaxonomyHasNoPublicReferences(ctx, "equipment_category", category);
     }
     await ctx.db.patch(
       "equipmentCategories",
       category._id,
-      canonicalPatch(args),
+      canonicalPatch(args, category.updatedAt),
     );
     return null;
   },
@@ -427,6 +495,7 @@ export const archiveEquipmentCategory = mutation({
     );
     if (category.status === "archived") return null;
     await assertEquipmentCategoryHasNoActiveTypes(ctx, category._id);
+    await assertTaxonomyHasNoPublicReferences(ctx, "equipment_category", category);
     await ctx.db.patch("equipmentCategories", category._id, {
       status: "archived",
       updatedAt: Date.now(),
@@ -467,6 +536,11 @@ export const updateEquipmentType = mutation({
       args.equipmentTypeId,
     );
     assertTaxonomyMutable(equipmentType);
+    assertTaxonomyRevision(equipmentType, args.expectedUpdatedAt);
+    if (disablesTaxonomy(args.status) && args.status !== equipmentType.status) {
+      await assertEquipmentTypeCanBeDisabled(ctx, equipmentType._id);
+      await assertTaxonomyHasNoPublicReferences(ctx, "equipment_type", equipmentType);
+    }
     await validateEquipmentParent(
       ctx,
       equipmentType.equipmentCategoryId,
@@ -475,7 +549,7 @@ export const updateEquipmentType = mutation({
     await ctx.db.patch(
       "equipmentTypes",
       equipmentType._id,
-      canonicalPatch(args),
+      canonicalPatch(args, equipmentType.updatedAt),
     );
     return null;
   },
@@ -491,6 +565,8 @@ export const archiveEquipmentType = mutation({
       args.equipmentTypeId,
     );
     if (equipmentType.status === "archived") return null;
+    await assertEquipmentTypeCanBeDisabled(ctx, equipmentType._id);
+    await assertTaxonomyHasNoPublicReferences(ctx, "equipment_type", equipmentType);
     await ctx.db.patch("equipmentTypes", equipmentType._id, {
       status: "archived",
       updatedAt: Date.now(),

@@ -334,6 +334,7 @@ export default defineSchema({
     .index("by_profession", ["professionId"])
     .index("by_professional_and_specialty", ["professionalId", "specialtyId"])
     .index("by_specialty_and_status", ["specialtyId", "status"])
+    .index("by_profession_and_specialty_and_status", ["professionId", "specialtyId", "status"])
     .index("by_professional_and_status", ["professionalId", "status"])
     .index("by_professional_and_profession", [
       "professionalId",
@@ -658,7 +659,11 @@ export default defineSchema({
     editorialDiscoveryLinkFieldsValidator.fields,
   )
     .index("by_content_and_sort_order", ["contentId", "sortOrder"])
-    .index("by_content_and_key", ["contentId", "relationKey"]),
+    .index("by_content_and_key", ["contentId", "relationKey"])
+    .index("by_target_city", ["target.cityId"])
+    .index("by_target_specialty", ["target.specialtyId"])
+    .index("by_target_service", ["target.serviceId"])
+    .index("by_target_equipment_type", ["target.equipmentTypeId"]),
 
   editorialRelatedContents: defineTable(
     editorialRelatedContentFieldsValidator.fields,
@@ -687,6 +692,11 @@ export default defineSchema({
   // authenticated list reads; the requester index backs a future authenticated
   // visitor history (Step 10.2+).
   leads: defineTable(leadDocumentValidator)
+    .index("by_created", ["createdAt"])
+    .index("by_status_and_created", ["status", "createdAt"])
+    .index("by_target_type_and_created", ["targetType", "createdAt"])
+    .index("by_target_type_status_and_created", ["targetType", "status", "createdAt"])
+    .index("by_city_and_created", ["cityId", "createdAt"])
     .index("by_professional_and_created", ["professionalId", "createdAt"])
     .index("by_professional_status_and_created", [
       "professionalId",
