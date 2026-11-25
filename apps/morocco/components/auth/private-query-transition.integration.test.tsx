@@ -179,7 +179,7 @@ describe("private query subscriptions during auth transitions", () => {
 
     expect(state.useQuery).toHaveBeenCalledWith(api.geography.queries.listGeographyAdmin, expect.objectContaining({ kind: "regions" }));
     expect(state.useQuery).toHaveBeenCalledWith(api.leads.adminQueries.getAdminLeadOversightStats, expect.objectContaining({ filters: expect.any(Object) }));
-    expect(state.usePaginatedQuery).toHaveBeenCalledWith(api.taxonomy.queries.listAdminTaxonomies, expect.objectContaining({ kind: "professions" }), expect.anything());
+    expect(state.usePaginatedQuery).toHaveBeenCalledWith(api.taxonomies.queries.listAdminTaxonomies, expect.objectContaining({ kind: "professions" }), expect.anything());
     expect(state.usePaginatedQuery).toHaveBeenCalledWith(api.leads.adminQueries.listAdminLeadOversight, expect.objectContaining({ locale: "en" }), expect.anything());
   });
 
