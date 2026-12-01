@@ -16,6 +16,7 @@ export function getConvexErrorSuggestion(error: unknown): string | null {
 }
 
 const PROVIDER_ERROR_MESSAGE_KEYS = {
+  ADMIN_ACCOUNT_CANNOT_HOLD_MEMBERSHIP: "errors.adminAccount",
   DUPLICATE_PROFESSIONAL_SLUG: "errors.duplicateSlug",
   DUPLICATE_COMPANY_SLUG: "errors.duplicateSlug",
   DUPLICATE_COMPANY_CATEGORY: "errors.duplicateCategory",

@@ -142,7 +142,7 @@ function TeamAccessEditor({ member }: { member: TeamMember }) {
   const t = useTranslations("adminTeam");
   const saveAccess = useMutation(api.authorization.admin.updateTeamMemberAccess);
   const [draft, setDraft] = useState<AccessDraft | null>(null);
-  const [feedback, setFeedback] = useState<"saved" | "conflict" | "saveFailed" | null>(null);
+  const [feedback, setFeedback] = useState<"saved" | "conflict" | "providerAccount" | "saveFailed" | null>(null);
   const [pending, setPending] = useState(false);
   const access = draft?.access ?? member.access;
   const stale = draft !== null && !sameAccess(draft.expected, member.access);
@@ -163,7 +163,9 @@ function TeamAccessEditor({ member }: { member: TeamMember }) {
       setDraft(null);
       setFeedback("saved");
     } catch (error) {
-      setFeedback(getConvexErrorCode(error) === "ADMIN_ACCESS_CHANGED" ? "conflict" : "saveFailed");
+      const code = getConvexErrorCode(error);
+      setFeedback(code === "ADMIN_ACCESS_CHANGED" ? "conflict"
+        : code === "PROVIDER_ACCOUNT_CANNOT_BE_ADMIN" ? "providerAccount" : "saveFailed");
     } finally {
       setPending(false);
     }

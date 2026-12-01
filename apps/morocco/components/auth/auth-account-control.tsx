@@ -102,18 +102,10 @@ function ConfiguredAuthAccountControl({
         </Link>
         <Link
           className={accountLinkClassName}
-          href={pathnames.workspaceAccount}
+          href={visibility.showAdministration ? pathnames.workspaceAdminAccount : pathnames.workspaceAccount}
         >
           {nav("accountSettings")}
         </Link>
-        {visibility.showAdministration && (accountContext?.providerActivityCount ?? 0) > 0 ? (
-          <Link
-            className={accountLinkClassName}
-            href={pathnames.workspaceHome}
-          >
-            {nav("providerWorkspace")}
-          </Link>
-        ) : null}
         <button
           aria-busy={isSigningOut || undefined}
           className="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start text-sm font-bold text-[#29464b] transition-colors hover:bg-[#eefaf7] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-[#087f7875] disabled:cursor-not-allowed disabled:opacity-60"

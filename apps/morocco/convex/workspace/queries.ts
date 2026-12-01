@@ -3,8 +3,8 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
-import { ADMIN_PORTAL_PERMISSION_KEYS } from "../authorization/catalog";
-import { hasAnyPermission, hasPermission, hasRole } from "../authorization/helpers";
+import { hasAdministrativeAccess } from "../authorization/accountSeparation";
+import { hasPermission, hasRole } from "../authorization/helpers";
 import { MAXIMUM_COMPANY_MEMBERS } from "../companies/helpers";
 import {
   companyMemberRoleValidator,
@@ -20,6 +20,7 @@ import {
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   classifyPostLoginReturnTo,
+  resolveAdministrativeAccountPath,
   resolveDefaultAuthenticatedDestination,
 } from "./postLoginDestination";
 
@@ -79,10 +80,16 @@ export const getMyAccountContext = query({
   returns: accountContextValidator,
   handler: async (ctx) => {
     const countryUser = await requireActiveCountryUser(ctx);
-    const [memberships, hasAdminAccess] = await Promise.all([
-      listActiveProviderMemberships(ctx, countryUser._id),
-      hasAnyPermission(ctx, countryUser._id, ADMIN_PORTAL_PERMISSION_KEYS),
-    ]);
+    const hasAdminAccess = await hasAdministrativeAccess(ctx, countryUser._id);
+    if (hasAdminAccess) {
+      return {
+        hasAdminAccess,
+        hasProfessionalActivities: false,
+        hasCompanyActivities: false,
+        providerActivityCount: 0,
+      };
+    }
+    const memberships = await listActiveProviderMemberships(ctx, countryUser._id);
     const professionalCount = memberships.professionalMemberships.length;
     const companyCount = memberships.companyMemberships.length;
 
@@ -102,6 +109,8 @@ export const getMyProviderActivities = query({
   ),
   handler: async (ctx) => {
     const countryUser = await requireActiveCountryUser(ctx);
+    // Administrative accounts have no Provider workspace.
+    if (await hasAdministrativeAccess(ctx, countryUser._id)) return [];
     const { professionalMemberships, companyMemberships } =
       await listActiveProviderMemberships(ctx, countryUser._id);
 
@@ -158,10 +167,8 @@ function canManageAsProviderMember(role: string): boolean {
 
 async function canAccessProfessionalWorkspace(
   ctx: QueryCtx,
-  countryUserId: Doc<"countryUsers">["_id"],
   slug: string,
   memberships: Awaited<ReturnType<typeof listActiveProviderMemberships>>,
-  section?: "leads",
 ): Promise<boolean> {
   const matches = await Promise.all(
     memberships.professionalMemberships.map(async (membership) => {
@@ -173,22 +180,11 @@ async function canAccessProfessionalWorkspace(
       return professional?.slug === slug;
     }),
   );
-  if (matches.some(Boolean)) return true;
-
-  if (section !== undefined || !(await hasPermission(ctx, countryUserId, "professionals.manage"))) {
-    return false;
-  }
-
-  const professional = await ctx.db
-    .query("professionals")
-    .withIndex("by_slug", (index) => index.eq("slug", slug))
-    .unique();
-  return professional !== null;
+  return matches.some(Boolean);
 }
 
 async function canAccessCompanyWorkspace(
   ctx: QueryCtx,
-  countryUserId: Doc<"countryUsers">["_id"],
   slug: string,
   memberships: Awaited<ReturnType<typeof listActiveProviderMemberships>>,
   section?: "leads" | "members",
@@ -201,17 +197,7 @@ async function canAccessCompanyWorkspace(
       return company?.slug === slug;
     }),
   );
-  if (matches.some(Boolean)) return true;
-
-  if (section !== undefined || !(await hasPermission(ctx, countryUserId, "companies.manage"))) {
-    return false;
-  }
-
-  const company = await ctx.db
-    .query("companies")
-    .withIndex("by_slug", (index) => index.eq("slug", slug))
-    .unique();
-  return company !== null;
+  return matches.some(Boolean);
 }
 
 export const resolveAuthorizedPostLoginDestination = query({
@@ -225,11 +211,11 @@ export const resolveAuthorizedPostLoginDestination = query({
   handler: async (ctx, args) => {
     const countryUser = await requireActiveCountryUser(ctx);
     const classified = classifyPostLoginReturnTo(args.requestedReturnTo);
-    if (classified.kind === "public" || classified.kind === "workspace") {
+    if (classified.kind === "public") {
       return { destination: classified.path };
     }
 
-    const hasAdminAccess = await hasAnyPermission(ctx, countryUser._id, ADMIN_PORTAL_PERMISSION_KEYS);
+    const hasAdminAccess = await hasAdministrativeAccess(ctx, countryUser._id);
     const fallback = resolveDefaultAuthenticatedDestination({
       locale: args.locale,
       hasAdminAccess,
@@ -239,11 +225,20 @@ export const resolveAuthorizedPostLoginDestination = query({
       return { destination: fallback };
     }
 
+    if (classified.kind === "workspace") {
+      return {
+        destination: hasAdminAccess
+          ? resolveAdministrativeAccountPath(classified.path)
+          : classified.path,
+      };
+    }
+
     if (classified.kind === "professional" || classified.kind === "company") {
+      if (hasAdminAccess) return { destination: fallback };
       const memberships = await listActiveProviderMemberships(ctx, countryUser._id);
       const authorized = classified.kind === "professional"
-        ? await canAccessProfessionalWorkspace(ctx, countryUser._id, classified.slug, memberships, classified.section)
-        : await canAccessCompanyWorkspace(ctx, countryUser._id, classified.slug, memberships, classified.section);
+        ? await canAccessProfessionalWorkspace(ctx, classified.slug, memberships)
+        : await canAccessCompanyWorkspace(ctx, classified.slug, memberships, classified.section);
       return { destination: authorized ? classified.path : fallback };
     }
 

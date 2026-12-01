@@ -2,6 +2,7 @@ import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
+import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import { appLocaleValidator } from "../localization";
 import {
   MAXIMUM_COMPANY_DESCRIPTION_LENGTH,
@@ -234,6 +235,7 @@ export const assignCompanyMember = mutation({
         "The membership target must be an active Morocco Country User.",
       );
     }
+    await assertCanHoldProviderMembership(ctx, countryUser._id);
 
     const existing = await findCompanyMembership(
       ctx,

@@ -189,10 +189,28 @@ describe("authenticated destination resolution", () => {
       resolveAuthenticatedDestination({
         locale: "fr",
         requestedReturnTo: "/fr/espace/revendications?status=open#latest",
-        hasAdminAccess: true,
+        hasAdminAccess: false,
       }),
       "/fr/espace/revendications?status=open#latest",
     );
+  });
+
+  it("keeps administrators inside the Administrative Workspace", () => {
+    for (const [requestedReturnTo, expected] of [
+      ["/fr/espace", "/fr/espace/admin"],
+      ["/ar/espace/onboarding", "/ar/espace/admin"],
+      ["/fr/espace/revendications?status=open", "/fr/espace/admin"],
+      ["/en/espace/compte", "/en/espace/admin/compte"],
+      ["/en/espace/professionnel/dr-mixed", "/en/espace/admin"],
+      ["/en/espace/compte?company=atlas&section=equipment", "/en/espace/admin"],
+      ["/en/espace/admin/leads", "/en/espace/admin/leads"],
+      ["/en/professionnel/dr-mixed", "/en/professionnel/dr-mixed"],
+    ] as const) {
+      assert.equal(
+        resolveAuthenticatedDestination({ locale: "en", requestedReturnTo, hasAdminAccess: true }),
+        expected,
+      );
+    }
   });
 
   it("falls back by capability when returnTo is external or malformed", () => {

@@ -15,7 +15,6 @@
     "mainNav": "Navigation principale",
     "openMenu": "Ouvrir le menu principal",
     "myWorkspace": "Mon espace",
-    "providerWorkspace": "Mon espace prestataire",
     "accountSettings": "Paramètres du compte",
     "accountMenu": "Compte",
     "accountNavigation": "Navigation du compte",
@@ -324,7 +323,8 @@
       "manageCompanyMembers": "Gérer les membres des entreprises",
       "manageAffiliations": "Gérer les affiliations",
       "reviewClaims": "Examiner les revendications"
-    }
+    },
+    "providerAccount": "Ce compte gère un professionnel ou une entreprise. Utilisez un compte distinct pour l’administration."
   },
   "companyInvitation": {
     "invite": "Inviter un membre",
@@ -373,7 +373,8 @@
     "accept": "Accepter l’invitation",
     "switchAccount": "Changer de compte",
     "joined": "Vous avez rejoint l’équipe de l’entreprise.",
-    "openWorkspace": "Ouvrir l’espace de travail"
+    "openWorkspace": "Ouvrir l’espace de travail",
+    "adminAccount": "Vous êtes connecté avec un compte d’administration, qui ne peut pas rejoindre une équipe d’entreprise. Connectez-vous avec un autre compte."
   },
   "auth": {
     "metaTitle": "Connexion | Annuaire Santé Maroc",
@@ -1817,7 +1818,8 @@
       "status": "Le statut actuel ne permet pas cette action.",
       "unavailable": "La fiche publiée n’est plus disponible.",
       "inactive": "Le compte du demandeur doit être actif.",
-      "generic": "L’action a échoué. Vérifiez les informations et réessayez."
+      "generic": "L’action a échoué. Vérifiez les informations et réessayez.",
+      "adminAccount": "Un compte d’administration ne peut pas être propriétaire d’un professionnel ou d’une entreprise."
     },
     "admin": {
       "metaTitle": "Revendications | Administration Annuaire Santé",
@@ -1886,7 +1888,8 @@
         "status": "Le statut actuel ne permet pas cette action.",
         "unavailable": "La fiche publiée n’est plus disponible.",
         "inactive": "Le compte du demandeur doit être actif.",
-        "generic": "L’action a échoué. Vérifiez le statut et réessayez."
+        "generic": "L’action a échoué. Vérifiez le statut et réessayez.",
+        "adminAccount": "Le demandeur a un compte d’administration, qui ne peut pas être propriétaire d’une fiche."
       },
       "intro": "Examinez les demandes de propriété des fiches existantes. Confirmez l’identité ou le mandat de la personne avant de lui accorder l’accès.",
       "queueSelection": "{type} · {status}",
@@ -2583,7 +2586,8 @@
       "forbidden": "Vous n’avez pas l’autorisation d’effectuer cette action.",
       "affiliationExists": "Cette relation existe déjà. Utilisez l’action disponible sur celle-ci.",
       "affiliationUnclaimed": "Cette fiche ne dispose actuellement d’aucun compte capable de répondre.",
-      "affiliationUnavailable": "Ce profil ne peut pas recevoir de demande d’affiliation."
+      "affiliationUnavailable": "Ce profil ne peut pas recevoir de demande d’affiliation.",
+      "adminAccount": "Un compte d’administration ne peut pas gérer un professionnel ou une entreprise."
     }
   },
   "leadForm": {

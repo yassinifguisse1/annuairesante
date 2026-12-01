@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   auth: { isAuthenticated: true, isLoading: false },
   isSigningOut: false,
+  pathname: "/espace",
+  redirects: [] as string[],
   queryResults: [] as unknown[],
   useQuery: vi.fn(),
   usePaginatedQuery: vi.fn(() => ({ status: "LoadingFirstPage", results: [], isLoading: true, loadMore: vi.fn() })),
@@ -56,7 +58,11 @@ vi.mock("@/components/workspace/account-sidebar", () => ({
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href }: { children: ReactNode; href: string }) =>
     createElement("a", { href }, children),
-  usePathname: () => "/espace",
+  redirect: ({ href }: { href: string }) => {
+    state.redirects.push(href);
+    throw new Error("redirect");
+  },
+  usePathname: () => state.pathname,
   useRouter: () => ({ replace: vi.fn() }),
 }));
 
@@ -65,6 +71,7 @@ vi.mock("@/lib/use-hydrated", () => ({
 }));
 
 import { AuthAccountControl } from "@/components/auth/auth-account-control";
+import { AddActivityLink } from "@/components/workspace/add-activity-link";
 import { AccountWorkspaceShell } from "@/components/workspace/account-workspace-shell";
 import { AdminGeographyManager } from "@/components/workspace/admin-geography-manager";
 import { AdminSidebar } from "@/components/workspace/admin-sidebar";
@@ -94,6 +101,10 @@ function renderAdminSidebar() {
   }));
 }
 
+function renderAddActivityLink() {
+  return renderToStaticMarkup(createElement(AddActivityLink));
+}
+
 function renderAdminModules() {
   return renderToStaticMarkup(createElement(Fragment, null,
     createElement(AdminGeographyManager, { kind: "regions", locale: "en" }),
@@ -106,6 +117,8 @@ describe("private query subscriptions during auth transitions", () => {
   beforeEach(() => {
     state.auth = { isAuthenticated: true, isLoading: false };
     state.isSigningOut = false;
+    state.pathname = "/espace";
+    state.redirects = [];
     state.queryResults = [];
     state.usePaginatedQuery.mockClear();
     state.useQuery.mockReset();
@@ -157,6 +170,7 @@ describe("private query subscriptions during auth transitions", () => {
 
     state.useQuery.mockClear();
     renderAdminSidebar();
+    renderAddActivityLink();
     expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip"]);
   });
 
@@ -183,31 +197,49 @@ describe("private query subscriptions during auth transitions", () => {
     expect(state.usePaginatedQuery).toHaveBeenCalledWith(api.leads.adminQueries.listAdminLeadOversight, expect.objectContaining({ locale: "en" }), expect.anything());
   });
 
-  it("places Administration first and shows the provider shortcut for a mixed account", () => {
-    const context = { hasAdminAccess: true, providerActivityCount: 1 };
-    state.queryResults = [{ displayName: "QA Owner" }, context];
+  it("offers an administrator only Administration, settings, and sign-out", () => {
+    state.queryResults = [{ displayName: "QA Owner" }, { hasAdminAccess: true, providerActivityCount: 0 }];
     const headerMenu = renderAccountControl();
-    expect(headerMenu.indexOf('href="/espace/admin"')).toBeGreaterThanOrEqual(0);
-    expect(headerMenu.indexOf('href="/espace/admin"')).toBeLessThan(headerMenu.indexOf('href="/espace/compte"'));
-    expect(headerMenu).toContain('href="/espace">providerWorkspace</a>');
+    expect([...headerMenu.matchAll(/href="([^"]+)"/g)].map(([, href]) => href)).toEqual([
+      "/espace/admin",
+      "/espace/admin/compte",
+    ]);
+    expect(headerMenu).toContain("signOut");
 
-    state.queryResults = [context];
     const sidebar = renderAdminSidebar();
-    expect(sidebar).toContain('href="/espace/compte"');
-    expect(sidebar).toContain('href="/espace"');
-    expect(sidebar).toContain('providerWorkspace');
-    expect(sidebar).toContain('signOut');
+    expect(new Set([...sidebar.matchAll(/href="([^"]+)"/g)].map(([, href]) => href))).toEqual(
+      new Set(["/espace/admin/compte"]),
+    );
+    expect(sidebar).toContain("signOut");
   });
 
-  it("omits the provider shortcut for an administrator without memberships", () => {
-    const context = { hasAdminAccess: true, providerActivityCount: 0 };
-    state.queryResults = [{ displayName: "QA Owner" }, context];
+  it("keeps the workspace menu for accounts without administrative access", () => {
+    state.queryResults = [{ displayName: "QA Provider" }, { hasAdminAccess: false, providerActivityCount: 1 }];
     const headerMenu = renderAccountControl();
-    expect(headerMenu).toContain('href="/espace/admin">administration</a>');
-    expect(headerMenu).not.toContain('href="/espace"');
+    expect(headerMenu).toContain('href="/espace">myWorkspace</a>');
+    expect(headerMenu).toContain('href="/espace/compte"');
+    expect(headerMenu).not.toContain("/espace/admin");
+  });
 
-    state.queryResults = [context];
-    expect(renderAdminSidebar()).not.toContain('href="/espace"');
+  it("hides the add-activity action from administrators only", () => {
+    state.queryResults = [{ hasAdminAccess: true }];
+    expect(renderAddActivityLink()).toBe("");
+    state.queryResults = [{ hasAdminAccess: false }];
+    expect(renderAddActivityLink()).toContain('href="/espace/onboarding"');
+  });
+
+  it.each([
+    ["/espace", "/espace/admin"],
+    ["/espace/onboarding", "/espace/admin"],
+    ["/espace/revendications", "/espace/admin"],
+    ["/espace/professionnel/dr-mixed", "/espace/admin"],
+    ["/espace/entreprise/atlas/leads", "/espace/admin"],
+    ["/espace/compte", "/espace/admin/compte"],
+  ])("sends an administrator from %s to %s without rendering the account page", (pathname, target) => {
+    state.pathname = pathname;
+    state.queryResults = [{ displayName: "QA Owner" }, [], { hasAdminAccess: true }];
+    expect(renderAccountWorkspace()).not.toContain("private workspace");
+    expect(state.redirects).toEqual([target]);
   });
 
   it("keeps signed-out queries skipped and restores them after login", () => {

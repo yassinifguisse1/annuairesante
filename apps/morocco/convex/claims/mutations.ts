@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
 import { mutation } from "../_generated/server";
+import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import {
   claimError,
   MAXIMUM_OPEN_CLAIMS_PER_TARGET,
@@ -51,6 +52,7 @@ export const submitProfessionalClaim = mutation({
   returns: submissionResult.extend({ claimId: v.id("professionalClaims") }),
   handler: async (ctx, args) => {
     const claimant = await requireClaimant(ctx);
+    await assertCanHoldProviderMembership(ctx, claimant._id);
     if (!args.claimantSelfAttestation) {
       claimError(
         "PROFESSIONAL_SELF_ATTESTATION_REQUIRED",
@@ -117,6 +119,7 @@ export const submitCompanyClaim = mutation({
   returns: submissionResult.extend({ claimId: v.id("companyClaims") }),
   handler: async (ctx, args) => {
     const claimant = await requireClaimant(ctx);
+    await assertCanHoldProviderMembership(ctx, claimant._id);
     const slug = normalizeClaimSlug(args.slug);
     if (slug === null) {
       claimError("CLAIM_TARGET_NOT_FOUND", "Published listing not found.");

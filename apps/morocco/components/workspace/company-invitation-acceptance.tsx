@@ -66,6 +66,7 @@ function InvitationAcceptanceForm() {
     } catch (failure) {
       const code = getConvexErrorCode(failure);
       setError(t(code === "INVITATION_MEMBER_EXISTS" ? "alreadyMember"
+        : code === "ADMIN_ACCOUNT_CANNOT_HOLD_MEMBERSHIP" ? "adminAccount"
         : code === "COMPANY_MEMBER_LIMIT" ? "teamLimit"
           : code === "INVITATION_UNAVAILABLE" ? "unavailable" : "operationError"));
     } finally {

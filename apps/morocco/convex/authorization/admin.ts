@@ -10,6 +10,7 @@ import {
 } from "../_generated/server";
 import { getVerifiedEmail } from "../users/email";
 import { requireActiveCountryUser } from "../users/helpers";
+import { assertCanHoldAdministrativeAccess } from "./accountSeparation";
 import {
   DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS,
   DELEGABLE_ADMINISTRATIVE_ROLE_KEYS,
@@ -170,6 +171,8 @@ async function grantRoleAssignment(
   if (existing !== null) {
     return { created: false, roleAssignmentId: existing._id };
   }
+
+  await assertCanHoldAdministrativeAccess(ctx, args.countryUserId);
 
   const roleAssignmentId = await ctx.db.insert("roleAssignments", {
     countryUserId: args.countryUserId,
@@ -484,6 +487,7 @@ export const acceptMyInvitation = mutation({
         .unique();
 
       if (existing === null) {
+        await assertCanHoldAdministrativeAccess(ctx, countryUser._id);
         await ctx.db.insert("permissionAssignments", {
           countryUserId: countryUser._id,
           permissionId: grant.permissionId,
@@ -630,6 +634,8 @@ export const grantAdministrativePermission = mutation({
     if (existing !== null) {
       return { created: false };
     }
+
+    await assertCanHoldAdministrativeAccess(ctx, args.countryUserId);
 
     await ctx.db.insert("permissionAssignments", {
       countryUserId: args.countryUserId,

@@ -10,6 +10,7 @@ import {
   providerActivityEntryHref,
   providerEditorHref,
   providerWorkspaceSectionHref,
+  resolveAdministrativeAccountRoute,
   resolveProviderEditorSection,
   resolveProviderWorkspaceSection,
 } from "./account-navigation.ts";
@@ -33,7 +34,6 @@ describe("buildAccountNavigation", () => {
   it("keeps claims and discovery available and opens the profile for an account without activities", () => {
     const model = buildAccountNavigation({
       activities: [],
-      hasAdminAccess: false,
     });
 
     assert.deepEqual(
@@ -52,13 +52,11 @@ describe("buildAccountNavigation", () => {
     );
     assert.equal(model.addActivityHref, "/espace/onboarding");
     assert.deepEqual(model.activities, []);
-    assert.equal(model.showAdministration, false);
   });
 
   it("lists each provider membership once, without duplicates", () => {
     const model = buildAccountNavigation({
       activities: [professional, company],
-      hasAdminAccess: false,
     });
     assert.deepEqual(
       model.activities.map((item) => [item.label, item.href]),
@@ -72,46 +70,36 @@ describe("buildAccountNavigation", () => {
       model.activities.length,
     );
     assert.equal(model.landingHref, "/espace/professionnel/dr-example");
-    assert.equal(model.showAdministration, false);
   });
 
-  it("exposes Administration only when authorized", () => {
-    assert.equal(
-      buildAccountNavigation({ activities: [], hasAdminAccess: true })
-        .showAdministration,
-      true,
-    );
-    assert.equal(
-      buildAccountNavigation({
-        activities: [professional],
-        hasAdminAccess: true,
-      }).administrationHref,
-      "/espace/admin",
-    );
+  it("maps every account route to the Administrative Workspace for administrators", () => {
+    assert.equal(resolveAdministrativeAccountRoute("/espace/compte"), "/espace/admin/compte");
+    assert.equal(resolveAdministrativeAccountRoute("/espace/compte/"), "/espace/admin/compte");
+    for (const path of ["/espace", "/espace/onboarding", "/espace/revendications", "/espace/entreprise/clinic/leads"]) {
+      assert.equal(resolveAdministrativeAccountRoute(path), "/espace/admin");
+    }
   });
 
   it("selects a manageable workspace and excludes staff-only memberships", () => {
     const model = buildAccountNavigation({
       activities: [{ ...company, role: "staff" }, professional],
-      hasAdminAccess: false,
     });
     assert.deepEqual(model.activities.map(({ key }) => key), [professional.membershipId]);
     assert.equal(model.landingHref, "/espace/professionnel/dr-example");
   });
 
   it("supports company workspaces and falls back to the profile for staff-only accounts", () => {
-    const companyManager = buildAccountNavigation({ activities: [company], hasAdminAccess: false });
+    const companyManager = buildAccountNavigation({ activities: [company] });
     assert.equal(companyManager.landingHref, "/espace/entreprise/company-example");
     const companyStaff = buildAccountNavigation({
       activities: [{ ...company, role: "staff" }],
-      hasAdminAccess: false,
     });
     assert.equal(companyStaff.landingHref, "/espace/compte");
   });
 
   it("opens the assigned inbox for Sales without exposing listing management", () => {
     const salesActivity = { ...company, role: "sales" };
-    const model = buildAccountNavigation({ activities: [salesActivity], hasAdminAccess: false });
+    const model = buildAccountNavigation({ activities: [salesActivity] });
     const [activity] = model.activities;
     assert.ok(activity);
     assert.equal(activity.canManageListing, false);
@@ -121,7 +109,6 @@ describe("buildAccountNavigation", () => {
 
     const withManageableListing = buildAccountNavigation({
       activities: [salesActivity, professional],
-      hasAdminAccess: false,
     });
     assert.equal(withManageableListing.landingHref, "/espace/professionnel/dr-example");
   });

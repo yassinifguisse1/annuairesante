@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { action, env, internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import { appLocaleValidator } from "../localization";
 import { canSendEmail, digestEmailSecret, getVerifiedEmail, normalizeEmail, reserveEmailSend, sendTransactionalEmail } from "../users/email";
 import { requireActiveCountryUser } from "../users/helpers";
@@ -244,6 +245,7 @@ export const accept = mutation({
       companyError("INVITATION_MEMBER_EXISTS", "This account already has a Company membership.");
     }
     await assertCanInviteEmail(ctx, company._id, email);
+    await assertCanHoldProviderMembership(ctx, user._id);
     await ctx.db.insert("companyMembers", {
       companyId: company._id,
       countryUserId: user._id,

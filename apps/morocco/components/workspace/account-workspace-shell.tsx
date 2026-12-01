@@ -2,6 +2,7 @@
 
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
+import { useLocale } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import {
   createContext,
@@ -26,9 +27,10 @@ import {
   buildAccountNavigation,
   getAccountEditorActivity,
   getProviderWorkspaceRoute,
+  resolveAdministrativeAccountRoute,
   type AccountNavActivityItem,
 } from "@/domain/account-navigation";
-import { usePathname } from "@/i18n/navigation";
+import { redirect, usePathname } from "@/i18n/navigation";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 import { cn } from "@/lib/utils";
 import { pathnames } from "@/routing/pathnames";
@@ -60,6 +62,7 @@ export function useAccountWorkspace(): AccountWorkspaceData {
 
 /**
  * Persistent layout for account pages and Provider Member tools.
+ * Administrative accounts are sent to the Administrative Workspace.
  * Each private data operation still enforces its own permissions.
  */
 export function AccountWorkspaceShell({ children }: { children: ReactNode }) {
@@ -90,6 +93,7 @@ function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
     api.workspace.queries.getMyAccountContext,
     queryArgs,
   );
+  const locale = useLocale();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [lastActivityHref, setLastActivityHref] = useState<string>();
@@ -103,10 +107,12 @@ function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
     return <AccountShellLoading />;
   }
 
-  const model = buildAccountNavigation({
-    activities,
-    hasAdminAccess: accountContext.hasAdminAccess,
-  });
+  // Administrative accounts use only the Administrative Workspace.
+  if (accountContext.hasAdminAccess) {
+    return redirect({ href: resolveAdministrativeAccountRoute(pathname), locale });
+  }
+
+  const model = buildAccountNavigation({ activities });
   const requestedEditorActivity = pathname === pathnames.workspaceAccount ? getAccountEditorActivity(searchParams) : undefined;
   const activityRoute = requestedEditorActivity ?? getProviderWorkspaceRoute(pathname);
   const linkedActivity = model.activities.find((activity) => activity.href === activityRoute?.href);

@@ -3,6 +3,7 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import { requirePermission } from "../authorization/helpers";
 import {
   MAXIMUM_COMPANY_MEMBERS,
@@ -318,6 +319,7 @@ export async function grantProfessionalOwnerMembership(
   professionalId: Id<"professionals">,
   claimant: Doc<"countryUsers">,
 ) {
+  await assertCanHoldProviderMembership(ctx, claimant._id);
   const existing = await findMembership(ctx, professionalId, claimant._id);
   const now = Date.now();
   if (existing !== null) {
@@ -355,6 +357,7 @@ export async function grantCompanyOwnerMembership(
   companyId: Id<"companies">,
   claimant: Doc<"countryUsers">,
 ) {
+  await assertCanHoldProviderMembership(ctx, claimant._id);
   const existing = await findCompanyMembership(ctx, companyId, claimant._id);
   const now = Date.now();
   if (existing !== null) {

@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import { insertPhysicalLocation, updateLinkedPhysicalLocation } from "../geography/helpers";
 import {
   duplicateSlugError,
@@ -104,6 +105,7 @@ export const createMyProfessionalProfile = mutation({
   returns: workspaceIdentityValidator,
   handler: async (ctx, args) => {
     const countryUser = await requireActiveCountryUser(ctx);
+    await assertCanHoldProviderMembership(ctx, countryUser._id);
     const displayName = sanitizeDisplayName(args.displayName);
     const slug = requireRequestedSlug(args.slug);
     if (await isProfessionalSlugTaken(ctx, slug)) {

@@ -36,6 +36,15 @@ test("Platform Owner grants and removes Morocco administrative access", async ({
 
     await worker.goto("/en/espace/admin/equipe");
     await expect(worker).toHaveURL(/\/en\/espace\/admin$/);
+    for (const route of ["", "/onboarding", "/revendications"]) {
+      await worker.goto(`/en/espace${route}`);
+      await expect(worker).toHaveURL("/en/espace/admin");
+    }
+    await worker.goto("/en/espace/compte");
+    await expect(worker).toHaveURL("/en/espace/admin/compte");
+    await expect(worker.getByText(workerEmail, { exact: true })).toBeVisible();
+    await expect(worker.getByRole("link", { name: en.navigation.addActivity })).toHaveCount(0);
+    await worker.goto("/en/espace/admin");
     const workload = worker.getByRole("region", { name: dashboard.reviewChart });
     await expect(workload.getByRole("application")).toBeVisible();
     await expect(workload.getByText(dashboard.chartQueues.claims, { exact: true })).toBeVisible();
