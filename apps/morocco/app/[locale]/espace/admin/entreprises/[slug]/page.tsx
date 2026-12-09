@@ -8,13 +8,14 @@ import { Suspense } from "react";
 import { AdminListingDetailSkeleton } from "@/components/loading/admin-skeletons";
 import { CompanyPublicationDetail } from "@/components/workspace/company-publication-detail";
 import { api } from "@/convex/_generated/api";
+import { resolveAdminListingSection } from "@/domain/admin-listing";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
 
 type Props = Readonly<{
   params: Promise<{ locale: string; slug: string }>;
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{ view?: string | string[]; section?: string | string[] }>;
 }>;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -42,10 +43,12 @@ export default async function AdminCompanyDetailPage({ params, searchParams }: P
   });
   if (!company) notFound();
 
-  const returnToPublished = (await searchParams).view === "published";
+  const query = await searchParams;
+  const returnToPublished = query.view === "published";
+  const section = resolveAdminListingSection("company", query.section);
   return (
     <Suspense fallback={<AdminListingDetailSkeleton company />}>
-      <CompanyPublicationDetail company={company} locale={locale} returnToPublished={returnToPublished} />
+      <CompanyPublicationDetail company={company} locale={locale} returnToPublished={returnToPublished} section={section} />
     </Suspense>
   );
 }

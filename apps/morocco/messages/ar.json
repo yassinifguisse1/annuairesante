@@ -778,11 +778,11 @@
       },
       "intro": "راجعوا ملفات المهنيين قبل نشرها في الدليل العام.",
       "viewsLabel": "عرض ملفات المهنيين",
-      "publishedTitle": "الملفات المنشورة",
-      "browsePublished": "تصفّح الملفات المنشورة",
+      "publishedTitle": "كل الملفات",
+      "browsePublished": "تصفّح كل الملفات",
       "emptyDescription": "ستظهر هنا الملفات المقدّمة للنشر.",
-      "publishedEmpty": "لا توجد ملفات مهنية منشورة",
-      "publishedEmptyDescription": "ستظهر هنا الملفات عند إتاحتها في الدليل.",
+      "publishedEmpty": "لا توجد ملفات مهنية",
+      "publishedEmptyDescription": "لا يوجد ملف بهذه الحالة. أنشئ ملفًا جديدًا أو اختر حالة أخرى.",
       "loaded": "{count, plural, one {ملف واحد} two {ملفان} few {# ملفات معروضة} other {# ملفًا معروضًا}}",
       "updated": "آخر تحديث في {date}",
       "listingDetails": "تفاصيل الملف",
@@ -1240,11 +1240,12 @@
     "next": "التالي",
     "loading": "جارٍ التحميل…",
     "page": "الصفحة {page, number}",
-    "pageOf": "الصفحة {page, number} من {total, number}"
+    "pageOf": "الصفحة {page, number} من {total, number}",
+    "status": "الحالة"
   },
   "professionalAdminDetail": {
     "title": "تفاصيل الملف المهني",
-    "back": "العودة إلى ملفات المهنيين المنشورة",
+    "back": "العودة إلى كل ملفات المهنيين",
     "profile": "معلومات الملف"
   },
   "adminListingDetail": {
@@ -1263,20 +1264,21 @@
       "verification": "طلبات التحقق",
       "revocations": "إلغاءات التحقق",
       "affiliations": "الارتباطات",
-      "members": "الأعضاء"
+      "members": "الأعضاء",
+      "status": "تغييرات الحالة"
     }
   },
   "companyPublication": {
     "viewsLabel": "طرق عرض ملفات المؤسسات",
-    "publishedTitle": "المنشورة",
-    "publishedDescription": "تصفّح المؤسسات الظاهرة في الدليل العام.",
-    "publishedEmptyTitle": "لا توجد مؤسسات منشورة بعد.",
-    "publishedEmptyDescription": "ستظهر هنا المؤسسات المنشورة.",
-    "browsePublished": "تصفّح الملفات المنشورة",
-    "searchPublished": "البحث عن مؤسسة منشورة",
+    "publishedTitle": "كل الملفات",
+    "publishedDescription": "تصفّح كل ملفات المؤسسات وصفّها حسب حالة النشر.",
+    "publishedEmptyTitle": "لا توجد ملفات مؤسسات",
+    "publishedEmptyDescription": "لا يوجد ملف بهذه الحالة. أنشئ ملفًا جديدًا أو اختر حالة أخرى.",
+    "browsePublished": "تصفّح كل الملفات",
+    "searchPublished": "البحث في ملفات المؤسسات",
     "loaded": "{count, number} من الملفات المعروضة",
     "viewListing": "عرض الملف",
-    "backToPublished": "العودة إلى المؤسسات المنشورة",
+    "backToPublished": "العودة إلى كل ملفات المؤسسات",
     "title": "ملفات المؤسسات",
     "intro": "راجع ملفات المؤسسات المقدّمة قبل نشرها في الدليل العام.",
     "queue": "بانتظار المراجعة",
@@ -3188,6 +3190,142 @@
       "content": "المحتوى",
       "assets": "الأصول",
       "organization": "التنظيم"
+    }
+  },
+  "adminListingManagement": {
+    "tabs": {
+      "label": "إدارة الملف",
+      "overview": "نظرة عامة",
+      "edit": "تعديل الملف",
+      "members": "الأعضاء"
+    },
+    "editor": {
+      "unavailable": "لا يمكن تعديل هذا الملف حاليًا. حدّث الصفحة وحاول مرة أخرى.",
+      "archived": "هذا الملف مؤرشف. محتواه للقراءة فقط.",
+      "verificationNote": "أنت تعدّل الملف بصفتك مسؤولًا. تُدار حالة التحقق بشكل منفصل ولا تتغير هنا."
+    },
+    "status": {
+      "title": "حالة النشر",
+      "current": "الحالة الحالية: {status}.",
+      "help": "كل تغيير، باستثناء النشر الأول، يتطلب سببًا يُسجَّل في نشاط الملف.",
+      "archivedHelp": "لا يمكن نشر الملف المؤرشف أو تعديله.",
+      "cancel": "إلغاء",
+      "reason": "السبب",
+      "reasonError": "أدخل سببًا.",
+      "actions": {
+        "publish": "نشر",
+        "republish": "إعادة النشر",
+        "unpublish": "إلغاء النشر",
+        "suspend": "تعليق",
+        "archive": "أرشفة"
+      },
+      "titles": {
+        "publish": "نشر هذا الملف؟",
+        "republish": "إعادة نشر هذا الملف؟",
+        "unpublish": "إلغاء نشر هذا الملف؟",
+        "suspend": "تعليق هذا الملف؟",
+        "archive": "أرشفة هذا الملف؟"
+      },
+      "descriptions": {
+        "publish": "سيظهر «{name}» في الدليل العام ونتائج البحث وخريطة الموقع. لا تتغير حالة التحقق.",
+        "republish": "سيصبح «{name}» مرئيًا للعموم من جديد. اشرح سبب رفع التعليق.",
+        "unpublish": "سيعود «{name}» إلى المسودة ويُزال من الصفحات العامة ونتائج البحث وخريطة الموقع.",
+        "suspend": "سيُزال «{name}» من الصفحات العامة ونتائج البحث وخريطة الموقع إلى أن يُعاد نشره.",
+        "archive": "سيُزال «{name}» نهائيًا من الصفحات العامة ولن يمكن تعديله أو نشره بعد ذلك."
+      },
+      "done": {
+        "publish": "تم نشر «{name}».",
+        "republish": "تمت إعادة نشر «{name}».",
+        "unpublish": "عاد «{name}» إلى المسودة.",
+        "suspend": "تم تعليق «{name}».",
+        "archive": "تمت أرشفة «{name}»."
+      },
+      "errors": {
+        "forbidden": "ليست لديك صلاحية تغيير حالة هذا الملف.",
+        "reason": "أدخل سببًا لا يتجاوز 1000 حرف.",
+        "archived": "لا يمكن تغيير حالة ملف مؤرشف.",
+        "transition": "تغيّرت حالة هذا الملف في الأثناء. حدّث الصفحة وحاول مرة أخرى.",
+        "generic": "تعذّر تغيير الحالة. حاول مرة أخرى."
+      }
+    },
+    "members": {
+      "title": "الأعضاء",
+      "description": "الحسابات التي تدير «{name}». لا يمكن للمسؤولين أن يكونوا أعضاء.",
+      "loading": "جارٍ تحميل الأعضاء…",
+      "empty": "لا يضم هذا الملف أي عضو بعد.",
+      "roster": "أعضاء الملف",
+      "columns": {
+        "member": "العضو",
+        "role": "الدور",
+        "status": "الحالة",
+        "actions": "الإجراءات"
+      },
+      "add": "إضافة عضو",
+      "accountReference": "مرجع الحساب",
+      "referenceHelp": "اطلب من الشخص مرجع الحساب الظاهر في إعدادات حسابه الشخصي. لا تُقبل عناوين البريد الإلكتروني.",
+      "find": "البحث عن الحساب",
+      "searching": "جارٍ البحث عن الحساب…",
+      "notFound": "لا يوجد حساب يطابق هذا المرجع.",
+      "role": "الدور",
+      "addSubmit": "إضافة العضو",
+      "added": "أصبح {name} عضوًا.",
+      "roleChanged": "أصبح دور {name}: {role}.",
+      "removed": "تمت إزالة {name}.",
+      "notRecorded": "الاسم غير مسجّل",
+      "changeRole": "تغيير دور {name}",
+      "status": {
+        "active": "نشط",
+        "archived": "أُزيل",
+        "suspended": "معلّق"
+      },
+      "cancel": "إلغاء",
+      "remove": "إزالة",
+      "removeMember": "إزالة {name}",
+      "removeTitle": "إزالة {name}؟",
+      "removeDescription": "سيفقد {name} الوصول إلى هذا الملف.",
+      "removeLastOwner": "إزالة آخر مالك",
+      "removeLastOwnerDescription": "{name} هو آخر مالك نشط. بعد الإزالة لن يتمكن أحد من إدارة هذا الملف إلى أن يضيف مسؤول مالكًا جديدًا.",
+      "errors": {
+        "lastOwner": "هذا آخر مالك نشط. أكّد الإزالة صراحةً للمتابعة.",
+        "adminAccount": "لا يمكن للحسابات ذات الصلاحيات الإدارية أن تكون أعضاء في ملف.",
+        "inactiveAccount": "هذا الحساب غير نشط ولا يمكن إضافته.",
+        "duplicate": "هذا الحساب عضو بالفعل.",
+        "limit": "بلغ هذا الملف الحد الأقصى للأعضاء.",
+        "archived": "لا يمكن تغيير أعضاء ملف مؤرشف.",
+        "forbidden": "ليست لديك صلاحية إدارة الأعضاء.",
+        "generic": "تعذّر حفظ التغيير. حاول مرة أخرى."
+      }
+    },
+    "create": {
+      "openProfessional": "إنشاء ملف مهني",
+      "openCompany": "إنشاء ملف مؤسسة",
+      "titleProfessional": "ملف مهني جديد",
+      "titleCompany": "ملف مؤسسة جديد",
+      "description": "يُنشأ الملف كمسودة غير مطالَب بها ودون أعضاء. يمكنك بعد ذلك استكماله ونشره.",
+      "name": "الاسم العام",
+      "slug": "الرابط العام",
+      "slugHint": "أحرف لاتينية صغيرة وأرقام وشرطات.",
+      "profession": "المهنة الرئيسية",
+      "specialty": "التخصص الرئيسي",
+      "category": "الفئة الرئيسية",
+      "none": "لا شيء حاليًا",
+      "submit": "إنشاء الملف",
+      "creating": "جارٍ الإنشاء…",
+      "cancel": "إلغاء"
+    },
+    "statusFilter": {
+      "label": "الحالة",
+      "all": "كل الحالات"
+    },
+    "history": {
+      "entry": "{action} (الحالة السابقة: {previous}) بواسطة {actor}",
+      "reason": "السبب: {reason}",
+      "actions": {
+        "published": "نُشر",
+        "unpublished": "أُلغي نشره",
+        "suspended": "عُلّق",
+        "archived": "أُرشف"
+      }
     }
   }
 }

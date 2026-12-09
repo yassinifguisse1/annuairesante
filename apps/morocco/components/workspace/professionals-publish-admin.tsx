@@ -7,6 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
+import { AdminListingCreate } from "@/components/workspace/admin-listing-create";
+import { AdminListingStatusFilter } from "@/components/workspace/admin-listing-status-filter";
 import { AdminListingsTable } from "@/components/workspace/admin-listings-table";
 import { AdminListingRowsSkeleton, AdminReviewRowsSkeleton } from "@/components/loading/admin-skeletons";
 import { AdminPageHeading, AdminQueueEmpty, PublicationViewLinks, adminReviewPanelClass, type PublicationView } from "@/components/workspace/admin-review-ui";
@@ -14,6 +16,7 @@ import { catalogLabel } from "@/components/workspace/catalog-label";
 import { ADMIN_TABLE_PAGE_SIZE, useAdminTablePages } from "@/components/workspace/use-admin-table-pages";
 import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
+import type { AdminListingStatusFilter as StatusFilter } from "@/domain/admin-listing";
 import { formatDate } from "@/i18n/format";
 import { defaultLocale, isSupportedLocale, type AppLocale } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
@@ -40,11 +43,16 @@ function ListingDate({ value, locale }: { value: number; locale: string }) {
   return <span className="text-sm text-[#50676b]">{t("updated", { date: formatDate(value, locale, { dateStyle: "medium", timeZone: "Africa/Casablanca" }) })}</span>;
 }
 
-export function ProfessionalsPublishAdmin({ canBrowsePublished, view }: { canBrowsePublished: boolean; view: PublicationView }) {
+export function ProfessionalsPublishAdmin({ canBrowsePublished, view, status = "all" }: {
+  canBrowsePublished: boolean;
+  view: PublicationView;
+  status?: StatusFilter;
+}) {
   const t = useTranslations("professionals.admin");
   return (
     <div className="grid gap-5">
       <AdminPageHeading title={t("title")} description={t("intro")} />
+      {canBrowsePublished && <AdminListingCreate type="professional" />}
       {canBrowsePublished && (
         <PublicationViewLinks
           label={t("viewsLabel")}
@@ -54,7 +62,7 @@ export function ProfessionalsPublishAdmin({ canBrowsePublished, view }: { canBro
           view={view}
         />
       )}
-      {view === "published" && canBrowsePublished ? <PublishedProfessionals /> : <PublicationQueue canBrowsePublished={canBrowsePublished} />}
+      {view === "published" && canBrowsePublished ? <PublishedProfessionals status={status} /> : <PublicationQueue canBrowsePublished={canBrowsePublished} />}
     </div>
   );
 }
@@ -164,16 +172,21 @@ function PublicationReviewCard({ item, locale, onPublish }: { item: ReviewItem; 
   );
 }
 
-function PublishedProfessionals() {
+function PublishedProfessionals({ status }: { status: StatusFilter }) {
   const t = useTranslations("professionals.admin");
   const tableLabels = useTranslations("adminListingsTable");
-  const page = usePaginatedQuery(api.professionals.queries.listProfessionals, { profileStatus: "published" }, { initialNumItems: ADMIN_TABLE_PAGE_SIZE });
+  const page = usePaginatedQuery(
+    api.professionals.queries.listProfessionals,
+    status === "all" ? {} : { profileStatus: status },
+    { initialNumItems: ADMIN_TABLE_PAGE_SIZE },
+  );
   const table = useAdminTablePages(page);
 
   return (
     <section aria-labelledby="published-professionals" className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 className="text-lg font-semibold text-[#172e32]" id="published-professionals">{t("publishedTitle")}</h2>
+        <AdminListingStatusFilter pathname={pathnames.workspaceAdminProfessionals} value={status} />
       </div>
       {page.status === "LoadingFirstPage" ? (
         <AdminListingRowsSkeleton professional published />
@@ -185,8 +198,9 @@ function PublishedProfessionals() {
           listings={table.rows}
           pagination={table.pagination}
           showPublishedDate
+          showStatus
           getDetailsHref={(item) => pathnames.workspaceAdminProfessionalDetail(item.slug)}
-          renderAction={(item) => (
+          renderAction={(item) => item.profileStatus === "published" && (
             <Link
               className={`${secondaryButtonClassName} min-h-11 whitespace-nowrap`}
               href={pathnames.professional(item.slug)}

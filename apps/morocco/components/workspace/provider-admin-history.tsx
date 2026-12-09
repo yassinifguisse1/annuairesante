@@ -28,7 +28,7 @@ export function ProviderAdminHistory({ kinds, target }: Readonly<{
   target: HistoryTarget;
 }>) {
   const t = useTranslations("adminListingDetail");
-  const [selected, setSelected] = useState(kinds[0]);
+  const [selected, setSelected] = useState(kinds.includes("status") ? "status" : kinds[0]);
   const kind = selected && kinds.includes(selected) ? selected : kinds[0];
   if (kind === undefined) return null;
   const id = "companyId" in target ? target.companyId : target.professionalId;
@@ -62,6 +62,7 @@ function ProviderHistoryTable({ target, kind }: Readonly<{ target: HistoryTarget
   const verification = useTranslations("verification");
   const provider = useTranslations("provider");
   const activity = useTranslations("workspace.admin.activity");
+  const statusActions = useTranslations("adminListingManagement.history");
   const locale = useLocale();
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { isSigningOut } = useAuthTransition();
@@ -121,10 +122,26 @@ function ProviderHistoryTable({ target, kind }: Readonly<{ target: HistoryTarget
                   record = `${row.name ?? table("notRecorded")} · ${provider(`role.${row.role}`)}`;
                   status = row.status === "suspended" ? provider("companyTeam.status.suspended") : t(row.status);
                   break;
+                case "status":
+                  record = statusActions("entry", {
+                    action: statusActions(`actions.${row.action}`),
+                    previous: provider(`status.${row.previousStatus}`),
+                    actor: row.name ?? table("notRecorded"),
+                  });
+                  status = provider(`status.${row.status}`);
+                  break;
               }
+              const reason = row.kind === "status" ? row.reason : undefined;
               return (
                 <TableRow key={row._id}>
-                  <TableCell className="font-semibold text-[#172e32] wrap-anywhere"><bdi>{record}</bdi></TableCell>
+                  <TableCell className="wrap-anywhere">
+                    <p className="font-semibold text-[#172e32]"><bdi>{record}</bdi></p>
+                    {reason && (
+                      <p className="mt-1 text-sm whitespace-pre-wrap text-[#50676b]" dir="auto">
+                        {statusActions("reason", { reason })}
+                      </p>
+                    )}
+                  </TableCell>
                   <TableCell>{status}</TableCell>
                   <TableCell className="whitespace-nowrap text-[#50676b]">
                     <time dateTime={new Date(row.updatedAt).toISOString()}>

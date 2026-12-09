@@ -3,12 +3,17 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { AdminCompanyEditor } from "@/components/workspace/admin-listing-editor";
+import { AdminListingMembers } from "@/components/workspace/admin-listing-members";
+import { AdminListingStatusActions } from "@/components/workspace/admin-listing-status-actions";
 import { AdminListingSummary } from "@/components/workspace/admin-listing-summary";
+import { AdminListingTabs } from "@/components/workspace/admin-listing-tabs";
 import { AdminPageHeading, adminReviewPanelClass } from "@/components/workspace/admin-review-ui";
 import { CompanyPublishAction } from "@/components/workspace/company-publish-action";
 import { ProviderAdminHistory } from "@/components/workspace/provider-admin-history";
 import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import type { api } from "@/convex/_generated/api";
+import type { AdminListingSection } from "@/domain/admin-listing";
 import type { AppLocale } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
 import { pathnames } from "@/routing/pathnames";
@@ -113,10 +118,11 @@ function PublicCompanyFacts({ company, labels }: Readonly<{ company: CompanyRevi
   );
 }
 
-export async function CompanyPublicationDetail({ company, locale, returnToPublished }: Readonly<{
+export async function CompanyPublicationDetail({ company, locale, returnToPublished, section }: Readonly<{
   company: CompanyReview;
   locale: AppLocale;
   returnToPublished: boolean;
+  section: AdminListingSection<"company">;
 }>) {
   const [t, labels, tableLabels] = await Promise.all([
     getTranslations({ locale, namespace: "companyPublication" }),
@@ -125,6 +131,7 @@ export async function CompanyPublicationDetail({ company, locale, returnToPublis
   ]);
   const profileStatus = company.profileStatus;
   const backToPublished = returnToPublished && company.canBrowsePublished;
+  const query: Record<string, string> = backToPublished ? { view: "published" } : {};
 
   return (
     <div className="grid min-w-0 gap-5">
@@ -152,7 +159,44 @@ export async function CompanyPublicationDetail({ company, locale, returnToPublis
         )}
       </div>
 
+      <AdminListingTabs
+        canEdit={company.canBrowsePublished}
+        canManageMembers={company.canManageMembers}
+        query={query}
+        section={section}
+        slug={company.slug}
+        type="company"
+      />
+
+      {section === "members" ? (
+        company.canManageMembers && (
+          <AdminListingMembers name={company.displayName} target={{ type: "company", id: company.companyId }} />
+        )
+      ) : section !== "overview" && company.canBrowsePublished ? (
+        <AdminCompanyEditor query={query} section={section} slug={company.slug} />
+      ) : (
+        <CompanyOverview company={company} labels={labels} locale={locale} t={t} />
+      )}
+    </div>
+  );
+}
+
+function CompanyOverview({ company, labels, locale, t }: Readonly<{
+  company: CompanyReview;
+  locale: AppLocale;
+  labels: ProfileLabels;
+  t: Awaited<ReturnType<typeof getTranslations<"companyPublication">>>;
+}>) {
+  return (
+    <>
       <AdminListingSummary listing={company} locale={locale} />
+
+      <AdminListingStatusActions
+        allowPublish={company.profileStatus !== "pending_review"}
+        name={company.displayName}
+        status={company.profileStatus}
+        target={{ type: "company", id: company.companyId }}
+      />
 
       <ReviewSection title={t("publicProfile")}>
         <p className="text-sm text-[#50676b]">{t("reviewLocale")}</p>
@@ -163,6 +207,6 @@ export async function CompanyPublicationDetail({ company, locale, returnToPublis
       {company.historyKinds.length > 0 && (
         <ProviderAdminHistory kinds={company.historyKinds} target={{ companyId: company.companyId }} />
       )}
-    </div>
+    </>
   );
 }

@@ -205,7 +205,8 @@ const historyItemValidator = v.union(
   historyMetadata.extend({
     kind: v.literal("members"), _id: v.id("companyMembers"),
     status: companyMemberStatusValidator, name: v.union(v.string(), v.null()), role: companyMemberRoleValidator,
-  }),  historyMetadata.extend({
+  }),
+  historyMetadata.extend({
     kind: v.literal("status"), _id: v.id("companyStatusEvents"),
     status: companyProfileStatusValidator, previousStatus: companyProfileStatusValidator,
     action: listingStatusActionValidator, reason: v.optional(v.string()), name: v.union(v.string(), v.null()),
