@@ -430,14 +430,15 @@ pnpm --filter @annuaire-sante/morocco build
 the Convex source. `test` runs the Node suites. `test:backend` runs the Convex
 and UI integration suites in Vitest.
 
-### Vercel Preview
+### Vercel deployments
 
-The Morocco Vercel project uses `apps/morocco` as its root. A frontend-only
-Preview build needs a non-empty `NEXT_PUBLIC_CONVEX_URL` for a compatible
-Morocco nonproduction deployment. A build that synchronizes Convex uses
-`pnpm build:vercel` with a Morocco Preview deploy key scoped to Preview. Set
-the production deploy key separately for Production. See
-[Convex's Vercel Preview guide](https://docs.convex.dev/production/hosting/vercel#preview-deployments).
+The Morocco Vercel project uses `apps/morocco` as its root. `vercel.json` runs
+`scripts/vercel-build.sh`, which deploys Convex with the environment's deploy
+key before building, refuses to point a Preview at the production Convex
+deployment, and falls back to a frontend-only Preview build against
+`NEXT_PUBLIC_CONVEX_URL` when no Preview key is set. Environments, variables,
+release steps, smoke check, rollback and monitoring are in
+[`docs/release.md`](docs/release.md).
 
 ### Step 11 remediation semantics
 
