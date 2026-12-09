@@ -193,4 +193,34 @@ describe("administrative and provider account separation", () => {
     });
     await expect(activities()).resolves.toHaveLength(2);
   });
+
+  it("reports accounts that already hold administrative access and an active membership", async () => {
+    const { t, owner, provider } = await setup();
+    const audit = () => t.query(internal.authorization.audit.listAccountSeparationConflicts, {});
+    await expect(audit()).resolves.toEqual({ conflicts: [], truncated: false });
+
+    // Simulate a grant recorded before the write-time guards existed.
+    await t.run(async (ctx) => {
+      const role = await ctx.db.query("roles").withIndex("by_key", (q) => q.eq("key", "country_admin")).unique();
+      if (role === null) throw new Error("country_admin role is not seeded");
+      await ctx.db.insert("roleAssignments", {
+        countryUserId: provider.countryUser._id,
+        roleId: role._id,
+        grantedBy: owner.countryUser._id,
+        createdAt: Date.now(),
+      });
+    });
+    await expect(audit()).resolves.toEqual({
+      conflicts: [{
+        countryUserId: provider.countryUser._id,
+        activeProfessionalMemberships: 1,
+        activeCompanyMemberships: 1,
+      }],
+      truncated: false,
+    });
+
+    await archiveMemberships(t, provider.countryUser._id);
+    await expect(audit()).resolves.toEqual({ conflicts: [], truncated: false });
+  });
 });
+
