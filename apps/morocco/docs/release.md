@@ -1,0 +1,208 @@
+# Morocco release runbook
+
+How the Morocco Country Application reaches Preview and Production, how to
+check a release, how to roll back, and what to watch afterwards. The branch
+model is recorded in [ADR-0006](../../../docs/adr/0006-release-branches-and-environments.md).
+
+Everything here is Morocco-only. Other Country Applications have their own
+Vercel project, Convex deployments and release decisions.
+
+## Environments
+
+| Environment       | Git source                        | Vercel project / target              | Convex deployment                                         | How Convex gets this commit's functions               |
+| ----------------- | --------------------------------- | ------------------------------------ | --------------------------------------------------------- | ----------------------------------------------------- |
+| Local development | any branch                        | none                                 | each developer's `dev:` deployment (`.env.local`)         | `pnpm --filter @annuaire-sante/morocco convex:dev`    |
+| Preview           | every pushed branch except `main` | `annuairesante-morocco` / Preview    | Morocco staging (see [Preview backend](#preview-backend)) | Vercel build, when a Preview-scoped deploy key exists |
+| Production        | `main`                            | `annuairesante-morocco` / Production | `prod:decisive-reindeer-562`                              | Vercel build (`convex deploy`), always                |
+
+Vercel project settings: root directory `apps/morocco`, framework Next.js,
+"include files outside the root directory" on, Production branch `main`. The
+build command lives in [`apps/morocco/vercel.json`](../vercel.json) and runs
+[`scripts/vercel-build.sh`](../scripts/vercel-build.sh), so it is versioned with
+the code instead of being a dashboard setting.
+
+### What the build script does
+
+| `VERCEL_ENV` | `CONVEX_DEPLOY_KEY`               | Result                                                                                            |
+| ------------ | --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| production   | `prod:decisive-reindeer-562\|…`   | `convex deploy --cmd "pnpm build"`: functions, then Next.js against that deployment               |
+| production   | missing or any other deployment   | **fails**: Production frontend and backend must ship from the same commit                         |
+| preview      | any key except the production one | `convex deploy --cmd "pnpm build"` against the key's deployment                                   |
+| preview      | the production key                | **fails**: Previews never write to production                                                     |
+| preview      | missing                           | frontend-only `pnpm build` against `NEXT_PUBLIC_CONVEX_URL`; fails if that is unset or production |
+
+The log line `vercel-build: VERCEL_ENV=…; Convex target …` names the target in
+every build. The key itself is never printed.
+
+### Variables
+
+Vercel (`annuairesante-morocco`), never shared with another country's project:
+
+| Variable                   | Production                                                 | Preview                                                       |
+| -------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------- |
+| `CONVEX_DEPLOY_KEY`        | Production deploy key of `decisive-reindeer-562`           | Staging deploy key (see below); never the production key      |
+| `NEXT_PUBLIC_CONVEX_URL`   | not needed (set by `convex deploy`)                        | only for frontend-only branches; a non-production Morocco URL |
+| `NEXT_PUBLIC_SITE_URL`     | the reviewed public origin, for example `https://<domain>` | leave unset: falls back to the deployment URL                 |
+| `NEXT_PUBLIC_ANALYTICS_ID` | production analytics ID                                    | empty or a separate non-production ID                         |
+
+Not needed in Vercel: `CONVEX_DEPLOYMENT` (local `convex dev` only) and
+`AUTH_SECRET` (the app uses Convex Auth, which keeps its keys in Convex).
+
+Convex (set per deployment with `convex env set`, or `--prod` for production):
+
+| Variable                   | Purpose                                                                  | Production                                       | Staging                                            |
+| -------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------ | -------------------------------------------------- |
+| `JWT_PRIVATE_KEY`          | Convex Auth token signing                                                | own key pair                                     | own key pair (never reuse prod's)                  |
+| `JWKS`                     | public half of the key pair                                              | matches its private key                          | matches its private key                            |
+| `SITE_URL`                 | public origin used in sign-in and Company Invitation links               | the production origin                            | the staging Preview origin                         |
+| `RESEND_API_KEY`           | email-code sign-in and Company Invitations; without it they are disabled | production Resend key                            | separate key or the same sender with a test domain |
+| `RESEND_FROM_EMAIL`        | sender on a verified Resend domain                                       | for example `Annuaire Santé <no-reply@<domain>>` | as production or a test sender                     |
+| `QA_DEV_MUTATIONS_ENABLED` | development QA fixtures                                                  | **never set**                                    | only if QA fixtures are wanted                     |
+
+`STUDIO_BOOTSTRAP_AUTH_SUBJECT` is set only for the one-time Studio bootstrap
+and removed right after (see the [README](../README.md#internal-team-bootstrap-development)).
+
+### Preview backend
+
+Previews need a Morocco backend that is not Production and not a developer's
+personal `dev:` deployment (which changes whenever someone runs `convex dev`
+and has `SITE_URL=http://localhost:3000`). Use a dedicated **Morocco staging**
+Convex project (for example `annuaire-morocco-staging`) whose production
+deployment acts as staging:
+
+- Put its production deploy key in Vercel as `CONVEX_DEPLOY_KEY` scoped to
+  **Preview** only. Every Preview build then pushes that branch's functions to
+  staging. The last Preview build wins, so QA a release on the Preview of the
+  release commit, not on an older one.
+- Set the Convex variables above on staging once. Seed it like Production
+  (below) and keep QA data there.
+
+Convex's own per-branch preview deployments (a "preview" deploy key) also work
+with this script, but each branch starts with an empty database and expires
+after a few days, so they suit schema experiments more than launch QA.
+
+## Branches
+
+- Feature work: branch from `backend`, open a PR into `backend`. Morocco CI runs
+  on the PR; the Preview deploys automatically.
+- Release: open a PR from `backend` into `main`. CI runs again on the release
+  candidate. Merging deploys Production.
+- Hotfix: branch from `main`, PR into `main`, then merge `main` back into
+  `backend` the same day.
+
+## One-time Production setup
+
+Do these once, before the first Production deploy of the Convex-backed app.
+
+1. Convex production (`decisive-reindeer-562`), from `apps/morocco` with the
+   Convex CLI logged in to the Morocco team:
+   ```bash
+   npx @convex-dev/auth --prod        # writes JWT_PRIVATE_KEY, JWKS and SITE_URL
+   pnpm exec convex env set --prod SITE_URL "https://<production origin>"
+   pnpm exec convex env set --prod RESEND_API_KEY "<key>"        # type it, do not paste into chat or commit it
+   pnpm exec convex env set --prod RESEND_FROM_EMAIL "Annuaire Santé <no-reply@<domain>>"
+   pnpm exec convex env list --prod | cut -d= -f1               # names only
+   ```
+2. Vercel: Production-scoped `CONVEX_DEPLOY_KEY` = production deploy key from
+   the Convex dashboard (Settings → Deploy keys → Production). Set
+   `NEXT_PUBLIC_SITE_URL` for Production once the domain is chosen.
+3. After the first Production deploy has pushed the schema, seed reference
+   data (each mutation inserts only missing rows):
+   ```bash
+   pnpm exec convex run --prod authorization/seed:seedAuthorization
+   pnpm exec convex run --prod geography/seed:seedGeography
+   pnpm exec convex run --prod taxonomies/seed:seedTaxonomies
+   pnpm exec convex run --prod professionals/seed:seedLanguages
+   pnpm exec convex run --prod editorial/migration:migrateExistingGuides
+   ```
+4. Create the first Platform Owner and, if needed, bootstrap the Studio owner
+   as described in the [README](../README.md).
+
+## Deploy
+
+### Preview
+
+1. Push the branch. Vercel builds it; the GitHub check links to the URL.
+2. In the build log, confirm `Convex target` is staging (or that the build is
+   frontend-only against the expected non-production URL).
+3. Run the [smoke check](#smoke-check) against the Preview URL.
+
+### Production
+
+1. Open the release PR `backend` → `main`. Wait for Morocco CI and the Preview
+   of the release PR's head to be green.
+2. Smoke-check that Preview. Record the release commit SHA in the PR.
+3. If the release changes the Convex schema, confirm it is additive (new
+   optional fields, new tables or indexes). Removing or tightening fields needs
+   a migration first, in an earlier release.
+4. Take a Convex backup of production (dashboard → Backups) before any
+   release with a schema change or data migration.
+5. Merge. Vercel builds `main`: `convex deploy` pushes functions and schema to
+   `decisive-reindeer-562`, then Next.js builds against it.
+6. Smoke-check Production. Watch errors for 30 minutes (see
+   [Monitoring](#monitoring)).
+
+## Smoke check
+
+The Vercel deployment URLs are behind Vercel Authentication. Use
+`vercel curl`, which uses the project's existing automation bypass:
+
+```bash
+D=<deployment-host>.vercel.app
+for p in /fr /ar /en /fr/connexion /fr/professionnels-de-sante /fr/entreprises /fr/guides /sitemap.xml /robots.txt; do
+  printf '%s ' "$p"; vercel curl "$p" --deployment "$D" --scope team_ZJ9bIiPj2QcEL2Tlxq8KI0pD -- -s -o /dev/null -w '%{http_code}\n'
+done
+```
+
+Every path should return 200. Then, in a browser:
+
+- Home, one directory listing and one profile in FR, AR (RTL) and EN.
+- Search a category and city; open a profile; submit a test enquiry and see it
+  in the Provider CRM.
+- Email-code sign-in to an account (needs Resend on that deployment).
+- Admin: open `/fr/espace/admin` as a Platform Owner; check listing review.
+- `sitemap.xml` and canonical URLs use the expected origin
+  (`NEXT_PUBLIC_SITE_URL` in Production, the deployment URL in Preview).
+
+## Rollback
+
+Frontend (Vercel): promote the previous Production deployment. It takes
+seconds and does not rebuild.
+
+```bash
+vercel rollback <previous-production-deployment-url> --scope team_ZJ9bIiPj2QcEL2Tlxq8KI0pD
+```
+
+Or Vercel dashboard → Deployments → previous Production → Instant Rollback.
+After an instant rollback Vercel stops auto-promoting new `main` builds until
+you promote one again.
+
+Backend (Convex): there is no instant rollback for functions. If the new
+functions are the problem, redeploy the previous release commit's functions:
+
+```bash
+git switch --detach <previous-release-sha>
+CONVEX_DEPLOY_KEY=<production key> pnpm --filter @annuaire-sante/morocco exec convex deploy
+```
+
+Do this together with the Vercel rollback so the frontend and functions match.
+Because schema changes are additive, the older functions keep working against
+the newer schema. If data was damaged, restore the pre-release Convex backup
+(dashboard → Backups → Restore); that replaces all production data with the
+snapshot, so confirm first.
+
+Then revert the bad merge on `main` with a PR so the next deploy does not
+reintroduce it.
+
+## Monitoring
+
+- **Vercel**: project → Logs (runtime and build), Observability for function
+  errors and latency. Check after every Production deploy.
+- **Convex**: dashboard → Logs for failed queries, mutations and actions;
+  Health for function errors and the scheduler. Log streams (Axiom, Datadog,
+  webhook) are available on paid plans if alerts are needed.
+- **Email**: Resend dashboard → Emails for sign-in and invitation delivery and
+  bounces.
+- **Analytics**: the provider behind `NEXT_PUBLIC_ANALYTICS_ID`.
+- **Uptime**: add an external check on `/fr` and `/sitemap.xml` of the
+  production origin once a custom domain is live.

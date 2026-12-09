@@ -4,10 +4,12 @@ on:
   pull_request:
     branches:
       - backend
+      - main
       - codex/morocco-admin-follow-ups
     types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
-    branches: [backend]
+    branches: [backend, main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,6 +34,7 @@ jobs:
           node-version: "24"
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      - run: bash -n apps/morocco/scripts/vercel-build.sh
       - run: pnpm --filter @annuaire-sante/morocco lint
       - run: pnpm --filter @annuaire-sante/morocco typecheck
       - run: pnpm --filter @annuaire-sante/morocco test
