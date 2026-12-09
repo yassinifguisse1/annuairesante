@@ -17,9 +17,9 @@ It does not cover the Vercel deployment, monitoring, or rollback, which belong t
 
 ## Summary
 
-- **No blockers remain in the code.** One data-dependent risk (M1) needs a release check on the production deployment.
-- **Three findings were fixed on this branch, each with tests:** F1, F2 and F3.
-- **Open findings:** 3 major and 14 minor, listed below with repro steps.
+- **No blockers remain in the code.** The audit query from F3 is still a release check on the production deployment (see M1).
+- **Six findings were fixed on this branch, each with tests:** F1, F2 and F3, then the three majors M1, M2 and M3.
+- **Open findings:** 14 minor, listed below with repro steps.
 
 ## Fixed on this branch
 
@@ -28,6 +28,9 @@ It does not cover the Vercel deployment, monitoring, or rollback, which belong t
 | F1 | Major (privacy) | **Submitting the public Lead form before hydration put the contact details in the URL.** The form had no `method`, so a submit before React hydrated fell back to a native GET. On a slow network or after a failed bundle load, this copied the visitor's name, email, phone and message into the page URL, browser history and CDN request logs. Reproduced: `…/professionnel/<slug>?hp_chk=&contactName=No+Script+Visitor&contactEmail=…&message=…`. The form now uses `method="post"` and its submit button stays disabled until hydration. | `5c9a388` |
 | F2 | Major | **Verification evidence with a non-ASCII file name could not be downloaded.** The route wrote the raw file name into `Content-Disposition`. An Arabic, accented or emoji name made the `Headers` constructor throw, and the catch-all returned **403** to the owner and to reviewers. The header now has an ASCII fallback plus an RFC 6266 `filename*` value (`lib/content-disposition.ts`). | `742928d` |
 | F3 | Major (mitigation) | **No way to find accounts that already held both administrative access and a membership.** This adds the internal release check `authorization/audit:listAccountSeparationConflicts` (see M1). | `03d20f3` |
+| M1 | Major | **Provider permission helpers now refuse accounts with administrative access.** See M1 below. | `3f29af9` |
+| M2 | Major | **Upload URLs are rate-limited per account and unattached uploads are swept.** See M2 below. | `496a6bf` |
+| M3 | Major | **Attach validates the storage ID first and no longer deletes blobs inline.** See M3 below. | `496a6bf` |
 
 ### New and extended tests
 
@@ -69,8 +72,8 @@ It does not cover the Vercel deployment, monitoring, or rollback, which belong t
 | ------- | ------ |
 | `pnpm lint`, `pnpm typecheck` (repo) | Pass |
 | `pnpm --filter @annuaire-sante/morocco test` | 174 passed |
-| `pnpm --filter @annuaire-sante/morocco test:backend` | 275 passed (23 files) |
-| `pnpm --filter @annuaire-sante/morocco test:e2e` | 17 passed, clean anonymous Convex deployment and production build |
+| `pnpm --filter @annuaire-sante/morocco test:backend` | 282 passed (24 files), after the M1–M3 fixes |
+| `pnpm --filter @annuaire-sante/morocco test:e2e` | 17 passed, clean anonymous Convex deployment and production build, after the M1–M3 fixes |
 
 ## Open findings
 
@@ -80,39 +83,33 @@ None.
 
 ### Major
 
-**M1. Accounts that held both admin access and a membership before `1e7ff5e` keep both.**
-- **What happens:** separation is only enforced when something is written (`convex/authorization/accountSeparation.ts`). The provider-side permission helpers never check administrative access:
-  - `requireCompanyMember`/`requireCompanyOwner`
-  - `requireProfessional*`
-  - the Lead helpers in `convex/leads/helpers.ts`
+None open. M1, M2 and M3 below were found by this audit and are fixed on this branch.
 
-  The redirect away from `/espace` happens only in the browser (`components/workspace/account-workspace-shell.tsx`). An account granted both before the guards existed therefore keeps full Provider and private Lead access through direct Convex calls.
-- **Repro:**
-  1. On a deployment, give a Country User an owner membership.
+**M1 (fixed in `3f29af9`). Accounts that held both admin access and a membership before `1e7ff5e` kept both.**
+- **What happened:** separation was only enforced when something was written (`convex/authorization/accountSeparation.ts`). The provider-side permission helpers never checked administrative access, and the redirect away from `/espace` happens only in the browser. An account granted both before the guards existed kept full Provider and private Lead access through direct Convex calls.
+- **Repro (before the fix):**
+  1. Give a Country User an owner membership.
   2. Insert a `country_admin` `roleAssignments` row for them, as data written before `1e7ff5e` would be.
-  3. From a ConvexClient signed in as that user, call `api.leads.*` list/detail. **Expected:** denied. **Actual:** returns the Leads.
-- **Release action:** run `npx convex run authorization/audit:listAccountSeparationConflicts` against the Morocco production deployment. It must return `{"conflicts": [], "truncated": false}`. Clear one side for any account it lists. Making the provider helpers refuse administrators is an optional follow-up as defence in depth.
+  3. From a ConvexClient signed in as that user, call `api.leads.*` list/detail. **Expected:** denied. **Actual:** returned the Leads.
+- **Fix:** `findActingMembership` (`convex/professionals/helpers.ts`) and `findActingCompanyMembership` (`convex/companies/helpers.ts`) treat an active membership as absent while the account has effective administrative access. Every provider permission path uses them: the Professional and Company member/manage/owner helpers, the Lead, affiliation and verification helpers, the Company team roster and invitations. `getMyProfessionalMemberships` and `getMyCompanyMemberships` return an empty list for such an account. Administrative paths (for example `professionals.manage`) are unchanged. Once the administrative access is removed, the membership works again.
+- **Tests:** `convex/authorization/accountSeparation.test.ts` ("denies provider operations to a legacy account holding both kinds of access"), plus updated cases in `leads.test.ts`, `providers/selfService.test.ts` and `verification/verification.test.ts` that used to assert the old behaviour.
+- **Release action (still required):** run `npx convex run authorization/audit:listAccountSeparationConflicts` against the Morocco production deployment. It must return `{"conflicts": [], "truncated": false}`. Clear one side for any account it lists. Such an account can no longer act as a Provider, but it should not keep both kinds of access.
 
-**M2. Verification uploads are unlimited, and files that are never attached are never removed.**
-- **Where:** `convex/verification/mutations.ts` (`generateVerificationUploadUrl`).
-- **What happens:**
-  - Any listing owner can mint unlimited upload URLs.
-  - Size and type are checked only at attach time.
-  - Nothing removes blobs that are never attached or that attach rejects. Anyone can become an owner through onboarding.
-  - The type check trusts the declared and uploaded content type; there is no content sniffing.
-- **Repro:**
-  1. As an owner, call `generateVerificationUploadUrl` in a loop.
-  2. POST large blobs to the URLs and never attach them.
-  3. **Expected:** rejected or cleaned up. **Actual:** the files stay in `_storage` indefinitely.
-- **Recommendation:** add a per-account mint rate limit and a scheduled cleanup of unattached `_storage` rows older than a short window.
+**M2 (fixed in `496a6bf`). Verification uploads were unlimited, and files that were never attached were never removed.**
+- **What happened:** any listing owner could mint unlimited upload URLs from `generateVerificationUploadUrl`. Size and type are checked only at attach time, and nothing removed blobs that were never attached or that attach rejected. Anyone can become an owner through onboarding.
+- **Repro (before the fix):** as an owner, call `generateVerificationUploadUrl` in a loop, POST large blobs to the URLs and never attach them. The files stayed in `_storage` indefinitely.
+- **Fix:**
+  - Minting a URL records a row in the new `verificationUploadGrants` table (account, target request, time). An account may mint at most 30 per rolling hour; the next call fails with `VERIFICATION_UPLOAD_RATE_LIMITED`.
+  - `convex/crons.ts` runs the internal mutation `verification/cleanup:sweepUnattachedVerificationUploads` every 30 minutes. It walks `_storage` in creation order from a stored watermark, 100 blobs per run, rescheduling itself while a batch is full. It deletes a blob only if it is older than 2 hours, is not referenced by either evidence table, and was created within an hour of some verification upload grant, so storage that is not a verification upload is never touched. It also prunes grants older than 24 hours and does not throw on an individual blob.
+- **Tests:** `convex/verification/uploads.test.ts` (rate limit per account and its reset; sweep deletes rejected and abandoned uploads, keeps attached and unrelated blobs, respects the watermark, prunes grants).
+- **Residual:** the type check still trusts the declared and stored content type; there is no content sniffing. Blobs uploaded before this change have no grant, so the sweep leaves them; remove them once by hand if any exist.
 
-**M3. Abandoned evidence is not deleted and the delete happens in the wrong order.**
-- **Where:** `convex/verification/mutations.ts` in `attach*VerificationEvidence` (around lines 319 and 375).
-- **What happens:** when a request already has 6 files, the code calls `ctx.storage.delete(args.storageId)` *before* it checks that the storage ID is unused and belongs to the caller, then throws. Convex rolls back storage deletes with a failed mutation, so this delete never takes effect, and the size, type and limit rejections leave their blobs behind.
-- **Repro:**
-  1. As an owner whose draft already has 6 files, attach a 7th upload.
-  2. The call errors and the blob remains in `_storage`.
-- **Fix:** check the storage ID first, and move cleanup to a scheduled internal mutation that does not throw (combine with M2).
+**M3 (fixed in `496a6bf`). Rejected evidence was not deleted, and the delete happened in the wrong order.**
+- **What happened:** when a request already had 6 files, `attach*VerificationEvidence` called `ctx.storage.delete(args.storageId)` *before* checking that the storage ID was unused and belonged to the caller, then threw. Convex rolls back storage deletes with a failed mutation, so the delete never took effect, and the size, type and limit rejections all left their blobs behind.
+- **Repro (before the fix):** as an owner whose draft already has 6 files, attach a 7th upload. The call errors and the blob remains in `_storage`.
+- **Fix:** `claimVerificationUpload` (`convex/verification/helpers.ts`) runs before anything else in both attach mutations. It checks that the storage ID is not already attached, that the blob exists, and that the caller minted an unused upload grant for this request within the hour before the blob was created. Only then are the request, ownership, file limit, size and type checked. Attach consumes the grant, so one URL attaches one blob. Attach never deletes a blob; rejected blobs are left to the M2 sweep.
+- **Tests:** `convex/verification/uploads.test.ts` (unknown, attached, unminted and other-request storage IDs are refused and the victim's blob survives; one grant cannot attach two blobs; type and limit rejections keep the blob until the sweep).
+- **Limit:** Convex does not report which account uploaded a blob, so "owned by the caller" means "uploaded during a window opened by the caller's own unused grant for this request". Storage IDs are never returned to other accounts, so a caller cannot obtain another account's storage ID through the app.
 
 ### Minor
 
