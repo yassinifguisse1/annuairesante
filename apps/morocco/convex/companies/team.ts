@@ -8,7 +8,7 @@ import {
   assertCompanyMutable,
   assertNotRemovingLastCompanyOwner,
   companyError,
-  findCompanyMembership,
+  findActingCompanyMembership,
   hasCompanyCrmRole,
   requireCompany,
   requireCompanyOwner,
@@ -36,7 +36,7 @@ export const getCompanyTeam = query({
       .withIndex("by_slug", (q) => q.eq("slug", slug.trim())).unique();
     if (company === null) return null;
 
-    const membership = await findCompanyMembership(ctx, company._id, user._id);
+    const membership = await findActingCompanyMembership(ctx, company._id, user._id);
     if (membership?.status !== "active" ||
         (membership.role !== "owner" && membership.role !== "manager")) return null;
 

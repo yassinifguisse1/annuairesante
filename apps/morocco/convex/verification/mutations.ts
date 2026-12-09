@@ -2,7 +2,7 @@ import { v } from "convex/values";
 
 import { mutation } from "../_generated/server";
 import {
-  assertStorageIdUnused,
+  claimVerificationUpload,
   findOpenCompanyVerificationRequest,
   findOpenProfessionalVerificationRequest,
   isMutableEvidenceStatus,
@@ -17,6 +17,7 @@ import {
   professionalLevelRank,
   professionalStatusRank,
   readStorageMetadata,
+  recordVerificationUploadGrant,
   requestMoreCompanyVerificationInformation,
   requestMoreProfessionalVerificationInformation,
   requiredEvidenceKindForCompanyLevel,
@@ -100,7 +101,11 @@ export const generateVerificationUploadUrl = mutation({
           "Evidence can only be uploaded to a draft or information-request.",
         );
       }
-      await requireProfessionalVerificationOwner(ctx, request.professionalId);
+      const { countryUser } = await requireProfessionalVerificationOwner(
+        ctx,
+        request.professionalId,
+      );
+      await recordVerificationUploadGrant(ctx, countryUser._id, args.target);
     } else {
       const request = await ctx.db.get(
         "companyVerificationRequests",
@@ -112,7 +117,11 @@ export const generateVerificationUploadUrl = mutation({
           "Evidence can only be uploaded to a draft or information-request.",
         );
       }
-      await requireCompanyVerificationOwner(ctx, request.companyId);
+      const { countryUser } = await requireCompanyVerificationOwner(
+        ctx,
+        request.companyId,
+      );
+      await recordVerificationUploadGrant(ctx, countryUser._id, args.target);
     }
     return await ctx.storage.generateUploadUrl();
   },
@@ -301,6 +310,10 @@ export const attachProfessionalVerificationEvidence = mutation({
   },
   returns: v.id("professionalVerificationEvidence"),
   handler: async (ctx, args) => {
+    const { grant, blob } = await claimVerificationUpload(ctx, args.storageId, {
+      kind: "professional",
+      requestId: args.requestId,
+    });
     const request = await ctx.db.get(
       "professionalVerificationRequests",
       args.requestId,
@@ -317,18 +330,15 @@ export const attachProfessionalVerificationEvidence = mutation({
     );
     const existing = await listProfessionalEvidence(ctx, request._id);
     if (existing.length >= MAXIMUM_EVIDENCE_FILES_PER_REQUEST) {
-      await ctx.storage.delete(args.storageId);
       verificationError(
         "VERIFICATION_EVIDENCE_LIMIT",
         "This request already has the maximum number of evidence files.",
       );
     }
-    await assertStorageIdUnused(ctx, args.storageId);
-    const metadata = await readStorageMetadata(
-      ctx,
-      args.storageId,
-      args.contentType,
-    );
+    const metadata = readStorageMetadata(blob, args.contentType);
+    await ctx.db.patch("verificationUploadGrants", grant._id, {
+      consumedStorageId: args.storageId,
+    });
     const now = Date.now();
     const evidenceId = await ctx.db.insert("professionalVerificationEvidence", {
       requestId: request._id,
@@ -357,6 +367,10 @@ export const attachCompanyVerificationEvidence = mutation({
   },
   returns: v.id("companyVerificationEvidence"),
   handler: async (ctx, args) => {
+    const { grant, blob } = await claimVerificationUpload(ctx, args.storageId, {
+      kind: "company",
+      requestId: args.requestId,
+    });
     const request = await ctx.db.get(
       "companyVerificationRequests",
       args.requestId,
@@ -373,18 +387,15 @@ export const attachCompanyVerificationEvidence = mutation({
     );
     const existing = await listCompanyEvidence(ctx, request._id);
     if (existing.length >= MAXIMUM_EVIDENCE_FILES_PER_REQUEST) {
-      await ctx.storage.delete(args.storageId);
       verificationError(
         "VERIFICATION_EVIDENCE_LIMIT",
         "This request already has the maximum number of evidence files.",
       );
     }
-    await assertStorageIdUnused(ctx, args.storageId);
-    const metadata = await readStorageMetadata(
-      ctx,
-      args.storageId,
-      args.contentType,
-    );
+    const metadata = readStorageMetadata(blob, args.contentType);
+    await ctx.db.patch("verificationUploadGrants", grant._id, {
+      consumedStorageId: args.storageId,
+    });
     const now = Date.now();
     const evidenceId = await ctx.db.insert("companyVerificationEvidence", {
       requestId: request._id,

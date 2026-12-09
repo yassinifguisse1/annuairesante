@@ -3,9 +3,9 @@ import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { hasPermission } from "../authorization/helpers";
-import { findCompanyMembership, requireCompany } from "../companies/helpers";
+import { findActingCompanyMembership, requireCompany } from "../companies/helpers";
 import {
-  findMembership,
+  findActingMembership,
   requireProfessional,
 } from "../professionals/helpers";
 import { requireActiveCountryUser } from "../users/helpers";
@@ -29,7 +29,7 @@ export async function requireProfessionalSideAccess(
   if (await hasPermission(ctx, countryUser._id, "affiliations.manage")) {
     return { professional, countryUser, via: "admin" as const };
   }
-  const membership = await findMembership(ctx, professionalId, countryUser._id);
+  const membership = await findActingMembership(ctx, professionalId, countryUser._id);
   if (
     membership?.status !== "active" ||
     (membership.role !== "owner" && membership.role !== "manager")
@@ -48,7 +48,7 @@ export async function requireCompanySideAccess(
   if (await hasPermission(ctx, countryUser._id, "affiliations.manage")) {
     return { company, countryUser, via: "admin" as const };
   }
-  const membership = await findCompanyMembership(ctx, companyId, countryUser._id);
+  const membership = await findActingCompanyMembership(ctx, companyId, countryUser._id);
   if (
     membership?.status !== "active" ||
     (membership.role !== "owner" && membership.role !== "manager")
@@ -64,7 +64,7 @@ export async function callerCanManageProfessional(
   countryUserId: Id<"countryUsers">,
 ) {
   if (await hasPermission(ctx, countryUserId, "affiliations.manage")) return true;
-  const membership = await findMembership(ctx, professionalId, countryUserId);
+  const membership = await findActingMembership(ctx, professionalId, countryUserId);
   return membership?.status === "active" &&
     (membership.role === "owner" || membership.role === "manager");
 }
@@ -75,7 +75,7 @@ export async function callerCanManageCompany(
   countryUserId: Id<"countryUsers">,
 ) {
   if (await hasPermission(ctx, countryUserId, "affiliations.manage")) return true;
-  const membership = await findCompanyMembership(ctx, companyId, countryUserId);
+  const membership = await findActingCompanyMembership(ctx, companyId, countryUserId);
   return membership?.status === "active" &&
     (membership.role === "owner" || membership.role === "manager");
 }

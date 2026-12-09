@@ -85,7 +85,8 @@ test("takes a company from owner onboarding through administrator publication", 
     await metrics.getByRole("link", { name: /Published companies/ }).click();
     await expect(review).toHaveURL(`${queue}?view=published`);
     await review.goBack();
-    await activity.getByRole("link", { name: /Authorization change recorded/ }).first().click();
+    // The preview shows only the newest events, whatever specs ran earlier.
+    await activity.getByRole("listitem").first().getByRole("link").click();
     await expect(review).toHaveURL(/\/en\/espace\/admin\/activite\/[^/]+$/);
     await review.goBack();
     await activity.getByRole("link", { name: "View all activity" }).click();

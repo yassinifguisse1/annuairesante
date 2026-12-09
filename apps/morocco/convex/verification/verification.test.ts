@@ -102,11 +102,21 @@ async function createCompanyOwner(t: TestBackend, slug = "company-verify") {
   return { owner, companyId };
 }
 
+type UploadTarget =
+  | { kind: "professional"; requestId: Id<"professionalVerificationRequests"> }
+  | { kind: "company"; requestId: Id<"companyVerificationRequests"> };
+
 async function storeFile(
   t: TestBackend,
+  user: Awaited<ReturnType<typeof createUser>>,
+  target: UploadTarget,
   type = "application/pdf",
   body = "%PDF-1.4 verification",
 ) {
+  await user.authenticated.mutation(
+    api.verification.mutations.generateVerificationUploadUrl,
+    { target },
+  );
   return await t.run((ctx) => ctx.storage.store(new Blob([body], { type })));
 }
 
@@ -124,7 +134,7 @@ async function submitProfessional(
       applicantStatement: STATEMENT,
     },
   );
-  const storageId = await storeFile(t);
+  const storageId = await storeFile(t, owner, { kind: "professional", requestId: started.requestId });
   await owner.authenticated.mutation(
     api.verification.mutations.attachProfessionalVerificationEvidence,
     {
@@ -157,7 +167,7 @@ async function submitCompany(
       applicantStatement: STATEMENT,
     },
   );
-  const storageId = await storeFile(t);
+  const storageId = await storeFile(t, owner, { kind: "company", requestId: started.requestId });
   await owner.authenticated.mutation(
     api.verification.mutations.attachCompanyVerificationEvidence,
     {
@@ -207,7 +217,7 @@ describe("Professional and Company verification", () => {
     );
     expect(started).toMatchObject({ created: true, status: "draft" });
 
-    const storageId = await storeFile(t);
+    const storageId = await storeFile(t, owner, { kind: "professional", requestId: started.requestId });
     await owner.authenticated.mutation(
       api.verification.mutations.attachProfessionalVerificationEvidence,
       {
@@ -272,7 +282,7 @@ describe("Professional and Company verification", () => {
         applicantStatement: STATEMENT,
       },
     );
-    const storageId = await storeFile(t);
+    const storageId = await storeFile(t, owner, { kind: "professional", requestId: started.requestId });
     const evidenceId = await owner.authenticated.mutation(
       api.verification.mutations.attachProfessionalVerificationEvidence,
       {
@@ -291,7 +301,7 @@ describe("Professional and Company verification", () => {
     ).resolves.toBeNull();
   });
 
-  it("keeps QA-style owner capability membership-based when owner and admin access coexist", async () => {
+  it("denies owner capability while owner and admin access coexist", async () => {
     const t = createConvexTest(schema);
     await t.mutation(internal.authorization.seed.seedAuthorization, {});
     const { owner, professionalId } = await createProfessionalOwner(
@@ -304,13 +314,14 @@ describe("Professional and Company verification", () => {
       api.professionals.selfService.getProfessionalWorkspaceBySlug,
       { slug: "qa-nurse-step-9" },
     );
-    expect(providerWorkspace?.membershipRole).toBe("owner");
+    expect(providerWorkspace?.membershipRole ?? null).toBeNull();
 
-    const verificationWorkspace = await owner.authenticated.query(
-      api.verification.queries.getMyProfessionalVerification,
-      { professionalId },
-    );
-    expect(verificationWorkspace.isOwner).toBe(true);
+    await expect(
+      owner.authenticated.query(
+        api.verification.queries.getMyProfessionalVerification,
+        { professionalId },
+      ),
+    ).rejects.toThrow();
     await expect(
       owner.authenticated.query(
         api.verification.queries.getMyVerificationAdminAccess,
@@ -501,7 +512,7 @@ describe("Professional and Company verification", () => {
     expect(afterRequest?.status).toBe("needs_more_information");
     expect(afterRequest?.applicantResponse).toBeUndefined();
 
-    const extra = await storeFile(t, "image/jpeg", "jpeg-bytes");
+    const extra = await storeFile(t, owner, { kind: "professional", requestId: requestId }, "image/jpeg", "jpeg-bytes");
     await owner.authenticated.mutation(
       api.verification.mutations.attachProfessionalVerificationEvidence,
       {
@@ -668,7 +679,7 @@ describe("Professional and Company verification", () => {
         applicantStatement: STATEMENT,
       },
     );
-    const plain = await storeFile(t, "text/plain", "not-a-document");
+    const plain = await storeFile(t, owner, { kind: "professional", requestId: started.requestId }, "text/plain", "not-a-document");
     await expect(
       owner.authenticated.mutation(
         api.verification.mutations.attachProfessionalVerificationEvidence,
@@ -682,7 +693,7 @@ describe("Professional and Company verification", () => {
       ),
     ).rejects.toThrow();
 
-    const pdf = await storeFile(t);
+    const pdf = await storeFile(t, owner, { kind: "professional", requestId: started.requestId });
     await owner.authenticated.mutation(
       api.verification.mutations.attachProfessionalVerificationEvidence,
       {

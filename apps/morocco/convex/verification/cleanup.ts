@@ -1,0 +1,121 @@
+import { v } from "convex/values";
+
+import { internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
+import { internalMutation, type MutationCtx } from "../_generated/server";
+import {
+  UNATTACHED_UPLOAD_RETENTION_MS,
+  UPLOAD_GRANT_CLOCK_SKEW_MS,
+  UPLOAD_GRANT_RETENTION_MS,
+  UPLOAD_GRANT_WINDOW_MS,
+} from "./helpers";
+
+export const UPLOAD_SWEEP_BATCH_SIZE = 100;
+const SWEEP_STATE_KEY = "unattachedUploads" as const;
+
+type StoredBlob = { _id: Id<"_storage">; _creationTime: number };
+
+async function isAttached(ctx: MutationCtx, blob: StoredBlob) {
+  const [professional, company] = await Promise.all([
+    ctx.db
+      .query("professionalVerificationEvidence")
+      .withIndex("by_storage", (index) => index.eq("storageId", blob._id))
+      .first(),
+    ctx.db
+      .query("companyVerificationEvidence")
+      .withIndex("by_storage", (index) => index.eq("storageId", blob._id))
+      .first(),
+  ]);
+  return professional !== null || company !== null;
+}
+
+// A blob is a verification upload when some account minted a verification
+// upload URL shortly before it was created. Blobs with no such grant are
+// never touched.
+async function hasMatchingGrant(ctx: MutationCtx, blob: StoredBlob) {
+  const grant = await ctx.db
+    .query("verificationUploadGrants")
+    .withIndex("by_created", (index) =>
+      index
+        .gte("createdAt", blob._creationTime - UPLOAD_GRANT_WINDOW_MS)
+        .lte("createdAt", blob._creationTime + UPLOAD_GRANT_CLOCK_SKEW_MS),
+    )
+    .first();
+  return grant !== null;
+}
+
+/**
+ * Deletes verification uploads that were never attached to evidence (rejected,
+ * abandoned or unowned) once they are older than the retention window, and
+ * prunes expired upload grants. Walks `_storage` in creation order from a
+ * stored watermark in bounded batches, rescheduling itself while a batch is
+ * full. Never throws on an individual blob.
+ */
+export const sweepUnattachedVerificationUploads = internalMutation({
+  args: {},
+  returns: v.object({ deleted: v.number(), prunedGrants: v.number() }),
+  handler: async (ctx) => {
+    const now = Date.now();
+    const state = await ctx.db
+      .query("verificationUploadSweepState")
+      .withIndex("by_key", (index) => index.eq("key", SWEEP_STATE_KEY))
+      .unique();
+    const watermark = state?.watermark ?? 0;
+    const blobs = await ctx.db.system
+      .query("_storage")
+      .withIndex("by_creation_time", (index) =>
+        index
+          .gt("_creationTime", watermark)
+          .lt("_creationTime", now - UNATTACHED_UPLOAD_RETENTION_MS),
+      )
+      .take(UPLOAD_SWEEP_BATCH_SIZE);
+
+    let deleted = 0;
+    for (const blob of blobs) {
+      if (await isAttached(ctx, blob)) continue;
+      if (!(await hasMatchingGrant(ctx, blob))) continue;
+      try {
+        await ctx.storage.delete(blob._id);
+        deleted += 1;
+      } catch (error) {
+        console.warn("Could not delete an unattached verification upload", error);
+      }
+    }
+
+    const expiredGrants = await ctx.db
+      .query("verificationUploadGrants")
+      .withIndex("by_created", (index) =>
+        index.lt("createdAt", now - UPLOAD_GRANT_RETENTION_MS),
+      )
+      .take(UPLOAD_SWEEP_BATCH_SIZE);
+    for (const grant of expiredGrants) {
+      await ctx.db.delete("verificationUploadGrants", grant._id);
+    }
+
+    const nextWatermark = blobs.at(-1)?._creationTime ?? watermark;
+    if (state === null) {
+      await ctx.db.insert("verificationUploadSweepState", {
+        key: SWEEP_STATE_KEY,
+        watermark: nextWatermark,
+        updatedAt: now,
+      });
+    } else if (nextWatermark !== watermark) {
+      await ctx.db.patch("verificationUploadSweepState", state._id, {
+        watermark: nextWatermark,
+        updatedAt: now,
+      });
+    }
+
+    if (
+      blobs.length === UPLOAD_SWEEP_BATCH_SIZE ||
+      expiredGrants.length === UPLOAD_SWEEP_BATCH_SIZE
+    ) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.verification.cleanup.sweepUnattachedVerificationUploads,
+        {},
+      );
+    }
+    return { deleted, prunedGrants: expiredGrants.length };
+  },
+});

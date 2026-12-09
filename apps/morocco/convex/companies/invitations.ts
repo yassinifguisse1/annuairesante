@@ -7,7 +7,7 @@ import { assertCanHoldProviderMembership } from "../authorization/accountSeparat
 import { appLocaleValidator } from "../localization";
 import { canSendEmail, digestEmailSecret, getVerifiedEmail, normalizeEmail, reserveEmailSend, sendTransactionalEmail } from "../users/email";
 import { requireActiveCountryUser } from "../users/helpers";
-import { MAXIMUM_COMPANY_MEMBERS, assertCompanyMutable, companyError, findCompanyMembership, requireCompany, requireCompanyOwner } from "./helpers";
+import { MAXIMUM_COMPANY_MEMBERS, assertCompanyMutable, companyError, findActingCompanyMembership, findCompanyMembership, requireCompany, requireCompanyOwner } from "./helpers";
 import { invitedCompanyMemberRoleValidator } from "./validators";
 
 const invitationLifetime = 7 * 24 * 60 * 60_000;
@@ -208,7 +208,7 @@ async function findAvailableInvitation(ctx: QueryCtx | MutationCtx, token: strin
   const company = await ctx.db.get("companies", invitation.companyId);
   if (!company || company.profileStatus === "archived") return null;
   const inviter = await ctx.db.get("countryUsers", invitation.invitedBy);
-  const membership = await findCompanyMembership(ctx, company._id, invitation.invitedBy);
+  const membership = await findActingCompanyMembership(ctx, company._id, invitation.invitedBy);
   if (inviter?.status !== "active" || membership?.status !== "active" || membership.role !== "owner") return null;
   return { company, invitation };
 }

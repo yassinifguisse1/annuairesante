@@ -5,10 +5,10 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { requirePermission } from "../authorization/helpers";
 import {
   requireCompanyOwner,
-  findCompanyMembership,
+  findActingCompanyMembership,
 } from "../companies/helpers";
 import {
-  findMembership,
+  findActingMembership,
   requireProfessionalOwner,
 } from "../professionals/helpers";
 import { requireActiveCountryUser } from "../users/helpers";
@@ -221,7 +221,7 @@ export async function canViewProfessionalVerification(
   professionalId: Id<"professionals">,
 ) {
   const countryUser = await requireActiveCountryUser(ctx);
-  const membership = await findMembership(ctx, professionalId, countryUser._id);
+  const membership = await findActingMembership(ctx, professionalId, countryUser._id);
   if (membership !== null && membership.status === "active") {
     return { countryUser, membership, isOwner: membership.role === "owner" };
   }
@@ -236,7 +236,7 @@ export async function canViewCompanyVerification(
   companyId: Id<"companies">,
 ) {
   const countryUser = await requireActiveCountryUser(ctx);
-  const membership = await findCompanyMembership(ctx, companyId, countryUser._id);
+  const membership = await findActingCompanyMembership(ctx, companyId, countryUser._id);
   if (membership !== null && membership.status === "active") {
     return { countryUser, membership, isOwner: membership.role === "owner" };
   }
@@ -408,38 +408,104 @@ export async function assertStorageIdUnused(
   }
 }
 
-export async function readStorageMetadata(
+export const MAXIMUM_UPLOAD_GRANTS_PER_HOUR = 30;
+export const UPLOAD_GRANT_WINDOW_MS = 60 * 60 * 1000;
+export const UPLOAD_GRANT_CLOCK_SKEW_MS = 60 * 1000;
+export const UNATTACHED_UPLOAD_RETENTION_MS = 2 * 60 * 60 * 1000;
+export const UPLOAD_GRANT_RETENTION_MS = 24 * 60 * 60 * 1000;
+
+export type VerificationUploadTarget = Doc<"verificationUploadGrants">["target"];
+
+/** Records a verification upload grant, refusing callers over the hourly limit. */
+export async function recordVerificationUploadGrant(
+  ctx: MutationCtx,
+  countryUserId: Id<"countryUsers">,
+  target: VerificationUploadTarget,
+) {
+  const now = Date.now();
+  const recent = await ctx.db
+    .query("verificationUploadGrants")
+    .withIndex("by_user_and_created", (index) =>
+      index
+        .eq("countryUserId", countryUserId)
+        .gt("createdAt", now - UPLOAD_GRANT_WINDOW_MS),
+    )
+    .take(MAXIMUM_UPLOAD_GRANTS_PER_HOUR);
+  if (recent.length >= MAXIMUM_UPLOAD_GRANTS_PER_HOUR) {
+    verificationError(
+      "VERIFICATION_UPLOAD_RATE_LIMITED",
+      "Too many evidence uploads. Try again later.",
+    );
+  }
+  await ctx.db.insert("verificationUploadGrants", {
+    countryUserId,
+    target,
+    createdAt: now,
+  });
+}
+
+/**
+ * Checks an uploaded blob before any request or ownership work: it must be
+ * unattached, exist, and have been uploaded through an unused grant the
+ * caller minted for this request. Never deletes the blob; rejected uploads
+ * are removed later by the scheduled sweep.
+ */
+export async function claimVerificationUpload(
   ctx: MutationCtx,
   storageId: Id<"_storage">,
-  claimedContentType: string,
+  target: VerificationUploadTarget,
 ) {
-  const metadata = await ctx.db.system.get(storageId);
-  if (metadata === null) {
+  await assertStorageIdUnused(ctx, storageId);
+  const countryUser = await requireActiveCountryUser(ctx);
+  const blob = await ctx.db.system.get(storageId);
+  if (blob === null) {
     verificationError("INVALID_EVIDENCE_FILE", "Uploaded file was not found.");
   }
-  if (metadata.size > MAXIMUM_EVIDENCE_BYTES) {
-    await ctx.storage.delete(storageId);
+  const grants = await ctx.db
+    .query("verificationUploadGrants")
+    .withIndex("by_user_and_created", (index) =>
+      index
+        .eq("countryUserId", countryUser._id)
+        .gte("createdAt", blob._creationTime - UPLOAD_GRANT_WINDOW_MS)
+        .lte("createdAt", blob._creationTime + UPLOAD_GRANT_CLOCK_SKEW_MS),
+    )
+    .take(MAXIMUM_UPLOAD_GRANTS_PER_HOUR * 2);
+  const grant = grants.find(
+    (row) =>
+      row.consumedStorageId === undefined &&
+      row.target.kind === target.kind &&
+      row.target.requestId === target.requestId,
+  );
+  if (grant === undefined) {
+    verificationError(
+      "INVALID_EVIDENCE_FILE",
+      "This file was not uploaded for this verification request.",
+    );
+  }
+  return { grant, blob };
+}
+
+export function readStorageMetadata(
+  blob: { size: number; contentType?: string },
+  claimedContentType: string,
+) {
+  if (blob.size > MAXIMUM_EVIDENCE_BYTES) {
     verificationError(
       "INVALID_EVIDENCE_FILE",
       `Evidence files must be at most ${MAXIMUM_EVIDENCE_BYTES} bytes.`,
     );
   }
-  const storedType = metadata.contentType ?? "";
+  const storedType = blob.contentType ?? "";
   const contentType = storedType.length > 0 ? storedType : claimedContentType;
-  try {
-    assertAllowedEvidenceContentType(claimedContentType);
-    assertAllowedEvidenceContentType(contentType);
-    if (storedType.length > 0 && storedType !== claimedContentType) {
-      verificationError(
-        "INVALID_EVIDENCE_FILE",
-        "The uploaded file type does not match the declared type.",
-      );
-    }
-  } catch (error) {
-    await ctx.storage.delete(storageId);
-    throw error;
+  assertAllowedEvidenceContentType(claimedContentType);
+  assertAllowedEvidenceContentType(contentType);
+  if (storedType.length > 0 && storedType !== claimedContentType) {
+    verificationError(
+      "INVALID_EVIDENCE_FILE",
+      "The uploaded file type does not match the declared type.",
+    );
   }
-  return { contentType, byteSize: metadata.size };
+  return { contentType, byteSize: blob.size };
 }
 
 function omitApplicantResponse<

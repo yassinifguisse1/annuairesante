@@ -9,6 +9,7 @@ import { useIsConvexConfigured } from "@/components/providers/convex-client-prov
 import { api } from "@/convex/_generated/api";
 import { leadErrorMessageKey } from "@/lib/lead-errors";
 import { LEAD_HONEYPOT_FIELD_NAME } from "@/lib/lead-honeypot";
+import { useHydrated } from "@/lib/use-hydrated";
 
 const fieldClassName =
   "min-h-12 w-full min-w-0 rounded-xl border border-[#142d3220] bg-[#fcfcfa] px-4 text-[0.95rem] text-[#142d32] outline-none transition-[border-color,box-shadow] placeholder:text-[#6b8185] focus:border-[#087f78] focus:ring-3 focus:ring-[#087f7820]";
@@ -25,6 +26,7 @@ export function LeadContactForm({
   slug: string;
 }) {
   const configured = useIsConvexConfigured();
+  const hydrated = useHydrated();
   const t = useTranslations("leadForm");
   const submitLead = useMutation(api.leads.mutations.submitPublicLead);
   const formId = useId();
@@ -112,6 +114,10 @@ export function LeadContactForm({
       <form
         aria-busy={status === "submitting" || undefined}
         className="relative mt-5 grid gap-4"
+        // Submission needs the client handler. Until hydration the button stays
+        // disabled, and `post` keeps any native fallback submit from copying
+        // contact details into the page URL, history, or request logs.
+        method="post"
         noValidate
         onSubmit={handleSubmit}
       >
@@ -216,7 +222,7 @@ export function LeadContactForm({
             </p>
           ) : null}
 
-          <button className={submitClassName} type="submit">
+          <button className={submitClassName} disabled={!hydrated} type="submit">
             {status === "submitting" ? (
               <LoaderCircle
                 aria-hidden="true"

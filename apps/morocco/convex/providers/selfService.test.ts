@@ -1458,7 +1458,7 @@ describe("Safe provider locations and branches", () => {
     ).resolves.toBeNull();
   });
 
-  it("preserves an active Professional membership when the member also has admin access", async () => {
+  it("drops Provider membership rights while the member also has admin access", async () => {
     const t = createConvexTest(schema);
     await t.mutation(internal.authorization.seed.seedAuthorization, {});
     const owner = await createAuthenticatedCountryUser(
@@ -1476,7 +1476,6 @@ describe("Safe provider locations and branches", () => {
       { slug: created.slug },
     );
 
-    expect(workspace).not.toBeNull();
-    expect(workspace?.membershipRole).toBe("owner");
+    expect(workspace?.membershipRole ?? null).toBeNull();
   });
 });

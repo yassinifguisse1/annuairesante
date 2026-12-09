@@ -193,4 +193,72 @@ describe("administrative and provider account separation", () => {
     });
     await expect(activities()).resolves.toHaveLength(2);
   });
+
+  it("denies provider operations to a legacy account holding both kinds of access", async () => {
+    const { t, owner, provider, professionalId, companyId } = await setup();
+    const countryUserId = provider.countryUser._id;
+    await t.run(async (ctx) => {
+      const role = await ctx.db.query("roles").withIndex("by_key", (q) => q.eq("key", "country_admin")).unique();
+      await ctx.db.insert("roleAssignments", {
+        countryUserId, roleId: role!._id, grantedBy: owner.countryUser._id, createdAt: Date.now(),
+      });
+    });
+    const as = provider.authenticated;
+    const page = { numItems: 10, cursor: null };
+
+    await expect(as.query(api.professionals.queries.getMyProfessionalMemberships, {})).resolves.toEqual([]);
+    await expect(as.query(api.companies.queries.getMyCompanyMemberships, {})).resolves.toEqual([]);
+    await expect(as.query(api.leads.queries.listProfessionalLeads, {
+      professionalId, locale: "fr", paginationOpts: page,
+    })).rejects.toThrow("access");
+    await expect(as.query(api.leads.queries.listCompanyLeads, {
+      companyId, locale: "fr", paginationOpts: page,
+    })).rejects.toThrow("access");
+    await expect(as.query(api.verification.queries.getMyProfessionalVerification, { professionalId }))
+      .rejects.toThrow();
+    await expect(as.query(api.verification.queries.getMyCompanyVerification, { companyId }))
+      .rejects.toThrow();
+    const team = await as.query(api.companies.team.getCompanyTeam, { slug: "provider-clinic" }).catch(() => null);
+    expect(team?.canManage ?? false).toBe(false);
+
+    await t.run(async (ctx) => {
+      const rows = await ctx.db.query("roleAssignments")
+        .withIndex("by_user", (q) => q.eq("countryUserId", countryUserId)).take(5);
+      for (const row of rows) await ctx.db.delete(row._id);
+    });
+    await expect(as.query(api.professionals.queries.getMyProfessionalMemberships, {})).resolves.toHaveLength(1);
+    await expect(as.query(api.leads.queries.listProfessionalLeads, {
+      professionalId, locale: "fr", paginationOpts: page,
+    })).resolves.toMatchObject({ page: [] });
+  });
+
+  it("reports accounts that already hold administrative access and an active membership", async () => {
+    const { t, owner, provider } = await setup();
+    const audit = () => t.query(internal.authorization.audit.listAccountSeparationConflicts, {});
+    await expect(audit()).resolves.toEqual({ conflicts: [], truncated: false });
+
+    // Simulate a grant recorded before the write-time guards existed.
+    await t.run(async (ctx) => {
+      const role = await ctx.db.query("roles").withIndex("by_key", (q) => q.eq("key", "country_admin")).unique();
+      if (role === null) throw new Error("country_admin role is not seeded");
+      await ctx.db.insert("roleAssignments", {
+        countryUserId: provider.countryUser._id,
+        roleId: role._id,
+        grantedBy: owner.countryUser._id,
+        createdAt: Date.now(),
+      });
+    });
+    await expect(audit()).resolves.toEqual({
+      conflicts: [{
+        countryUserId: provider.countryUser._id,
+        activeProfessionalMemberships: 1,
+        activeCompanyMemberships: 1,
+      }],
+      truncated: false,
+    });
+
+    await archiveMemberships(t, provider.countryUser._id);
+    await expect(audit()).resolves.toEqual({ conflicts: [], truncated: false });
+  });
 });
+
