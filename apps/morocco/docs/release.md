@@ -72,7 +72,7 @@ production deployment, so `convex deploy --prod` and Production builds never
 reach it:
 
 ```bash
-pnpm exec convex deployment create staging --type prod   # once; counts toward the Convex team's deployment quota
+pnpm exec convex deployment create staging --type prod   # done: blessed-setter-224; counts toward the Convex team's deployment quota (40)
 ```
 
 - Create a deploy key for it (Convex dashboard → `staging` → Settings → Deploy
