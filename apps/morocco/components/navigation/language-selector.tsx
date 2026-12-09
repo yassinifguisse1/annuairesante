@@ -5,8 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
 import {
+  buildLocaleSwitchHref,
   localeLabels,
   localeNativeNames,
+  getLocaleDirection,
   type AppLocale,
 } from "@/i18n/locales";
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -24,9 +26,9 @@ export function LanguageSelector({ compact = false }: LanguageSelectorProps) {
   const searchParams = useSearchParams();
 
   function switchLocale(nextLocale: AppLocale) {
-    const query = searchParams.toString();
-    const href = query ? `${pathname}?${query}` : pathname;
-    router.replace(href, { locale: nextLocale });
+    router.replace(buildLocaleSwitchHref(pathname, searchParams), {
+      locale: nextLocale,
+    });
   }
 
   return (
@@ -46,7 +48,13 @@ export function LanguageSelector({ compact = false }: LanguageSelectorProps) {
           strokeWidth={2}
         />
       </summary>
-      <div className="absolute top-[calc(100%+0.55rem)] z-70 grid w-[min(12rem,calc(100vw-3rem))] gap-1 rounded-2xl border border-[#142d321c] bg-white p-1.5 shadow-[0_18px_45px_rgba(35,65,67,0.14)] inset-inline-end-0">
+      <div
+        className={`grid gap-1 rounded-2xl border border-[#142d321c] bg-white p-1.5 ${
+          compact
+            ? "absolute inset-e-0 top-[calc(100%+0.55rem)] z-70 w-[min(12rem,calc(100vw-3rem))] shadow-[0_18px_45px_rgba(35,65,67,0.14)]"
+            : "mt-2 w-full"
+        }`}
+      >
         {routing.locales.map((option) => {
           const current = option === locale;
           const nativeName = localeNativeNames[option];
@@ -61,7 +69,7 @@ export function LanguageSelector({ compact = false }: LanguageSelectorProps) {
               type="button"
               key={option}
               lang={option}
-              dir={option === "ar" ? "rtl" : "ltr"}
+              dir={getLocaleDirection(option)}
               aria-current={current ? "true" : undefined}
               aria-label={
                 current

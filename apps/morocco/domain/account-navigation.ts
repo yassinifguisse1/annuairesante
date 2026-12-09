@@ -1,0 +1,185 @@
+import { pathnames } from "../routing/pathnames.ts";
+
+/**
+ * Navigation model for the universal account dashboard sidebar.
+ *
+ * This is pure data: it maps the current account state to the links the sidebar
+ * renders. It carries no authorization — `showAdministration` is a visibility
+ * hint mirroring `getMyAccountContext().hasAdminAccess`; every admin route keeps
+ * its own server-side permission checks. Discover links point at the real public
+ * discovery hubs, never invented URLs.
+ */
+export type AccountNavItem = {
+  key: string;
+  href: string;
+  /** Dot-path message key (e.g. "provider.overview", "navigation.companies"). */
+  labelKey: string;
+  /** When true the item is active only on an exact path match. */
+  exact?: boolean;
+};
+
+export type AccountNavActivityItem = {
+  key: string;
+  href: string;
+  slug: string;
+  /** Raw entity display name — not a translation key. */
+  label: string;
+  type: ProviderActivityType;
+  canManageListing: boolean;
+  canViewLeads: boolean;
+};
+
+export type AccountNavModel = {
+  personal: AccountNavItem[];
+  discover: AccountNavItem[];
+  activities: AccountNavActivityItem[];
+  landingHref: string;
+  addActivityHref: string;
+  showAdministration: boolean;
+  administrationHref: string;
+};
+
+type ActivityInput = {
+  type: ProviderActivityType;
+  membershipId: string;
+  slug: string;
+  displayName: string;
+  role: string;
+};
+
+const providerActivityTypes = ["professional", "company"] as const;
+export type ProviderActivityType = (typeof providerActivityTypes)[number];
+
+export const providerWorkspacePaths = {
+  professional: pathnames.workspaceProfessional,
+  company: pathnames.workspaceCompany,
+};
+
+export const providerWorkspaceInboxPaths = {
+  professional: pathnames.workspaceProfessionalLeads,
+  company: pathnames.workspaceCompanyLeads,
+};
+
+export const providerEditorSections = {
+  professional: ["profile", "profession", "services", "languages", "locations", "coverage", "contacts", "affiliations"],
+  company: ["profile", "categories", "services", "equipment", "branches", "coverage", "contacts", "affiliations"],
+} as const;
+
+export type ProviderEditorSection<Type extends ProviderActivityType = ProviderActivityType> =
+  (typeof providerEditorSections)[Type][number];
+type ProviderSection = ProviderEditorSection | "overview" | "verification";
+
+export function resolveProviderEditorSection<Type extends ProviderActivityType>(type: Type, value: string | null | undefined) {
+  const sections: readonly ProviderEditorSection<Type>[] = providerEditorSections[type];
+  return sections.find((section) => section === value);
+}
+
+export function providerEditorHref<Type extends ProviderActivityType>(type: Type, slug: string, section?: ProviderEditorSection<Type>) {
+  return { pathname: pathnames.workspaceAccount, query: { [type]: slug, section: section ?? "profile" } };
+}
+
+export function resolveProviderWorkspaceSection(type: ProviderActivityType, value: string | null): ProviderSection {
+  if (value === "verification") return value;
+  return resolveProviderEditorSection(type, value) ?? "overview";
+}
+
+export function providerWorkspaceSectionHref(href: string, section: Exclude<ProviderSection, "overview">) {
+  return { pathname: href, query: { section } };
+}
+
+export function getProviderWorkspaceRoute(pathname: string) {
+  for (const type of providerActivityTypes) {
+    const prefix = providerWorkspacePaths[type]("");
+    if (!pathname.startsWith(prefix)) continue;
+    const slug = pathname.slice(prefix.length).split("/", 1)[0];
+    if (slug) return { type, slug, href: providerWorkspacePaths[type](slug) };
+  }
+  return undefined;
+}
+
+export function getAccountEditorActivity(searchParams: Pick<URLSearchParams, "get"> | null) {
+  for (const type of providerActivityTypes) {
+    const slug = searchParams?.get(type)?.trim();
+    if (slug) return { type, slug, href: providerWorkspacePaths[type](slug) };
+  }
+  return undefined;
+}
+
+export function canManageProviderActivity(role: string): boolean {
+  return role === "owner" || role === "manager";
+}
+
+export function providerActivityEntryHref(activity: AccountNavActivityItem) {
+  return activity.canManageListing
+    ? activity.href
+    : providerWorkspaceInboxPaths[activity.type](activity.slug);
+}
+
+export function buildAccountNavigation(options: {
+  activities: readonly ActivityInput[];
+  hasAdminAccess: boolean;
+}): AccountNavModel {
+  const activities = options.activities
+    .filter(({ role, type }) => canManageProviderActivity(role) || (type === "company" && role === "sales"))
+    .map((activity) => ({
+      key: activity.membershipId,
+      href: providerWorkspacePaths[activity.type](activity.slug),
+      label: activity.displayName,
+      slug: activity.slug,
+      type: activity.type,
+      canManageListing: canManageProviderActivity(activity.role),
+      canViewLeads: true,
+    }));
+  const landingActivity = activities.find((activity) => activity.canManageListing) ?? activities[0];
+
+  return {
+    personal: [
+      {
+        key: "claims",
+        href: pathnames.workspaceClaims,
+        labelKey: "provider.myClaims",
+      },
+    ],
+    discover: [
+      {
+        key: "professionals",
+        href: pathnames.professionalsHub,
+        labelKey: "navigation.professionals",
+      },
+      {
+        key: "companies",
+        href: pathnames.companiesHub,
+        labelKey: "navigation.companies",
+      },
+      {
+        key: "equipment",
+        href: pathnames.equipmentHub,
+        labelKey: "navigation.medicalEquipment",
+      },
+      {
+        key: "homeCare",
+        href: pathnames.homeCareHub,
+        labelKey: "navigation.homeCare",
+      },
+    ],
+    activities,
+    landingHref: landingActivity ? providerActivityEntryHref(landingActivity) : pathnames.workspaceAccount,
+    addActivityHref: pathnames.workspaceOnboarding,
+    showAdministration: options.hasAdminAccess,
+    administrationHref: pathnames.workspace.admin,
+  };
+}
+
+/**
+ * Active-state matching against a locale-stripped pathname (next-intl's
+ * `usePathname` returns paths without the `/fr|/ar|/en` prefix), so it is safe
+ * across locales without hard-coded English paths. Exact items (Overview) match
+ * only their own path; others also match nested sub-paths.
+ */
+export function isAccountNavItemActive(
+  currentPath: string,
+  item: { href: string; exact?: boolean },
+): boolean {
+  if (item.exact) return currentPath === item.href;
+  return currentPath === item.href || currentPath.startsWith(`${item.href}/`);
+}

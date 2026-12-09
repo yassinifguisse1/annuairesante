@@ -57,6 +57,8 @@ export type RelatedEntityLink = {
     | "equipment-city"
     | "home-care-service"
     | "specialty"
+    | "specialty-city"
+    | "home-care-service-city"
     | "professional"
     | "company"
     | "city";
@@ -76,6 +78,16 @@ export type LocalizedArticleContent = {
   readonly sources?: readonly ArticleSource[];
 };
 
+/**
+ * French and Arabic editorial copy is required. English remains optional until
+ * an approved translation exists — do not invent article bodies.
+ */
+export type ReviewedLocaleCopy<T> = {
+  readonly fr: T;
+  readonly ar: T;
+  readonly en?: T;
+};
+
 export type GuideArticle = {
   readonly id: string;
   readonly slug: string;
@@ -88,7 +100,7 @@ export type GuideArticle = {
   readonly featured: boolean;
   readonly relatedArticleIds: readonly string[];
   readonly relatedEntityLinks: readonly RelatedEntityLink[];
-  readonly translations: Readonly<Record<AppLocale, LocalizedArticleContent>>;
+  readonly translations: ReviewedLocaleCopy<LocalizedArticleContent>;
 };
 
 export type LocalizedEditorialCategory = {
@@ -115,15 +127,21 @@ export type EditorialAuthor = {
   readonly slug: string;
   readonly displayName: string;
   readonly photo: { readonly src: string };
+  readonly type?: "person" | "organization";
+  readonly linkedProfessionalSlug?: string;
+  readonly linkedCompanySlug?: string;
   readonly linkedProfessionalId?: string;
   readonly linkedCompanyId?: string;
   readonly verifiedAuthorStatus?: "verified";
-  readonly translations: Readonly<Record<AppLocale, LocalizedAuthorContent>>;
+  readonly translations: ReviewedLocaleCopy<LocalizedAuthorContent>;
 };
 
 export type LocalizedGuideArticle = Omit<GuideArticle, "translations"> &
   LocalizedArticleContent & {
     readonly category: LocalizedEditorialCategory;
+    readonly role?: "pillar" | "cluster" | "standalone";
+    readonly searchVisibility?: "index" | "noindex";
+    readonly editorialReviewedAt?: string;
   };
 
 export type LocalizedEditorialAuthor = Omit<EditorialAuthor, "translations"> &

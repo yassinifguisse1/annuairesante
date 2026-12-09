@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DirectorySkeleton } from "@/components/loading/public-skeletons";
+import { serializeJsonLd } from "@/seo/json-ld";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { ProfessionalsDirectoryPage } from "@/components/professionals/professionals-directory-page";
+import { RealProfessionalsDirectoryPage } from "@/components/public-directory/public-directory-pages";
 import {
-  findProfessionalSpecialty,
-  getDirectoryIndexability,
-  localizeSpecialty,
-  PROFESSIONAL_SPECIALTIES,
-  queryProfessionalDirectory,
-} from "@/config/professional-directory";
-import { EMPTY_PROFESSIONAL_DIRECTORY_FILTERS } from "@/domain/professional-directory";
-import { routing } from "@/i18n/routing";
+  getPublicDirectoryCatalogs,
+  getPublishedProfessionalCards,
+  getPublicSpecialty,
+} from "@/lib/public-directory";
 import {
-  parseProfessionalDirectoryParams,
+  parsePublicProfessionalDirectoryParams,
   type DirectorySearchParams,
 } from "@/routing/filters";
 import { requireAppLocale } from "@/routing/resolve";
@@ -26,32 +25,7 @@ type SpecialtyPageProps = {
   searchParams: Promise<DirectorySearchParams>;
 };
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return routing.locales.flatMap((locale) =>
-    PROFESSIONAL_SPECIALTIES.map((specialty) => ({
-      locale,
-      specialite: specialty.slug,
-    })),
-  );
-}
-
-function requireSpecialty(slug: string) {
-  const specialty = findProfessionalSpecialty(slug);
-  if (!specialty) notFound();
-  return specialty;
-}
-
-function getBaseResultCount(locale: "fr" | "ar", specialtySlug: string) {
-  return queryProfessionalDirectory({
-    locale,
-    specialtySlug,
-    filters: EMPTY_PROFESSIONAL_DIRECTORY_FILTERS,
-    sort: "relevance",
-    limit: 1,
-  }).total;
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -59,19 +33,21 @@ export async function generateMetadata({
 }: SpecialtyPageProps): Promise<Metadata> {
   const { locale: localeParam, specialite } = await params;
   const locale = requireAppLocale(localeParam);
-  const specialty = localizeSpecialty(requireSpecialty(specialite), locale);
-  const indexability = getDirectoryIndexability({
-    kind: "specialty",
-    resultCount: getBaseResultCount(locale, specialty.slug),
+  const specialty = await getPublicSpecialty(specialite, locale);
+  if (!specialty) notFound();
+  const baseResult = await getPublishedProfessionalCards({
+    locale,
+    filters: { specialtySlug: specialty.slug, verified: false },
+    pageSize: 1,
   });
-
+  const name = specialty.name ?? specialty.slug;
   return metadataWithFilters(
     buildSpecialtyMetadata({
       locale,
-      name: specialty.pluralName,
-      breadcrumbName: specialty.name,
+      name,
+      breadcrumbName: name,
       slug: specialty.slug,
-      indexability: indexability.status,
+      indexability: baseResult.items.length > 0 ? "indexable" : "noindex",
     }),
     searchParams,
   );
@@ -84,29 +60,41 @@ export default async function SpecialtyPage({
   const { locale: localeParam, specialite } = await params;
   const locale = requireAppLocale(localeParam);
   setRequestLocale(locale);
-  const specialty = localizeSpecialty(requireSpecialty(specialite), locale);
-  const query = parseProfessionalDirectoryParams(await searchParams);
-  const result = queryProfessionalDirectory({
-    locale,
+  const specialty = await getPublicSpecialty(specialite, locale);
+  if (!specialty) notFound();
+  const query = parsePublicProfessionalDirectoryParams(await searchParams, {
     specialtySlug: specialty.slug,
-    filters: query.filters,
-    sort: query.sort,
-    ...(query.cursor ? { cursor: query.cursor } : {}),
-    limit: 3,
   });
-  const indexability = getDirectoryIndexability({
-    kind: "specialty",
-    resultCount: getBaseResultCount(locale, specialty.slug),
-  });
+  return (
+    <Suspense fallback={<DirectorySkeleton page="specialty" />}>
+      <SpecialtyDirectoryContent locale={locale} specialty={specialty} query={query} />
+    </Suspense>
+  );
+}
+
+async function SpecialtyDirectoryContent({ locale, specialty, query }: {
+  locale: ReturnType<typeof requireAppLocale>;
+  specialty: NonNullable<Awaited<ReturnType<typeof getPublicSpecialty>>>;
+  query: ReturnType<typeof parsePublicProfessionalDirectoryParams>;
+}) {
+  const [result, catalogs, t] = await Promise.all([
+    getPublishedProfessionalCards({
+      locale,
+      filters: query.filters,
+      ...(query.cursor ? { cursor: query.cursor } : {}),
+    }),
+    getPublicDirectoryCatalogs(locale),
+    getTranslations("professionalDirectory"),
+  ]);
+  const name = specialty.name ?? specialty.slug;
   const document = buildSpecialtyMetadata({
     locale,
-    name: specialty.pluralName,
-    breadcrumbName: specialty.name,
+    name,
+    breadcrumbName: name,
     slug: specialty.slug,
-    indexability: indexability.status,
+    indexability: result.items.length > 0 ? "indexable" : "noindex",
   });
-  const t = await getTranslations("professionalDirectory");
-  const title = t("specialtyTitle", { specialty: specialty.pluralName });
+  const title = t("specialtyTitle", { specialty: name });
   const jsonLd = buildProfessionalsDirectoryJsonLd({
     locale,
     canonicalPath: document.canonicalPath,
@@ -118,19 +106,17 @@ export default async function SpecialtyPage({
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <ProfessionalsDirectoryPage
+      <RealProfessionalsDirectoryPage
         breadcrumbs={document.breadcrumbs}
         canonicalPath={document.canonicalPath}
-        context="specialty"
+        catalogs={catalogs}
         filters={query.filters}
-        intro={specialty.intro}
-        locale={locale}
+        intro={t("hubIntro")}
+        lockedSpecialty
         result={result}
-        sort={query.sort}
-        specialtySlug={specialty.slug}
         title={title}
       />
     </>

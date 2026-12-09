@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DirectorySkeleton } from "@/components/loading/public-skeletons";
+import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { ProfessionalsDirectoryPage } from "@/components/professionals/professionals-directory-page";
+import { RealProfessionalsDirectoryPage } from "@/components/public-directory/public-directory-pages";
 import {
-  PROFESSIONAL_CITIES,
-  queryProfessionalDirectory,
-} from "@/config/professional-directory";
+  getPublicDirectoryCatalogs,
+  getPublishedProfessionalCards,
+} from "@/lib/public-directory";
 import {
-  parseOptionalCitySlug,
-  parseProfessionalDirectoryParams,
+  parsePublicProfessionalDirectoryParams,
   type DirectorySearchParams,
 } from "@/routing/filters";
 import { requireAppLocale } from "@/routing/resolve";
@@ -39,19 +41,26 @@ export default async function ProfessionalsHubPage({
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
   const resolvedSearchParams = await searchParams;
-  const query = parseProfessionalDirectoryParams(resolvedSearchParams);
-  const citySlug = parseOptionalCitySlug(
-    resolvedSearchParams,
-    PROFESSIONAL_CITIES,
+  const query = parsePublicProfessionalDirectoryParams(resolvedSearchParams);
+  return (
+    <Suspense fallback={<DirectorySkeleton page="professionals" />}>
+      <ProfessionalsDirectoryContent locale={locale} query={query} />
+    </Suspense>
   );
-  const result = queryProfessionalDirectory({
-    locale,
-    filters: query.filters,
-    sort: query.sort,
-    ...(query.cursor ? { cursor: query.cursor } : {}),
-    ...(citySlug ? { citySlug } : {}),
-    limit: 3,
-  });
+}
+
+async function ProfessionalsDirectoryContent({ locale, query }: {
+  locale: ReturnType<typeof requireAppLocale>;
+  query: ReturnType<typeof parsePublicProfessionalDirectoryParams>;
+}) {
+  const [result, catalogs] = await Promise.all([
+    getPublishedProfessionalCards({
+      locale,
+      filters: query.filters,
+      ...(query.cursor ? { cursor: query.cursor } : {}),
+    }),
+    getPublicDirectoryCatalogs(locale),
+  ]);
   const document = buildProfessionalsHubMetadata(locale);
   const t = await getTranslations("professionalDirectory");
   const title = t("hubTitle");
@@ -66,19 +75,16 @@ export default async function ProfessionalsHubPage({
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <ProfessionalsDirectoryPage
+      <RealProfessionalsDirectoryPage
         breadcrumbs={document.breadcrumbs}
         canonicalPath={document.canonicalPath}
-        context="hub"
-        {...(citySlug ? { citySlug } : {})}
+        catalogs={catalogs}
         filters={query.filters}
         intro={t("hubIntro")}
-        locale={locale}
         result={result}
-        sort={query.sort}
         title={title}
       />
     </>

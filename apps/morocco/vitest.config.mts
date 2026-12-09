@@ -1,0 +1,57 @@
+import { fileURLToPath } from "node:url";
+
+import { transformWithEsbuild } from "vite";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  // The app tsconfig sets `jsx: "preserve"` for Next.js, and no React vite
+  // plugin is installed, so `.tsx` files reach import-analysis with raw JSX and
+  // fail to parse. Transform them to plain JS first, before that step, using the
+  // esbuild that vite already ships.
+  plugins: [
+    {
+      name: "morocco-tsx-jsx",
+      enforce: "pre",
+      async transform(code: string, id: string) {
+        if (!id.endsWith(".tsx")) return null;
+        const result = await transformWithEsbuild(code, id, {
+          loader: "tsx",
+          jsx: "automatic",
+        });
+        return { code: result.code, map: result.map };
+      },
+    },
+  ],
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL(".", import.meta.url)),
+    },
+  },
+  test: {
+    environment: "edge-runtime",
+    include: [
+      "convex/adminOverview/adminOverview.test.ts",
+      "convex/authorization/adminTeam.test.ts",
+      "convex/companies/invitations.test.ts",
+      "convex/editorial/editorial.test.ts",
+      "convex/geography/adminGeography.test.ts",
+      "convex/leads/adminLeadOversight.test.ts",
+      "convex/leads/leads.test.ts",
+      "convex/leads/submitPublicLead.test.ts",
+      "convex/providers/selfService.test.ts",
+      "convex/studio/studio.test.ts",
+      "convex/taxonomies/taxonomies.test.ts",
+      "convex/workspace/postLoginDestination.test.ts",
+      "convex/verification/verification.test.ts",
+      "lib/studio-access.test.ts",
+      "seo/editorial.integration.test.ts",
+      "components/auth/auth-transition.integration.test.tsx",
+      "components/auth/private-query-transition.integration.test.tsx",
+      "components/footer/public-footer.integration.test.tsx",
+      "components/public-directory/public-provider-cards.integration.test.tsx",
+      "components/studio/studio.integration.test.tsx",
+      "components/navigation/public-navbar.integration.test.tsx",
+      "components/workspace/company-overview.integration.test.tsx",
+    ],
+  },
+});

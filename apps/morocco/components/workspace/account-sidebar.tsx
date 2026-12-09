@@ -1,0 +1,354 @@
+"use client";
+
+import { useQuery } from "convex/react";
+import { BriefcaseBusiness, Building2, Check, ChevronDown, ChevronRight, Compass, Inbox, LayoutDashboard, LoaderCircle, LogOut, Menu, Plus, ShieldCheck, Stethoscope, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useCallback, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+
+import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
+import { api } from "@/convex/_generated/api";
+import {
+  isAccountNavItemActive,
+  providerActivityEntryHref,
+  providerEditorHref,
+  providerWorkspaceInboxPaths,
+  providerWorkspaceSectionHref,
+  resolveProviderWorkspaceSection,
+  type AccountNavActivityItem,
+  type AccountNavModel,
+  type getProviderWorkspaceRoute,
+} from "@/domain/account-navigation";
+import { Link } from "@/i18n/navigation";
+import { attachNavigationDisclosure, isSameWindowLinkClick } from "@/lib/navigation-disclosure";
+import { cn } from "@/lib/utils";
+import { pathnames } from "@/routing/pathnames";
+
+const itemBase =
+  "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8aead7]";
+const itemIdle = "text-[#d6e8e6] hover:bg-[#1c4245] hover:text-white";
+const itemActive = "bg-[#23504e] text-white";
+
+function SidebarLink({
+  href,
+  label,
+  active,
+  children,
+}: {
+  href: ComponentProps<typeof Link>["href"];
+  label: string;
+  active: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <Link
+      aria-current={active ? "page" : undefined}
+      className={cn(itemBase, active ? itemActive : itemIdle)}
+      href={href}
+    >
+      {children}
+      <span className="min-w-0 wrap-anywhere" dir="auto">{label}</span>
+    </Link>
+  );
+}
+
+function SidebarGroup({ label, icon: Icon, active, children }: {
+  label: string;
+  icon: LucideIcon;
+  active: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details className="group/account-section" open={active}>
+      <summary className={cn(itemBase, itemIdle, "cursor-pointer list-none touch-manipulation group-open/account-section:bg-white/5 [&::-webkit-details-marker]:hidden")}>
+        <Icon aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
+        <span className="min-w-0 wrap-anywhere">{label}</span>
+        <ChevronDown aria-hidden="true" className="ms-auto shrink-0 group-open/account-section:rotate-180" size={16} />
+      </summary>
+      <ul className="ms-4 mt-1 grid gap-0.5 border-s border-white/15 ps-2">{children}</ul>
+    </details>
+  );
+}
+
+function ActivitySwitcher({ activities, selected, addHref, isAdding, isAccountPage }: {
+  activities: readonly AccountNavActivityItem[];
+  selected: AccountNavActivityItem | undefined;
+  addHref: string;
+  isAdding: boolean;
+  isAccountPage: boolean;
+}) {
+  const t = useTranslations("provider");
+  const nav = useTranslations("navigation");
+  const Icon = selected?.type === "professional" ? Stethoscope : selected?.type === "company" ? Building2 : BriefcaseBusiness;
+  const triggerClass = cn(itemBase, "min-h-13 border border-[#ffffff25] bg-[#1a3e41] text-white hover:bg-[#23504e]");
+
+  if (activities.length === 0) {
+    return (
+      <Link aria-current={isAdding ? "page" : undefined} className={triggerClass} href={addHref}>
+        <Plus aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={18} />
+        {nav("addActivity")}
+      </Link>
+    );
+  }
+
+  return (
+    <details className="group/switcher min-w-0" ref={attachNavigationDisclosure}>
+      <summary className={cn(triggerClass, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
+        <Icon aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={18} />
+        <span className="min-w-0 leading-snug">
+          <span className="block text-xs text-[#c0dedb]">{t("myActivities")}</span>
+          <bdi className="block wrap-anywhere">{selected?.label ?? t("selectActivity")}</bdi>
+        </span>
+        <ChevronDown aria-hidden="true" className="ms-auto shrink-0 text-[#a0eadb] group-open/switcher:rotate-180" size={16} />
+      </summary>
+      <div className="mt-2 grid gap-1 rounded-xl border border-white/15 bg-[#173a3d] p-1.5">
+        <ul className="grid max-h-56 gap-0.5 overflow-y-auto p-1">
+          {activities.map((activity) => {
+            const active = selected?.href === activity.href;
+            return (
+              <li key={activity.key}>
+                <Link
+                  aria-current={active ? "true" : undefined}
+                  className={cn(itemBase, active ? itemActive : itemIdle)}
+                  href={isAccountPage && activity.canManageListing ? providerEditorHref(activity.type, activity.slug) : providerActivityEntryHref(activity)}
+                >
+                  <span className="min-w-0 leading-snug">
+                    <bdi className="block wrap-anywhere">{activity.label}</bdi>
+                    <span className="block text-xs font-normal text-[#c0dedb]">{t(activity.type === "professional" ? "typeProfessional" : "typeCompany")}</span>
+                  </span>
+                  {active ? <Check aria-hidden="true" className="ms-auto shrink-0 text-[#a0eadb]" size={16} /> : null}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="border-t border-white/15 pt-1">
+          <SidebarLink active={isAdding} href={addHref} label={nav("addActivity")}>
+            <Plus aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={16} />
+          </SidebarLink>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+function ActivityNavigation({ activity, currentPath, section }: {
+  activity: AccountNavActivityItem;
+  currentPath: string;
+  section: string | null;
+}) {
+  const t = useTranslations("provider");
+  const activeSection = currentPath === activity.href ? resolveProviderWorkspaceSection(activity.type, section) : null;
+  const inboxHref = providerWorkspaceInboxPaths[activity.type](activity.slug);
+  const teamHref = pathnames.workspaceCompanyMembers(activity.slug);
+
+  return (
+    <div className="grid gap-0.5">
+      {activity.canManageListing && (
+        <>
+          <SidebarLink active={activeSection === "overview"} href={activity.href} label={t("nav.overview")}>
+            <LayoutDashboard aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
+          </SidebarLink>
+          <SidebarLink active={activeSection === "verification"} href={providerWorkspaceSectionHref(activity.href, "verification")} label={t("nav.verification")}>
+            <ShieldCheck aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
+          </SidebarLink>
+        </>
+      )}
+      {activity.canViewLeads ? (
+        <SidebarLink active={isAccountNavItemActive(currentPath, { href: inboxHref })} href={inboxHref} label={t("nav.leads")}>
+          <Inbox aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
+        </SidebarLink>
+      ) : null}
+      {activity.type === "company" && activity.canManageListing && activity.canViewLeads && (
+        <SidebarLink active={isAccountNavItemActive(currentPath, { href: teamHref })} href={teamHref} label={t("companyTeam.title")}>
+          <UsersRound aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
+        </SidebarLink>
+      )}
+    </div>
+  );
+}
+
+export function AccountSidebar({
+  activityRoute,
+  model,
+  currentPath,
+  displayName,
+  selectedActivity,
+}: {
+  activityRoute: ReturnType<typeof getProviderWorkspaceRoute>;
+  model: AccountNavModel;
+  currentPath: string;
+  displayName: string;
+  selectedActivity: AccountNavActivityItem | undefined;
+}) {
+  const t = useTranslations();
+  const provider = useTranslations("provider");
+  const nav = useTranslations("navigation");
+  const account = useTranslations("account");
+  const { signOut, isSigningOut } = useSignOutWithoutReturnTo();
+  const searchParams = useSearchParams();
+  const section = searchParams.get("section");
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileToggle = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const profileActive = isAccountNavItemActive(currentPath, { href: pathnames.workspaceAccount });
+  const personalProfileActive = profileActive && !activityRoute;
+  const isAddingActivity = isAccountNavItemActive(currentPath, { href: model.addActivityHref });
+  const adminWorkspace = useQuery(
+    activityRoute?.type === "company" ? api.companies.selfService.getCompanyWorkspaceBySlug : api.professionals.selfService.getProfessionalWorkspaceBySlug,
+    model.showAdministration && activityRoute && !selectedActivity && (profileActive || currentPath === activityRoute.href)
+      ? { slug: activityRoute.slug }
+      : "skip",
+  );
+  const adminActivity = adminWorkspace && activityRoute ? {
+    ...activityRoute,
+    key: activityRoute.href,
+    label: adminWorkspace.managed.displayName,
+    canManageListing: true,
+    canViewLeads: false,
+  } : undefined;
+  const selected = selectedActivity ?? adminActivity;
+
+  const attachMobileMenu = useCallback((node: HTMLElement | null) => {
+    if (!node) return;
+    const menu = node;
+
+    function closeMobileMenu() {
+      const toggle = mobileToggle.current;
+      if (!toggle?.getClientRects().length) return false;
+      setMobileOpen(false);
+      toggle.focus();
+      return true;
+    }
+
+    function handleClick(event: MouseEvent) {
+      if (isSameWindowLinkClick(event, menu)) closeMobileMenu();
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented && closeMobileMenu()) {
+        event.preventDefault();
+      }
+    }
+
+    menu.addEventListener("click", handleClick);
+    menu.addEventListener("keydown", handleKeyDown);
+    return () => {
+      menu.removeEventListener("click", handleClick);
+      menu.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  return (
+    <div className="flex min-h-full flex-col gap-3">
+      <ActivitySwitcher
+        activities={adminActivity ? [...model.activities, adminActivity] : model.activities}
+        addHref={model.addActivityHref}
+        isAccountPage={profileActive}
+        isAdding={isAddingActivity}
+        selected={selected}
+      />
+      <button
+        aria-controls={menuId}
+        aria-expanded={mobileOpen}
+        className={cn(itemBase, itemIdle, "w-full text-start min-[960px]:hidden")}
+        onClick={() => setMobileOpen((open) => !open)}
+        ref={mobileToggle}
+        type="button"
+      >
+        <Menu aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={18} />
+        {provider("dashboardNav")}
+        <ChevronDown aria-hidden="true" className={cn("ms-auto shrink-0", mobileOpen && "rotate-180")} size={16} />
+      </button>
+      <nav
+        aria-label={provider("dashboardNav")}
+        className={cn("flex flex-1 flex-col gap-5", !mobileOpen && "hidden min-[960px]:flex")}
+        id={menuId}
+        ref={mobileOpen ? attachMobileMenu : null}
+      >
+        <div className="grid gap-3">
+          {selected ? <ActivityNavigation activity={selected} currentPath={currentPath} key={selected.href} section={section} /> : null}
+
+          <SidebarGroup
+            active={model.discover.some((item) => isAccountNavItemActive(currentPath, item))}
+            icon={Compass}
+            label={provider("navDiscover")}
+          >
+            {model.discover.map((item) => (
+              <li key={item.key}>
+                <SidebarLink
+                  active={isAccountNavItemActive(currentPath, item)}
+                  href={item.href}
+                  label={t(item.labelKey as never)}
+                />
+              </li>
+            ))}
+          </SidebarGroup>
+
+          {model.showAdministration ? (
+            <div className="grid gap-1">
+              <SidebarLink
+                active={isAccountNavItemActive(currentPath, {
+                  href: model.administrationHref,
+                })}
+                href={model.administrationHref}
+                label={nav("administration")}
+              >
+                <ShieldCheck aria-hidden="true" className="shrink-0" size={15} strokeWidth={2} />
+              </SidebarLink>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="mt-auto grid gap-2 border-t border-white/15 pt-4">
+          {model.personal.map((item) => (
+            <SidebarLink
+              active={isAccountNavItemActive(currentPath, item)}
+              href={item.href}
+              key={item.key}
+              label={t(item.labelKey as never)}
+            />
+          ))}
+          <Link
+            aria-current={personalProfileActive ? "page" : undefined}
+            className={cn(itemBase, profileActive ? itemActive : itemIdle, "min-w-0")}
+            href={pathnames.workspaceAccount}
+          >
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#21504f] text-[#a0eadb]">
+              <UserRound aria-hidden="true" size={16} />
+            </span>
+            <span className="min-w-0 leading-snug">
+              <bdi className="block wrap-anywhere">{displayName}</bdi>
+              <span className="block text-xs font-medium text-[#c0dedb]">{account("title")}</span>
+            </span>
+            <ChevronRight aria-hidden="true" className="ms-auto shrink-0 text-[#a0eadb] rtl:rotate-180" size={16} />
+          </Link>
+          <button
+            aria-busy={isSigningOut || undefined}
+            className={cn(
+              itemBase,
+              "w-full text-start",
+              itemIdle,
+              "disabled:cursor-not-allowed disabled:opacity-60",
+            )}
+            disabled={isSigningOut}
+            onClick={() => void signOut()}
+            type="button"
+          >
+            {isSigningOut ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="shrink-0 animate-spin motion-reduce:animate-none"
+                size={15}
+                strokeWidth={2}
+              />
+            ) : (
+              <LogOut aria-hidden="true" className="shrink-0" size={15} strokeWidth={2} />
+            )}
+            <span className="min-w-0 truncate">{nav("signOut")}</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  );
+}

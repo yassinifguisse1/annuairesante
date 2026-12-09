@@ -1,0 +1,151 @@
+import { v, type Infer } from "convex/values";
+
+import { appLocaleValidator } from "../localization";
+import { providerContactTypeValidator } from "../providers/validators";
+
+export { appLocaleValidator };
+
+export const nullableLocalizedTextValidator = v.union(v.string(), v.null());
+
+export const publicCatalogItemValidator = v.object({
+  key: v.string(),
+  slug: v.string(),
+  name: nullableLocalizedTextValidator,
+});
+
+export const publicAssignedCatalogItemValidator =
+  publicCatalogItemValidator.extend({
+    isPrimary: v.boolean(),
+  });
+
+export const publicGeographyItemValidator = v.object({
+  slug: v.string(),
+  name: nullableLocalizedTextValidator,
+});
+
+export const publicContactMethodValidator = v.object({
+  type: providerContactTypeValidator,
+  value: v.string(),
+  isPrimary: v.boolean(),
+});
+
+export const publicLocationValidator = v.object({
+  isPrimary: v.boolean(),
+  addressLine1: v.string(),
+  addressLine2: v.optional(v.string()),
+  postalCode: v.optional(v.string()),
+  region: publicGeographyItemValidator,
+  provincePrefecture: publicGeographyItemValidator,
+  city: publicGeographyItemValidator,
+  neighborhood: v.optional(publicGeographyItemValidator),
+});
+
+export const publicServiceAreaValidator = v.object({
+  scopeLevel: v.union(
+    v.literal("region"),
+    v.literal("province_prefecture"),
+    v.literal("city"),
+    v.literal("neighborhood"),
+  ),
+  region: publicGeographyItemValidator,
+  provincePrefecture: v.optional(publicGeographyItemValidator),
+  city: v.optional(publicGeographyItemValidator),
+  neighborhood: v.optional(publicGeographyItemValidator),
+});
+
+export const publicAffiliationBranchValidator = v.object({
+  branchLabel: v.optional(v.string()),
+  isPrimary: v.boolean(),
+});
+
+export const publicCompanyAffiliationValidator = v.object({
+  slug: v.string(),
+  displayName: v.string(),
+  branches: v.array(publicAffiliationBranchValidator),
+});
+
+export const publicProfessionalAffiliationValidator = v.object({
+  slug: v.string(),
+  displayName: v.string(),
+  branches: v.array(publicAffiliationBranchValidator),
+});
+
+export const publicProfessionalProfileValidator = v.object({
+  slug: v.string(),
+  displayName: v.string(),
+  headline: nullableLocalizedTextValidator,
+  bio: nullableLocalizedTextValidator,
+  verified: v.boolean(),
+  professions: v.array(publicAssignedCatalogItemValidator),
+  specialties: v.array(publicAssignedCatalogItemValidator),
+  services: v.array(publicCatalogItemValidator),
+  languages: v.array(publicCatalogItemValidator),
+  locations: v.array(publicLocationValidator),
+  serviceAreas: v.array(publicServiceAreaValidator),
+  contactMethods: v.array(publicContactMethodValidator),
+  affiliations: v.array(publicCompanyAffiliationValidator),
+});
+
+export const publicEquipmentCapabilityValidator =
+  publicCatalogItemValidator.extend({
+    offersSale: v.boolean(),
+    offersRental: v.boolean(),
+    offersDelivery: v.boolean(),
+    offersInstallation: v.boolean(),
+    offersMaintenance: v.boolean(),
+  });
+
+export const publicBranchValidator = v.object({
+  branchLabel: v.optional(v.string()),
+  isPrimary: v.boolean(),
+  location: publicLocationValidator,
+  contactMethods: v.array(publicContactMethodValidator),
+});
+
+export const publicCompanyProfileValidator = v.object({
+  slug: v.string(),
+  displayName: v.string(),
+  headline: nullableLocalizedTextValidator,
+  description: nullableLocalizedTextValidator,
+  verified: v.boolean(),
+  categories: v.array(publicAssignedCatalogItemValidator),
+  services: v.array(publicCatalogItemValidator),
+  equipment: v.array(publicEquipmentCapabilityValidator),
+  contactMethods: v.array(publicContactMethodValidator),
+  branches: v.array(publicBranchValidator),
+  serviceAreas: v.array(publicServiceAreaValidator),
+  affiliations: v.array(publicProfessionalAffiliationValidator),
+});
+
+export const publicProfessionalCardValidator = v.object({
+  slug: v.string(),
+  displayName: v.string(),
+  headline: nullableLocalizedTextValidator,
+  verified: v.boolean(),
+  primaryProfession: v.union(publicCatalogItemValidator, v.null()),
+  primarySpecialty: v.union(publicCatalogItemValidator, v.null()),
+  primaryLocationCity: v.union(publicGeographyItemValidator, v.null()),
+  serviceAreaCities: v.array(publicGeographyItemValidator),
+  services: v.array(publicCatalogItemValidator),
+});
+
+export const publicCompanyCardValidator = v.object({
+  slug: v.string(),
+  displayName: v.string(),
+  headline: nullableLocalizedTextValidator,
+  verified: v.boolean(),
+  primaryCategory: v.union(publicCatalogItemValidator, v.null()),
+  primaryLocationCity: v.union(publicGeographyItemValidator, v.null()),
+  serviceAreaCities: v.array(publicGeographyItemValidator),
+  services: v.array(publicCatalogItemValidator),
+  equipment: v.array(publicEquipmentCapabilityValidator),
+});
+
+export type PublicProfessionalProfile = Infer<
+  typeof publicProfessionalProfileValidator
+>;
+export type PublicCompanyProfile = Infer<typeof publicCompanyProfileValidator>;
+export type PublicProfessionalCard = Infer<
+  typeof publicProfessionalCardValidator
+>;
+export type PublicCompanyCard = Infer<typeof publicCompanyCardValidator>;

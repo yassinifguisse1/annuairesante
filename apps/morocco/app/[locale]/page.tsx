@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { CategorySection } from "@/components/home/category-section";
 import { GuidesSection } from "@/components/home/guides-section";
@@ -9,6 +10,13 @@ import { ProviderGrowthSection } from "@/components/home/provider-growth-section
 import { TrustSection } from "@/components/home/trust-section";
 import { VerifiedCompaniesSection } from "@/components/home/verified-companies-section";
 import { VerifiedProfessionalsSection } from "@/components/home/verified-professionals-section";
+import { HomeSkeleton } from "@/components/loading/public-skeletons";
+import type { AppLocale } from "@/i18n/locales";
+import { EMPTY_PUBLIC_COMPANY_FILTERS } from "@/domain/public-directory";
+import {
+  getPublishedCompanyCards,
+  getPublishedProfessionalCards,
+} from "@/lib/public-directory";
 import { requirePublishedLocale } from "@/routing/resolve";
 import { buildHomeMetadata } from "@/seo/builders";
 import { toNextMetadata } from "@/seo/to-next-metadata";
@@ -28,14 +36,34 @@ export default async function HomePage({
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  requirePublishedLocale((await params).locale);
+  const locale = requirePublishedLocale((await params).locale) as AppLocale;
+  return (
+    <Suspense fallback={<HomeSkeleton />}>
+      <HomeContent locale={locale} />
+    </Suspense>
+  );
+}
+
+async function HomeContent({ locale }: { locale: AppLocale }) {
+  const [professionals, companies] = await Promise.all([
+    getPublishedProfessionalCards({
+      locale,
+      filters: { verified: true },
+      pageSize: 4,
+    }),
+    getPublishedCompanyCards({
+      locale,
+      filters: { ...EMPTY_PUBLIC_COMPANY_FILTERS, verified: true },
+      pageSize: 4,
+    }),
+  ]);
 
   return (
     <main id="contenu-principal">
       <HomeHero />
       <CategorySection />
-      <VerifiedProfessionalsSection />
-      <VerifiedCompaniesSection />
+      <VerifiedProfessionalsSection professionals={professionals.items} />
+      <VerifiedCompaniesSection companies={companies.items} />
       <PopularCitiesSection />
       <HowItWorksSection />
       <GuidesSection />

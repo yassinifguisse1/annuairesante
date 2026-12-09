@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { GuidesSkeleton } from "@/components/loading/public-skeletons";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import {
@@ -9,7 +11,7 @@ import {
   getFeaturedArticle,
   listLocalizedCategories,
   queryPublishedGuides,
-} from "@/config/editorial";
+} from "@/lib/editorial";
 import {
   hasGuidesFilters,
   parseGuidesParams,
@@ -45,7 +47,19 @@ export default async function GuidesHubPage({
   setRequestLocale(locale);
   const query = parseGuidesParams(await searchParams);
   const filtered = Boolean(query.category || query.query);
-  const result = queryPublishedGuides({
+  return (
+    <Suspense fallback={<GuidesSkeleton showFeatured={!filtered} />}>
+      <GuidesHubContent filtered={filtered} locale={locale} query={query} />
+    </Suspense>
+  );
+}
+
+async function GuidesHubContent({ filtered, locale, query }: {
+  filtered: boolean;
+  locale: ReturnType<typeof requireAppLocale>;
+  query: ReturnType<typeof parseGuidesParams>;
+}) {
+  const result = await queryPublishedGuides({
     locale,
     limit: 3,
     excludeFeatured: !filtered,
@@ -54,7 +68,10 @@ export default async function GuidesHubPage({
     ...(query.cursor ? { cursor: query.cursor } : {}),
   });
   const document = buildGuidesHubMetadata(locale);
-  const featured = getFeaturedArticle(locale);
+  const [featured, categories] = await Promise.all([
+    getFeaturedArticle(locale),
+    listLocalizedCategories(locale),
+  ]);
   const t = await getTranslations("editorial.hub");
   const labels: GuidesHubLabels = {
     eyebrow: t("eyebrow"),
@@ -84,7 +101,7 @@ export default async function GuidesHubPage({
   return (
     <GuidesHub
       breadcrumbs={document.breadcrumbs}
-      categories={listLocalizedCategories(locale)}
+      categories={categories}
       labels={labels}
       locale={locale}
       result={result}

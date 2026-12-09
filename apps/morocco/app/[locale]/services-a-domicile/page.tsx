@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { CatalogSkeleton } from "@/components/loading/public-skeletons";
+import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { HomeCareDirectoryPage } from "@/components/home-care/home-care-directory-page";
-import { queryHomeCareDirectory } from "@/config/home-care-directory";
-
-import {
-  parseHomeCareDirectoryParams,
-  type DirectorySearchParams,
-} from "@/routing/filters";
-
+import { PublicCatalogHub } from "@/components/public-directory/public-discovery-pages";
+import { getPublicDirectoryCatalogs } from "@/lib/public-directory";
+import type { DirectorySearchParams } from "@/routing/filters";
+import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
 import { buildHomeCareHubMetadata } from "@/seo/builders";
 import { buildHomeCareDirectoryJsonLd } from "@/seo/home-care-directory-json-ld";
@@ -18,6 +17,8 @@ type HomeCareHubPageProps = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<DirectorySearchParams>;
 };
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -29,39 +30,39 @@ export async function generateMetadata({
 
 export default async function HomeCareHubPage({
   params,
-  searchParams,
 }: HomeCareHubPageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
-  const query = parseHomeCareDirectoryParams(await searchParams);
-  const result = queryHomeCareDirectory({
-    locale,
-    filters: query.filters,
-    sort: query.sort,
-    ...(query.cursor ? { cursor: query.cursor } : {}),
-    limit: 3,
-  });
+  return (
+    <Suspense fallback={<CatalogSkeleton page="home-care-catalog" />}>
+      <HomeCareCatalogContent locale={locale} />
+    </Suspense>
+  );
+}
+
+async function HomeCareCatalogContent({ locale }: {
+  locale: ReturnType<typeof requireAppLocale>;
+}) {
+  const [catalogs, t] = await Promise.all([
+    getPublicDirectoryCatalogs(locale),
+    getTranslations("homeCareDirectory"),
+  ]);
   const document = buildHomeCareHubMetadata(locale);
-  const t = await getTranslations("homeCareDirectory");
   const jsonLd = buildHomeCareDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
-
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <HomeCareDirectoryPage
+      <PublicCatalogHub
         breadcrumbs={document.breadcrumbs}
-        canonicalPath={document.canonicalPath}
-        context="hub"
-        filters={query.filters}
+        eyebrow={t("eyebrow")}
+        hrefFor={pathnames.homeCareService}
         intro={t("hubIntro")}
-        locale={locale}
-        result={result}
-        sort={query.sort}
+        options={catalogs.services}
         title={t("hubTitle")}
       />
     </>

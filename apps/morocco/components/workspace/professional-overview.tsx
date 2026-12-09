@@ -1,0 +1,143 @@
+"use client";
+
+import { useMutation } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { BriefcaseMedical, MapPin, Route } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { catalogLabel } from "@/components/workspace/catalog-label";
+import { ProviderFollowUpReminders } from "@/components/workspace/leads/provider-follow-up-reminders";
+import { ListingLeadActivity, NewLeadMetric, useListingLeadOverview } from "@/components/workspace/listing-lead-overview";
+import {
+  ListingChecklistCard,
+  ListingMetricCard,
+  ListingPublicationCard,
+  ListingVerificationCard,
+  OverviewRow,
+  useOverviewNameSummary,
+} from "@/components/workspace/provider-overview-cards";
+import { api } from "@/convex/_generated/api";
+import { providerEditorHref, providerWorkspaceSectionHref } from "@/domain/account-navigation";
+import { professionalCompleteness } from "@/domain/provider-completeness";
+import { formatNumber } from "@/i18n/format";
+import type { AppLocale } from "@/i18n/locales";
+import { pathnames } from "@/routing/pathnames";
+
+export type ProfessionalWorkspace = NonNullable<FunctionReturnType<typeof api.professionals.selfService.getProfessionalWorkspaceBySlug>>;
+
+export function ProfessionalOverview({ workspace, locale }: { workspace: ProfessionalWorkspace; locale: AppLocale }) {
+  const t = useTranslations("provider");
+  const summarizeNames = useOverviewNameSummary(locale);
+  const { managed, membershipRole, services, locations, serviceAreas } = workspace;
+  const canViewLeads = membershipRole !== null;
+  const leadsHref = pathnames.workspaceProfessionalLeads(managed.slug);
+  const submit = useMutation(api.professionals.selfService.submitMyProfessionalForReview);
+  const withdraw = useMutation(api.professionals.selfService.withdrawMyProfessionalFromReview);
+  const leads = useListingLeadOverview(canViewLeads ? { kind: "professional", id: managed._id } : null);
+  const locationNames = [...new Set(locations.map(({ city }) => catalogLabel(city, locale)))];
+  const areaNames = [...new Set(serviceAreas.map(({ neighborhood, city, provincePrefecture, region }) =>
+    catalogLabel(neighborhood ?? city ?? provincePrefecture ?? region, locale),
+  ))];
+  const metrics = [
+    { section: "services", icon: BriefcaseMedical, count: services.length, detail: summarizeNames(services.map((service) => catalogLabel(service, locale))) ?? t("emptyServices") },
+    { section: "locations", icon: MapPin, count: locations.length, detail: summarizeNames(locationNames) ?? t("emptyLocations"), accent: "bg-[#eaf0fb] text-[#334e7a]" },
+    { section: "coverage", icon: Route, count: serviceAreas.length, detail: summarizeNames(areaNames) ?? t("emptyServiceAreas"), accent: "bg-[#eeeaf7] text-[#554274]" },
+  ] as const;
+
+  return (
+    <div className="@container grid min-w-0 gap-4 sm:gap-5">
+      <ListingPublicationCard
+        listing={managed}
+        locale={locale}
+        membershipRole={membershipRole}
+        onReviewChange={(action) => (action === "submit" ? submit : withdraw)({ professionalId: managed._id })}
+        publicHref={pathnames.professional(managed.slug)}
+      />
+
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3 sm:gap-4">
+        {canViewLeads && <NewLeadMetric data={leads} href={leadsHref} />}
+        {metrics.map(({ section, icon, count, detail, ...style }) => (
+          <ListingMetricCard
+            {...style}
+            detail={detail}
+            href={providerEditorHref("professional", managed.slug, section)}
+            icon={icon}
+            key={section}
+            label={t(`nav.${section}`)}
+            value={formatNumber(count, locale)}
+          />
+        ))}
+      </div>
+
+      <div className="grid min-w-0 items-start gap-4 sm:gap-5 @3xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-4 sm:gap-5">
+          {canViewLeads && <ProviderFollowUpReminders provider={{ kind: "professional", id: managed._id }} slug={managed.slug} />}
+          <ListingLeadActivity canView={canViewLeads} data={leads} href={leadsHref} locale={locale} />
+        </div>
+
+        <div className="grid min-w-0 gap-4 sm:gap-5">
+          <ProfileReadinessCard areaNames={areaNames} locale={locale} locationNames={locationNames} workspace={workspace} />
+          <ListingVerificationCard href={providerWorkspaceSectionHref(pathnames.workspaceProfessional(managed.slug), "verification")} status={managed.verificationStatus} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
+  workspace: ProfessionalWorkspace;
+  locale: AppLocale;
+  locationNames: string[];
+  areaNames: string[];
+}) {
+  const t = useTranslations("provider");
+  const { managed, professions, specialties, services, languages, locations, serviceAreas, contactMethods } = workspace;
+  const activeContacts = contactMethods.filter(({ status }) => status === "active");
+  const publicContacts = activeContacts.filter(({ isPublic }) => isPublic).length;
+  const hasIntro = Boolean(managed.headlineFr || managed.bioFr);
+  const checklist = professionalCompleteness({
+    hasProfile: hasIntro,
+    hasProfession: professions.length > 0,
+    hasSpecialty: specialties.length > 0,
+    hasService: services.length > 0,
+    hasContact: activeContacts.length > 0,
+    hasPlace: locations.length > 0 || serviceAreas.length > 0,
+  });
+  const summarizeNames = useOverviewNameSummary(locale);
+
+  const profession = professions.find(({ isPrimary }) => isPrimary) ?? professions[0];
+  const specialty = specialties.find(({ isPrimary }) => isPrimary) ?? specialties[0];
+  const placeSummary = summarizeNames([...new Set([...locationNames, ...areaNames])]);
+
+  const rows = {
+    profile: { section: "profile", detail: t(hasIntro ? "professionalOverview.introAdded" : "professionalOverview.addIntro") },
+    profession: { section: "profession", detail: profession ? catalogLabel(profession, locale) : t("professionalOverview.addProfession") },
+    specialty: { section: "profession", detail: specialty ? catalogLabel(specialty, locale) : t("professionalOverview.addSpecialty") },
+    services: { section: "services", detail: summarizeNames(services.map((service) => catalogLabel(service, locale))) ?? t("emptyServices") },
+    contact: {
+      section: "contacts",
+      detail: activeContacts.length ? t("listingOverview.contactSummary", { publicCount: publicContacts, privateCount: activeContacts.length - publicContacts }) : t("emptyContacts"),
+    },
+    place: { section: locations.length || !serviceAreas.length ? "locations" : "coverage", detail: placeSummary ?? t("professionalOverview.addPlace") },
+  } as const;
+
+  const items = checklist.map(({ id, done }) => ({
+    id,
+    done,
+    href: providerEditorHref("professional", managed.slug, rows[id].section),
+    label: t(`professionalChecklist.${id}`),
+    detail: rows[id].detail,
+  }));
+
+  return (
+    <ListingChecklistCard items={items} locale={locale}>
+      <h3 className="mt-4 border-t border-[#e6edeb] pt-4 text-sm font-semibold">{t("professionalOverview.practiceDetails")}</h3>
+      <ul className="-mx-2 mt-1 grid sm:grid-cols-2 sm:gap-x-4">
+        <li><OverviewRow href={providerEditorHref("professional", managed.slug, "languages")} label={t("nav.languages")} detail={summarizeNames(languages.map((language) => catalogLabel(language, locale))) ?? t("emptyLanguages")} /></li>
+        <li><OverviewRow href={providerEditorHref("professional", managed.slug, "locations")} label={t("nav.locations")} detail={summarizeNames(locationNames) ?? t("emptyLocations")} /></li>
+        <li><OverviewRow href={providerEditorHref("professional", managed.slug, "coverage")} label={t("nav.coverage")} detail={summarizeNames(areaNames) ?? t("emptyServiceAreas")} /></li>
+        <li><OverviewRow href={providerEditorHref("professional", managed.slug, "affiliations")} label={t("nav.affiliations")} /></li>
+      </ul>
+    </ListingChecklistCard>
+  );
+}
