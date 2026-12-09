@@ -372,7 +372,7 @@ describe("Professional lead authorization", () => {
     ).rejects.toThrow("access");
   });
 
-  it("keeps membership authoritative for an owner who is also an admin", async () => {
+  it("denies an admin even when a leftover owner membership exists", async () => {
     const t = createConvexTest(schema);
     const professionalId = await createProfessional(t, "owner-admin-pro");
     const admin = await createAdmin(t, "owner-admin@example.ma");
@@ -383,11 +383,13 @@ describe("Professional lead authorization", () => {
       "owner",
     );
     const leadId = await insertProfessionalLead(t, professionalId);
-    const detail = await admin.authenticated.query(
-      api.leads.queries.getProfessionalLead,
-      { professionalId, leadId, locale: "fr" },
-    );
-    expect(detail.id).toBe(leadId);
+    await expect(
+      admin.authenticated.query(api.leads.queries.getProfessionalLead, {
+        professionalId,
+        leadId,
+        locale: "fr",
+      }),
+    ).rejects.toThrow("access");
   });
 });
 
@@ -1237,12 +1239,12 @@ describe("Provider CRM authorization", () => {
     expect((await t.run((ctx) => ctx.db.get("leads", proLead)))?.status).toBe("new");
   });
 
-  it("authorizes an admin by membership and rejects lead IDs from other provider contexts", async () => {
+  it("rejects lead IDs from other provider contexts", async () => {
     const t = createConvexTest(schema);
     const owned = await createProfessional(t, "crm-owned");
     const unrelated = await createProfessional(t, "crm-unrelated");
     const company = await createCompany(t, "crm-unrelated-company");
-    const adminOwner = await createAdmin(t, "crm-member-admin@example.ma");
+    const adminOwner = await createUser(t, "crm-member-owner@example.ma");
     await addProfessionalMember(t, owned, adminOwner.countryUser._id, "owner");
     const provider = { kind: "professional", id: owned } as const;
     const leadIds = [
@@ -1943,7 +1945,7 @@ describe("Company Team permissions", () => {
     const staffMember = await addCompanyMember(t, companyId, admin.countryUser._id, "staff");
     await expect(admin.authenticated.mutation(api.companies.mutations.updateCompanyMember, {
       membershipId: staffMember, role: "manager",
-    })).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    })).rejects.toThrow("COMPANY_MEMBER_REQUIRED");
     await expect(admin.authenticated.query(api.leads.queries.getCompanyLead, {
       companyId, leadId, locale: "en",
     })).rejects.toThrow("FORBIDDEN");

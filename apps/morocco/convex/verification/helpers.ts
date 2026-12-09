@@ -5,10 +5,10 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { requirePermission } from "../authorization/helpers";
 import {
   requireCompanyOwner,
-  findCompanyMembership,
+  findActingCompanyMembership,
 } from "../companies/helpers";
 import {
-  findMembership,
+  findActingMembership,
   requireProfessionalOwner,
 } from "../professionals/helpers";
 import { requireActiveCountryUser } from "../users/helpers";
@@ -221,7 +221,7 @@ export async function canViewProfessionalVerification(
   professionalId: Id<"professionals">,
 ) {
   const countryUser = await requireActiveCountryUser(ctx);
-  const membership = await findMembership(ctx, professionalId, countryUser._id);
+  const membership = await findActingMembership(ctx, professionalId, countryUser._id);
   if (membership !== null && membership.status === "active") {
     return { countryUser, membership, isOwner: membership.role === "owner" };
   }
@@ -236,7 +236,7 @@ export async function canViewCompanyVerification(
   companyId: Id<"companies">,
 ) {
   const countryUser = await requireActiveCountryUser(ctx);
-  const membership = await findCompanyMembership(ctx, companyId, countryUser._id);
+  const membership = await findActingCompanyMembership(ctx, companyId, countryUser._id);
   if (membership !== null && membership.status === "active") {
     return { countryUser, membership, isOwner: membership.role === "owner" };
   }

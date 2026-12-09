@@ -7,6 +7,7 @@ import {
 import { ConvexError, v, type Infer } from "convex/values";
 
 import { query } from "../_generated/server";
+import { hasAdministrativeAccess } from "../authorization/accountSeparation";
 import { affiliationStatusValidator } from "../affiliations/validators";
 import { ADMIN_ACTIVITY_PERMISSIONS, type PermissionKey } from "../authorization/catalog";
 import { hasPermission, requireAnyPermission, requirePermission } from "../authorization/helpers";
@@ -501,6 +502,8 @@ export const getMyProfessionalMemberships = query({
   returns: v.array(membershipSummaryValidator),
   handler: async (ctx) => {
     const countryUser = await requireActiveCountryUser(ctx);
+    // Administrative accounts never act through a membership.
+    if (await hasAdministrativeAccess(ctx, countryUser._id)) return [];
     const memberships = await ctx.db
       .query("professionalMembers")
       .withIndex("by_user_and_status", (index) =>

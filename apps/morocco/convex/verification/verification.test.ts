@@ -291,7 +291,7 @@ describe("Professional and Company verification", () => {
     ).resolves.toBeNull();
   });
 
-  it("keeps QA-style owner capability membership-based when owner and admin access coexist", async () => {
+  it("denies owner capability while owner and admin access coexist", async () => {
     const t = createConvexTest(schema);
     await t.mutation(internal.authorization.seed.seedAuthorization, {});
     const { owner, professionalId } = await createProfessionalOwner(
@@ -304,13 +304,14 @@ describe("Professional and Company verification", () => {
       api.professionals.selfService.getProfessionalWorkspaceBySlug,
       { slug: "qa-nurse-step-9" },
     );
-    expect(providerWorkspace?.membershipRole).toBe("owner");
+    expect(providerWorkspace?.membershipRole ?? null).toBeNull();
 
-    const verificationWorkspace = await owner.authenticated.query(
-      api.verification.queries.getMyProfessionalVerification,
-      { professionalId },
-    );
-    expect(verificationWorkspace.isOwner).toBe(true);
+    await expect(
+      owner.authenticated.query(
+        api.verification.queries.getMyProfessionalVerification,
+        { professionalId },
+      ),
+    ).rejects.toThrow();
     await expect(
       owner.authenticated.query(
         api.verification.queries.getMyVerificationAdminAccess,
