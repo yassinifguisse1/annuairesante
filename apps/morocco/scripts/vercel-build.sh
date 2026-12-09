@@ -36,7 +36,14 @@ if [[ -n "$deploy_key" ]]; then
     fail "A ${vercel_env} build must not deploy to the Morocco production Convex deployment. Scope the production key to Production only."
   fi
 
-  exec pnpm exec convex deploy --cmd "pnpm build"
+  if [[ "$vercel_env" == "production" ]]; then
+    exec pnpm exec convex deploy --cmd "pnpm build"
+  fi
+
+  # The Morocco staging deployment is a Convex "prod"-type deployment, so
+  # convex deploy's own non-production-build check would reject it. The guard
+  # above already ensures this key is not the production deployment's.
+  exec pnpm exec convex deploy --check-build-environment disable --cmd "pnpm build"
 fi
 
 if [[ "$vercel_env" == "production" ]]; then
