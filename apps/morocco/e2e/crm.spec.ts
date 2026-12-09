@@ -133,7 +133,7 @@ for (const kind of ["professional", "company"] as const) {
     try {
       await signInAdmin(outsider);
       await outsider.goto(detail);
-      await expect(outsider.getByRole("heading", { name: "Access denied" })).toBeVisible();
+      await expect(outsider).toHaveURL("/en/espace/admin");
       await expect(outsider.getByRole("list", { name: "Activity timeline" })).toHaveCount(0);
 
       await outsider.goto("/en/espace/admin/leads");

@@ -36,12 +36,13 @@ async function createPlatformOwner(t: TestBackend) {
 }
 
 describe("Morocco administrative Team & Permissions", () => {
-  it("updates roles and direct grants, audits them, and removes only administrative access", async () => {
+  it("updates roles and direct grants, audits them, and removes administrative access", async () => {
     const t = createConvexTest(schema);
     const owner = await createPlatformOwner(t);
     const worker = await createAccount(t, "worker@example.test");
-    const { companyId } = await worker.client.mutation(api.companies.selfService.createMyCompanyProfile, {
-      slug: "worker-clinic", displayName: "Worker clinic",
+    const provider = await createAccount(t, "provider@example.test");
+    const { companyId } = await provider.client.mutation(api.companies.selfService.createMyCompanyProfile, {
+      slug: "provider-clinic", displayName: "Provider clinic",
     });
     await expect(owner.client.query(api.leads.queries.listCompanyLeads, {
       companyId, locale: "en", paginationOpts: { numItems: 10, cursor: null },
@@ -79,7 +80,9 @@ describe("Morocco administrative Team & Permissions", () => {
     expect((await owner.client.query(accessQueries.listTeam, {})).members.map(({ countryUserId }) => countryUserId)).toContain(worker.id);
     await owner.client.mutation(admin.updateTeamMemberAccess, { countryUserId: worker.id, expected: directOnly, access: emptyAccess });
     await expect(worker.client.query(accessQueries.getMyAdminAccess, {})).rejects.toThrow("FORBIDDEN");
-    expect(await worker.client.query(api.workspace.queries.getMyProviderActivities, {})).toMatchObject([{ companyId, role: "owner" }]);
+    await expect(worker.client.mutation(api.companies.selfService.createMyCompanyProfile, {
+      slug: "worker-clinic", displayName: "Worker clinic",
+    })).resolves.toMatchObject({ membershipRole: "owner" });
     expect((await owner.client.query(accessQueries.listTeam, {})).members.map(({ countryUserId }) => countryUserId)).not.toContain(worker.id);
     const audit = await owner.client.query(accessQueries.listAuditEvents, { paginationOpts: { numItems: 10, cursor: null } });
     expect(audit.page.map(({ action }) => action)).toEqual(expect.arrayContaining(["role.granted", "permission.granted", "role.revoked", "permission.revoked"]));

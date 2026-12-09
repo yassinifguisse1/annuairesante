@@ -63,12 +63,11 @@ describe("Company Overview Leads", () => {
     state.useQuery.mockReset();
   });
 
-  it("opens the selected company's new leads for a manager with administrative access", () => {
+  it("opens the selected company's new leads for a manager", () => {
     state.activities = buildAccountNavigation({
       activities: [{
         type: "company", membershipId: "m1", slug: "test-company", displayName: "Test Company", role: "manager",
       }],
-      hasAdminAccess: true,
     }).activities;
     state.useQuery.mockReturnValue({
       newLeads: { count: 1, capped: false },
@@ -88,12 +87,11 @@ describe("Company Overview Leads", () => {
     }, "skip"]);
   });
 
-  it("keeps leads private from an administrator who manages a different company", () => {
+  it("keeps leads private from a member who manages a different company", () => {
     state.activities = buildAccountNavigation({
       activities: [{
         type: "company", membershipId: "m2", slug: "another-company", displayName: "Another Company", role: "owner",
       }],
-      hasAdminAccess: true,
     }).activities;
 
     const html = renderOverview();

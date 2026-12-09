@@ -1,29 +1,52 @@
 "use client";
 
+import { useQuery } from "convex/react";
 import { ArrowUpRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
+import { api } from "@/convex/_generated/api";
 import { Link } from "@/i18n/navigation";
 import { isSupportedLocale } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
+import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 import { useHydrated } from "@/lib/use-hydrated";
 import { buildAddActivityHref } from "@/lib/safe-return-to";
 
-export function AddActivityLink({
+type AddActivityLinkProps = {
+  className?: string | undefined;
+  fullWidth?: boolean;
+};
+
+/** Hidden for administrative accounts, which cannot manage a listing. */
+export function AddActivityLink(props: AddActivityLinkProps) {
+  return useIsConvexConfigured()
+    ? <ConfiguredAddActivityLink {...props} />
+    : <ActivityLink {...props} isAuthenticated={false} />;
+}
+
+function ConfiguredAddActivityLink(props: AddActivityLinkProps) {
+  const { isAuthenticated, isLoading } = useResolvedConvexAuth();
+  const { isSigningOut } = useAuthTransition();
+  const hydrated = useHydrated();
+  const accountContext = useQuery(
+    api.workspace.queries.getMyAccountContext,
+    shouldSubscribeToPrivateQuery({ isAuthenticated, isAuthLoading: isLoading, isSigningOut }) ? {} : "skip",
+  );
+  if (hydrated && accountContext?.hasAdminAccess) return null;
+  return <ActivityLink {...props} isAuthenticated={hydrated && isAuthenticated} />;
+}
+
+function ActivityLink({
   className,
   fullWidth = false,
-}: {
-  className?: string;
-  fullWidth?: boolean;
-}) {
+  isAuthenticated,
+}: AddActivityLinkProps & { isAuthenticated: boolean }) {
   const t = useTranslations("navigation");
   const localeValue = useLocale();
   const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
-  const isConfigured = useIsConvexConfigured();
-  const { isAuthenticated } = useResolvedConvexAuth();
-  const hydrated = useHydrated();
 
   return (
     <Link
@@ -34,7 +57,7 @@ export function AddActivityLink({
       )}
       href={buildAddActivityHref({
         locale,
-        isAuthenticated: hydrated && isConfigured && isAuthenticated,
+        isAuthenticated,
       })}
     >
       {t("addActivity")}

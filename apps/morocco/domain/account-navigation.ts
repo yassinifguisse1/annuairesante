@@ -4,10 +4,9 @@ import { pathnames } from "../routing/pathnames.ts";
  * Navigation model for the universal account dashboard sidebar.
  *
  * This is pure data: it maps the current account state to the links the sidebar
- * renders. It carries no authorization — `showAdministration` is a visibility
- * hint mirroring `getMyAccountContext().hasAdminAccess`; every admin route keeps
- * its own server-side permission checks. Discover links point at the real public
- * discovery hubs, never invented URLs.
+ * renders. It carries no authorization. Administrative accounts never reach it:
+ * they use only the Administrative Workspace. Discover links point at the real
+ * public discovery hubs, never invented URLs.
  */
 export type AccountNavItem = {
   key: string;
@@ -35,8 +34,6 @@ export type AccountNavModel = {
   activities: AccountNavActivityItem[];
   landingHref: string;
   addActivityHref: string;
-  showAdministration: boolean;
-  administrationHref: string;
 };
 
 type ActivityInput = {
@@ -117,7 +114,6 @@ export function providerActivityEntryHref(activity: AccountNavActivityItem) {
 
 export function buildAccountNavigation(options: {
   activities: readonly ActivityInput[];
-  hasAdminAccess: boolean;
 }): AccountNavModel {
   const activities = options.activities
     .filter(({ role, type }) => canManageProviderActivity(role) || (type === "company" && role === "sales"))
@@ -165,9 +161,14 @@ export function buildAccountNavigation(options: {
     activities,
     landingHref: landingActivity ? providerActivityEntryHref(landingActivity) : pathnames.workspaceAccount,
     addActivityHref: pathnames.workspaceOnboarding,
-    showAdministration: options.hasAdminAccess,
-    administrationHref: pathnames.workspace.admin,
   };
+}
+
+/** Where an administrative account goes when it opens an account route. */
+export function resolveAdministrativeAccountRoute(pathname: string): string {
+  return pathname.replace(/\/$/, "") === pathnames.workspaceAccount
+    ? pathnames.workspaceAdminAccount
+    : pathnames.workspace.admin;
 }
 
 /**

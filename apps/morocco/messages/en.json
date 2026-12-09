@@ -15,7 +15,6 @@
     "mainNav": "Main Navigation",
     "openMenu": "Open Main Menu",
     "myWorkspace": "My workspace",
-    "providerWorkspace": "My provider workspace",
     "accountSettings": "Account settings",
     "accountMenu": "Account",
     "accountNavigation": "Account navigation",
@@ -324,7 +323,8 @@
       "manageCompanyMembers": "Manage Company memberships",
       "manageAffiliations": "Manage affiliations",
       "reviewClaims": "Review ownership claims"
-    }
+    },
+    "providerAccount": "This account manages a Professional or Company. Use a separate account for administration."
   },
   "companyInvitation": {
     "invite": "Invite member",
@@ -373,7 +373,8 @@
     "accept": "Accept invitation",
     "switchAccount": "Switch accounts",
     "joined": "You’ve joined the Company team.",
-    "openWorkspace": "Open workspace"
+    "openWorkspace": "Open workspace",
+    "adminAccount": "You are signed in with an administrative account, which cannot join a company team. Sign in with another account."
   },
   "auth": {
     "metaTitle": "Sign In | Annuaire Santé Morocco",
@@ -1817,7 +1818,8 @@
       "status": "The current status does not allow this action.",
       "unavailable": "The published listing is no longer available.",
       "inactive": "The claimant account must be active.",
-      "generic": "The action failed. Check the information and try again."
+      "generic": "The action failed. Check the information and try again.",
+      "adminAccount": "An administrative account cannot own a Professional or Company."
     },
     "admin": {
       "metaTitle": "Claims | Annuaire Santé Administration",
@@ -1886,7 +1888,8 @@
         "status": "The current status does not allow this action.",
         "unavailable": "The published listing is no longer available.",
         "inactive": "The claimant account must be active.",
-        "generic": "The action failed. Check the status and try again."
+        "generic": "The action failed. Check the status and try again.",
+        "adminAccount": "The claimant has an administrative account, which cannot own a listing."
       },
       "intro": "Review ownership requests for existing listings. Confirm the claimant’s identity or authority before granting access.",
       "queueSelection": "{type} · {status}",
@@ -2583,7 +2586,8 @@
       "forbidden": "You are not allowed to perform this action.",
       "affiliationExists": "This relationship already exists. Use its available action instead.",
       "affiliationUnclaimed": "This listing currently has no account able to respond.",
-      "affiliationUnavailable": "This profile cannot receive affiliation requests."
+      "affiliationUnavailable": "This profile cannot receive affiliation requests.",
+      "adminAccount": "An administrative account cannot manage a Professional or Company."
     }
   },
   "leadForm": {

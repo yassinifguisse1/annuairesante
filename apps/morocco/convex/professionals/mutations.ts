@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
 import { mutation } from "../_generated/server";
+import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import {
   MAXIMUM_BIO_LENGTH,
   MAXIMUM_HEADLINE_LENGTH,
@@ -230,6 +231,7 @@ export const assignProfessionalMember = mutation({
         "The membership target must be an active Morocco Country User.",
       );
     }
+    await assertCanHoldProviderMembership(ctx, countryUser._id);
 
     const existing = await findMembership(
       ctx,

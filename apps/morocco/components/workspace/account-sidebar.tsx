@@ -1,13 +1,11 @@
 "use client";
 
-import { useQuery } from "convex/react";
 import { BriefcaseBusiness, Building2, Check, ChevronDown, ChevronRight, Compass, Inbox, LayoutDashboard, LoaderCircle, LogOut, Menu, Plus, ShieldCheck, Stethoscope, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
-import { api } from "@/convex/_generated/api";
 import {
   isAccountNavItemActive,
   providerActivityEntryHref,
@@ -194,21 +192,6 @@ export function AccountSidebar({
   const profileActive = isAccountNavItemActive(currentPath, { href: pathnames.workspaceAccount });
   const personalProfileActive = profileActive && !activityRoute;
   const isAddingActivity = isAccountNavItemActive(currentPath, { href: model.addActivityHref });
-  const adminWorkspace = useQuery(
-    activityRoute?.type === "company" ? api.companies.selfService.getCompanyWorkspaceBySlug : api.professionals.selfService.getProfessionalWorkspaceBySlug,
-    model.showAdministration && activityRoute && !selectedActivity && (profileActive || currentPath === activityRoute.href)
-      ? { slug: activityRoute.slug }
-      : "skip",
-  );
-  const adminActivity = adminWorkspace && activityRoute ? {
-    ...activityRoute,
-    key: activityRoute.href,
-    label: adminWorkspace.managed.displayName,
-    canManageListing: true,
-    canViewLeads: false,
-  } : undefined;
-  const selected = selectedActivity ?? adminActivity;
-
   const attachMobileMenu = useCallback((node: HTMLElement | null) => {
     if (!node) return;
     const menu = node;
@@ -242,11 +225,11 @@ export function AccountSidebar({
   return (
     <div className="flex min-h-full flex-col gap-3">
       <ActivitySwitcher
-        activities={adminActivity ? [...model.activities, adminActivity] : model.activities}
+        activities={model.activities}
         addHref={model.addActivityHref}
         isAccountPage={profileActive}
         isAdding={isAddingActivity}
-        selected={selected}
+        selected={selectedActivity}
       />
       <button
         aria-controls={menuId}
@@ -267,7 +250,7 @@ export function AccountSidebar({
         ref={mobileOpen ? attachMobileMenu : null}
       >
         <div className="grid gap-3">
-          {selected ? <ActivityNavigation activity={selected} currentPath={currentPath} key={selected.href} section={section} /> : null}
+          {selectedActivity ? <ActivityNavigation activity={selectedActivity} currentPath={currentPath} key={selectedActivity.href} section={section} /> : null}
 
           <SidebarGroup
             active={model.discover.some((item) => isAccountNavItemActive(currentPath, item))}
@@ -284,20 +267,6 @@ export function AccountSidebar({
               </li>
             ))}
           </SidebarGroup>
-
-          {model.showAdministration ? (
-            <div className="grid gap-1">
-              <SidebarLink
-                active={isAccountNavItemActive(currentPath, {
-                  href: model.administrationHref,
-                })}
-                href={model.administrationHref}
-                label={nav("administration")}
-              >
-                <ShieldCheck aria-hidden="true" className="shrink-0" size={15} strokeWidth={2} />
-              </SidebarLink>
-            </div>
-          ) : null}
         </div>
 
         <div className="mt-auto grid gap-2 border-t border-white/15 pt-4">

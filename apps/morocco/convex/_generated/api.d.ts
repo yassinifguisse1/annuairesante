@@ -14,6 +14,7 @@ import type * as affiliations_mutations from "../affiliations/mutations.js";
 import type * as affiliations_queries from "../affiliations/queries.js";
 import type * as affiliations_validators from "../affiliations/validators.js";
 import type * as auth from "../auth.js";
+import type * as authorization_accountSeparation from "../authorization/accountSeparation.js";
 import type * as authorization_admin from "../authorization/admin.js";
 import type * as authorization_catalog from "../authorization/catalog.js";
 import type * as authorization_helpers from "../authorization/helpers.js";
@@ -125,6 +126,7 @@ declare const fullApi: ApiFromModules<{
   "affiliations/queries": typeof affiliations_queries;
   "affiliations/validators": typeof affiliations_validators;
   auth: typeof auth;
+  "authorization/accountSeparation": typeof authorization_accountSeparation;
   "authorization/admin": typeof authorization_admin;
   "authorization/catalog": typeof authorization_catalog;
   "authorization/helpers": typeof authorization_helpers;

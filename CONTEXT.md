@@ -61,7 +61,7 @@ An authenticated person with an active Country User record. They may permanently
 _Avoid_: Visitor role assignment, forced Provider Onboarding, provider account type
 
 **Provider Member**:
-An active Country User with one or more entity-scoped Professional Member or Company Member relationships. A Provider Member may manage Professionals and Companies simultaneously and may independently have administrative permissions.
+An active Country User with one or more entity-scoped Professional Member or Company Member relationships. A Provider Member may manage Professionals and Companies simultaneously. An account with effective administrative access cannot be a Provider Member.
 _Avoid_: Global professional/company user role, exclusive provider type, inferred admin access
 
 **Professional Profile**:
@@ -233,23 +233,23 @@ The authenticated Morocco area under `/{locale}/espace` where every active Count
 _Avoid_: SaaS admin template, countryUsers.type, merging Professional and Company into one providers table
 
 **Account Workspace**:
-The universal authenticated account hub at `/{locale}/espace`. It renders one personal dashboard for every authenticated account and always shows a personal account section (name, account email, account settings). It composes independent capabilities: an authorized Country User sees an Administration entry point, while Professional and Company activities continue to come only from active entity memberships. An Authenticated Visitor with 0 Professional memberships, 0 Company memberships, and 0 admin permissions is a complete, permanent account state that sees an account-ready dashboard, not an "empty" or incomplete one; adding a Provider activity stays optional and Claim remains a separate entry point. Manually opening it is always valid, including for an administrator with no provider activity.
-_Avoid_: Admin account type, forced Admin redirect from `/espace`, forcing a Professional/Company choice at registration, empty-account framing for visitors, hiding provider onboarding from administrators
+The universal authenticated account hub at `/{locale}/espace`. It renders one personal dashboard for every authenticated account and always shows a personal account section (name, account email, account settings). Professional and Company activities come only from active entity memberships. An account with effective administrative access does not use it and is sent to the Administrative Workspace. An Authenticated Visitor with 0 Professional memberships, 0 Company memberships, and 0 admin permissions is a complete, permanent account state that sees an account-ready dashboard, not an "empty" or incomplete one; adding a Provider activity stays optional and Claim remains a separate entry point.
+_Avoid_: Stored Admin account type, forcing a Professional/Company choice at registration, empty-account framing for visitors, Provider activities or onboarding for administrators
 
 **Administrative Workspace**:
-The separately protected Morocco administration area at `/{locale}/espace/admin`. Visibility in the Account Workspace is derived from effective administrative permissions, but every Administrative Workspace route still enforces authorization server-side.
+The separately protected Morocco administration area at `/{locale}/espace/admin`. It is the only signed-in workspace of an account with effective administrative access, including its personal settings at `/{locale}/espace/admin/compte`. Every Administrative Workspace route enforces authorization server-side.
 _Avoid_: Client-side role checks, navbar visibility as authorization, platform_owner-only detection
 
 **Administrative Team**:
-Morocco Country Users with an administrative role or direct administrative permission. Active Platform Owners manage the team’s delegable roles and permissions in Team & Permissions. They can identify an already registered teammate by the account reference shown in that teammate’s Personal Account Settings. Clearing the team grants removes administrative access while the Country User’s Provider memberships continue to govern Provider Workspace access.
+Morocco Country Users with an administrative role or direct administrative permission. Active Platform Owners manage the team’s delegable roles and permissions in Team & Permissions. They can identify an already registered teammate by the account reference shown in that teammate’s Personal Account Settings. Administrative access and an active Professional or Company membership are mutually exclusive: neither can be granted while the other is held. Clearing the team grants removes administrative access, after which the Country User may hold memberships.
 _Avoid_: Global administrative accounts, email lookup as proof of identity, Admin access to private Provider CRM data
 
 **Personal Account Settings**:
-The private preferences area at `/{locale}/espace/compte` for the current Country User’s display name and preferred language. It belongs to the personal account regardless of any optional provider membership or administrative permission; `/connexion` is reserved for authentication.
+The private preferences area at `/{locale}/espace/compte` for the current Country User’s display name and preferred language. It belongs to the personal account regardless of any optional provider membership. An account with effective administrative access uses the same settings at `/{locale}/espace/admin/compte`; `/connexion` is reserved for authentication.
 _Avoid_: Settings on the authentication page, another profile identity, provider membership required for preferences
 
 **Default Authenticated Destination**:
-The capability-aware destination after sign-in or when a signed-in user opens the sign-in page. An account with effective administrative access opens `/{locale}/espace/admin`. Other accounts open `/{locale}/espace`. An authorized explicit `returnTo` takes precedence.
+The capability-aware destination after sign-in or when a signed-in user opens the sign-in page. An account with effective administrative access opens `/{locale}/espace/admin`. Other accounts open `/{locale}/espace`. An authorized explicit `returnTo` takes precedence, but an administrative account is never sent to an account or Provider Workspace route.
 _Avoid_: Persisted account mode, redirect loop from `/espace`, external return URL
 
 **Provider Onboarding**:

@@ -12,6 +12,7 @@ const CLAIM_ERROR_KEYS = {
   INVALID_CLAIM_STATUS_TRANSITION: "errors.status",
   CLAIM_TARGET_UNAVAILABLE: "errors.unavailable",
   CLAIMANT_INACTIVE: "errors.inactive",
+  ADMIN_ACCOUNT_CANNOT_HOLD_MEMBERSHIP: "errors.adminAccount",
 } as const;
 
 export type ClaimErrorKey =

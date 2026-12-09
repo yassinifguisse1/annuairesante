@@ -1,6 +1,9 @@
 import { isValidSlug } from "@annuaire-sante/seo/slug";
 
-import { resolveProviderEditorSection } from "../../domain/account-navigation.ts";
+import {
+  resolveAdministrativeAccountRoute,
+  resolveProviderEditorSection,
+} from "../../domain/account-navigation.ts";
 import { pathnames } from "../../routing/pathnames.ts";
 
 export const postLoginLocales = ["fr", "ar", "en"] as const;
@@ -110,6 +113,15 @@ function isAccountSettingsPath(localizedPath: string): boolean {
     relative === pathnames.workspaceAccount ||
     relative === `${pathnames.workspaceAccount}/`
   );
+}
+
+/**
+ * Administrative accounts use only the Administrative Workspace. Personal
+ * settings open inside it; every other account path opens its overview.
+ */
+export function resolveAdministrativeAccountPath(localizedPath: string): string {
+  const [, locale = "fr"] = localizedPath.split("/");
+  return `/${locale}${resolveAdministrativeAccountRoute(localeRelativePathname(localizedPath))}`;
 }
 
 function matchesSection(path: string, section: string): boolean {

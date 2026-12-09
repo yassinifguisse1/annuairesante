@@ -111,7 +111,8 @@ Open **Team & Permissions** from the Morocco Administration sidebar as a
 Platform Owner. Use **Add team member** and enter the teammate’s account
 reference from **Account Settings**. Select the administrative roles and
 direct permissions, then save. The member view shows effective permissions
-from both sources. Clearing and saving the grants removes Administration
+from both sources. An account with an active Professional or Company membership
+cannot receive grants. Clearing and saving the grants removes Administration
 access for that account. Administrative invitation email delivery is deferred.
 
 ## Administration Lead Oversight and directory catalogs
@@ -175,8 +176,8 @@ Locales: `fr` (LTR), `ar` (RTL), `en` (LTR). Every workspace string exists in al
 ## Universal account dashboard
 
 `/{locale}/espace` is the single personal dashboard for every authenticated
-account. It renders the same composition for an Authenticated Visitor, a
-Provider member, an administrator, or any combination.
+account without administrative access. It renders the same composition for an
+Authenticated Visitor and a Provider member.
 
 **Authenticated Visitor / Client is a complete, permanent account state.** A
 `countryUser` may permanently have **0 Professional memberships, 0 Company
@@ -193,8 +194,8 @@ are entities/memberships, never account types** — there is no `accountType`,
 
 The account workspace at `/espace` opens the first manageable Professional
 or Company activity, or personal settings when the account has no manageable
-activities. The account sidebar links to claims, public discovery, adding or
-switching activities, and Administration when the user has access.
+activities. The account sidebar links to claims, public discovery, and
+adding or switching activities.
 
 The account route group shares `account-workspace-shell.tsx` across personal
 settings, claims, onboarding, Provider workspaces, and Leads. The shell builds
@@ -245,16 +246,22 @@ memberships and effective administrative permissions: `hasAdminAccess`,
 After sign-in, or when a signed-in user opens the sign-in page, effective
 administrative access selects `/{locale}/espace/admin`. Visitors and
 provider-only members open the universal `/{locale}/espace` account hub. An
-authorized explicit `returnTo` takes precedence. The account hub remains
-available through direct navigation.
+authorized explicit `returnTo` takes precedence.
 
-The account hub shows an Administration card only when `hasAdminAccess` is
-true, followed by the existing provider activities or onboarding state. The
-account menu places **Administration** first for authorized users and **My
-workspace** first for other accounts. The Admin sidebar profile menu offers
-**Account settings** and **Sign out**. Both menus offer **My provider workspace**
-for authorized administrators with active Professional or Company memberships.
-Admin routes enforce access server-side using effective permissions.
+Effective administrative access and an active Professional or Company
+membership are mutually exclusive. `convex/authorization/accountSeparation.ts`
+enforces this in both directions: profile creation, member assignment and
+reactivation, Company invitations, and Claims reject administrative accounts
+(`ADMIN_ACCOUNT_CANNOT_HOLD_MEMBERSHIP`), and administrative role, permission,
+and ownership grants reject accounts with an active membership
+(`PROVIDER_ACCOUNT_CANNOT_BE_ADMIN`).
+
+An administrator uses only `/{locale}/espace/admin`. Their account menus offer
+**Administration**, **Account settings** (`/{locale}/espace/admin/compte`), and
+**Sign out**. Every other `/espace` route opens Administration, and the navbar
+hides **Ajouter mon activité**. Accounts that held both before this rule see no
+Provider activities until their administrative access is cleared. Admin routes
+enforce access server-side using effective permissions.
 
 Admin remains responsible for publication, suspension, moderation, and exceptional support. Professional publication has a minimal Admin moderation queue at `/{locale}/espace/admin/professionnels` for users with `professionals.publish`. Other admin create/publish mutations remain available as operator capabilities where no UI exists yet.
 

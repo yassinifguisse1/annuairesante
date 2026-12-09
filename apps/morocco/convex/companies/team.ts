@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
 import { mutation, query } from "../_generated/server";
+import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   MAXIMUM_COMPANY_MEMBERS,
@@ -95,6 +96,9 @@ export const updateCompanyTeamMember = mutation({
       const account = await ctx.db.get("countryUsers", membership.countryUserId);
       if (account?.status !== "active") {
         companyError("COMPANY_MEMBER_ACCOUNT_NOT_FOUND", "An active member account is required.");
+      }
+      if (membership.status !== "active") {
+        await assertCanHoldProviderMembership(ctx, membership.countryUserId);
       }
     }
     await assertNotRemovingLastCompanyOwner(ctx, companyId, membership, role, status);

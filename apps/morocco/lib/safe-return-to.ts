@@ -7,6 +7,7 @@ import { pathnames } from "../routing/pathnames.ts";
 import {
   classifyPostLoginReturnTo,
   getAccountEditorReturnTo,
+  resolveAdministrativeAccountPath,
   resolveDefaultAuthenticatedDestination as resolveCapabilityDestination,
   sanitizeExplicitReturnTo,
   shouldCaptureAutomaticReturnTo,
@@ -60,12 +61,17 @@ export function resolveAuthenticatedDestination(options: {
   hasAdminAccess: boolean;
 }): string {
   const classified = classifyPostLoginReturnTo(options.requestedReturnTo);
+  if (classified.kind === "public" || classified.kind === "admin") {
+    return classified.path;
+  }
+  if (classified.kind === "workspace") {
+    return options.hasAdminAccess
+      ? resolveAdministrativeAccountPath(classified.path)
+      : classified.path;
+  }
   if (
-    classified.kind === "public" ||
-    classified.kind === "workspace" ||
-    classified.kind === "professional" ||
-    classified.kind === "company" ||
-    classified.kind === "admin"
+    !options.hasAdminAccess &&
+    (classified.kind === "professional" || classified.kind === "company")
   ) {
     return classified.path;
   }

@@ -1,9 +1,7 @@
 "use client";
 
-import { useQuery } from "convex/react";
 import {
   Activity,
-  BriefcaseBusiness,
   Building2,
   ChevronDown,
   ClipboardCheck,
@@ -22,13 +20,10 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
 import { workspaceFixedSidebarClassName, workspaceSidebarSurfaceClassName } from "@/components/workspace/workspace-styles";
-import { api } from "@/convex/_generated/api";
 import type { AdminNavigationItem } from "@/domain/admin-navigation";
 import { Link, usePathname } from "@/i18n/navigation";
-import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 import { attachNavigationDisclosure } from "@/lib/navigation-disclosure";
 import { cn } from "@/lib/utils";
 import { pathnames } from "@/routing/pathnames";
@@ -62,11 +57,7 @@ export function AdminSidebar({
   const nav = useTranslations("navigation");
   const auth = useTranslations("auth");
   const pathname = usePathname();
-  const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { signOut, isSigningOut } = useSignOutWithoutReturnTo();
-  const canLoadAccount = shouldSubscribeToPrivateQuery({ isAuthenticated, isAuthLoading: isLoading, isSigningOut });
-  const accountContext = useQuery(api.workspace.queries.getMyAccountContext, canLoadAccount ? {} : "skip");
-  const hasProviderActivities = (accountContext?.providerActivityCount ?? 0) > 0;
 
   function navigation() {
     return (
@@ -117,16 +108,14 @@ export function AdminSidebar({
           <ChevronDown aria-hidden="true" className="shrink-0 group-open/profile:rotate-180" size={16} />
         </summary>
         <div className="mt-1 grid gap-1">
-          <Link className={profileLinkClass} href={pathnames.workspaceAccount}>
+          <Link
+            aria-current={pathname === pathnames.workspaceAdminAccount ? "page" : undefined}
+            className={profileLinkClass}
+            href={pathnames.workspaceAdminAccount}
+          >
             <Settings aria-hidden="true" className="shrink-0" size={17} />
             {nav("accountSettings")}
           </Link>
-          {hasProviderActivities && (
-            <Link className={profileLinkClass} href={pathnames.workspaceHome}>
-              <BriefcaseBusiness aria-hidden="true" className="shrink-0" size={17} />
-              {nav("providerWorkspace")}
-            </Link>
-          )}
           <button
             aria-busy={isSigningOut || undefined}
             className={cn(profileLinkClass, "disabled:cursor-not-allowed disabled:opacity-60")}

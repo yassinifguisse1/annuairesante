@@ -169,6 +169,7 @@ function buildSettingsTabs({
 export function AccountSettings() {
   const t = useTranslations("account");
   const {
+    currentUser,
     activities,
     landingHref,
     selectedActivity,
@@ -204,14 +205,7 @@ export function AccountSettings() {
           {t("backToWorkspace")}
         </Link>
       )}
-      <header className="grid gap-2 border-s-4 border-[#15857a] py-1 ps-4 sm:ps-5">
-        <h1 className="ltr:font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(1.85rem,4vw,2.6rem)] leading-tight font-semibold text-[#142d32] ltr:tracking-tight">
-          {t("settingsTitle")}
-        </h1>
-        <p className="text-sm leading-6 text-[#50676b]">
-          {t(scopeDescriptions[activeScope])}
-        </p>
-      </header>
+      <AccountSettingsHeader description={t(scopeDescriptions[activeScope])} />
 
       {tabs.length > 1 && (
         <nav
@@ -245,9 +239,21 @@ export function AccountSettings() {
           options={options}
         />
       ) : (
-        <PersonalAccountSettings />
+        <PersonalAccountSettings currentUser={currentUser} />
       )}
     </div>
+  );
+}
+
+export function AccountSettingsHeader({ description }: Readonly<{ description: string }>) {
+  const t = useTranslations("account");
+  return (
+    <header className="grid gap-2 border-s-4 border-[#15857a] py-1 ps-4 sm:ps-5">
+      <h1 className="ltr:font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(1.85rem,4vw,2.6rem)] leading-tight font-semibold text-[#142d32] ltr:tracking-tight">
+        {t("settingsTitle")}
+      </h1>
+      <p className="text-sm leading-6 text-[#50676b]">{description}</p>
+    </header>
   );
 }
 
@@ -392,12 +398,13 @@ function ProviderSettingsEditor({
   );
 }
 
-function PersonalAccountSettings() {
+export function PersonalAccountSettings({ currentUser }: Readonly<{
+  currentUser: AccountWorkspaceData["currentUser"];
+}>) {
   const t = useTranslations("account");
   const auth = useTranslations("auth");
   const team = useTranslations("adminTeam");
   const provider = useTranslations("provider");
-  const { currentUser } = useAccountWorkspace();
   const updatePreferences = useMutation(api.users.mutations.updateMyPreferences);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState("");

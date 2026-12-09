@@ -259,7 +259,7 @@ describe("authorized post-login destination", () => {
     const professionalPath = "/en/espace/compte?professional=atlas-practitioner&section=profession";
     await expect(resolveDestination(member, companyPath)).resolves.toEqual({ destination: companyPath });
     await expect(resolveDestination(member, professionalPath)).resolves.toEqual({ destination: professionalPath });
-    await expect(resolveDestination(manager, companyPath)).resolves.toEqual({ destination: companyPath });
+    await expect(resolveDestination(manager, companyPath)).resolves.toEqual({ destination: "/en/espace/admin" });
     await expect(resolveDestination(manager, professionalPath)).resolves.toEqual({ destination: "/en/espace/admin" });
     await expect(resolveDestination(reviewer, companyPath)).resolves.toEqual({ destination: "/en/espace/admin" });
   });
@@ -293,31 +293,32 @@ describe("authorized post-login destination", () => {
     ).resolves.toEqual({ destination: "/en/espace/admin" });
   });
 
-  it("defaults an administrator with provider activities to Admin and honors authorized links", async () => {
+  it("keeps administrators inside the Administrative Workspace, including legacy mixed accounts", async () => {
     const t = createConvexTest(schema);
     await t.mutation(internal.authorization.seed.seedAuthorization, {});
     const mixed = await createUser(t, "mixed@example.ma");
-    await assignRole(t, mixed.countryUser._id, "country_admin");
     await mixed.authenticated.mutation(
       api.professionals.selfService.createMyProfessionalProfile,
       { displayName: "Dr Mixed", slug: "dr-mixed" },
     );
-    await mixed.authenticated.mutation(
-      api.companies.selfService.createMyCompanyProfile,
-      { displayName: "Mixed Company", slug: "mixed-company" },
-    );
+    await assignRole(t, mixed.countryUser._id, "country_admin");
 
-    await expect(resolveDestination(mixed, null)).resolves.toEqual({
-      destination: "/en/espace/admin",
-    });
-    await expect(resolveDestination(mixed, null, "ar")).resolves.toEqual({
-      destination: "/ar/espace/admin",
-    });
+    for (const [requested, destination] of [
+      [null, "/ar/espace/admin"],
+      ["/fr/espace", "/fr/espace/admin"],
+      ["/fr/espace/onboarding", "/fr/espace/admin"],
+      ["/fr/espace/revendications", "/fr/espace/admin"],
+      ["/fr/espace/compte", "/fr/espace/admin/compte"],
+      ["/fr/espace/compte?professional=dr-mixed&section=profession", "/ar/espace/admin"],
+      ["/en/espace/professionnel/dr-mixed", "/ar/espace/admin"],
+      ["/en/espace/professionnel/dr-mixed/leads", "/ar/espace/admin"],
+      ["/en/professionnel/dr-mixed", "/en/professionnel/dr-mixed"],
+    ] as const) {
+      await expect(resolveDestination(mixed, requested, "ar")).resolves.toEqual({ destination });
+    }
     await expect(
-      resolveDestination(mixed, "/en/espace/entreprise/missing-company"),
-    ).resolves.toEqual({ destination: "/en/espace/admin" });
-    await expect(resolveDestination(mixed, "/fr/espace/compte")).resolves.toEqual({ destination: "/fr/espace/compte" });
-    await expect(resolveDestination(mixed, "/en/espace/professionnel/dr-mixed")).resolves.toEqual({ destination: "/en/espace/professionnel/dr-mixed" });
+      mixed.authenticated.query(api.workspace.queries.getMyProviderActivities, {}),
+    ).resolves.toEqual([]);
   });
 
   it("preserves safe public returnTo and rejects open redirects", async () => {
