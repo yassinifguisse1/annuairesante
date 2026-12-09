@@ -530,6 +530,33 @@ export default defineSchema({
     .index("by_request", ["requestId"])
     .index("by_storage", ["storageId"]),
 
+  // One row per verification upload URL minted. Rate-limits minting per
+  // account, ties an uploaded blob to the account that asked for the URL,
+  // and lets the scheduled sweep recognise unattached verification uploads.
+  verificationUploadGrants: defineTable({
+    countryUserId: v.id("countryUsers"),
+    target: v.union(
+      v.object({
+        kind: v.literal("professional"),
+        requestId: v.id("professionalVerificationRequests"),
+      }),
+      v.object({
+        kind: v.literal("company"),
+        requestId: v.id("companyVerificationRequests"),
+      }),
+    ),
+    createdAt: v.number(),
+    consumedStorageId: v.optional(v.id("_storage")),
+  })
+    .index("by_user_and_created", ["countryUserId", "createdAt"])
+    .index("by_created", ["createdAt"]),
+
+  verificationUploadSweepState: defineTable({
+    key: v.literal("unattachedUploads"),
+    watermark: v.number(),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
+
   professionalVerificationEvents: defineTable(
     professionalVerificationEventFieldsValidator.fields,
   )
