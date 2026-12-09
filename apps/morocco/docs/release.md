@@ -66,15 +66,23 @@ and removed right after (see the [README](../README.md#internal-team-bootstrap-d
 
 Previews need a Morocco backend that is not Production and not a developer's
 personal `dev:` deployment (which changes whenever someone runs `convex dev`
-and has `SITE_URL=http://localhost:3000`). Use a dedicated **Morocco staging**
-Convex project (for example `annuaire-morocco-staging`) whose production
-deployment acts as staging:
+and has `SITE_URL=http://localhost:3000`). Use a **`staging`** deployment of
+type `prod` inside the Morocco Convex project. It is not the project's default
+production deployment, so `convex deploy --prod` and Production builds never
+reach it:
 
-- Put its production deploy key in Vercel as `CONVEX_DEPLOY_KEY` scoped to
+```bash
+pnpm exec convex deployment create staging --type prod   # once; counts toward the Convex team's deployment quota
+```
+
+- Create a deploy key for it (Convex dashboard → `staging` → Settings → Deploy
+  keys, or `convex deployment token create`) and put it in Vercel as `CONVEX_DEPLOY_KEY` scoped to
   **Preview** only. Every Preview build then pushes that branch's functions to
   staging. The last Preview build wins, so QA a release on the Preview of the
   release commit, not on an older one.
-- Set the Convex variables above on staging once. Seed it like Production
+- Set the Convex variables above on staging once (`--deployment staging`
+  instead of `--prod`), with `SITE_URL` set to the `backend` branch Preview
+  URL. Seed it like Production
   (below) and keep QA data there.
 
 Convex's own per-branch preview deployments (a "preview" deploy key) also work
@@ -97,15 +105,16 @@ Do these once, before the first Production deploy of the Convex-backed app.
 1. Convex production (`decisive-reindeer-562`), from `apps/morocco` with the
    Convex CLI logged in to the Morocco team:
    ```bash
-   npx @convex-dev/auth --prod        # writes JWT_PRIVATE_KEY, JWKS and SITE_URL
-   pnpm exec convex env set --prod SITE_URL "https://<production origin>"
-   pnpm exec convex env set --prod RESEND_API_KEY "<key>"        # type it, do not paste into chat or commit it
-   pnpm exec convex env set --prod RESEND_FROM_EMAIL "Annuaire Santé <no-reply@<domain>>"
+   npx @convex-dev/auth --prod        # writes JWT_PRIVATE_KEY and JWKS; also edits repo auth files, so run it on a clean checkout
+   pnpm exec convex env set --prod SITE_URL "https://www.annuairesante.ma"
+   pnpm exec convex env set --prod RESEND_API_KEY                # prompts for the value; never paste it into chat or a file
+   pnpm exec convex env set --prod RESEND_FROM_EMAIL "Annuaire Santé <no-reply@annuairesante.ma>"
    pnpm exec convex env list --prod | cut -d= -f1               # names only
    ```
 2. Vercel: Production-scoped `CONVEX_DEPLOY_KEY` = production deploy key from
-   the Convex dashboard (Settings → Deploy keys → Production). Set
-   `NEXT_PUBLIC_SITE_URL` for Production once the domain is chosen.
+   the Convex dashboard (Settings → Deploy keys → Production). Production
+   `NEXT_PUBLIC_SITE_URL` is `https://www.annuairesante.ma`; `annuairesante.ma`
+   and `www.annuairesante.ma` are attached to the Vercel project.
 3. After the first Production deploy has pushed the schema, seed reference
    data (each mutation inserts only missing rows):
    ```bash
@@ -204,5 +213,5 @@ reintroduce it.
 - **Email**: Resend dashboard → Emails for sign-in and invitation delivery and
   bounces.
 - **Analytics**: the provider behind `NEXT_PUBLIC_ANALYTICS_ID`.
-- **Uptime**: add an external check on `/fr` and `/sitemap.xml` of the
-  production origin once a custom domain is live.
+- **Uptime**: add an external check on `https://www.annuairesante.ma/fr` and
+  `/sitemap.xml`.
