@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CircleCheck,
   ClipboardCheck,
+  MessageSquareWarning,
   ShieldCheck,
   Stethoscope,
 } from "lucide-react";
@@ -46,6 +47,7 @@ const metricStyles = {
   claims: { Icon: ClipboardCheck, accent: "bg-[#fff1dc] text-[#805020]" },
   published: { Icon: BadgeCheck, accent: "bg-[#eef3e7] text-[#456136]" },
   publishedCompanies: { Icon: BadgeCheck, accent: "bg-[#eef3e7] text-[#456136]" },
+  listingRequests: { Icon: MessageSquareWarning, accent: "bg-[#fdecec] text-[#7a3434]" },
 };
 
 const activityIcons = { claim: ClipboardCheck, verification: ShieldCheck, authorization: Activity };
@@ -102,6 +104,14 @@ export async function AdminOverviewDashboard({ activity, locale, overview }: {
       key: "publishedCompanies",
       count: overview.publishedCompanies,
       href: { pathname: pathnames.workspaceAdminCompanies, query: { view: "published", status: "published" } },
+    });
+  }
+
+  if (overview?.openListingRequests) {
+    stats.push({
+      key: "listingRequests",
+      count: overview.openListingRequests,
+      href: { pathname: pathnames.workspaceAdminRequests, query: { status: "new" } },
     });
   }
 

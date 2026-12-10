@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { CompanyVerifiedBadge } from "@/components/company/company-verified-badge";
+import { ListingRequestLink } from "@/components/listing-requests/listing-request-link";
 import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
 import { PublicContactList } from "@/components/public-profile/public-contact-list";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
@@ -280,6 +281,7 @@ export async function CompanyProfile({
         ) : null}
       </div>
       <LeadContactForm slug={company.slug} targetType="company" />
+      <ListingRequestLink kind="company" slug={company.slug} />
     </article>
   );
 }

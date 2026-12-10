@@ -322,7 +322,8 @@
       "publishCompanies": "Publish Company listings",
       "manageCompanyMembers": "Manage Company memberships",
       "manageAffiliations": "Manage affiliations",
-      "reviewClaims": "Review ownership claims"
+      "reviewClaims": "Review ownership claims",
+      "reviewPrivacyRequests": "Review correction & removal requests"
     },
     "providerAccount": "This account manages a Professional or Company. Use a separate account for administration."
   },
@@ -492,7 +493,8 @@
           "verification": "Verification requests pending",
           "claims": "Claims pending",
           "published": "Published professionals",
-          "publishedCompanies": "Published companies"
+          "publishedCompanies": "Published companies",
+          "listingRequests": "Open correction & removal requests"
         },
         "reviewTitle": "Pending Reviews",
         "reviewDescription": "Review the oldest updates first.",
@@ -529,7 +531,8 @@
         "taxonomies": "Taxonomies",
         "teamAccess": "Team & Permissions",
         "audit": "Audit",
-        "activity": "Activity"
+        "activity": "Activity",
+        "requests": "Requests"
       },
       "activity": {
         "title": "Recent Activity",
@@ -3326,6 +3329,167 @@
         "suspended": "Suspended",
         "archived": "Archived"
       }
+    }
+  },
+  "listingRequest": {
+    "linkIntro": "Is this information wrong, or is it about you?",
+    "link": "Request a correction or removal",
+    "metaTitle": "Correction or removal request · {name}",
+    "title": "Request a correction or removal",
+    "intro": "Under Moroccan Law 09-08 on personal data, you can ask us to correct this listing, remove it, or stop processing data about you. We review every request and reply by email.",
+    "back": "Back to {name}",
+    "unavailable": "Requests cannot be sent right now. Try again later.",
+    "successTitle": "Request received",
+    "success": "Thank you. Our team will review your request and reply to the email address you gave.",
+    "honeypotLabel": "Leave this field empty",
+    "typeLabel": "What would you like us to do?",
+    "types": {
+      "correction": "Correct information",
+      "removal": "Remove the listing",
+      "objection": "I am this person or business and object to processing"
+    },
+    "typeHelp": {
+      "correction": "Something on this listing is wrong or out of date.",
+      "removal": "This listing should no longer appear on the site.",
+      "objection": "You are the person or business listed and object to us processing your data."
+    },
+    "name": "Your full name",
+    "email": "Your email address",
+    "relationshipLabel": "Your relationship to this listing",
+    "relationships": {
+      "subject": "I am this person or business",
+      "representative": "Authorized representative",
+      "employee": "Employee or colleague",
+      "patient": "Patient or visitor",
+      "other": "Other"
+    },
+    "message": "Your request",
+    "messageHelp": "Say what should change and why. At least 10 characters.",
+    "attachment": "Supporting file (optional)",
+    "attachmentHelp": "PDF, JPEG, PNG or WebP, up to 5 MB. For example, proof of identity or a document showing the correct details.",
+    "privacyNote": "We use these details only to handle this request. They are never shown on the site.",
+    "submit": "Send request",
+    "submitting": "Sending…",
+    "errors": {
+      "invalidName": "Enter your name.",
+      "invalidEmail": "Enter a valid email address.",
+      "invalidMessage": "Describe your request in 10 to 4,000 characters.",
+      "file": "Attach a PDF, JPEG, PNG or WebP file of 5 MB or less.",
+      "rateLimited": "Too many requests were sent. Try again in an hour.",
+      "unavailable": "This listing is no longer available.",
+      "generic": "Your request could not be sent. Try again."
+    }
+  },
+  "adminRequests": {
+    "title": "Correction & Removal Requests",
+    "description": "Review public requests to correct, remove, or stop processing listing data (Law 09-08).",
+    "loading": "Loading request…",
+    "notFound": "Request not found",
+    "backToQueue": "Back to requests",
+    "listingUnavailable": "Listing no longer exists",
+    "empty": "No requests match these filters.",
+    "emptyDescription": "New requests from public profiles appear here.",
+    "cancel": "Cancel",
+    "targetKinds": {
+      "professional": "Professional",
+      "company": "Company"
+    },
+    "types": {
+      "correction": "Correction",
+      "removal": "Removal",
+      "objection": "Objection to processing"
+    },
+    "statuses": {
+      "new": "New",
+      "in_progress": "In progress",
+      "resolved": "Resolved",
+      "rejected": "Rejected"
+    },
+    "relationships": {
+      "subject": "The person or business listed",
+      "representative": "Authorized representative",
+      "employee": "Employee or colleague",
+      "patient": "Patient or visitor",
+      "other": "Other"
+    },
+    "listingStatuses": {
+      "draft": "Draft",
+      "pending_review": "Pending review",
+      "published": "Published",
+      "suspended": "Suspended",
+      "archived": "Archived"
+    },
+    "filters": {
+      "status": "Status",
+      "type": "Request type",
+      "allStatuses": "All statuses",
+      "allTypes": "All types"
+    },
+    "table": {
+      "listing": "Listing",
+      "type": "Type",
+      "status": "Status",
+      "attachment": "File",
+      "hasAttachment": "Has a supporting file",
+      "noAttachment": "No supporting file",
+      "received": "Received"
+    },
+    "detail": {
+      "metaTitle": "Request details",
+      "title": "Request",
+      "received": "Received",
+      "listing": "Listing",
+      "requesterName": "Requester",
+      "requesterEmail": "Email",
+      "relationship": "Relationship",
+      "attachment": "Supporting file",
+      "message": "Message",
+      "openListingAdmin": "Open listing admin page",
+      "openPublicProfile": "View public profile"
+    },
+    "removalGuidance": {
+      "title": "Removing the listing is a separate step",
+      "description": "Resolving this request does not change the listing. Unpublish or archive it from its admin page, then resolve the request with your reason.",
+      "noPermission": "Resolving this request does not change the listing. Ask a teammate who can publish listings to unpublish or archive it.",
+      "action": "Unpublish or archive the listing"
+    },
+    "decision": {
+      "title": "Status",
+      "reason": "Reason",
+      "reasonRequired": "Enter a reason.",
+      "actions": {
+        "new": "Move back to new",
+        "in_progress": "Start review",
+        "resolved": "Resolve",
+        "rejected": "Reject"
+      },
+      "confirm": {
+        "resolved": "Resolve request",
+        "rejected": "Reject request"
+      },
+      "dialog": {
+        "resolved": "Record what was done, for example \"Listing archived\". The reason is kept in the request history.",
+        "rejected": "Record why the request was not accepted. The reason is kept in the request history."
+      }
+    },
+    "notes": {
+      "title": "Internal notes",
+      "help": "Notes are visible only to administrators.",
+      "label": "Internal note",
+      "add": "Add note",
+      "saving": "Saving…"
+    },
+    "history": {
+      "title": "History",
+      "submitted": "Request received",
+      "note_added": "Note added",
+      "status_changed": "Status changed",
+      "statusChanged": "Status changed to {status}"
+    },
+    "errors": {
+      "changed": "This request changed. Review its current status and try again.",
+      "forbidden": "You do not have permission to do this.",
+      "generic": "The change could not be saved. Try again."
     }
   }
 }

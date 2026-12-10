@@ -145,6 +145,18 @@ async function getPublishedCount(ctx: QueryCtx, targetKind: keyof typeof publica
   return cappedCount(published.length);
 }
 
+async function getOpenListingRequestCount(ctx: QueryCtx) {
+  const groups = await Promise.all(
+    (["new", "in_progress"] as const).map((status) =>
+      ctx.db
+        .query("listingRequests")
+        .withIndex("by_status_and_created", (q) => q.eq("status", status))
+        .take(COUNT_LIMIT + 1),
+    ),
+  );
+  return cappedCount(groups.reduce((total, rows) => total + rows.length, 0));
+}
+
 async function getRequestQueue(ctx: QueryCtx, tables: readonly RequestTable[]) {
   const pending = (
     await Promise.all(
@@ -354,6 +366,7 @@ export const getOverview = query({
     claims: v.union(queueValidator, v.null()),
     publishedProfessionals: v.union(countValidator, v.null()),
     publishedCompanies: v.union(countValidator, v.null()),
+    openListingRequests: v.union(countValidator, v.null()),
   }),
   handler: async (ctx) => {
     const { permissionKeys } = await requireAnyPermission(
@@ -368,13 +381,15 @@ export const getOverview = query({
       "admin.verification.review",
     );
     const canReviewClaims = permissionKeys.has("claims.manage");
-    const [moderation, companyModeration, publishedProfessionals, publishedCompanies, verification, claims] = await Promise.all([
+    const canReviewListingRequests = permissionKeys.has("privacy.requests.manage");
+    const [moderation, companyModeration, publishedProfessionals, publishedCompanies, verification, claims, openListingRequests] = await Promise.all([
       canPublishProfessionals ? getPublicationQueue(ctx, "professional") : null,
       canPublishCompanies ? getPublicationQueue(ctx, "company") : null,
       canBrowsePublishedProfessionals ? getPublishedCount(ctx, "professional") : null,
       canBrowsePublishedCompanies ? getPublishedCount(ctx, "company") : null,
       canReviewVerification ? getRequestQueue(ctx, verificationTables) : null,
       canReviewClaims ? getRequestQueue(ctx, claimTables) : null,
+      canReviewListingRequests ? getOpenListingRequestCount(ctx) : null,
     ]);
 
     return {
@@ -384,6 +399,7 @@ export const getOverview = query({
       publishedCompanies,
       verification,
       claims,
+      openListingRequests,
     };
   },
 });

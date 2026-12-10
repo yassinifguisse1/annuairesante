@@ -71,7 +71,7 @@ test("takes a company from owner onboarding through administrator publication", 
     const metrics = review.getByRole("region", { name: "Review statistics" });
     const pending = review.getByRole("region", { name: "Pending Reviews" });
     const activity = review.getByRole("region", { name: "Recent Activity" });
-    await expect(metrics.getByRole("link")).toHaveCount(6);
+    await expect(metrics.getByRole("link")).toHaveCount(7);
     await expect(pending).toBeVisible();
     await expect(activity).toBeVisible();
     expect((await pending.boundingBox())!.x).toBeLessThan((await activity.boundingBox())!.x);

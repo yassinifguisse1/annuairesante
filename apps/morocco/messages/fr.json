@@ -322,7 +322,8 @@
       "publishCompanies": "Publier les fiches d’entreprise",
       "manageCompanyMembers": "Gérer les membres des entreprises",
       "manageAffiliations": "Gérer les affiliations",
-      "reviewClaims": "Examiner les revendications"
+      "reviewClaims": "Examiner les revendications",
+      "reviewPrivacyRequests": "Traiter les demandes de correction et de suppression"
     },
     "providerAccount": "Ce compte gère un professionnel ou une entreprise. Utilisez un compte distinct pour l’administration."
   },
@@ -492,7 +493,8 @@
           "verification": "Vérifications en attente",
           "claims": "Revendications en attente",
           "published": "Professionnels publiés",
-          "publishedCompanies": "Entreprises publiées"
+          "publishedCompanies": "Entreprises publiées",
+          "listingRequests": "Demandes de correction et de suppression ouvertes"
         },
         "reviewTitle": "Demandes à examiner",
         "reviewDescription": "Les mises à jour les plus anciennes apparaissent en premier.",
@@ -529,7 +531,8 @@
         "taxonomies": "Taxonomies",
         "teamAccess": "Équipe et permissions",
         "audit": "Audit",
-        "activity": "Activité"
+        "activity": "Activité",
+        "requests": "Demandes"
       },
       "activity": {
         "title": "Activité récente",
@@ -3326,6 +3329,167 @@
         "suspended": "Suspendue",
         "archived": "Archivée"
       }
+    }
+  },
+  "listingRequest": {
+    "linkIntro": "Une information est inexacte ou vous concerne ?",
+    "link": "Demander une correction ou une suppression",
+    "metaTitle": "Demande de correction ou de suppression · {name}",
+    "title": "Demander une correction ou une suppression",
+    "intro": "Conformément à la loi marocaine 09-08 sur les données personnelles, vous pouvez nous demander de corriger cette fiche, de la supprimer ou de cesser de traiter vos données. Nous examinons chaque demande et répondons par e-mail.",
+    "back": "Retour à {name}",
+    "unavailable": "Les demandes ne peuvent pas être envoyées pour le moment. Réessayez plus tard.",
+    "successTitle": "Demande reçue",
+    "success": "Merci. Notre équipe va examiner votre demande et vous répondra à l’adresse e-mail indiquée.",
+    "honeypotLabel": "Laissez ce champ vide",
+    "typeLabel": "Que souhaitez-vous ?",
+    "types": {
+      "correction": "Corriger des informations",
+      "removal": "Supprimer la fiche",
+      "objection": "Je suis cette personne ou cet établissement et je m’oppose au traitement"
+    },
+    "typeHelp": {
+      "correction": "Une information de cette fiche est erronée ou obsolète.",
+      "removal": "Cette fiche ne devrait plus apparaître sur le site.",
+      "objection": "Vous êtes la personne ou l’établissement concerné et vous vous opposez au traitement de vos données."
+    },
+    "name": "Votre nom complet",
+    "email": "Votre adresse e-mail",
+    "relationshipLabel": "Votre lien avec cette fiche",
+    "relationships": {
+      "subject": "Je suis cette personne ou cet établissement",
+      "representative": "Représentant autorisé",
+      "employee": "Employé ou collègue",
+      "patient": "Patient ou visiteur",
+      "other": "Autre"
+    },
+    "message": "Votre demande",
+    "messageHelp": "Indiquez ce qui doit changer et pourquoi. 10 caractères minimum.",
+    "attachment": "Pièce justificative (facultatif)",
+    "attachmentHelp": "PDF, JPEG, PNG ou WebP, 5 Mo maximum. Par exemple une pièce d’identité ou un document indiquant les bonnes informations.",
+    "privacyNote": "Ces informations servent uniquement à traiter cette demande. Elles ne sont jamais affichées sur le site.",
+    "submit": "Envoyer la demande",
+    "submitting": "Envoi…",
+    "errors": {
+      "invalidName": "Indiquez votre nom.",
+      "invalidEmail": "Indiquez une adresse e-mail valide.",
+      "invalidMessage": "Décrivez votre demande en 10 à 4 000 caractères.",
+      "file": "Joignez un fichier PDF, JPEG, PNG ou WebP de 5 Mo maximum.",
+      "rateLimited": "Trop de demandes ont été envoyées. Réessayez dans une heure.",
+      "unavailable": "Cette fiche n’est plus disponible.",
+      "generic": "Votre demande n’a pas pu être envoyée. Réessayez."
+    }
+  },
+  "adminRequests": {
+    "title": "Demandes de correction et de suppression",
+    "description": "Traitez les demandes publiques de correction, de suppression ou d’opposition au traitement des fiches (loi 09-08).",
+    "loading": "Chargement de la demande…",
+    "notFound": "Demande introuvable",
+    "backToQueue": "Retour aux demandes",
+    "listingUnavailable": "La fiche n’existe plus",
+    "empty": "Aucune demande ne correspond à ces filtres.",
+    "emptyDescription": "Les nouvelles demandes envoyées depuis les profils publics apparaissent ici.",
+    "cancel": "Annuler",
+    "targetKinds": {
+      "professional": "Professionnel",
+      "company": "Entreprise"
+    },
+    "types": {
+      "correction": "Correction",
+      "removal": "Suppression",
+      "objection": "Opposition au traitement"
+    },
+    "statuses": {
+      "new": "Nouvelle",
+      "in_progress": "En cours",
+      "resolved": "Traitée",
+      "rejected": "Refusée"
+    },
+    "relationships": {
+      "subject": "La personne ou l’établissement concerné",
+      "representative": "Représentant autorisé",
+      "employee": "Employé ou collègue",
+      "patient": "Patient ou visiteur",
+      "other": "Autre"
+    },
+    "listingStatuses": {
+      "draft": "Brouillon",
+      "pending_review": "En attente de validation",
+      "published": "Publiée",
+      "suspended": "Suspendue",
+      "archived": "Archivée"
+    },
+    "filters": {
+      "status": "Statut",
+      "type": "Type de demande",
+      "allStatuses": "Tous les statuts",
+      "allTypes": "Tous les types"
+    },
+    "table": {
+      "listing": "Fiche",
+      "type": "Type",
+      "status": "Statut",
+      "attachment": "Fichier",
+      "hasAttachment": "Pièce justificative jointe",
+      "noAttachment": "Aucune pièce justificative",
+      "received": "Reçue le"
+    },
+    "detail": {
+      "metaTitle": "Détail de la demande",
+      "title": "Demande",
+      "received": "Reçue le",
+      "listing": "Fiche",
+      "requesterName": "Demandeur",
+      "requesterEmail": "E-mail",
+      "relationship": "Lien avec la fiche",
+      "attachment": "Pièce justificative",
+      "message": "Message",
+      "openListingAdmin": "Ouvrir la fiche dans l’administration",
+      "openPublicProfile": "Voir le profil public"
+    },
+    "removalGuidance": {
+      "title": "La suppression de la fiche est une étape distincte",
+      "description": "Traiter cette demande ne modifie pas la fiche. Dépubliez-la ou archivez-la depuis sa page d’administration, puis clôturez la demande avec votre motif.",
+      "noPermission": "Traiter cette demande ne modifie pas la fiche. Demandez à un collègue autorisé à publier les fiches de la dépublier ou de l’archiver.",
+      "action": "Dépublier ou archiver la fiche"
+    },
+    "decision": {
+      "title": "Statut",
+      "reason": "Motif",
+      "reasonRequired": "Indiquez un motif.",
+      "actions": {
+        "new": "Remettre en nouvelle",
+        "in_progress": "Commencer l’examen",
+        "resolved": "Marquer comme traitée",
+        "rejected": "Refuser"
+      },
+      "confirm": {
+        "resolved": "Clôturer la demande",
+        "rejected": "Refuser la demande"
+      },
+      "dialog": {
+        "resolved": "Indiquez ce qui a été fait, par exemple « Fiche archivée ». Le motif est conservé dans l’historique.",
+        "rejected": "Indiquez pourquoi la demande n’a pas été acceptée. Le motif est conservé dans l’historique."
+      }
+    },
+    "notes": {
+      "title": "Notes internes",
+      "help": "Les notes ne sont visibles que par les administrateurs.",
+      "label": "Note interne",
+      "add": "Ajouter la note",
+      "saving": "Enregistrement…"
+    },
+    "history": {
+      "title": "Historique",
+      "submitted": "Demande reçue",
+      "note_added": "Note ajoutée",
+      "status_changed": "Statut modifié",
+      "statusChanged": "Statut changé en « {status} »"
+    },
+    "errors": {
+      "changed": "Cette demande a changé. Vérifiez son statut actuel et réessayez.",
+      "forbidden": "Vous n’avez pas l’autorisation d’effectuer cette action.",
+      "generic": "La modification n’a pas pu être enregistrée. Réessayez."
     }
   }
 }

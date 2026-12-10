@@ -252,6 +252,7 @@ export const resolveAuthorizedPostLoginDestination = query({
       claims: "claims.manage",
       companies: "companies.publish",
       leads: "admin.leads.review",
+      requests: "privacy.requests.manage",
       geography: "geography.manage",
       taxonomies: "taxonomy.manage",
       portal: null,

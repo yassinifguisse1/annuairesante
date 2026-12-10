@@ -31,6 +31,7 @@ const team = { key: "teamAccess", href: pathnames.workspaceAdminTeam } as const;
 const modules = [
   ...Object.values(ADMIN_REVIEW_MODULES),
   { key: "leads", href: pathnames.workspaceAdminLeads, permission: "admin.leads.review" },
+  { key: "requests", href: pathnames.workspaceAdminRequests, permission: "privacy.requests.manage" },
   { key: "geography", href: pathnames.workspaceAdminGeography, permission: "geography.manage" },
   { key: "taxonomies", href: pathnames.workspaceAdminTaxonomies, permission: "taxonomy.manage" },
 ] as const;

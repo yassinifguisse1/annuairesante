@@ -38,6 +38,7 @@ const permissionLabels = {
   "companies.publish": "publishCompanies",
   "companies.members.manage": "manageCompanyMembers",
   "affiliations.manage": "manageAffiliations",
+  "privacy.requests.manage": "reviewPrivacyRequests",
   "claims.manage": "reviewClaims",
 } as const;
 

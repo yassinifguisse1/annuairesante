@@ -257,6 +257,7 @@ describe("Admin Overview", () => {
       publishedCompanies: null,
       verification: null,
       claims: null,
+      openListingRequests: null,
     });
   });
 
@@ -410,6 +411,7 @@ describe("Admin Overview", () => {
       },
       publishedProfessionals: { count: 1, capped: false },
       publishedCompanies: { count: 1, capped: false },
+      openListingRequests: { count: 0, capped: false },
       claims: {
         pending: { count: 2, capped: false },
         tasks: [

@@ -76,6 +76,12 @@ import {
   companyStatusEventFieldsValidator,
   professionalStatusEventFieldsValidator,
 } from "./providers/validators";
+import {
+  listingRequestDocumentValidator,
+  listingRequestEventDocumentValidator,
+  listingRequestUploadGrantDocumentValidator,
+  publicRequestRateLimitDocumentValidator,
+} from "./listingRequests/validators";
 
 import {
   editorialAuthorFieldsValidator,
@@ -580,6 +586,31 @@ export default defineSchema({
   companyStatusEvents: defineTable(
     companyStatusEventFieldsValidator.fields,
   ).index("by_company", ["companyId"]),
+
+  // Public correction / removal / objection requests (Law 09-08). Requester
+  // data is private; indexes back the paginated admin queue and its filters.
+  listingRequests: defineTable(listingRequestDocumentValidator)
+    .index("by_created", ["createdAt"])
+    .index("by_status_and_created", ["status", "createdAt"])
+    .index("by_type_and_created", ["requestType", "createdAt"])
+    .index("by_type_status_and_created", ["requestType", "status", "createdAt"])
+    .index("by_professional_and_created", ["professionalId", "createdAt"])
+    .index("by_company_and_created", ["companyId", "createdAt"])
+    .index("by_submission_token", ["submissionToken"])
+    .index("by_attachment_storage", ["attachmentStorageId"]),
+
+  listingRequestEvents: defineTable(listingRequestEventDocumentValidator)
+    .index("by_request_and_created", ["requestId", "createdAt"]),
+
+  // One row per anonymous upload URL minted for a request attachment. Ties the
+  // blob to the browser submission token and lets the upload sweep recognise
+  // unattached request uploads.
+  listingRequestUploadGrants: defineTable(listingRequestUploadGrantDocumentValidator)
+    .index("by_token_and_created", ["submissionToken", "createdAt"])
+    .index("by_created", ["createdAt"]),
+
+  publicRequestRateLimits: defineTable(publicRequestRateLimitDocumentValidator)
+    .index("by_key", ["key"]),
 
   companyServiceAreas: defineTable(companyServiceAreaFieldsValidator.fields)
     .index("by_company", ["companyId"])
