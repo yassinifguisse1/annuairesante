@@ -216,9 +216,11 @@ async function CityDiscoveryContent({
           name: cityName,
           editorial: editorial
             ? {
-                eyebrow: editorial.eyebrow,
-                h1: editorial.h1,
-                intro: editorial.intro,
+                // Editorial copy names the city statically; show the reviewed
+                // City name so an administrator's rename reaches the page.
+                eyebrow: editorial.eyebrow.replaceAll(editorial.name, cityName),
+                h1: editorial.h1.replaceAll(editorial.name, cityName),
+                intro: editorial.intro.replaceAll(editorial.name, cityName),
                 region: editorial.region,
                 image: editorial.image,
               }

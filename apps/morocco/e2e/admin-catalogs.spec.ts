@@ -71,9 +71,10 @@ test("adds geography and keeps a reviewed City URL after a label change", async 
   await expect(edit).toHaveCount(0);
 
   await expectCanonical(page, "/en/villes/casablanca");
-  await expect(page.getByRole("heading", { name: "Casablanca Atlantic", level: 1 })).toBeVisible();
+  // The city page heading is editorial copy that names the reviewed City.
+  await expect(page.getByRole("heading", { name: /\bin Casablanca Atlantic$/, level: 1 })).toBeVisible();
   await expectCanonical(page, "/fr/villes/casablanca");
-  await expect(page.getByRole("heading", { name: "Casablanca", exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /\bà Casablanca$/, level: 1 })).toBeVisible();
   await expectMobileRtl(page, "/ar/espace/admin/geographie", ar.adminGeography.title);
 });
 
