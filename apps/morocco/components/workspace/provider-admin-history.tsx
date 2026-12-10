@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
+import { LoadingRegion, TableSkeleton } from "@/components/loading/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { adminReviewPanelClass } from "@/components/workspace/admin-review-ui";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
@@ -74,12 +75,19 @@ function ProviderHistoryTable({ target, kind }: Readonly<{ target: HistoryTarget
   );
   const page = useAdminTablePages(query);
 
-  if (query.status === "LoadingFirstPage" || (query.status === "Exhausted" && page.rows.length === 0)) {
+  if (query.status === "LoadingFirstPage") {
+    const eventLinks = kind === "claims" || kind === "verification" || kind === "revocations";
     return (
-      <output className={`block ${adminReviewPanelClass} p-5 text-sm text-[#50676b]`}>
-        {query.status === "LoadingFirstPage" ? table("loading") : t("empty")}
-      </output>
+      <LoadingRegion label={table("loading")} name={`admin-provider-history-${kind}`}>
+        <TableSkeleton
+          columns={eventLinks ? [{ width: "40%" }, { width: "22%" }, { width: "22%" }, { width: "16%" }] : [{ width: "46%" }, { width: "27%" }, { width: "27%" }]}
+          rows={3}
+        />
+      </LoadingRegion>
     );
+  }
+  if (query.status === "Exhausted" && page.rows.length === 0) {
+    return <output className={`block ${adminReviewPanelClass} p-5 text-sm text-[#50676b]`}>{t("empty")}</output>;
   }
 
   const title = t(`kinds.${kind}`);

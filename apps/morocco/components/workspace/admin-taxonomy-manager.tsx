@@ -8,6 +8,7 @@ import { useDeferredValue, useState, type ReactNode } from "react";
 
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
+import { TaxonomyRowsSkeleton, TaxonomySectionSkeleton, TaxonomyUsageSkeleton } from "@/components/loading/admin-skeletons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -78,7 +79,6 @@ function useTaxonomyError() {
 
 export function AdminTaxonomyManager({ section }: { section: TaxonomySection }) {
   const t = useTranslations("adminConfiguration.taxonomies");
-  const common = useTranslations("adminConfiguration.common");
   const denied = useTranslations("workspace.admin");
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { isSigningOut } = useAuthTransition();
@@ -101,7 +101,7 @@ export function AdminTaxonomyManager({ section }: { section: TaxonomySection }) 
           </Link>
         ))}
       </nav>
-      {isLoading || isSigningOut ? <p role="status">{common("loading")}</p> : !isAuthenticated ? <p role="alert">{denied("deniedDescription")}</p> :
+      {isLoading || isSigningOut ? <TaxonomySectionSkeleton compatibility={section === "professionSpecialties"} /> : !isAuthenticated ? <p role="alert">{denied("deniedDescription")}</p> :
         section === "professionSpecialties" ? <CompatibilityList /> : <TaxonomyList key={section} section={section} />}
     </div>
   );
@@ -342,9 +342,9 @@ function CompatibilityList() {
           })}
         </CatalogResults>
       ) : (
-        <Card className="px-4 py-6 text-sm text-[#456267]" role="status">
-          {professions.status === "LoadingFirstPage" ? common("loading") : t("chooseProfession")}
-        </Card>
+        professions.status === "LoadingFirstPage" ? <TaxonomyRowsSkeleton /> : (
+          <Card className="px-4 py-6 text-sm text-[#456267]" role="status">{t("chooseProfession")}</Card>
+        )
       )}
     </>
   );
@@ -357,7 +357,7 @@ function CatalogResults({ count, status, onMore, children }: {
   children: ReactNode;
 }) {
   const common = useTranslations("adminConfiguration.common");
-  if (status === "LoadingFirstPage") return <Card className="p-4 text-sm text-[#456267]" role="status">{common("loading")}</Card>;
+  if (status === "LoadingFirstPage") return <TaxonomyRowsSkeleton />;
   if (count === 0 && status === "Exhausted") return <AdminQueueEmpty title={common("empty")} description={common("emptyDescription")} />;
   return (
     <Card>
@@ -407,7 +407,7 @@ function CatalogRow({ name, status, entry, meta, subtitle, edit }: {
           <ChevronDown aria-hidden="true" className="shrink-0 group-open:rotate-180" size={16} />
         </summary>
         {open && <div className="grid gap-1.5 px-2 py-2 text-sm text-[#456267]">
-          {usage === undefined ? <p role="status">{common("loading")}</p> : !usage.some(({ total }) => total > 0) ? <p>{common("noUsage")}</p> : (
+          {usage === undefined ? <TaxonomyUsageSkeleton /> : !usage.some(({ total }) => total > 0) ? <p>{common("noUsage")}</p> : (
             <dl className="grid max-w-md gap-1.5">
               {usage.filter(({ total }) => total > 0).map(({ more, total, type }) => (
                 <div className="flex flex-wrap justify-between gap-2" key={type}>

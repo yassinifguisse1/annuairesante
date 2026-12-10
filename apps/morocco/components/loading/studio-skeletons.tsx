@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
-import { FieldSkeleton, HeadingSkeleton, LoadingRegion, Skeleton, TableSkeleton } from "@/components/loading/skeleton";
-import { Card } from "@/components/ui/card";
+import { FieldSkeleton, HeadingSkeleton, LoadingRegion, Skeleton, SkeletonCard, TableSkeleton } from "@/components/loading/skeleton";
 
 function StudioPageSkeleton({ name, children, action, depth = 2 }: {
   name: string;
@@ -27,16 +26,16 @@ function StudioMetricCards({ media = false }: { media?: boolean }) {
   return (
     <div className={media ? "grid grid-cols-2 gap-3 min-[860px]:grid-cols-3" : "grid grid-cols-2 gap-3 min-[860px]:grid-cols-4"}>
       {Array.from({ length: media ? 3 : 4 }, (_, index) => (
-        <Card className="grid gap-2.5 p-3.5" key={index}>
+        <SkeletonCard className="grid gap-2.5 p-3.5" key={index}>
           <Skeleton className="size-8 rounded-lg" /><Skeleton className="h-3 w-24" /><Skeleton className="h-6 w-12" />
-        </Card>
+        </SkeletonCard>
       ))}
     </div>
   );
 }
 
 function StudioSummaryCard({ children }: { children: ReactNode }) {
-  return <Card className="grid gap-3 p-4"><Skeleton className="h-4 w-40" /><Skeleton className="h-3 w-64" />{children}</Card>;
+  return <SkeletonCard className="grid gap-3 p-4"><Skeleton className="h-4 w-40" /><Skeleton className="h-3 w-64" />{children}</SkeletonCard>;
 }
 
 export function StudioOverviewSkeleton() {
@@ -46,7 +45,7 @@ export function StudioOverviewSkeleton() {
       <div className="grid gap-4 min-[1024px]:grid-cols-2">
         <StudioSummaryCard>
           {[0, 1, 2].map((index) => (
-            <div className="flex gap-3 rounded-lg bg-[#f5f8f7] p-2.5" key={index}>
+            <div className="flex gap-3 rounded-lg bg-neutral-50 p-2.5" key={index}>
               <Skeleton className="h-6 w-10" /><Skeleton className="h-3 w-full self-center" />
             </div>
           ))}
@@ -69,13 +68,13 @@ function StudioAdaptiveTable({ widths, avatar = false }: { widths: readonly stri
       <TableSkeleton className="hidden md:block" columns={widths.map((width) => ({ width }))} />
       <div className="grid gap-3 md:hidden">
         {[0, 1, 2].map((index) => (
-          <Card className="grid gap-3 p-3.5" key={index}>
+          <SkeletonCard className="grid gap-3 p-3.5" key={index}>
             <div className="flex items-center gap-3">
               {avatar && <Skeleton className="size-9 rounded-full" />}
               <div className="grid gap-2"><Skeleton className="h-4 w-36" /><Skeleton className="h-3 w-24" /></div>
             </div>
             <div className="flex flex-wrap gap-2"><Skeleton className="h-5 w-20 rounded-full" /><Skeleton className="h-5 w-24 rounded-full" /></div>
-          </Card>
+          </SkeletonCard>
         ))}
       </div>
     </>
@@ -95,15 +94,15 @@ export function StudioContentSkeleton() {
 export function StudioContentEditorSkeleton() {
   return (
     <StudioPageSkeleton name="studio-content-editor" action depth={3}>
-      <div className="flex flex-wrap gap-2 rounded-lg bg-[#edf3f1] p-1.5">
+      <div className="flex flex-wrap gap-2 rounded-lg bg-neutral-100 p-1.5">
         <Skeleton className="h-9 w-28" /><Skeleton className="h-9 w-28" /><Skeleton className="h-9 w-28" />
       </div>
       <div className="grid gap-4 min-[1080px]:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="grid content-start gap-4">
-          <Card className="grid gap-4 p-4">
+          <SkeletonCard className="grid gap-4 p-4">
             <Skeleton className="h-4 w-28" /><FieldSkeleton /><FieldSkeleton control="h-20" />
-          </Card>
-          <Card className="grid gap-4 p-4"><Skeleton className="h-4 w-32" /><FieldSkeleton control="h-40" /></Card>
+          </SkeletonCard>
+          <SkeletonCard className="grid gap-4 p-4"><Skeleton className="h-4 w-32" /><FieldSkeleton control="h-40" /></SkeletonCard>
         </div>
         <div className="grid content-start gap-4">
           <StudioSummaryCard><Skeleton className="h-10 w-full rounded-lg" /></StudioSummaryCard>
@@ -135,7 +134,7 @@ export function StudioAuthorsSkeleton() {
 export function StudioCategoriesSkeleton() {
   return (
     <StudioPageSkeleton name="studio-categories">
-      <div className="rounded-xl bg-[#f4f6f5] px-4 py-3"><Skeleton className="h-3 w-80" /></div>
+      <div className="rounded-xl bg-neutral-50 px-4 py-3"><Skeleton className="h-3 w-80" /></div>
       <StudioAdaptiveTable widths={["22%", "15%", "15%", "15%", "16%", "17%"]} />
     </StudioPageSkeleton>
   );
@@ -145,12 +144,12 @@ export function StudioPillarsSkeleton() {
   return (
     <StudioPageSkeleton name="studio-pillars">
       {[0, 1, 2].map((index) => (
-        <Card className="grid gap-4 p-4" key={index}>
+        <SkeletonCard className="grid gap-4 p-4" key={index}>
           <div className="flex flex-wrap items-center justify-between gap-3"><Skeleton className="h-5 w-48" /><Skeleton className="h-6 w-24 rounded-full" /></div>
           <div className="grid gap-2 ps-4">
             <Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-4/5" />
           </div>
-        </Card>
+        </SkeletonCard>
       ))}
     </StudioPageSkeleton>
   );
@@ -165,10 +164,10 @@ export function StudioMediaSkeleton() {
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {Array.from({ length: 8 }, (_, index) => (
-          <Card className="overflow-hidden" key={index}>
+          <SkeletonCard className="overflow-hidden" key={index}>
             <Skeleton className="aspect-[4/3] w-full rounded-none" />
             <div className="grid gap-2 p-3"><Skeleton className="h-4 w-32" /><Skeleton className="h-3 w-20" /></div>
-          </Card>
+          </SkeletonCard>
         ))}
       </div>
     </StudioPageSkeleton>

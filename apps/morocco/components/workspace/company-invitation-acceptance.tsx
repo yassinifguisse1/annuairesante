@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 
 import { EmailCodeForm } from "@/components/auth/email-code-form";
+import { InvitationDetailsSkeleton } from "@/components/loading/invitation-skeleton";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
 import { Button } from "@/components/ui/button";
@@ -94,7 +95,7 @@ function InvitationAcceptanceForm() {
       </>
     );
   }
-  if (token === null || isLoading) return <p role="status">{t("loading")}</p>;
+  if (token === null || isLoading) return <InvitationDetailsSkeleton />;
   if (!token) return <p>{t("unavailable")}</p>;
   if (!isAuthenticated) {
     return (
@@ -104,7 +105,7 @@ function InvitationAcceptanceForm() {
       </>
     );
   }
-  if (details === undefined) return <p role="status">{t("loading")}</p>;
+  if (details === undefined) return <InvitationDetailsSkeleton />;
   return (
     <>
       {details.status === "ready" ? (

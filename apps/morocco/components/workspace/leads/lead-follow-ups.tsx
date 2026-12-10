@@ -5,6 +5,7 @@ import { CalendarClock, Check, LoaderCircle, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
+import { LeadFollowUpsSkeleton } from "@/components/loading/lead-skeletons";
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,7 +91,7 @@ export function LeadFollowUps({ leadId, provider, nextFollowUpId }: LeadScope & 
           }} />
         )}
         <output className="sr-only">{announcement}</output>
-        {open.status === "LoadingFirstPage" && <output className="text-sm text-[#50676b]">{t("loading")}</output>}
+        {open.status === "LoadingFirstPage" && <LeadFollowUpsSkeleton />}
         {open.status === "Exhausted" && open.results.length === 0 && (
           <p className="rounded-lg bg-[#f3f7f5] px-4 py-3.5 text-sm text-[#50676b]">{t("empty")}</p>
         )}
