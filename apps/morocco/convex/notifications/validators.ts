@@ -1,0 +1,60 @@
+import { v, type Infer } from "convex/values";
+
+/**
+ * Transactional notification messages. They carry only what the email needs:
+ * a listing's public name and slug, a decision, an administrator's reason, and
+ * Lead ids for links. Never a Lead's contact details or message.
+ */
+
+export const notificationListingValidator = v.object({
+  kind: v.union(v.literal("professional"), v.literal("company")),
+  name: v.string(),
+  slug: v.string(),
+});
+export type NotificationListing = Infer<typeof notificationListingValidator>;
+
+const reason = v.optional(v.string());
+
+export const notificationMessageValidator = v.union(
+  v.object({ type: v.literal("new_lead"), listing: notificationListingValidator }),
+  v.object({
+    type: v.literal("claim_decision"),
+    decision: v.union(v.literal("approved"), v.literal("rejected"), v.literal("information_requested")),
+    listing: notificationListingValidator,
+    reason,
+  }),
+  v.object({
+    type: v.literal("verification_decision"),
+    decision: v.union(
+      v.literal("approved"),
+      v.literal("rejected"),
+      v.literal("information_requested"),
+      v.literal("revoked"),
+    ),
+    listing: notificationListingValidator,
+    reason,
+  }),
+  v.object({
+    type: v.literal("listing_status"),
+    action: v.union(
+      v.literal("changes_requested"),
+      v.literal("suspended"),
+      v.literal("archived"),
+      v.literal("unpublished"),
+    ),
+    listing: notificationListingValidator,
+    reason,
+  }),
+  v.object({
+    type: v.literal("follow_up_digest"),
+    dueCount: v.number(),
+    overdueCount: v.number(),
+    leads: v.array(v.object({
+      kind: v.union(v.literal("professional"), v.literal("company")),
+      slug: v.string(),
+      leadId: v.id("leads"),
+    })),
+  }),
+  v.object({ type: v.literal("lead_confirmation"), listing: notificationListingValidator }),
+);
+export type NotificationMessage = Infer<typeof notificationMessageValidator>;

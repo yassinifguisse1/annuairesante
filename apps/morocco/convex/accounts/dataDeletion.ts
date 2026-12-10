@@ -49,7 +49,7 @@ type Ctx = MutationCtx;
 
 type DeletedCounts = Partial<Record<TableNames | "_storage", number>>;
 
-class Budget {
+export class Budget {
   remaining: number;
   readonly deleted: DeletedCounts = {};
   readonly deletedListings: { kind: "professional" | "company"; id: string; slug: string }[] = [];
@@ -87,7 +87,7 @@ async function removeStorage(ctx: Ctx, budget: Budget, storageId: Id<"_storage">
  * `beforeDelete` removes a row's own children first and returns false when it
  * ran out of budget before finishing them. Returns true when the set is empty.
  */
-async function drain<T extends TableNames>(
+export async function drain<T extends TableNames>(
   ctx: Ctx,
   budget: Budget,
   table: T,
@@ -110,7 +110,7 @@ async function drain<T extends TableNames>(
 // Leads
 // ---------------------------------------------------------------------------
 
-async function purgeLeadChildren(ctx: Ctx, budget: Budget, leadId: Id<"leads">): Promise<boolean> {
+export async function purgeLeadChildren(ctx: Ctx, budget: Budget, leadId: Id<"leads">): Promise<boolean> {
   return (
     (await drain(ctx, budget, "leadNotes", (n) =>
       ctx.db.query("leadNotes").withIndex("by_lead_and_created_at", (q) => q.eq("leadId", leadId)).take(n))) &&

@@ -224,6 +224,17 @@ describe("admin account suspension", () => {
     await expect(provider.client.mutation(api.companies.mutations.updateCompanyProfile, {
       companyId: provider.companyId, headlineEn: "Edited after reinstatement",
     })).resolves.toBeNull();
+    // Lead forms open only on managed listings: give the listing an active owner.
+    await t.run(async (ctx) => {
+      const now = Date.now();
+      const countryUserId = await ctx.db.insert("countryUsers", {
+        displayName: "Other owner", email: "other-owner@example.ma", preferredLocale: "fr",
+        status: "active", createdAt: now, updatedAt: now,
+      });
+      await ctx.db.insert("professionalMembers", {
+        professionalId: otherProfessionalId as Id<"professionals">, countryUserId, role: "owner", status: "active", updatedAt: now,
+      });
+    });
     await expect(provider.client.mutation(api.leads.mutations.submitPublicLead, {
       targetType: "professional", slug: "dr-other", contactName: "Reinstated visitor",
       contactEmail: "back@example.ma", message: "Please call me back about an appointment.",

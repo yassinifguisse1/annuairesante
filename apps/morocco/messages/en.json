@@ -2661,7 +2661,7 @@
       "duplicateLocation": "This address is already on your listing.",
       "invalidContent": "Shorten the text in this field and try again.",
       "invalidContact": "Enter a shorter contact value and try again.",
-      "invalidPhone": "Enter a number with its country code, for example +212612345678.",
+      "invalidPhone": "Enter a valid number, for example 06 12 34 56 78 or +212612345678.",
       "invalidEmail": "Check the email address and try again.",
       "invalidWebsite": "Enter a website address that starts with https:// or http://.",
       "invalidAddress": "Check that the street address is complete and try again.",
@@ -2745,18 +2745,22 @@
     "honeypotLabel": "Leave this field empty",
     "submit": "Send request",
     "submitting": "Sending…",
-    "success": "Your request has been sent.",
+    "success": "Your request was sent to the holder of this listing, who will reply to you directly. If you gave an email address, we sent you a confirmation.",
     "errors": {
       "contactRequired": "Provide at least an email address or a phone number.",
       "invalidEmail": "Enter a valid email address.",
-      "invalidPhone": "Enter a valid international phone number (e.g. +2126…).",
+      "invalidPhone": "Enter a valid phone number (e.g. 06 12 34 56 78).",
       "invalidName": "Enter your name.",
       "invalidMessage": "Enter a message.",
       "rateLimited": "Too many requests right now. Please try again later.",
       "unavailable": "This listing is not available.",
       "generic": "Your request could not be sent. Please try again.",
-      "accountSuspended": "Your account is suspended. You cannot send a request right now."
-    }
+      "accountSuspended": "Your account is suspended. You cannot send a request right now.",
+      "unmanaged": "This listing does not accept online requests yet. Use the contact details shown."
+    },
+    "unmanagedTitle": "This listing is not managed yet",
+    "unmanagedNote": "Nobody manages this listing on Annuaire Santé yet, so online requests are not available. Contact the provider directly using the details below.",
+    "unmanagedNoContacts": "No contact details are published for this listing."
   },
   "leadsInbox": {
     "assignment": {
@@ -2874,7 +2878,8 @@
       "invalidBody": "Enter a note of up to {max, number} characters.",
       "changed": "This note was updated elsewhere. Copy any unsaved changes, then reopen the note.",
       "unavailable": "This note is no longer available.",
-      "saveError": "We couldn’t update the notes. Try again."
+      "saveError": "We couldn’t update the notes. Try again.",
+      "forbidden": "You can only edit your own notes."
     },
     "views": "Lead views",
     "viewInbox": "Inbox",
@@ -2990,7 +2995,8 @@
       },
       "emptyTitle": "No spam",
       "emptyDescription": "Requests you mark as spam appear here."
-    }
+    },
+    "whatsapp": "WhatsApp"
   },
   "studio": {
     "fixtureNotice": "Presentation data for the Step 11.3 UI foundation only — not connected to the editorial backend.",
@@ -4022,7 +4028,7 @@
           },
           "retention": {
             "title": "How long we keep it",
-            "p1": "We keep data for as long as the purposes above require: account data while the account exists, published listings while they appear in the directory, and contact requests while the provider keeps them in its workspace."
+            "p1": "We keep data for as long as the purposes above require: account data while the account exists and published listings while they appear in the directory. Contact requests are deleted automatically 24 months after their last activity, or sooner if the provider deletes them or on a deletion request."
           },
           "rights": {
             "title": "Your rights",
@@ -4153,5 +4159,13 @@
     "acceptTitle": "Listing invitation",
     "invitedAs": "{professional} invited you to help manage their listing as {role}.",
     "joined": "You now help manage this listing."
+  },
+  "workspacePending": {
+    "title": "Pending items",
+    "changesRequested": "Changes requested for {name}",
+    "claimNeedsInformation": "Information requested for your claim of {name}",
+    "claimInReview": "Claim of {name} under review",
+    "verificationNeedsInformation": "Information requested for the verification of {name}",
+    "verificationInReview": "Verification of {name} under review"
   }
 }

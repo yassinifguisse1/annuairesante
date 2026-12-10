@@ -55,12 +55,38 @@ async function assignRole(
 type ProfileStatus =
   "draft" | "pending_review" | "published" | "suspended" | "archived";
 
-function createProfessional(
+/**
+ * Lead forms open only on managed listings (S22): published fixtures get an
+ * active owner so submissions are accepted.
+ */
+async function addManagingOwner(
+  t: TestBackend,
+  target: { professionalId: Id<"professionals"> } | { companyId: Id<"companies"> },
+) {
+  await t.run(async (ctx) => {
+    const now = Date.now();
+    const countryUserId = await ctx.db.insert("countryUsers", {
+      displayName: "Listing owner", email: `owner-${now}-${Math.random()}@example.ma`,
+      preferredLocale: "fr", status: "active", createdAt: now, updatedAt: now,
+    });
+    if ("professionalId" in target) {
+      await ctx.db.insert("professionalMembers", {
+        professionalId: target.professionalId, countryUserId, role: "owner", status: "active", updatedAt: now,
+      });
+    } else {
+      await ctx.db.insert("companyMembers", {
+        companyId: target.companyId, countryUserId, role: "owner", status: "active", updatedAt: now,
+      });
+    }
+  });
+}
+
+async function createProfessional(
   t: TestBackend,
   slug: string,
   profileStatus: ProfileStatus = "published",
 ) {
-  return t.run((ctx) =>
+  const professionalId = await t.run((ctx) =>
     ctx.db.insert("professionals", {
       slug,
       displayName: "Dr " + slug,
@@ -70,14 +96,16 @@ function createProfessional(
       updatedAt: Date.now(),
     }),
   );
+  await addManagingOwner(t, { professionalId });
+  return professionalId;
 }
 
-function createCompany(
+async function createCompany(
   t: TestBackend,
   slug: string,
   profileStatus: ProfileStatus = "published",
 ) {
-  return t.run((ctx) =>
+  const companyId = await t.run((ctx) =>
     ctx.db.insert("companies", {
       slug,
       displayName: "Company " + slug,
@@ -87,6 +115,8 @@ function createCompany(
       updatedAt: Date.now(),
     }),
   );
+  await addManagingOwner(t, { companyId });
+  return companyId;
 }
 
 function baseArgs(

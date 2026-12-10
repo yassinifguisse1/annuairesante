@@ -4,6 +4,7 @@ import { mutation, query } from "../_generated/server";
 import { MAXIMUM_COMPANY_MEMBERS } from "../companies/helpers";
 import { companyMemberRoleValidator } from "../companies/validators";
 import { appendLeadActivity, getCompanyAssigneeActivityName } from "./activity";
+import { reassignOpenLeadFollowUps } from "./followUps";
 import {
   leadError,
   requireCompanyLead,
@@ -68,6 +69,7 @@ export const setCompanyLeadAssignee = mutation({
       assignment: { memberId, revision: revision + 1 },
       updatedAt: now,
     });
+    await reassignOpenLeadFollowUps(ctx, leadId, memberId);
     const kind = previous === null ? "lead_assigned" : memberId === null ? "lead_unassigned" : "lead_reassigned";
     await appendLeadActivity(ctx, leadId, access.countryUser, kind, now, {
       ...(previous === null ? {} : { fromAssigneeCompanyMemberId: previous }),

@@ -281,7 +281,17 @@ export async function CompanyProfile({
           </aside>
         ) : null}
       </div>
-      <LeadContactForm slug={company.slug} targetType="company" />
+      <LeadContactForm
+        contactLabels={{
+          phone: t("phone"),
+          whatsapp: t("whatsapp"),
+          email: t("email"),
+          website: t("website"),
+        }}
+        contacts={company.contactMethods}
+        slug={company.slug}
+        targetType="company"
+      />
       <ClaimListingCta kind="company" slug={company.slug} />
       <ListingRequestLink kind="company" slug={company.slug} />
     </article>

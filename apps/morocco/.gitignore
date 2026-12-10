@@ -22,6 +22,7 @@ convex/devQa.ts
 !convex/leads/adminLeadOversight.test.ts
 !convex/leads/leads.test.ts
 !convex/leads/submitPublicLead.test.ts
+!convex/notifications/notifications.test.ts
 !convex/providers/selfService.test.ts
 !convex/studio/studio.test.ts
 !convex/taxonomies/taxonomies.test.ts
@@ -36,6 +37,7 @@ convex/devQa.ts
 !i18n/messages.test.ts
 !lib/auth-transition.test.ts
 !lib/lead-honeypot.test.ts
+!lib/phone.test.ts
 !lib/safe-return-to.test.ts
 !lib/studio-access.test.ts
 !routing/pathnames.test.ts

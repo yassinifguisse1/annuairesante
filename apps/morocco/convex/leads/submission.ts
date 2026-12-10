@@ -1,4 +1,4 @@
-import { EMAIL_PATTERN, PHONE_PATTERN } from "../providers/contactValidation";
+import { EMAIL_PATTERN, normalizeProviderPhone } from "../providers/contactValidation";
 import { leadError } from "./helpers";
 
 /**
@@ -21,6 +21,9 @@ export const LEAD_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 export const LEAD_RATE_LIMIT_PER_ACCOUNT = 5; // per authenticated CountryUser / window
 export const LEAD_TARGET_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 export const LEAD_RATE_LIMIT_PER_TARGET = 30; // new leads per target / window
+// Visitor confirmation emails per typed address (the address may not be the visitor's).
+export const LEAD_CONFIRMATION_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+export const LEAD_CONFIRMATION_LIMIT_PER_ADDRESS = 3;
 
 function collapseWhitespace(value: string): string {
   return value.trim().replaceAll(/\s+/g, " ");
@@ -73,13 +76,13 @@ export function normalizeOptionalPhone(
   value: string | undefined,
 ): string | undefined {
   if (value === undefined) return undefined;
-  const phone = value.trim().replaceAll(/[\s().-]/g, "");
-  if (phone.length === 0) return undefined;
-  // E.164: not Morocco-only, so future Africa numbers remain valid.
-  if (phone.length > MAXIMUM_LEAD_PHONE_LENGTH || !PHONE_PATTERN.test(phone)) {
+  if (value.trim().length === 0) return undefined;
+  // National Moroccan forms are normalized to E.164; valid foreign numbers stay valid.
+  const phone = value.length > MAXIMUM_LEAD_PHONE_LENGTH * 2 ? null : normalizeProviderPhone(value);
+  if (phone === null || phone.length > MAXIMUM_LEAD_PHONE_LENGTH) {
     leadError(
       "INVALID_LEAD_PHONE",
-      "A valid international phone number (e.g. +2126…) is required.",
+      "A valid phone number (e.g. 06 61 23 45 67) is required.",
     );
   }
   return phone;

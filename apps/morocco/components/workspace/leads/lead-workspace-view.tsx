@@ -10,6 +10,7 @@ import { Card, CardDescription } from "@/components/ui/card";
 import { DashboardHeading } from "@/components/workspace/dashboard-section";
 import { LeadInboxView } from "@/components/workspace/leads/lead-inbox-view";
 import { LeadPipelineView } from "@/components/workspace/leads/lead-pipeline-view";
+import { ProviderFollowUpReminders } from "@/components/workspace/leads/provider-follow-up-reminders";
 import { fieldClassName, secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import type { LeadProviderRef, LeadStatus } from "@/convex/leads/validators";
@@ -99,6 +100,11 @@ export function LeadWorkspaceView({
         )}
         <DashboardHeading title={t("heading")} type={providerName} />
       </div>
+
+      {/* Sales members have no overview page: their reminders sit above the inbox (S11b). */}
+      {provider.kind === "company" && !canAssign && view !== "pipeline" && (
+        <ProviderFollowUpReminders leadHref={buildDetailHref} provider={provider} slug="" />
+      )}
 
       <LeadWorkspaceToolbar
         canAssign={canAssign}

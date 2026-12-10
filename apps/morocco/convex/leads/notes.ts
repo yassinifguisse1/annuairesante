@@ -4,7 +4,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { appendLeadActivity } from "./activity";
-import { assertLeadPageSize, leadError, requireProviderLead } from "./helpers";
+import { assertLeadPageSize, leadError, requireProviderLead, requireProviderLeadWithRole } from "./helpers";
 import { LEAD_NOTE_MAX_LENGTH, leadNoteDtoValidator, leadProviderValidator } from "./validators";
 
 const leadScope = {
@@ -17,6 +17,10 @@ const noteRevisionScope = {
   noteId: v.id("leadNotes"),
   expectedRevision: v.number(),
 };
+
+function noteForbidden(): never {
+  leadError("LEAD_NOTE_FORBIDDEN", "You can only change your own notes.");
+}
 
 function normalizeNoteBody(body: string) {
   const text = body.replaceAll("\r\n", "\n").replaceAll("\r", "\n").trim();
@@ -68,15 +72,20 @@ export const listLeadNotes = query({
   returns: paginationResultValidator(leadNoteDtoValidator),
   handler: async (ctx, { provider, leadId, paginationOpts }) => {
     assertLeadPageSize(paginationOpts);
-    await requireProviderLead(ctx, provider, leadId);
+    const { countryUser, isManager } = await requireProviderLeadWithRole(ctx, provider, leadId);
     const result = await ctx.db
       .query("leadNotes")
       .withIndex("by_lead_and_created_at", (index) => index.eq("leadId", leadId))
       .order("desc")
       .paginate(paginationOpts);
     const page = await Promise.all(result.page.map(async (note) => {
-      const { body, authorDisplayName, createdAt, updatedAt, revision } = await normalizeStoredNote(ctx, note);
-      return { id: note._id, body, authorDisplayName, createdAt, updatedAt, revision };
+      const { body, authorCountryUserId, authorDisplayName, createdAt, updatedAt, revision } = await normalizeStoredNote(ctx, note);
+      const own = authorCountryUserId === countryUser._id;
+      return {
+        id: note._id, body, authorDisplayName, createdAt, updatedAt, revision,
+        canEdit: own,
+        canDelete: own || isManager,
+      };
     }));
     return { ...result, page };
   },
@@ -110,6 +119,8 @@ export const updateLeadNote = mutation({
     const { countryUser } = await requireProviderLead(ctx, provider, leadId);
     const stored = await requireCurrentNote(ctx, leadId, noteId, expectedRevision);
     const note = await normalizeStoredNote(ctx, stored);
+    // Only the author edits a note, so its author name stays true (S11).
+    if (note.authorCountryUserId !== countryUser._id) noteForbidden();
     const text = normalizeNoteBody(body);
     if (text !== note.body) {
       const now = Date.now();
@@ -129,8 +140,11 @@ export const removeLeadNote = mutation({
   args: noteRevisionScope,
   returns: v.null(),
   handler: async (ctx, { provider, leadId, noteId, expectedRevision }) => {
-    const { countryUser } = await requireProviderLead(ctx, provider, leadId);
-    await requireCurrentNote(ctx, leadId, noteId, expectedRevision);
+    const { countryUser, isManager } = await requireProviderLeadWithRole(ctx, provider, leadId);
+    const stored = await requireCurrentNote(ctx, leadId, noteId, expectedRevision);
+    // Authors delete their own notes; owners and managers may delete any note.
+    const authorCountryUserId = "revision" in stored ? stored.authorCountryUserId : stored.createdByCountryUserId;
+    if (authorCountryUserId !== countryUser._id && !isManager) noteForbidden();
     await ctx.db.delete("leadNotes", noteId);
     await appendLeadActivity(ctx, leadId, countryUser, "note_deleted", Date.now());
     return null;

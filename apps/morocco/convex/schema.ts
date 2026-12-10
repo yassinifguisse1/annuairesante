@@ -853,6 +853,10 @@ export default defineSchema({
       "createdAt",
     ])
     .index("by_requester_and_created", ["requesterCountryUserId", "createdAt"])
+    // Data-rights requests from visitors who were not signed in.
+    .index("by_contact_email_and_created", ["contactEmailNormalized", "createdAt"])
+    // Lead retention sweep (S21).
+    .index("by_last_activity", ["lastActivityAt"])
     .searchIndex("search_contact_name", {
       searchField: "contactName",
       filterFields: ["professionalId", "companyId", "status", "assignment.memberId", "spamHidden"],
@@ -874,7 +878,26 @@ export default defineSchema({
     .index("by_lead_cancelled_completed_due_date_schedule_at",
       ["leadId", "cancelledAt", "completedAt", "dueDate", "scheduleAt"])
     .index("by_provider_cancelled_completed_schedule_at",
-      ["provider.kind", "provider.id", "cancelledAt", "completedAt", "scheduleAt"]),
+      ["provider.kind", "provider.id", "cancelledAt", "completedAt", "scheduleAt"])
+    // Sales members' reminders card: their assigned Leads only.
+    .index("by_provider_assignee_cancelled_completed_schedule_at",
+      ["provider.kind", "provider.id", "assigneeMemberId", "cancelledAt", "completedAt", "scheduleAt"])
+    // Daily reminder digest: every open follow-up due by the end of the day.
+    .index("by_cancelled_completed_schedule_at", ["cancelledAt", "completedAt", "scheduleAt"]),
+
+  // Daily follow-up digest being assembled: one row per recipient and day,
+  // deleted once its email is scheduled. Holds counts and Lead ids only.
+  leadFollowUpDigests: defineTable({
+    digestDate: v.string(),
+    countryUserId: v.id("countryUsers"),
+    dueCount: v.number(),
+    overdueCount: v.number(),
+    leads: v.array(v.object({
+      kind: v.union(v.literal("professional"), v.literal("company")),
+      slug: v.string(),
+      leadId: v.id("leads"),
+    })),
+  }).index("by_date_and_user", ["digestDate", "countryUserId"]),
 
   // Step 10.2 anti-abuse — kept separate from the canonical Lead record.
   // Fixed-window counters keyed by a non-PII abuse key (account / target).

@@ -39,6 +39,10 @@ import {
   professionalEvidenceKindValidator,
   professionalVerificationLevelValidator,
 } from "./validators";
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
+import type { LeadProviderRef } from "../leads/validators";
+import { scheduleListingNotification, scheduleListingOwnersNotification } from "../notifications/delivery";
 
 const requestIdResult = v.object({
   created: v.boolean(),
@@ -73,6 +77,21 @@ function assertRequiredCompanyEvidence(
       `Attach at least one ${required.replaceAll("_", " ")} before submitting.`,
     );
   }
+}
+
+/** Emails the person who submitted a Verification request about its outcome (S2). */
+async function notifyVerificationRequester(
+  ctx: MutationCtx,
+  countryUserId: Id<"countryUsers">,
+  provider: LeadProviderRef,
+  requestId: string,
+  decision: "approved" | "rejected" | "information_requested",
+  now: number,
+  reason?: string,
+) {
+  await scheduleListingNotification(ctx, countryUserId, provider, (listing) => ({
+    type: "verification_decision", decision, listing, ...(reason ? { reason } : {}),
+  }), `verification/${requestId}/${decision}/${now}`);
 }
 
 export const generateVerificationUploadUrl = mutation({
@@ -714,13 +733,15 @@ export const requestProfessionalVerificationInformation = mutation({
         "Only a pending verification request can require more information.",
       );
     }
+    const now = Date.now();
     await requestMoreProfessionalVerificationInformation(
       ctx,
       request,
       reviewer._id,
       args.message,
-      Date.now(),
+      now,
     );
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "professional", id: request.professionalId }, request._id, "information_requested", now, sanitizeVerificationMessage(args.message, "message"));
     return null;
   },
 });
@@ -743,13 +764,15 @@ export const requestCompanyVerificationInformation = mutation({
         "Only a pending verification request can require more information.",
       );
     }
+    const now = Date.now();
     await requestMoreCompanyVerificationInformation(
       ctx,
       request,
       reviewer._id,
       args.message,
-      Date.now(),
+      now,
     );
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "company", id: request.companyId }, request._id, "information_requested", now, sanitizeVerificationMessage(args.message, "message"));
     return null;
   },
 });
@@ -777,14 +800,16 @@ export const rejectProfessionalVerification = mutation({
       );
     }
     const now = Date.now();
+    const reason = sanitizeVerificationMessage(args.reason, "reason");
     await ctx.db.patch("professionalVerificationRequests", request._id, {
       status: "rejected",
-      decisionReason: sanitizeVerificationMessage(args.reason, "reason"),
+      decisionReason: reason,
       reviewedByCountryUserId: reviewer._id,
       reviewedAt: now,
       rejectedAt: now,
       updatedAt: now,
     });
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "professional", id: request.professionalId }, request._id, "rejected", now, reason);
     return null;
   },
 });
@@ -812,14 +837,16 @@ export const rejectCompanyVerification = mutation({
       );
     }
     const now = Date.now();
+    const reason = sanitizeVerificationMessage(args.reason, "reason");
     await ctx.db.patch("companyVerificationRequests", request._id, {
       status: "rejected",
-      decisionReason: sanitizeVerificationMessage(args.reason, "reason"),
+      decisionReason: reason,
       reviewedByCountryUserId: reviewer._id,
       reviewedAt: now,
       rejectedAt: now,
       updatedAt: now,
     });
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "company", id: request.companyId }, request._id, "rejected", now, reason);
     return null;
   },
 });
@@ -885,6 +912,7 @@ export const approveProfessionalVerification = mutation({
       approvedAt: now,
       updatedAt: now,
     });
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "professional", id: request.professionalId }, request._id, "approved", now);
     if (
       verificationStatus !== "identity_verified" &&
       verificationStatus !== "professional_verified"
@@ -956,6 +984,7 @@ export const approveCompanyVerification = mutation({
       approvedAt: now,
       updatedAt: now,
     });
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "company", id: request.companyId }, request._id, "approved", now);
     if (
       verificationStatus !== "identity_verified" &&
       verificationStatus !== "company_verified"
@@ -983,12 +1012,18 @@ export const revokeProfessionalVerification = mutation({
   }),
   handler: async (ctx, args) => {
     const reviewer = await requireVerificationReviewer(ctx);
-    return await revokeProfessionalListingVerification(
+    const result = await revokeProfessionalListingVerification(
       ctx,
       args.professionalId,
       reviewer._id,
       args.reason,
     );
+    // Verification is owner-only, so the listing's owners are its requesters.
+    const reason = sanitizeVerificationMessage(args.reason, "reason");
+    await scheduleListingOwnersNotification(ctx, { kind: "professional", id: args.professionalId }, (listing) => ({
+      type: "verification_decision", decision: "revoked", listing, ...(reason ? { reason } : {}),
+    }), `verification-revoked/${args.professionalId}/${Date.now()}`);
+    return result;
   },
 });
 
@@ -1006,11 +1041,17 @@ export const revokeCompanyVerification = mutation({
   }),
   handler: async (ctx, args) => {
     const reviewer = await requireVerificationReviewer(ctx);
-    return await revokeCompanyListingVerification(
+    const result = await revokeCompanyListingVerification(
       ctx,
       args.companyId,
       reviewer._id,
       args.reason,
     );
+    // Verification is owner-only, so the listing's owners are its requesters.
+    const reason = sanitizeVerificationMessage(args.reason, "reason");
+    await scheduleListingOwnersNotification(ctx, { kind: "company", id: args.companyId }, (listing) => ({
+      type: "verification_decision", decision: "revoked", listing, ...(reason ? { reason } : {}),
+    }), `verification-revoked/${args.companyId}/${Date.now()}`);
+    return result;
   },
 });

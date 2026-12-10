@@ -2,6 +2,8 @@ import { ConvexError } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import type { LeadProviderRef } from "../leads/validators";
+import { scheduleListingOwnersNotification } from "../notifications/delivery";
 import type { ListingProfileStatus, ListingStatusAction, ListingStatusActorKind } from "./validators";
 
 export const MAXIMUM_STATUS_REASON_LENGTH = 1_000;
@@ -45,12 +47,39 @@ function eventFields(event: StatusEvent) {
   };
 }
 
+const NOTIFIED_ADMIN_ACTIONS = ["changes_requested", "suspended", "archived", "unpublished"] as const;
+type NotifiedAction = (typeof NOTIFIED_ADMIN_ACTIONS)[number];
+
+function isNotifiedAction(action: ListingStatusAction): action is NotifiedAction {
+  return (NOTIFIED_ADMIN_ACTIONS as readonly string[]).includes(action);
+}
+
+/**
+ * Emails the listing's active owners when an administrator requests changes,
+ * suspends, archives or unpublishes it, with the recorded reason (S2, S6).
+ * A provider's own status change sends nothing.
+ */
+async function notifyOwnersOfAdminDecision(
+  ctx: MutationCtx,
+  provider: LeadProviderRef,
+  eventId: string,
+  event: StatusEvent,
+) {
+  const action = event.action;
+  if ((event.actorKind ?? "administrator") !== "administrator" || !isNotifiedAction(action)) return;
+  const reason = event.reason;
+  await scheduleListingOwnersNotification(ctx, provider, (listing) => ({
+    type: "listing_status", action, listing, ...(reason ? { reason } : {}),
+  }), `listing-status/${eventId}`);
+}
+
 export async function recordProfessionalStatusEvent(
   ctx: MutationCtx,
   professionalId: Id<"professionals">,
   event: StatusEvent,
 ) {
-  await ctx.db.insert("professionalStatusEvents", { professionalId, ...eventFields(event) });
+  const eventId = await ctx.db.insert("professionalStatusEvents", { professionalId, ...eventFields(event) });
+  await notifyOwnersOfAdminDecision(ctx, { kind: "professional", id: professionalId }, eventId, event);
 }
 
 export async function recordCompanyStatusEvent(
@@ -58,5 +87,6 @@ export async function recordCompanyStatusEvent(
   companyId: Id<"companies">,
   event: StatusEvent,
 ) {
-  await ctx.db.insert("companyStatusEvents", { companyId, ...eventFields(event) });
+  const eventId = await ctx.db.insert("companyStatusEvents", { companyId, ...eventFields(event) });
+  await notifyOwnersOfAdminDecision(ctx, { kind: "company", id: companyId }, eventId, event);
 }

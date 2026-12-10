@@ -8,6 +8,7 @@ const LEAD_ERROR_KEYS = {
   INVALID_LEAD_MESSAGE: "errors.invalidMessage",
   LEAD_RATE_LIMITED: "errors.rateLimited",
   LEAD_TARGET_UNAVAILABLE: "errors.unavailable",
+  LEAD_TARGET_UNMANAGED: "errors.unmanaged",
   ACCOUNT_SUSPENDED: "errors.accountSuspended",
 } as const;
 

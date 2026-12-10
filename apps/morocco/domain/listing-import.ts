@@ -3,6 +3,8 @@
  * Used by the browser (parsing and preview) and by Convex (authoritative re-validation).
  */
 
+import { isCountryPhoneNumber, normalizePhoneNumber, normalizeWebsiteUrl, type PhoneRules } from "../lib/phone.ts";
+
 export const listingImportKinds = ["professional", "company"] as const;
 export type ListingImportKind = (typeof listingImportKinds)[number];
 
@@ -19,7 +21,6 @@ const LONG_TEXT_MAX = 8_000;
 const CONTACT_MAX = 320;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const E164_PATTERN = /^\+[1-9]\d{6,14}$/;
 
 type ColumnSpec = { name: string; required: boolean; max: number };
 
@@ -186,14 +187,12 @@ export function listingImportTemplate(kind: ListingImportKind) {
  */
 export function normalizeListingImportPhone(
   value: string,
-  phonePrefix: string,
+  phonePrefix: PhoneRules,
 ): { ok: true; value: string } | { ok: false; code: "invalid_phone" | "foreign_phone" } {
-  let compact = value.replace(/[\s().-]/g, "");
-  if (compact.startsWith("00")) compact = `+${compact.slice(2)}`;
-  else if (/^0\d+$/.test(compact)) compact = `${phonePrefix}${compact.slice(1)}`;
-  if (!E164_PATTERN.test(compact)) return { ok: false, code: "invalid_phone" };
-  if (!compact.startsWith(phonePrefix)) return { ok: false, code: "foreign_phone" };
-  return { ok: true, value: compact };
+  const phone = normalizePhoneNumber(value, phonePrefix);
+  if (phone === null) return { ok: false, code: "invalid_phone" };
+  if (!isCountryPhoneNumber(phone, phonePrefix)) return { ok: false, code: "foreign_phone" };
+  return { ok: true, value: phone };
 }
 
 /** Comparison key for "same name" checks: case, accents, punctuation and courtesy titles ignored. */
@@ -208,20 +207,12 @@ export function listingNameKey(name: string) {
     .replace(/\s+/g, " ");
 }
 
-function isWebsite(value: string) {
-  try {
-    const url = new URL(value);
-    return (url.protocol === "http:" || url.protocol === "https:") && url.username === "" && url.password === "";
-  } catch {
-    return false;
-  }
-}
 
 /** Checks one row on its own: required values, lengths, slug, phone, email and website formats. */
 export function validateListingImportRow(
   kind: ListingImportKind,
   row: ListingImportRow,
-  phonePrefix: string,
+  phonePrefix: PhoneRules,
 ): { issues: ListingImportIssue[]; normalized: NormalizedListingImportRow | null } {
   const issues: ListingImportIssue[] = [];
   const value = (name: string) => (row.values[name] ?? "").trim().replace(/\s+/g, " ");
@@ -248,7 +239,8 @@ export function validateListingImportRow(
   }
   const website = value("website");
   if (website.length > 0) {
-    if (isWebsite(website)) contacts.website = new URL(website).toString();
+    const url = normalizeWebsiteUrl(website);
+    if (url !== null) contacts.website = url;
     else issues.push({ code: "invalid_website", severity: "error", column: "website" });
   }
 

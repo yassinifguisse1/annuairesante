@@ -253,7 +253,17 @@ export async function ProfessionalProfile({
           </aside>
         ) : null}
       </div>
-      <LeadContactForm slug={professional.slug} targetType="professional" />
+      <LeadContactForm
+        contactLabels={{
+          phone: t("phone"),
+          whatsapp: t("whatsapp"),
+          email: t("email"),
+          website: t("website"),
+        }}
+        contacts={professional.contactMethods}
+        slug={professional.slug}
+        targetType="professional"
+      />
       <ClaimListingCta kind="professional" slug={professional.slug} />
       <ListingRequestLink kind="professional" slug={professional.slug} />
     </article>

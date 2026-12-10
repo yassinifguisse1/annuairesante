@@ -18,6 +18,7 @@
     "./listingImports/listingImports.test.ts",
     "./listingQuality/listingQuality.test.ts",
     "./leads/leadSpam.test.ts",
+    "./notifications/notifications.test.ts",
     "./listingRequests/listingRequests.test.ts",
     "./providers/selfService.test.ts",
     "./providers/onboardingLookup.test.ts",

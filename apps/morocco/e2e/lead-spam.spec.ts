@@ -42,7 +42,7 @@ test("a Provider marks a Lead as spam: it leaves the default inbox and only the 
       await request.getByLabel("Email", { exact: true }).fill("spam-visitor@example.test");
       await request.getByLabel("Your message").fill("Cheap offers at https://a.example and https://b.example");
       await request.getByRole("button", { name: "Send request" }).click();
-      await expect(request.getByText("Your request has been sent.")).toBeVisible();
+      await expect(request.getByText("Your request was sent to the holder of this listing")).toBeVisible();
     } finally {
       await visitor.close();
     }

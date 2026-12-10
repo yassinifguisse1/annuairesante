@@ -30,6 +30,10 @@ overview and search reads through indexes or a search filter that start with
 Spam filter (`status=spam`) and its count read the same indexes with
 `spamHidden: true`. "Not spam" clears the flag.
 
+Spam-hidden Leads send no Provider Notification: a honeypot Lead emails nobody,
+and the visitor gets no confirmation. Marking a Lead as spam cancels its open
+follow-ups, and the daily follow-up digest skips spam-hidden Leads.
+
 ## Admin reporting
 
 `/espace/admin/leads` excludes spam from its list and statistics. Its Spam panel

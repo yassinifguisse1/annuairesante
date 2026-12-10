@@ -2,6 +2,7 @@ import { v } from "convex/values";
 
 import { MAXIMUM_SPAM_REASON_LENGTH } from "../../lib/lead-spam";
 import { mutation, query } from "../_generated/server";
+import { cancelOpenLeadFollowUps } from "./followUps";
 import { leadError, requireProviderLead } from "./helpers";
 import { leadProviderValidator, leadSpamSignalValidator, leadSpamStateValidator } from "./validators";
 
@@ -31,7 +32,11 @@ export const setLeadSpamState = mutation({
     if (lead.spamState === state) return { state, hidden: lead.spamHidden === true };
 
     const now = Date.now();
-    await ctx.db.patch("leads", leadId, { spamState: state, spamHidden: spam ? true : undefined, updatedAt: now });
+    await ctx.db.patch("leads", leadId, {
+      spamState: state, spamHidden: spam ? true : undefined, updatedAt: now, lastActivityAt: now,
+    });
+    // A spam Lead keeps no live reminders (S11b): open follow-ups are cancelled.
+    if (spam) await cancelOpenLeadFollowUps(ctx, leadId, now);
     await ctx.db.insert("leadSpamEvents", {
       leadId,
       action: spam ? "marked_spam" : "marked_not_spam",
