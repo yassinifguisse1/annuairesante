@@ -14,7 +14,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { suggestProviderSlug } from "@/domain/provider-slug";
 import { isSupportedLocale } from "@/i18n/locales";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { getConvexErrorSuggestion, providerErrorMessageKey } from "@/lib/provider-errors";
 import { pathnames } from "@/routing/pathnames";
 
@@ -31,10 +31,13 @@ export function AdminListingCreate({ type }: Readonly<{ type: "professional" | "
   return (
     <section className="grid gap-3">
       {!open ? (
-        <div>
+        <div className="flex flex-wrap gap-3">
           <button className={primaryButtonClassName} onClick={() => setOpen(true)} type="button">
             {t(type === "company" ? "openCompany" : "openProfessional")}
           </button>
+          <Link className={secondaryButtonClassName} href={{ pathname: pathnames.workspaceAdminImport, query: { type } }}>
+            {t("importCsv")}
+          </Link>
         </div>
       ) : (
         <CreateForm onCancel={() => setOpen(false)} type={type} />

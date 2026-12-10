@@ -40,6 +40,7 @@ export default defineConfig({
       "convex/leads/leads.test.ts",
       "convex/leads/submitPublicLead.test.ts",
       "convex/listingRequests/listingRequests.test.ts",
+      "convex/listingImports/listingImports.test.ts",
       "convex/providers/selfService.test.ts",
       "convex/providers/adminListingManagement.test.ts",
       "convex/studio/studio.test.ts",

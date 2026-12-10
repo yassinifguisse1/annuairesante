@@ -37,6 +37,7 @@ export const pathnames = {
   workspaceAdminCompanies: "/espace/admin/entreprises",
   workspaceAdminLeads: "/espace/admin/leads",
   workspaceAdminRequests: "/espace/admin/demandes",
+  workspaceAdminImport: "/espace/admin/import",
   workspaceAdminRequestDetail: (requestId: string) =>
     `/espace/admin/demandes/${encodeURIComponent(requestId)}`,
   professionalRequest: (slug: string) => `/professionnel/${slug}/demande`,

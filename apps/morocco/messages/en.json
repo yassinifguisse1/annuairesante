@@ -3314,7 +3314,8 @@
       "none": "None for now",
       "submit": "Create listing",
       "creating": "Creating…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "importCsv": "Import from CSV"
     },
     "statusFilter": {
       "label": "Status",
@@ -3490,6 +3491,108 @@
       "changed": "This request changed. Review its current status and try again.",
       "forbidden": "You do not have permission to do this.",
       "generic": "The change could not be saved. Try again."
+    }
+  },
+  "adminImport": {
+    "title": "Import listings from CSV",
+    "description": "Create many draft listings at once. Every file is checked first; only valid rows are imported, as drafts with no members.",
+    "kindLabel": "Listing type",
+    "kinds": {
+      "professional": "Professionals",
+      "company": "Companies"
+    },
+    "template": {
+      "title": "Column template",
+      "description": "Save your spreadsheet as CSV (UTF-8) with these columns in the first row. Columns can be in any order; unknown columns are ignored. Up to {limit} rows per file.",
+      "download": "Download template",
+      "column": "Column",
+      "required": "Required",
+      "meaning": "What to enter",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "columns": {
+      "slug": "Public URL name: lowercase letters, digits and hyphens, for example dr-amina-alaoui. Must not be in use.",
+      "display_name": "Public name, up to 160 characters.",
+      "first_name": "First name.",
+      "last_name": "Last name.",
+      "profession": "Profession URL name from the taxonomy, for example medecin.",
+      "specialty": "Specialty URL name, which must belong to the profession, for example cardiologue.",
+      "category": "Company category URL name from the taxonomy, for example materiel-medical.",
+      "city": "City URL name from the geography, for example casablanca. Becomes the city service area.",
+      "phone": "Phone number. National numbers (06…, 05…) are converted to +212.",
+      "whatsapp": "WhatsApp number, same rules as phone.",
+      "email": "Public contact email.",
+      "website": "Website starting with http:// or https://.",
+      "headline_fr": "Short French headline, up to 240 characters.",
+      "bio_fr": "French biography.",
+      "description_fr": "French description."
+    },
+    "wizard": {
+      "title": "Check and import a file",
+      "description": "Choosing a file runs a dry run: nothing is saved until you confirm.",
+      "choose": "Choose a CSV file",
+      "checking": "Checking the file…",
+      "summary": "{valid, plural, one {# row is valid} other {# rows are valid}}, {errors, plural, one {# row has errors} other {# rows have errors}}, {warnings, plural, one {# row has warnings} other {# rows have warnings}}.",
+      "previewCaption": "Dry run result for each row",
+      "commit": "{count, plural, one {Import # valid row} other {Import # valid rows}}",
+      "commitHelp": "Rows with errors are skipped and recorded in the import history. Rows with warnings are imported; review them afterwards.",
+      "cancel": "Choose another file",
+      "importing": "Importing… {done} of {total} rows processed.",
+      "done": "Import finished: {created, plural, one {# listing created} other {# listings created}}, {skipped, plural, one {# row skipped} other {# rows skipped}}."
+    },
+    "table": {
+      "row": "Row",
+      "listing": "Listing",
+      "result": "Result",
+      "issues": "Problems"
+    },
+    "results": {
+      "valid": "Valid",
+      "warning": "Warning",
+      "error": "Error",
+      "created": "Created",
+      "skipped": "Skipped"
+    },
+    "issueColumn": " ({column})",
+    "issues": {
+      "missing_value": "Required value is missing",
+      "value_too_long": "Value is too long",
+      "invalid_slug": "URL name must use lowercase letters, digits and hyphens",
+      "invalid_phone": "Phone number format is not valid",
+      "foreign_phone": "Phone number must be a +212 number",
+      "invalid_email": "Email address is not valid",
+      "invalid_website": "Website must start with http:// or https://",
+      "duplicate_slug_in_file": "URL name repeats an earlier row",
+      "duplicate_name_in_file": "Same name and city as an earlier row",
+      "slug_taken": "URL name is already used by a listing",
+      "unknown_profession": "Unknown or inactive profession",
+      "unknown_specialty": "Unknown or inactive specialty",
+      "specialty_mismatch": "Specialty does not belong to this profession",
+      "unknown_category": "Unknown or inactive company category",
+      "unknown_city": "Unknown or inactive city",
+      "likely_duplicate": "A listing with this name already exists in this city"
+    },
+    "errors": {
+      "generic": "The import could not be completed. Try again.",
+      "fileTooLarge": "The file is larger than 1 MB.",
+      "empty_file": "The file has no data rows.",
+      "missing_columns": "Required columns are missing: {columns}.",
+      "too_many_rows": "The file has more than {limit} rows. Split it into smaller files.",
+      "FORBIDDEN": "You no longer have permission to import these listings.",
+      "INVALID_IMPORT_ROW_COUNT": "The file has too many or duplicate rows.",
+      "IMPORT_COMPLETED": "This import was already finished."
+    },
+    "history": {
+      "title": "Past imports",
+      "empty": "No imports yet.",
+      "meta": "{date} · {actor}",
+      "counts": "{total} rows · {created} created · {skipped} skipped · {warnings} with warnings",
+      "running": "Incomplete",
+      "showRows": "Show row results",
+      "hideRows": "Hide row results",
+      "moreRows": "Show more rows",
+      "rowNumber": "Row {row}"
     }
   }
 }

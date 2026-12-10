@@ -3314,7 +3314,8 @@
       "none": "Aucune pour l’instant",
       "submit": "Créer la fiche",
       "creating": "Création…",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "importCsv": "Importer un CSV"
     },
     "statusFilter": {
       "label": "Statut",
@@ -3490,6 +3491,108 @@
       "changed": "Cette demande a changé. Vérifiez son statut actuel et réessayez.",
       "forbidden": "Vous n’avez pas l’autorisation d’effectuer cette action.",
       "generic": "La modification n’a pas pu être enregistrée. Réessayez."
+    }
+  },
+  "adminImport": {
+    "title": "Importer des fiches depuis un CSV",
+    "description": "Créez plusieurs fiches brouillon en une fois. Chaque fichier est d’abord vérifié ; seules les lignes valides sont importées, en brouillon et sans membre.",
+    "kindLabel": "Type de fiche",
+    "kinds": {
+      "professional": "Professionnels",
+      "company": "Entreprises"
+    },
+    "template": {
+      "title": "Modèle de colonnes",
+      "description": "Enregistrez votre tableur en CSV (UTF-8) avec ces colonnes en première ligne. L’ordre est libre ; les colonnes inconnues sont ignorées. Jusqu’à {limit} lignes par fichier.",
+      "download": "Télécharger le modèle",
+      "column": "Colonne",
+      "required": "Obligatoire",
+      "meaning": "Contenu attendu",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "columns": {
+      "slug": "Nom d’URL public : minuscules, chiffres et tirets, par exemple dr-amina-alaoui. Ne doit pas être déjà utilisé.",
+      "display_name": "Nom public, 160 caractères maximum.",
+      "first_name": "Prénom.",
+      "last_name": "Nom de famille.",
+      "profession": "Nom d’URL de la profession dans la taxonomie, par exemple medecin.",
+      "specialty": "Nom d’URL de la spécialité, rattachée à la profession, par exemple cardiologue.",
+      "category": "Nom d’URL de la catégorie d’entreprise, par exemple materiel-medical.",
+      "city": "Nom d’URL de la ville dans la géographie, par exemple casablanca. Devient la zone desservie.",
+      "phone": "Numéro de téléphone. Les numéros nationaux (06…, 05…) sont convertis en +212.",
+      "whatsapp": "Numéro WhatsApp, mêmes règles que le téléphone.",
+      "email": "E-mail de contact public.",
+      "website": "Site web commençant par http:// ou https://.",
+      "headline_fr": "Accroche courte en français, 240 caractères maximum.",
+      "bio_fr": "Biographie en français.",
+      "description_fr": "Description en français."
+    },
+    "wizard": {
+      "title": "Vérifier et importer un fichier",
+      "description": "Choisir un fichier lance une simulation : rien n’est enregistré avant votre confirmation.",
+      "choose": "Choisir un fichier CSV",
+      "checking": "Vérification du fichier…",
+      "summary": "{valid, plural, one {# ligne valide} other {# lignes valides}}, {errors, plural, one {# ligne en erreur} other {# lignes en erreur}}, {warnings, plural, one {# ligne avec avertissement} other {# lignes avec avertissement}}.",
+      "previewCaption": "Résultat de la simulation pour chaque ligne",
+      "commit": "{count, plural, one {Importer # ligne valide} other {Importer # lignes valides}}",
+      "commitHelp": "Les lignes en erreur sont ignorées et consignées dans l’historique. Les lignes avec avertissement sont importées ; vérifiez-les ensuite.",
+      "cancel": "Choisir un autre fichier",
+      "importing": "Import en cours… {done} lignes traitées sur {total}.",
+      "done": "Import terminé : {created, plural, one {# fiche créée} other {# fiches créées}}, {skipped, plural, one {# ligne ignorée} other {# lignes ignorées}}."
+    },
+    "table": {
+      "row": "Ligne",
+      "listing": "Fiche",
+      "result": "Résultat",
+      "issues": "Problèmes"
+    },
+    "results": {
+      "valid": "Valide",
+      "warning": "Avertissement",
+      "error": "Erreur",
+      "created": "Créée",
+      "skipped": "Ignorée"
+    },
+    "issueColumn": " ({column})",
+    "issues": {
+      "missing_value": "Valeur obligatoire manquante",
+      "value_too_long": "Valeur trop longue",
+      "invalid_slug": "Le nom d’URL doit utiliser minuscules, chiffres et tirets",
+      "invalid_phone": "Format de téléphone invalide",
+      "foreign_phone": "Le numéro doit être un numéro +212",
+      "invalid_email": "Adresse e-mail invalide",
+      "invalid_website": "Le site doit commencer par http:// ou https://",
+      "duplicate_slug_in_file": "Nom d’URL déjà présent plus haut dans le fichier",
+      "duplicate_name_in_file": "Même nom et même ville qu’une ligne précédente",
+      "slug_taken": "Nom d’URL déjà utilisé par une fiche",
+      "unknown_profession": "Profession inconnue ou inactive",
+      "unknown_specialty": "Spécialité inconnue ou inactive",
+      "specialty_mismatch": "La spécialité n’appartient pas à cette profession",
+      "unknown_category": "Catégorie d’entreprise inconnue ou inactive",
+      "unknown_city": "Ville inconnue ou inactive",
+      "likely_duplicate": "Une fiche portant ce nom existe déjà dans cette ville"
+    },
+    "errors": {
+      "generic": "L’import n’a pas pu aboutir. Réessayez.",
+      "fileTooLarge": "Le fichier dépasse 1 Mo.",
+      "empty_file": "Le fichier ne contient aucune ligne de données.",
+      "missing_columns": "Colonnes obligatoires manquantes : {columns}.",
+      "too_many_rows": "Le fichier dépasse {limit} lignes. Découpez-le en plusieurs fichiers.",
+      "FORBIDDEN": "Vous n’avez plus l’autorisation d’importer ces fiches.",
+      "INVALID_IMPORT_ROW_COUNT": "Le fichier contient trop de lignes ou des lignes en double.",
+      "IMPORT_COMPLETED": "Cet import est déjà terminé."
+    },
+    "history": {
+      "title": "Imports précédents",
+      "empty": "Aucun import pour l’instant.",
+      "meta": "{date} · {actor}",
+      "counts": "{total} lignes · {created} créées · {skipped} ignorées · {warnings} avec avertissement",
+      "running": "Inachevé",
+      "showRows": "Afficher le détail des lignes",
+      "hideRows": "Masquer le détail des lignes",
+      "moreRows": "Afficher plus de lignes",
+      "rowNumber": "Ligne {row}"
     }
   }
 }

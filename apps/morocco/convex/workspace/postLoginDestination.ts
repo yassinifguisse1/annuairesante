@@ -22,6 +22,7 @@ const adminDestinations = [
   [pathnames.workspaceAdminCompanies, "companies"],
   [pathnames.workspaceAdminLeads, "leads"],
   [pathnames.workspaceAdminRequests, "requests"],
+  [pathnames.workspaceAdminImport, "imports"],
   [pathnames.workspaceAdminGeography, "geography"],
   [pathnames.workspaceAdminTaxonomies, "taxonomies"],
   [ADMIN_WORKSPACE, "portal"],

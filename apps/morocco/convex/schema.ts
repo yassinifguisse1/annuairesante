@@ -77,6 +77,10 @@ import {
   professionalStatusEventFieldsValidator,
 } from "./providers/validators";
 import {
+  listingImportBatchDocumentValidator,
+  listingImportRowDocumentValidator,
+} from "./listingImports/validators";
+import {
   listingRequestDocumentValidator,
   listingRequestEventDocumentValidator,
   listingRequestUploadGrantDocumentValidator,
@@ -611,6 +615,12 @@ export default defineSchema({
 
   publicRequestRateLimits: defineTable(publicRequestRateLimitDocumentValidator)
     .index("by_key", ["key"]),
+
+  listingImportBatches: defineTable(listingImportBatchDocumentValidator)
+    .index("by_kind_and_created", ["kind", "createdAt"]),
+
+  listingImportRows: defineTable(listingImportRowDocumentValidator)
+    .index("by_batch_and_row", ["batchId", "rowNumber"]),
 
   companyServiceAreas: defineTable(companyServiceAreaFieldsValidator.fields)
     .index("by_company", ["companyId"])
