@@ -10,7 +10,7 @@ import {
 import { LeadDetailSkeleton, LeadInboxSkeleton } from "@/components/loading/lead-skeletons";
 import { Skeleton } from "@/components/loading/skeleton";
 import {
-  workspaceFixedSidebarClassName, workspaceSidebarLayoutClassName, workspaceSidebarSurfaceClassName,
+  workspaceFixedSidebarClassName, workspaceSidebarLayoutClassName,
 } from "@/components/workspace/workspace-styles";
 import { getAccountEditorActivity, getProviderWorkspaceRoute } from "@/domain/account-navigation";
 import { resolveLeadRouteSelection } from "@/domain/lead-display";
@@ -68,25 +68,25 @@ export function AccountShellLoading() {
   return (
     <div className={workspaceSidebarLayoutClassName} data-workspace-sidebar>
       <div aria-hidden="true" className="min-w-0">
-        <div className={cn("flex flex-col gap-2 rounded-2xl p-2 min-[960px]:gap-3", workspaceFixedSidebarClassName, workspaceSidebarSurfaceClassName)}>
-          <div className="flex items-center gap-2.5 rounded-xl border border-white/10 p-2 min-[960px]:p-3">
-            <Skeleton className="size-7 shrink-0 rounded-lg bg-white/15" />
-            <div className="grid gap-1.5"><Skeleton className="h-2.5 w-16 bg-white/15" /><Skeleton className="h-3 w-24 bg-white/20" /></div>
+        <div className={cn("flex flex-col gap-2 rounded-2xl p-2 min-[960px]:gap-3", workspaceFixedSidebarClassName, "border border-neutral-200 bg-white")}>
+          <div className="flex items-center gap-2.5 rounded-xl border border-neutral-200 p-2 min-[960px]:p-3">
+            <Skeleton className="size-7 shrink-0 rounded-lg" />
+            <div className="grid gap-1.5"><Skeleton className="h-2.5 w-16" /><Skeleton className="h-3 w-24" /></div>
           </div>
           <div className="hidden gap-5 px-3 py-3 min-[960px]:grid">
             {["w-24", "w-28", "w-16", "w-20"].map((width) => (
               <div className="flex items-center gap-2.5" key={width}>
-                <Skeleton className="size-4 rounded-sm bg-white/15" />
-                <Skeleton className={cn("h-3.5 bg-white/15", width)} />
+                <Skeleton className="size-4 rounded-sm" />
+                <Skeleton className={cn("h-3.5", width)} />
               </div>
             ))}
           </div>
           <div className="flex h-12 items-center gap-3 px-3 min-[960px]:hidden">
-            <Skeleton className="size-4 shrink-0 bg-white/15" /><Skeleton className="h-3.5 w-36 bg-white/15" />
-            <Skeleton className="ms-auto size-3.5 shrink-0 bg-white/15" />
+            <Skeleton className="size-4 shrink-0" /><Skeleton className="h-3.5 w-36" />
+            <Skeleton className="ms-auto size-3.5 shrink-0" />
           </div>
-          <div className="mt-auto hidden items-center gap-2.5 border-t border-white/15 ps-2 pt-4 min-[960px]:flex">
-            <Skeleton className="size-9 shrink-0 rounded-full bg-white/15" /><Skeleton className="h-3 w-20 bg-white/15" />
+          <div className="mt-auto hidden items-center gap-2.5 border-t border-neutral-200 ps-2 pt-4 min-[960px]:flex">
+            <Skeleton className="size-9 shrink-0 rounded-full" /><Skeleton className="h-3 w-20" />
           </div>
         </div>
       </div>

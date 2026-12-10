@@ -5,6 +5,7 @@ import { LoaderCircle, LockKeyhole, Pencil, Plus, StickyNote } from "lucide-reac
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
+import { LeadNotesSkeleton } from "@/components/loading/lead-skeletons";
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -93,7 +94,7 @@ export function LeadNotes({ leadId, provider }: NoteScope) {
         <output className="sr-only">{announcement}</output>
 
         {notes.status === "LoadingFirstPage" && (
-          <output className="text-sm text-[#50676b]">{t("loading")}</output>
+          <LeadNotesSkeleton />
         )}
         {notes.status === "Exhausted" && notes.results.length === 0 && (
           <p className="rounded-lg bg-[#f3f7f5] px-4 py-3.5 text-sm text-[#50676b]">{t("empty")}</p>

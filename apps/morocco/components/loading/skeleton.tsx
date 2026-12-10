@@ -1,11 +1,18 @@
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { Card } from "@/components/ui/card";
+import { Skeleton as SkeletonBlock } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-export function Skeleton({ className }: { className: string }) {
-  return <div className={cn("max-w-full rounded-md bg-[#e3ece8] motion-safe:animate-pulse", className)} />;
+/** shadcn Skeleton, clamped so fixed-width placeholders never overflow narrow screens. */
+export function Skeleton({ className, ...props }: ComponentProps<"div">) {
+  return <SkeletonBlock className={cn("max-w-full", className)} {...props} />;
+}
+
+/** Neutral card surface for loading states: same shape as `Card`, without the brand tint. */
+export function SkeletonCard({ className, ...props }: ComponentProps<"div">) {
+  return <Card className={cn("border-neutral-200 text-inherit", className)} {...props} />;
 }
 
 export function LoadingRegion({ name, children, className, label }: {
@@ -42,7 +49,7 @@ export function FieldSkeleton({ className, control = "h-11" }: { className?: str
   return (
     <div className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2", className)}>
       <Skeleton className="h-3 w-24" />
-      <Skeleton className={cn("w-full rounded-xl bg-[#edf2ef]", control)} />
+      <Skeleton className={cn("w-full rounded-xl", control)} />
     </div>
   );
 }
@@ -54,9 +61,9 @@ export function TableSkeleton({ columns, rows = 4, className, footer = false }: 
   footer?: boolean;
 }) {
   return (
-    <Card className={cn("overflow-hidden", className)}>
+    <SkeletonCard className={cn("overflow-hidden", className)}>
       <table className="w-full table-fixed">
-        <thead className="bg-[#f0f5f2]">
+        <thead className="bg-neutral-50">
           <tr>
             {columns.map(({ width, className }, index) => (
               <th className={cn("px-3 py-4 text-start sm:px-4", className)} key={index} style={{ width }}>
@@ -65,7 +72,7 @@ export function TableSkeleton({ columns, rows = 4, className, footer = false }: 
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#e4ede8] border-t border-[#e4ede8]">
+        <tbody className="divide-y divide-neutral-200 border-t border-neutral-200">
           {Array.from({ length: rows }, (_, row) => (
             <tr key={row}>
               {columns.map(({ className }, column) => (
@@ -78,11 +85,11 @@ export function TableSkeleton({ columns, rows = 4, className, footer = false }: 
         </tbody>
       </table>
       {footer && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e4ede8] px-3 py-3 sm:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 px-3 py-3 sm:px-4">
           <Skeleton className="h-4 w-24" />
           <div className="flex gap-2"><Skeleton className="h-9 w-20" /><Skeleton className="h-9 w-16" /></div>
         </div>
       )}
-    </Card>
+    </SkeletonCard>
   );
 }

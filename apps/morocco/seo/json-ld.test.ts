@@ -28,6 +28,10 @@ function professional(addressLine1: string): PublicProfessionalProfile {
     displayName: "QA Nurse Step 9",
     headline: null,
     bio: null,
+    imageUrl: null,
+    openingHours: null,
+    consultationFee: null,
+    registration: { applicable: ["inpe"], inpe: null, ordreNumber: null },
     verified: false,
     professions: [
       { key: "nurse", slug: "nurse", name: "Nurse", isPrimary: true },
@@ -65,6 +69,9 @@ function company(addressLine1: string): PublicCompanyProfile {
     displayName: "QA Medical Public Step 9",
     headline: null,
     description: null,
+    imageUrl: null,
+    openingHours: null,
+    registration: { ice: null, rcNumber: null },
     verified: false,
     categories: [
       {

@@ -43,5 +43,9 @@ test("an administrator dry-runs a professionals CSV, then imports only the valid
 
   await page.goto("/en/espace/admin/professionnels/csv-import-amina");
   await expect(page.getByRole("heading", { name: "Dr CSV Amina", level: 1 })).toBeVisible();
-  await expect(page.getByText(en.adminListingManagement.status.current.replace("{status}", en.provider.status.draft))).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: en.adminListingManagement.status.title })
+      .getByText(en.adminListingManagement.status.current.replace("{status}", en.provider.status.draft)),
+  ).toBeVisible();
 });

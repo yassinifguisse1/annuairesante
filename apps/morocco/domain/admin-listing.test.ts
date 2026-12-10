@@ -10,8 +10,8 @@ import {
 
 describe("admin listing navigation", () => {
   it("offers every provider editor section except affiliations", () => {
-    assert.deepEqual(adminEditorSections("professional"), ["profile", "profession", "services", "languages", "locations", "coverage", "contacts"]);
-    assert.deepEqual(adminEditorSections("company"), ["profile", "categories", "services", "equipment", "branches", "coverage", "contacts"]);
+    assert.deepEqual(adminEditorSections("professional"), ["profile", "practical", "profession", "services", "languages", "locations", "coverage", "contacts"]);
+    assert.deepEqual(adminEditorSections("company"), ["profile", "practical", "categories", "services", "equipment", "branches", "coverage", "contacts"]);
   });
 
   it("falls back to the overview for unknown and type-mismatched sections", () => {

@@ -125,7 +125,9 @@ test("a published Professional shows reviewed public data with correct SEO in FR
       }
       await expect(listing.locator('meta[name="robots"]')).toHaveAttribute("content", /^index, follow/);
       await expect(listing.getByText(address).first()).toBeVisible();
-      await expect(listing.getByText(publicPhone).first()).toBeVisible();
+      // Public profiles group the number for reading and dial the E.164 value.
+      await expect(listing.locator(`a[href="tel:${publicPhone}"]`).first()).toBeVisible();
+      await expect(listing.getByText("+212 6 12 34 56 78").first()).toBeVisible();
 
       const html = await listing.content();
       for (const secret of [privateEmail, accountEmail]) expect(html).not.toContain(secret);

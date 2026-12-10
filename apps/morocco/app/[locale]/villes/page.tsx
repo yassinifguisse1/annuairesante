@@ -4,10 +4,10 @@ import { CatalogSkeleton } from "@/components/loading/public-skeletons";
 import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PublicCatalogHub } from "@/components/public-directory/public-discovery-pages";
+import { CitiesHubPage as CitiesHubView } from "@/components/public-directory/city-discovery-page";
+import { getPopularCities } from "@/config/home-cities";
 import { getPublicDirectoryCatalogs } from "@/lib/public-directory";
 import type { DirectorySearchParams } from "@/routing/filters";
-import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
 import { buildCitiesHubMetadata } from "@/seo/builders";
 import { buildCitiesDirectoryJsonLd } from "@/seo/cities-directory-json-ld";
@@ -38,12 +38,14 @@ export default async function CitiesHubPage({ params }: CitiesHubPageProps) {
   );
 }
 
-async function CitiesCatalogContent({ locale }: {
+async function CitiesCatalogContent({
+  locale,
+}: {
   locale: ReturnType<typeof requireAppLocale>;
 }) {
-  const [catalogs, t] = await Promise.all([
+  const [catalogs, context] = await Promise.all([
     getPublicDirectoryCatalogs(locale),
-    getTranslations("citiesDirectory"),
+    getTranslations("cities.context"),
   ]);
   const document = buildCitiesHubMetadata(locale);
   const jsonLd = buildCitiesDirectoryJsonLd({
@@ -55,13 +57,14 @@ async function CitiesCatalogContent({ locale }: {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <PublicCatalogHub
+      <CitiesHubView
         breadcrumbs={document.breadcrumbs}
-        eyebrow={t("hub.eyebrow")}
-        hrefFor={pathnames.city}
-        intro={t("hub.intro")}
-        options={catalogs.cities}
-        title={t("hub.title")}
+        cities={catalogs.cities}
+        cityContext={{
+          professionalsAndCompanies: context("professionalsAndCompanies"),
+          nearbyHealth: context("nearbyHealth"),
+        }}
+        featured={getPopularCities(locale)}
       />
     </>
   );

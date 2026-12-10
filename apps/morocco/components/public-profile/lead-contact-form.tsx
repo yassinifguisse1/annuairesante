@@ -5,6 +5,7 @@ import { CheckCircle2, Info, LoaderCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useId, useRef, useState } from "react";
 
+import { PROFILE_FORM_ID } from "@/components/public-profile/profile-links";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
 import {
   PublicContactList,
@@ -14,15 +15,15 @@ import { api } from "@/convex/_generated/api";
 import { isSupportedLocale } from "@/i18n/locales";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 import { leadErrorMessageKey } from "@/lib/lead-errors";
+import { cn } from "@/lib/utils";
 import { LEAD_HONEYPOT_FIELD_NAME } from "@/lib/lead-honeypot";
 import { useHydrated } from "@/lib/use-hydrated";
 
 const fieldClassName =
   "min-h-12 w-full min-w-0 rounded-xl border border-[#142d3220] bg-[#fcfcfa] px-4 text-[0.95rem] text-[#142d32] outline-none transition-[border-color,box-shadow] placeholder:text-[#6b8185] focus:border-[#087f78] focus:ring-3 focus:ring-[#087f7820]";
-const labelClassName =
-  "text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase";
+const labelClassName = "text-[0.84rem] font-semibold text-[#29464b]";
 const submitClassName =
-  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#087f78] px-5 text-sm font-bold text-white shadow-[0_12px_28px_rgba(8,127,120,0.18)] transition-[background-color,transform] hover:-translate-y-px hover:bg-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transform-none";
+  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#087f78] px-5 text-sm font-bold text-white shadow-[0_12px_28px_rgba(8,127,120,0.18)] transition-[background-color,scale] duration-150 hover:bg-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transform-none";
 
 type LeadFormProps = {
   targetType: "professional" | "company";
@@ -30,6 +31,7 @@ type LeadFormProps = {
   /** The listing's public contacts, offered instead of the form when nobody manages the listing. */
   contacts: PublicContactListProps["contacts"];
   contactLabels: PublicContactListProps["labels"];
+  className?: string | undefined;
 };
 
 /**
@@ -44,14 +46,27 @@ export function LeadContactForm(props: LeadFormProps) {
   return <LeadContactFormContent {...props} />;
 }
 
-function UnmanagedListingNotice({ contacts, contactLabels, formId }: Pick<LeadFormProps, "contacts" | "contactLabels"> & { formId: string }) {
+function UnmanagedListingNotice({
+  contacts,
+  contactLabels,
+  formId,
+  className,
+}: Pick<LeadFormProps, "contacts" | "contactLabels" | "className"> & {
+  formId: string;
+}) {
   const t = useTranslations("leadForm");
-  const direct = contacts.filter(({ type }) => type === "phone" || type === "whatsapp");
+  const direct = contacts.filter(
+    ({ type }) => type === "phone" || type === "whatsapp",
+  );
   return (
     <section
       aria-labelledby={`${formId}-unmanaged`}
-      className="mt-10 rounded-[1.25rem] border border-[#142d3214] bg-[#f5f8f7] px-5 py-6"
+      className={cn(
+        "scroll-mt-28 rounded-[1.25rem] border border-[#142d3214] bg-[#f5f8f7] px-5 py-6",
+        className,
+      )}
       data-testid="lead-form-unmanaged"
+      id={PROFILE_FORM_ID}
     >
       <h2
         className="flex items-center gap-2 font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-semibold tracking-[-0.035em] text-[#171d1f]"
@@ -72,12 +87,21 @@ function UnmanagedListingNotice({ contacts, contactLabels, formId }: Pick<LeadFo
   );
 }
 
-function LeadContactFormContent({ targetType, slug, contacts, contactLabels }: LeadFormProps) {
+function LeadContactFormContent({
+  targetType,
+  slug,
+  contacts,
+  contactLabels,
+  className,
+}: LeadFormProps) {
   const hydrated = useHydrated();
   const t = useTranslations("leadForm");
   const localeValue = useLocale();
   const locale = isSupportedLocale(localeValue) ? localeValue : undefined;
-  const available = useQuery(api.leads.availability.isLeadFormAvailable, { targetType, slug });
+  const available = useQuery(api.leads.availability.isLeadFormAvailable, {
+    targetType,
+    slug,
+  });
   const submitLead = useMutation(api.leads.mutations.submitPublicLead);
   const formId = useId();
   const [status, setStatus] = useState<"idle" | "submitting" | "success">(
@@ -91,7 +115,14 @@ function LeadContactFormContent({ targetType, slug, contacts, contactLabels }: L
     targetType === "professional" ? t("ctaProfessional") : t("ctaCompany");
 
   if (status !== "success" && (available === false || unmanaged)) {
-    return <UnmanagedListingNotice contactLabels={contactLabels} contacts={contacts} formId={formId} />;
+    return (
+      <UnmanagedListingNotice
+        className={className}
+        contactLabels={contactLabels}
+        contacts={contacts}
+        formId={formId}
+      />
+    );
   }
   // While availability loads (and in the server render) the form shows with
   // its button disabled; an unmanaged listing then swaps to the notice above.
@@ -100,13 +131,21 @@ function LeadContactFormContent({ targetType, slug, contacts, contactLabels }: L
     return (
       <section
         aria-labelledby={`${formId}-title`}
-        className="mt-10 rounded-[1.25rem] border border-[#087f7830] bg-[#f4fbf9] px-5 py-6"
+        className={cn(
+          "scroll-mt-28 rounded-[1.25rem] border border-[#087f7830] bg-[#f4fbf9] px-5 py-6",
+          className,
+        )}
+        id={PROFILE_FORM_ID}
       >
         <h2
           className="flex items-center gap-2 font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-semibold text-[#171d1f]"
           id={`${formId}-title`}
         >
-          <CheckCircle2 aria-hidden="true" className="text-[#0f6b54]" size={22} />
+          <CheckCircle2
+            aria-hidden="true"
+            className="text-[#0f6b54]"
+            size={22}
+          />
           {cta}
         </h2>
         <p className="mt-2 text-sm leading-6 text-[#29464b]" role="status">
@@ -162,7 +201,11 @@ function LeadContactFormContent({ targetType, slug, contacts, contactLabels }: L
   return (
     <section
       aria-labelledby={`${formId}-title`}
-      className="mt-10 rounded-[1.25rem] border border-[#142d3214] bg-white px-5 py-6"
+      className={cn(
+        "@container min-w-0 scroll-mt-28 rounded-[1.25rem] bg-white px-5 py-6 shadow-[0_0_0_1px_rgba(20,45,50,0.07),0_1px_2px_rgba(20,45,50,0.04),0_12px_32px_-20px_rgba(20,45,50,0.16)]",
+        className,
+      )}
+      id={PROFILE_FORM_ID}
     >
       <h2
         className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-semibold tracking-[-0.035em] text-[#171d1f]"
@@ -170,7 +213,9 @@ function LeadContactFormContent({ targetType, slug, contacts, contactLabels }: L
       >
         {cta}
       </h2>
-      <p className="mt-2 text-sm leading-6 text-[#567176]">{t("intro")}</p>
+      <p className="mt-1.5 text-sm leading-6 text-[#567176] [text-wrap:pretty]">
+        {t("intro")}
+      </p>
 
       <form
         aria-busy={status === "submitting" || undefined}
@@ -224,7 +269,7 @@ function LeadContactFormContent({ targetType, slug, contacts, contactLabels }: L
             />
           </div>
 
-          <div className="grid gap-4 min-[560px]:grid-cols-2">
+          <div className="grid gap-4 @[26rem]:grid-cols-2">
             <div className="grid gap-1.5">
               <label className={labelClassName} htmlFor={`${formId}-email`}>
                 {t("email")}
@@ -284,7 +329,11 @@ function LeadContactFormContent({ targetType, slug, contacts, contactLabels }: L
             </p>
           ) : null}
 
-          <button className={submitClassName} disabled={!hydrated || available !== true} type="submit">
+          <button
+            className={submitClassName}
+            disabled={!hydrated || available !== true}
+            type="submit"
+          >
             {status === "submitting" ? (
               <LoaderCircle
                 aria-hidden="true"

@@ -7,6 +7,10 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { RealProfessionalsDirectoryPage } from "@/components/public-directory/public-directory-pages";
 import {
+  RelatedSpecialties,
+  SpecialtyCityLinks,
+} from "@/components/public-directory/specialty-discovery";
+import {
   getPublicDirectoryCatalogs,
   getPublishedProfessionalCards,
   getPublicSpecialty,
@@ -67,12 +71,20 @@ export default async function SpecialtyPage({
   });
   return (
     <Suspense fallback={<DirectorySkeleton page="specialty" />}>
-      <SpecialtyDirectoryContent locale={locale} specialty={specialty} query={query} />
+      <SpecialtyDirectoryContent
+        locale={locale}
+        specialty={specialty}
+        query={query}
+      />
     </Suspense>
   );
 }
 
-async function SpecialtyDirectoryContent({ locale, specialty, query }: {
+async function SpecialtyDirectoryContent({
+  locale,
+  specialty,
+  query,
+}: {
   locale: ReturnType<typeof requireAppLocale>;
   specialty: NonNullable<Awaited<ReturnType<typeof getPublicSpecialty>>>;
   query: ReturnType<typeof parsePublicProfessionalDirectoryParams>;
@@ -114,7 +126,20 @@ async function SpecialtyDirectoryContent({ locale, specialty, query }: {
         canonicalPath={document.canonicalPath}
         catalogs={catalogs}
         filters={query.filters}
-        intro={t("hubIntro")}
+        afterResults={
+          <RelatedSpecialties
+            currentSlug={specialty.slug}
+            specialties={catalogs.specialties}
+          />
+        }
+        eyebrow={t("specialtyEyebrow")}
+        heroLinks={
+          <SpecialtyCityLinks
+            cities={catalogs.cities}
+            specialtySlug={specialty.slug}
+          />
+        }
+        intro={t("specialtyIntro", { specialty: name })}
         lockedSpecialty
         result={result}
         title={title}

@@ -6,6 +6,7 @@ import { CalendarClock, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { FollowUpRemindersSkeleton } from "@/components/loading/lead-skeletons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LeadFollowUpSummary, useLeadFollowUpClock } from "@/components/workspace/leads/lead-follow-up-summary";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
@@ -43,7 +44,7 @@ export function ProviderFollowUpReminders({ provider, slug, leadHref: customLead
         <CardTitle>{t("reminders")}</CardTitle>
       </CardHeader>
       <CardContent>
-        {!now || data === undefined ? <output className="text-sm text-[#50676b]">{t("loading")}</output>
+        {!now || data === undefined ? <FollowUpRemindersSkeleton label={t("loading")} />
           : data.overdue.items.length === 0 && data.upcoming.items.length === 0
             ? <p className="text-sm text-[#50676b]">{t("empty")}</p>
             : (

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
+import { PersonalAccountSkeleton } from "@/components/loading/account-skeletons";
 import { AccountSettingsHeader, PersonalAccountSettings } from "@/components/workspace/account-settings";
 import { api } from "@/convex/_generated/api";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
@@ -12,7 +13,6 @@ import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 /** Personal account settings inside the Administrative Workspace. */
 export function AdminAccountSettings() {
   const t = useTranslations("account");
-  const provider = useTranslations("provider");
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { isSigningOut } = useAuthTransition();
   const currentUser = useQuery(
@@ -26,7 +26,7 @@ export function AdminAccountSettings() {
       {currentUser ? (
         <PersonalAccountSettings currentUser={currentUser} />
       ) : (
-        <p className="text-sm text-[#50676b]" role="status">{provider("loading")}</p>
+        <PersonalAccountSkeleton />
       )}
     </div>
   );

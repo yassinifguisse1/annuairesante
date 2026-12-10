@@ -20,6 +20,8 @@ import {
 } from "../professionals/helpers";
 import { loadPublicProfessional } from "../professionals/present";
 import { isSafeProviderContactValue } from "../providers/contactValidation";
+import { applicableProfessionalRegistrationKeys } from "../providers/registration";
+import type { ProfessionalRegistrationKey } from "../providers/registrationValidators";
 import type {
   PublicCompanyCard,
   PublicCompanyProfile,
@@ -213,6 +215,27 @@ async function professionalAffiliationsForCompany(
   return affiliations.filter((row) => row !== null);
 }
 
+/** Hides a stored number whose profession no longer uses it. */
+function publicProfessionalRegistration(
+  professional: Doc<"professionals">,
+  applicable: ProfessionalRegistrationKey[],
+) {
+  return {
+    applicable,
+    inpe: applicable.includes("inpe") ? (professional.inpe ?? null) : null,
+    ordreNumber: applicable.includes("ordreNumber")
+      ? (professional.ordreNumber ?? null)
+      : null,
+  };
+}
+
+async function storageUrl(
+  ctx: DatabaseCtx,
+  storageId: Id<"_storage"> | undefined,
+): Promise<string | null> {
+  return storageId === undefined ? null : await ctx.storage.getUrl(storageId);
+}
+
 export async function loadPublicProfessionalProfile(
   ctx: DatabaseCtx,
   professional: Doc<"professionals">,
@@ -235,6 +258,13 @@ export async function loadPublicProfessionalProfile(
       ar: "bioAr",
       en: "bioEn",
     }),
+    imageUrl: await storageUrl(ctx, professional.photoStorageId),
+    openingHours: professional.openingHours ?? null,
+    consultationFee: professional.consultationFee ?? null,
+    registration: publicProfessionalRegistration(
+      professional,
+      await applicableProfessionalRegistrationKeys(ctx, professional._id),
+    ),
     verified: professional.verificationStatus === "professional_verified",
     professions: source.professions.map((item) => ({
       ...catalogItem(item, locale),
@@ -279,6 +309,12 @@ export async function loadPublicCompanyProfile(
       ar: "descriptionAr",
       en: "descriptionEn",
     }),
+    imageUrl: await storageUrl(ctx, company.logoStorageId),
+    openingHours: company.openingHours ?? null,
+    registration: {
+      ice: company.ice ?? null,
+      rcNumber: company.rcNumber ?? null,
+    },
     verified: company.verificationStatus === "company_verified",
     categories: source.categories.map((item) => ({
       ...catalogItem(item, locale),
@@ -421,6 +457,7 @@ export async function loadPublicProfessionalCard(
       ar: "headlineAr",
       en: "headlineEn",
     }),
+    imageUrl: await storageUrl(ctx, professional.photoStorageId),
     verified: professional.verificationStatus === "professional_verified",
     primaryProfession: profession ? catalogItem(profession, locale) : null,
     primarySpecialty: specialty ? catalogItem(specialty, locale) : null,
@@ -510,6 +547,7 @@ export async function loadPublicCompanyCard(
       ar: "headlineAr",
       en: "headlineEn",
     }),
+    imageUrl: await storageUrl(ctx, company.logoStorageId),
     verified: company.verificationStatus === "company_verified",
     primaryCategory: category ? catalogItem(category, locale) : null,
     primaryLocationCity: city,

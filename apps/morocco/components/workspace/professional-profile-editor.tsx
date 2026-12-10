@@ -12,6 +12,7 @@ import {
   ProfessionalLanguagesSettings,
   ProfessionalServicesSettings,
 } from "@/components/workspace/professional-settings-tables";
+import { PracticalDetailsSettings } from "@/components/workspace/practical-details-settings";
 import { ProviderProfileNavigation, type ProviderSectionHref } from "@/components/workspace/provider-profile-navigation";
 import { ProviderProfileForm } from "@/components/workspace/provider-profile-form";
 import { api } from "@/convex/_generated/api";
@@ -41,6 +42,13 @@ export function ProfessionalProfileEditor({
         {...(getSectionHref ? { getSectionHref } : {})}
       />
       {section === "profile" ? <ProfileForm workspace={workspace} /> : null}
+      {section === "practical" ? (
+        <PracticalDetailsSettings
+          name={workspace.managed.displayName}
+          slug={workspace.managed.slug}
+          target={{ kind: "professional", id: workspace.managed._id }}
+        />
+      ) : null}
       {section === "profession" ? (
         <ProfessionSettings locale={locale} workspace={workspace} />
       ) : null}
