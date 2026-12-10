@@ -36,6 +36,8 @@ export async function registerProvider(page: Page, email: string) {
 /** Signs in with an emailed code (the "email-code" provider). */
 export async function signInWithEmailCode(page: Page, email: string, locale = "en") {
   await page.goto(`/${locale}/connexion?mode=email`);
+  // Type only once the email-code form itself is on screen.
+  await expect(page.getByRole("button", { name: "Send email code", exact: true })).toBeVisible();
   await page.getByLabel("Email address", { exact: true }).fill(email);
   const before = readLatestEmail(email)?.text;
   await page.getByRole("button", { name: "Send email code", exact: true }).click();
