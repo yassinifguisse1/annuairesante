@@ -52,7 +52,7 @@ test("a Provider marks a Lead as spam: it leaves the default inbox and only the 
 
     await page.goto(`${workspace}/leads`);
     const row = page.getByRole("row").filter({ hasText: contact });
-    await expect(row.getByText(inbox.spam.states.suspected)).toBeVisible();
+    await expect(row.getByText(inbox.spam.states.suspected, { exact: true })).toBeVisible();
     await row.getByRole("link", { name: inbox.openRequest }).click();
 
     const review = page.getByRole("region", { name: inbox.spam.title });
@@ -66,7 +66,7 @@ test("a Provider marks a Lead as spam: it leaves the default inbox and only the 
     await expect(page.getByRole("heading", { name: inbox.heading })).toBeVisible();
     await expect(page.getByRole("row").filter({ hasText: contact })).toHaveCount(0);
     await page.getByRole("navigation", { name: inbox.filterLabel }).getByRole("link", { name: new RegExp(`^${inbox.spam.filter}`) }).click();
-    await expect(page.getByRole("row").filter({ hasText: contact }).getByText(inbox.spam.states.spam)).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: contact }).getByText(inbox.spam.states.spam, { exact: true })).toBeVisible();
 
     await expect.poll(() => adminSpamCount(admin)).toBe(before + 1);
     await expect(admin.getByText(contact)).toHaveCount(0);
