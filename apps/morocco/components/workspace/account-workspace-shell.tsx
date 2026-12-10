@@ -132,7 +132,7 @@ function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
   const fullWidth = pathname === pathnames.workspaceClaims || (
     activityRoute !== undefined && (
       pathname === activityRoute.href ||
-      (activityRoute.type === "company" && pathname === pathnames.workspaceCompanyMembers(activityRoute.slug)) ||
+      pathname === `${activityRoute.href}/members` ||
       pathname === `${activityRoute.href}/leads` ||
       pathname.startsWith(`${activityRoute.href}/leads/`)
     )

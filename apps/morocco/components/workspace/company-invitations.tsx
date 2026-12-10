@@ -15,8 +15,10 @@ import { formatDate } from "@/i18n/format";
 import { isSupportedLocale } from "@/i18n/locales";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 
-const roles = ["sales", "manager", "staff"] as const;
+// Staff is no longer offered: it grants no workspace capability. Legacy Staff invitations stay listed.
+const roles = ["sales", "manager"] as const;
 type Invitation = FunctionReturnType<typeof api.companies.invitations.listPending>["invitations"][number];
+type InvitationRole = (typeof roles)[number];
 
 const errorMessages = {
   EMAIL_UNAVAILABLE: "deliveryUnavailable",
@@ -27,6 +29,10 @@ const errorMessages = {
   INVALID_EMAIL: "invalidEmail",
   COMPANY_MEMBER_LIMIT: "teamLimit",
 } as const;
+
+function isOfferedRole(role: Invitation["role"]): role is InvitationRole {
+  return roles.some((value) => value === role);
+}
 
 export function CompanyInvitations({ companyId }: { companyId: Id<"companies"> }) {
   const t = useTranslations("companyInvitation");
@@ -39,7 +45,7 @@ export function CompanyInvitations({ companyId }: { companyId: Id<"companies"> }
   const id = useId();
   const [formOpen, setFormOpen] = useState(false);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<Invitation["role"]>("sales");
+  const [role, setRole] = useState<InvitationRole>("sales");
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -122,10 +128,12 @@ export function CompanyInvitations({ companyId }: { companyId: Id<"companies"> }
                     })}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button disabled={busy || !pending.deliveryAvailable} onClick={() => void submit(
-                      () => send({ companyId, email: invitation.email, role: invitation.role, expectedSentAt: invitation.sentAt, locale }),
-                      t("sent"),
-                    )} type="button" variant="outline">{t("resend")}</Button>
+                    {isOfferedRole(invitation.role) && (
+                      <Button disabled={busy || !pending.deliveryAvailable} onClick={() => void submit(
+                        () => send({ companyId, email: invitation.email, role: invitation.role as InvitationRole, expectedSentAt: invitation.sentAt, locale }),
+                        t("sent"),
+                      )} type="button" variant="outline">{t("resend")}</Button>
+                    )}
                     <Button disabled={busy} onClick={() => void submit(
                       () => revoke({ companyId, invitationId: invitation.id }),
                       t("revoked"),

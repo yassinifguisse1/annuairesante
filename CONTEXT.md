@@ -60,6 +60,18 @@ _Avoid_: Provisioning on browse, stored visitor role
 An authenticated person with an active Country User record. They may permanently have zero Professional memberships, zero Company memberships, and zero administrative privileges while still using the normal account space.
 _Avoid_: Visitor role assignment, forced Provider Onboarding, provider account type
 
+**Account Identity**:
+The single Convex Auth user behind one Country User. One verified email address belongs to at most one Account Identity: every Sign-in Method that proves that address with an emailed code is attached to it. An unverified address is never used to attach anything.
+_Avoid_: One account per sign-in method, linking by an unverified email, email as an authorization input
+
+**Sign-in Method**:
+A way into an Account Identity: an email and password (Password provider) or an emailed one-time code (email-code provider). Password sign-up, and sign-in to a password account whose email was never confirmed, first send a confirmation code; no session exists until the code is entered. A forgotten password is reset with an emailed code, which ends the identity's other sessions. When a code proves an address that already belongs to an Account Identity with a Country User, the new Sign-in Method is attached to that identity instead of opening a second, empty account.
+_Avoid_: Separate email-code identity, password sign-up without email confirmation, reset links carrying the password
+
+**Verified Email**:
+An email address proven by an emailed code for the current Account Identity, with every Sign-in Method of that identity having proven the same address. Invitations (Company, Professional, administrative) require it. A password account created before confirmation was required is not verified until its owner enters a code, and is never linked to another identity by email alone.
+_Avoid_: Trusting a typed email, password-only proof, linking legacy unverified password accounts
+
 **Provider Member**:
 An active Country User with one or more entity-scoped Professional Member or Company Member relationships. A Provider Member may manage Professionals and Companies simultaneously. An account with effective administrative access cannot be a Provider Member.
 _Avoid_: Global professional/company user role, exclusive provider type, inferred admin access
@@ -69,7 +81,7 @@ The public page and source-of-truth record for one healthcare professional insid
 _Avoid_: City-scoped profile URL, specialty-prefixed profile URL, authenticated user equals Professional, countryUsers.type = professional
 
 **Professional Member**:
-An authenticated Country User allowed to manage one Professional profile (`owner` or `manager`). Membership is N:M and entity-scoped. A Professional owner is not a platform owner. Members cannot publish or verify themselves.
+An authenticated Country User allowed to manage one Professional profile (`owner` or `manager`). Membership is N:M and entity-scoped. A Professional owner is not a platform owner. Members cannot publish or verify themselves. Active Owners and managers see the Professional's private team roster; only Owners see member email addresses, invite a manager through a Professional Invitation, and remove members. Any member may leave, except the last active Owner. Removing or leaving archives the membership rather than deleting it; a later invitation reactivates the same membership.
 _Avoid_: countryUsers.professionalId, self-assignment, platform_owner
 
 **Professional Profession**:
@@ -105,7 +117,7 @@ The source-of-truth listing for one healthcare organization inside a Country App
 _Avoid_: City-scoped company URL, category-prefixed profile URL, authenticated user equals Company, countryUsers.type = company
 
 **Company Member**:
-An active, entity-scoped N:M relationship allowing one Country User to act as `owner`, `manager`, `sales`, or `staff` for one Company. Company owner is not Platform owner. Owners and managers may manage ordinary Company data; sales and staff receive no profile-management authority in this phase. Members cannot publish, verify, grant platform permissions, or act on another Company. They may create a new Branch plus a new Physical Location through a domain-scoped operation without receiving `geography.manage`.
+An active, entity-scoped N:M relationship allowing one Country User to act as `owner`, `manager`, `sales`, or `staff` for one Company. Company owner is not Platform owner. Owners and managers may manage ordinary Company data; sales and staff receive no profile-management authority in this phase. Staff is no longer offered when inviting; existing Staff memberships remain valid. Members cannot publish, verify, grant platform permissions, or act on another Company. They may create a new Branch plus a new Physical Location through a domain-scoped operation without receiving `geography.manage`.
 _Avoid_: `countryUsers.companyId`, Country-level `company_owner` as entity ownership, self-assignment
 
 **Company Category Link**:
@@ -209,8 +221,9 @@ A canonical kind of medical equipment. It describes what the equipment is, not h
 _Avoid_: Product SKU, offer, price, availability
 
 **Verification Status**:
-The public trust state of a profile: `unverified`, `identity_verified`, and a type-specific verified state (`professional_verified` or `company_verified`). Only that type-specific verified state may show a public “Vérifié” badge. Providers cannot change it.
-_Avoid_: Premium equals verified, sponsored equals verified, public verification documents, self-verification
+The public trust state of a profile: `unverified`, `identity_verified`, and a type-specific verified state (`professional_verified` or `company_verified`). Only that type-specific verified state may show a public “Vérifié” badge. Providers cannot raise it.
+It covers the identity facts that were reviewed, so a **verification-sensitive identity edit** lowers it automatically in the same transaction and records an `identity_edit` verification event with the acting account: changing the display name drops any verified level to `unverified` (identity verification checks the document against the public name); changing the primary Profession (Professional) or primary Company Category (Company) drops the type-specific level to `identity_verified` (an `identity_verified` listing keeps its level). This applies to administrator edits too. Every other edit stays live and keeps the status. The provider is warned before saving such an edit.
+_Avoid_: Premium equals verified, sponsored equals verified, public verification documents, self-verification, renaming a verified listing without losing the badge
 
 **Verification Request**:
 A private, reviewable request by the active owner of one Professional or Company to change that listing’s Verification Status. It is distinct from Claim, Affiliation, Ownership, publication, and platform authorization. Submission creates only the request and its private evidence. Approval updates Verification Status in the same transaction and creates no membership.
@@ -245,7 +258,7 @@ Morocco Country Users with an administrative role or direct administrative permi
 _Avoid_: Global administrative accounts, email lookup as proof of identity, Admin access to private Provider CRM data
 
 **Account Suspension**:
-An administrator action, gated by the delegable `accounts.suspend` permission, that sets a Country User to `suspended` with a required reason, and its reverse, reinstatement, with an optional reason. Every change is kept in the account's status history. A suspended account cannot sign in or use an existing session: every authenticated query and mutation refuses it with `ACCOUNT_SUSPENDED`, and public submissions from its session are refused rather than treated as anonymous. Its Professional and Company memberships stay recorded but grant no access until reinstatement. Public listings are unaffected; their publication status is managed separately. An administrator cannot suspend their own account, only an account holding `platform.admins.remove` can suspend an administrative account, and the last active Platform Owner or Country administrator cannot be suspended. Accounts are found by account reference, never by email.
+An administrator action, gated by the delegable `accounts.suspend` permission, that sets a Country User to `suspended` with a required reason, and its reverse, reinstatement, with an optional reason. Every change is kept in the account's status history. A suspended account cannot sign in or use an existing session: every authenticated query and mutation refuses it with `ACCOUNT_SUSPENDED`, and public submissions from its session are refused rather than treated as anonymous. Its Professional and Company memberships stay recorded but grant no access until reinstatement. Public listings are unaffected; their publication status is managed separately. Suspension holds across Sign-in Methods: an email-code sign-in for the address of a suspended account is attached to it, and a new identity that could not be attached (an unverified legacy password account) is refused a Country User while a suspended account holds the same email. An administrator cannot suspend their own account, only an account holding `platform.admins.remove` can suspend an administrative account, and the last active Platform Owner or Country administrator cannot be suspended. Accounts are found by account reference, never by email.
 _Avoid_: Deleting the account, archiving memberships on suspension, unpublishing listings as a side effect, email lookup
 
 **Personal Account Settings**:
@@ -288,6 +301,14 @@ _Avoid_: Client-side multi-step approval, self-approval, verification side effec
 A draft, unverified listing created by the authenticated Country User together with an active `owner` membership. The browser cannot send profileStatus, verificationStatus, owner IDs, or platform roles. Publication remains an administrator permission.
 _Avoid_: Self-publish, self-verify, platform_owner from onboarding
 
+**Owner listing control**:
+The active `owner` of a Professional or Company (not managers, and not administrators through this path) may unpublish a published listing (it returns to `draft` and can be resubmitted), archive it (terminal and read-only; there is no un-archive), or delete a draft created by mistake. Deletion is a hard delete of the listing and every row it owns, and is refused once the listing was ever published or when Leads or public Listing Requests reference it. Each status change records a status event marked as a provider action.
+_Avoid_: Manager unpublish, self-publish, deleting a listing with history, provider un-archive
+
+**Change request**:
+An administrator decision that returns a listing awaiting review to `draft` with a required reason. Members of the listing see the latest administrator status reason (change request, unpublish, suspension, archive) on their overview, without the administrator's identity.
+_Avoid_: Archiving as rejection, silent rejection, exposing the reviewing administrator
+
 **Provider Location / Branch self-service**:
 A Professional or Company member may create a **new** Physical Location through a domain-scoped operation (`createMyProfessionalLocation`, `createMyCompanyBranch`) that also writes the membership-owned relation. Members do not receive `geography.manage` and cannot attach or patch an arbitrary existing Location.
 _Avoid_: Sharing geography.manage with providers, linking guessed locationId values
@@ -329,12 +350,16 @@ The private board that groups a single Provider's Leads by their current status.
 _Avoid_: Separate Pipeline records, Admin fallback, client-supplied actor or timestamp
 
 **Company Team**:
-The private roster of memberships in one Company. Active Owners and Managers can view the roster. Owners can change roles, suspend, or reactivate an existing membership while preserving at least one active Owner. Owner, Manager, Sales, and Staff are Company membership roles.
+The private roster of current (active and suspended) memberships in one Company. Active Owners and Managers can view the roster; only Owners see member email addresses. Owners can change roles, suspend, reactivate, or remove a membership, and any member may leave, always preserving at least one active Owner. A removed or departed membership is archived, not deleted, so Lead assignments that reference it stay visible as inactive; it no longer counts toward the team limit, and a new Company Invitation for that address reactivates it. Owner, Manager, Sales, and Staff are Company membership roles.
 _Avoid_: Global account roles, access through Admin capability, invitations based on unverified email
 
 **Company Invitation**:
-An Owner's expiring invitation for a specific email address to join one Company as Manager, Sales, or Staff. Accepting the invitation through a verified email-code session for that address creates the Company membership. Resending replaces the link, and Owners can revoke pending invitations.
+An Owner's expiring invitation for a specific email address to join one Company as Manager or Sales (Staff is no longer offered; older Staff invitations stay acceptable). Accepting the invitation through a verified email-code session for that address creates the Company membership. Resending replaces the link, and Owners can revoke pending invitations.
 _Avoid_: Global role grants, membership before acceptance, linking a verified identity to a password account by email alone
+
+**Professional Invitation**:
+A Professional Owner's expiring invitation for a specific email address to help manage one Professional as a manager (for example a secretary). It follows the Company Invitation rules: Owner only, a secret link token carried in the URL fragment with only its digest stored, a seven-day expiry, rate limits, delivery status, resend and revoke, and acceptance only through a session whose every sign-in method has verified exactly the invited address. Administrative accounts cannot accept it.
+_Avoid_: Admin-only Professional membership changes as the provider path, membership before acceptance, sharing one invitation record across Professionals and Companies
 
 **Company Lead Assignment**:
 An optional reference on a Company Lead to a membership of that Company. Owners and Managers can set, replace, or clear the assignment in Lead Detail using the eligible roster of active Owners, Managers, and Sales members. The Inbox, Pipeline, and Lead Detail show the same assignment. Sales access requires both an active membership and a current assignment to that membership. An assignment to an ineligible member stays visible as inactive until an Owner or Manager reassigns or clears it.

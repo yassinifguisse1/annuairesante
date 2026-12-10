@@ -478,7 +478,7 @@ describe("Provider review lifecycle", () => {
     await expect(
       user.authenticated.mutation(
         api.professionals.mutations.publishProfessional,
-        { professionalId: created.professionalId },
+        { professionalId: created.professionalId, expectedRevision: "any" },
       ),
     ).rejects.toThrow();
   });

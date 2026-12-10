@@ -7,6 +7,7 @@ import { assertCanHoldProviderMembership } from "../authorization/accountSeparat
 import { recordProfessionalStatusEvent, sanitizeStatusReason } from "../providers/listingStatus";
 import type { ListingProfileStatus, ListingStatusAction } from "../providers/validators";
 import { requireProfession } from "../taxonomies/helpers";
+import { lowerProfessionalVerificationForIdentityEdit } from "../verification/identityEdit";
 import {
   MAXIMUM_BIO_LENGTH,
   MAXIMUM_HEADLINE_LENGTH,
@@ -26,6 +27,7 @@ import {
   sanitizeOptionalPersonName,
   sanitizeProfessionalSlug,
 } from "./helpers";
+import { loadProfessionalPublicationRevision } from "./present";
 import { professionalMemberRoleValidator } from "./validators";
 
 export const createProfessional = mutation({
@@ -181,7 +183,7 @@ export const updateProfessionalProfile = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { countryUser } = await requireProfessionalManageAccess(ctx, args.professionalId);
     const professional = await requireProfessional(ctx, args.professionalId);
     if (professional.profileStatus === "archived") {
       professionalError(
@@ -198,8 +200,14 @@ export const updateProfessionalProfile = mutation({
       ...(firstName === undefined ? {} : { firstName }),
       ...(lastName === undefined ? {} : { lastName }),
       ...professionalNarrativePatch(args),
-      updatedAt: Date.now(),
+      updatedAt: Math.max(Date.now(), professional.updatedAt + 1),
     });
+    // A new public name is no longer covered by the reviewed verification (B4).
+    if (displayName !== undefined && displayName !== professional.displayName) {
+      await lowerProfessionalVerificationForIdentityEdit(
+        ctx, professional._id, countryUser._id, "display_name",
+      );
+    }
     return null;
   },
 });
@@ -241,15 +249,28 @@ function assertProfessionalNotArchived(professional: Doc<"professionals">, messa
 /**
  * Publishes a draft, pending, or suspended Professional. Republishing a
  * suspended listing reverses a moderation decision, so it requires a reason.
+ * `expectedRevision` comes from the review the administrator opened
+ * (`listProfessionalsPendingReviewAdmin` / `getProfessionalOverviewAdmin`);
+ * a listing edited since then is refused with `PROFESSIONAL_REVIEW_CHANGED`.
  */
 export const publishProfessional = mutation({
-  args: { professionalId: v.id("professionals"), reason: v.optional(v.string()) },
+  args: {
+    professionalId: v.id("professionals"),
+    expectedRevision: v.string(),
+    reason: v.optional(v.string()),
+  },
   returns: v.null(),
   handler: async (ctx, args) => {
     const actor = await requireProfessionalPublisher(ctx);
     const professional = await requireProfessional(ctx, args.professionalId);
     assertProfessionalNotArchived(professional, "Archived Professionals cannot be published.");
     if (professional.profileStatus === "published") return null;
+    if (await loadProfessionalPublicationRevision(ctx, professional) !== args.expectedRevision) {
+      professionalError(
+        "PROFESSIONAL_REVIEW_CHANGED",
+        "The Professional changed after the review was opened.",
+      );
+    }
     const reason = sanitizeStatusReason(args.reason, professional.profileStatus === "suspended");
     await applyProfessionalStatusChange(ctx, {
       professional, actor, action: "published", newStatus: "published", reason,

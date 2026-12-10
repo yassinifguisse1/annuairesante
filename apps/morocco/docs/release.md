@@ -55,9 +55,10 @@ Convex (set per deployment with `convex env set`, or `--prod` for production):
 | `JWT_PRIVATE_KEY`          | Convex Auth token signing                                                | own key pair                                     | own key pair (never reuse prod's)                  |
 | `JWKS`                     | public half of the key pair                                              | matches its private key                          | matches its private key                            |
 | `SITE_URL`                 | public origin used in sign-in and Company Invitation links               | the production origin                            | the staging Preview origin                         |
-| `RESEND_API_KEY`           | email-code sign-in and Company Invitations; without it they are disabled | production Resend key                            | separate key or the same sender with a test domain |
+| `RESEND_API_KEY`           | every emailed code (sign-up confirmation, password reset, email-code sign-in) and Company/Professional Invitations; **without it nobody can create an account** | production Resend key                            | separate key or the same sender with a test domain |
 | `RESEND_FROM_EMAIL`        | sender on a verified Resend domain                                       | for example `Annuaire Santé <no-reply@<domain>>` | as production or a test sender                     |
 | `QA_DEV_MUTATIONS_ENABLED` | development QA fixtures                                                  | **never set**                                    | only if QA fixtures are wanted                     |
+| `EMAIL_DEV_OUTBOX`         | browser tests only: stores email in a table instead of sending it        | **never set**                                    | **never set**                                      |
 
 `STUDIO_BOOTSTRAP_AUTH_SUBJECT` is set only for the one-time Studio bootstrap
 and removed right after (see the [README](../README.md#internal-team-bootstrap-development)).
@@ -181,6 +182,24 @@ and the account suspension PR:
    pnpm exec convex run --prod authorization/audit:listAccountSeparationConflicts
    ```
 
+Pending since the provider trust and access PR:
+
+4. Before the deploy, confirm `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are set
+   on Production (`pnpm exec convex env list --prod`, names only). Password
+   sign-up now sends a confirmation code and is refused without email delivery.
+5. Existing password accounts whose email was never confirmed are asked for an
+   emailed code at their next password sign-in. Nothing to run; expect support
+   questions about it in the first days.
+6. Fill in the legal facts in `config/legal.ts` (publisher, address, RC, ICE,
+   publication director, contact and data-rights addresses, CNDP filing,
+   hosting provider) before launch. Production hides unfilled lines; Preview
+   shows an "À compléter" marker.
+
+This PR adds the `countryUsers.by_email` index, the `devEmailOutbox` and
+`professionalInvitations` tables, and widens status/verification event
+validators. All are additive: no backfill. Account deletion requests follow
+[the data deletion runbook](data-deletion-runbook.md).
+
 Account suspension needs no data migration: the new `countryUserStatusEvents`
 table starts empty, and the new `countryUsers.by_status_and_updated` index is
 built by `convex deploy`. Leads need no backfill.
@@ -202,7 +221,8 @@ Every path should return 200. Then, in a browser:
 - Home, one directory listing and one profile in FR, AR (RTL) and EN.
 - Search a category and city; open a profile; submit a test enquiry and see it
   in the Provider CRM.
-- Email-code sign-in to an account (needs Resend on that deployment).
+- Create an account (the confirmation code arrives), reset its password, and
+  sign in by email code to the same account (needs Resend on that deployment).
 - Admin: open `/fr/espace/admin` as a Platform Owner; check listing review.
 - `sitemap.xml` and canonical URLs use the expected origin
   (`NEXT_PUBLIC_SITE_URL` in Production, the deployment URL in Preview).

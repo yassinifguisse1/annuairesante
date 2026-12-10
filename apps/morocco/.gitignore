@@ -55,8 +55,17 @@ convex/devQa.ts
 !convex/listingQuality/listingQuality.test.ts
 !convex/leads/leadSpam.test.ts
 !convex/accounts/accountSuspension.test.ts
+!convex/accounts/dataDeletion.test.ts
+!config/legal.test.ts
 !lib/lead-spam.test.ts
 !domain/listing-quality.test.ts
 !domain/listing-requests.test.ts
 !e2e/*.spec.ts
 !playwright.config.ts
+!convex/companies/team.test.ts
+!convex/professionals/invitations.test.ts
+!convex/providers/listingControl.test.ts
+!convex/providers/onboardingLookup.test.ts
+!convex/users/identity.test.ts
+!domain/provider-slug.test.ts
+!lib/claim-links.test.ts

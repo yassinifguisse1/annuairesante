@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
 
+import { ClaimsSkeleton } from "@/components/loading/account-skeletons";
 import { ClaimsWorkspace } from "@/components/workspace/claims-workspace";
 import { requireAppLocale } from "@/routing/resolve";
 
@@ -23,5 +25,10 @@ export async function generateMetadata({
 export default async function ClaimsPage({ params }: ClaimsPageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
-  return <ClaimsWorkspace />;
+  // ClaimsWorkspace reads the `?type=&slug=` prefill with useSearchParams.
+  return (
+    <Suspense fallback={<ClaimsSkeleton />}>
+      <ClaimsWorkspace />
+    </Suspense>
+  );
 }

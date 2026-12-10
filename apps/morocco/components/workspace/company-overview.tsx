@@ -1,12 +1,13 @@
 "use client";
 
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { BriefcaseMedical, MapPin, Package } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useAccountWorkspace } from "@/components/workspace/account-workspace-shell";
 import { catalogLabel } from "@/components/workspace/catalog-label";
+import { ListingOwnerControls, ListingStatusNotice } from "@/components/workspace/listing-control";
 import { ProviderFollowUpReminders } from "@/components/workspace/leads/provider-follow-up-reminders";
 import { ListingLeadActivity, NewLeadMetric, useListingLeadOverview } from "@/components/workspace/listing-lead-overview";
 import {
@@ -34,6 +35,13 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
   const leadsHref = pathnames.workspaceCompanyLeads(managed.slug);
   const submit = useMutation(api.companies.selfService.submitMyCompanyForReview);
   const withdraw = useMutation(api.companies.selfService.withdrawMyCompanyFromReview);
+  const unpublish = useMutation(api.companies.listingControl.unpublishMyCompany);
+  const archive = useMutation(api.companies.listingControl.archiveMyCompany);
+  const deleteDraft = useMutation(api.companies.listingControl.deleteMyDraftCompany);
+  const statusNotice = useQuery(
+    api.companies.listingControl.getMyCompanyStatusNotice,
+    membershipRole === null ? "skip" : { companyId: managed._id },
+  );
   const leads = useListingLeadOverview(canViewLeads ? { kind: "company", id: managed._id } : null);
 
   const activeBranches = branches.filter(({ status }) => status === "active");
@@ -90,6 +98,7 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
         onReviewChange={(action) => (action === "submit" ? submit : withdraw)({ companyId: managed._id })}
         publicHref={pathnames.company(managed.slug)}
       />
+      <ListingStatusNotice locale={locale} notice={membershipRole === null ? undefined : statusNotice} />
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3 sm:gap-4">
         {canViewLeads && <NewLeadMetric data={leads} href={leadsHref} />}
@@ -114,6 +123,16 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
         <div className="grid min-w-0 gap-4 sm:gap-5">
           <ListingChecklistCard items={items} locale={locale} />
           <ListingVerificationCard href={providerWorkspaceSectionHref(pathnames.workspaceCompany(managed.slug), "verification")} status={managed.verificationStatus} />
+          {membershipRole === "owner" && (
+            <ListingOwnerControls
+              everPublished={managed.publishedAt !== undefined}
+              name={managed.displayName}
+              onArchive={() => archive({ companyId: managed._id })}
+              onDelete={() => deleteDraft({ companyId: managed._id })}
+              onUnpublish={() => unpublish({ companyId: managed._id })}
+              status={managed.profileStatus}
+            />
+          )}
         </div>
       </div>
 

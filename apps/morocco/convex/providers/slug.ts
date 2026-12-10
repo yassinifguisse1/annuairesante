@@ -1,11 +1,11 @@
-import { isValidSlug, normalizeSlug } from "@annuaire-sante/seo/slug";
+import { isValidSlug } from "@annuaire-sante/seo/slug";
 import { ConvexError } from "convex/values";
 
-const HONORIFIC_PREFIX =
-  /^(?:dr|docteur|prof(?:esseur)?|pr|mr|mrs|ms|mme|mlle|m)\.?\s+/i;
+import { suggestProviderSlug } from "../../domain/provider-slug.ts";
 
+/** Same suggestion as the onboarding form, including Arabic transliteration. */
 export function suggestSlugFromDisplayName(displayName: string): string {
-  return normalizeSlug(displayName.trim().replace(HONORIFIC_PREFIX, ""));
+  return suggestProviderSlug(displayName);
 }
 
 export function requireRequestedSlug(value: string): string {

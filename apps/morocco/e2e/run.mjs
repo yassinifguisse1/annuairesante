@@ -53,6 +53,8 @@ if (process.argv[2] === "--local-backend-ready") {
   setConvexEnv("JWT_PRIVATE_KEY", privateKey.export({ type: "pkcs8", format: "pem" }).trimEnd().replaceAll("\n", " "));
   setConvexEnv("JWKS", jwks);
   setConvexEnv("SITE_URL", siteUrl);
+  // Store email in devEmailOutbox so tests can read sign-in codes and links.
+  setConvexEnv("EMAIL_DEV_OUTBOX", "enabled");
   run(["exec", "convex", "run", "authorization/seed:seedAuthorization"]);
 
   const appEnv = {

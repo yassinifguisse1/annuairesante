@@ -753,9 +753,27 @@ Convex project. Add `JWT_PRIVATE_KEY` and `JWKS` to that deployment and keep
 internal `authorization/seed:seedAuthorization` mutation after reviewed catalog
 changes. The seed is idempotent and additive; it never deletes custom mappings.
 
-Verified email-code sign-in uses the Morocco Resend configuration described
-under Company invitations. Password-reset delivery and a global OIDC
-control-plane deployment are separate work.
+Every emailed code (email-code sign-in, password sign-up confirmation and
+password reset) uses the Morocco Resend configuration described under Company
+invitations, and shares one rate limit per address. Password sign-up requires
+email delivery: without Resend, account creation is refused with
+`EMAIL_UNAVAILABLE`.
+
+One verified email maps to one account identity (`users/identity.ts`). Convex
+Auth calls `resolveVerifiedIdentity` once a code proves an address; if another
+auth user with the same verified email already owns a Country User, the new
+sign-in method's account is re-pointed to it. Legacy password accounts whose
+email was never confirmed are not linked; they must enter a code at their next
+password sign-in. A suspended Country User stays suspended across sign-in
+methods: `ensureCurrentUser` refuses to provision a new Country User while a
+suspended one holds the same email (`countryUsers.by_email`).
+
+Browser tests set `EMAIL_DEV_OUTBOX=enabled` on their anonymous deployment, so
+email is written to the `devEmailOutbox` table instead of being sent. A
+configured `RESEND_API_KEY` always disables the outbox. Never set it in
+Production or Preview.
+
+A global OIDC control-plane deployment is separate work.
 
 ## Leads / Provider CRM foundation (Step 10.1)
 

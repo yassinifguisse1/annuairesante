@@ -36,8 +36,14 @@ export const companyMemberStatusValidator = v.union(
   v.literal("archived"),
 );
 
+/** Roles stored on Company Invitations, including legacy Staff invitations. */
 export const invitedCompanyMemberRoleValidator = v.union(
   v.literal("manager"), v.literal("sales"), v.literal("staff"),
+);
+
+/** Roles an Owner may offer in a new Company Invitation. Staff is no longer offered. */
+export const companyInvitationRoleValidator = v.union(
+  v.literal("manager"), v.literal("sales"),
 );
 
 export const companyBranchStatusValidator = v.union(

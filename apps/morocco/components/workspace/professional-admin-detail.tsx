@@ -93,6 +93,7 @@ async function ProfessionalOverview({ professional, locale }: Readonly<{ profess
       {professional.canBrowsePublished && (
         <AdminListingStatusActions
           name={professional.displayName}
+          publicationRevision={professional.publicationRevision}
           status={professional.profileStatus}
           target={{ type: "professional", id: professional.professionalId }}
         />

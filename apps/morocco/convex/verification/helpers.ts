@@ -716,7 +716,7 @@ async function presentRevocationEvent<
   ctx: DatabaseCtx,
   row: {
     previousStatus: TStatus;
-    newStatus: "unverified";
+    newStatus: "unverified" | "identity_verified";
     reason: string;
     createdAt: number;
     actorCountryUserId: Id<"countryUsers">;

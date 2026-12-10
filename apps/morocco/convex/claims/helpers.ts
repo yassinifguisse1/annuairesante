@@ -369,10 +369,11 @@ export async function grantCompanyOwnerMembership(
     return existing._id;
   }
 
-  const rows = await ctx.db
+  // Removed (archived) memberships do not count toward the limit.
+  const rows = (await Promise.all((["active", "suspended"] as const).map((status) => ctx.db
     .query("companyMembers")
-    .withIndex("by_company", (index) => index.eq("companyId", companyId))
-    .take(MAXIMUM_COMPANY_MEMBERS);
+    .withIndex("by_company_and_status", (index) => index.eq("companyId", companyId).eq("status", status))
+    .take(MAXIMUM_COMPANY_MEMBERS)))).flat();
   if (rows.length >= MAXIMUM_COMPANY_MEMBERS) {
     claimError(
       "COMPANY_MEMBER_LIMIT",

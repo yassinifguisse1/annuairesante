@@ -30,6 +30,17 @@ export const listingStatusActionValidator = v.union(
   v.literal("unpublished"),
   v.literal("suspended"),
   v.literal("archived"),
+  /** An administrator returned a listing awaiting review to draft with a reason. */
+  v.literal("changes_requested"),
+);
+
+/**
+ * Who made a listing-status change. Absent on rows written before providers
+ * could change their own listing status; those rows are administrator actions.
+ */
+export const listingStatusActorKindValidator = v.union(
+  v.literal("administrator"),
+  v.literal("provider"),
 );
 
 export const listingProfileStatusValidator = v.union(
@@ -46,8 +57,19 @@ const listingStatusEventFields = {
   newStatus: listingProfileStatusValidator,
   reason: v.optional(v.string()),
   actorCountryUserId: v.id("countryUsers"),
+  actorKind: v.optional(listingStatusActorKindValidator),
   createdAt: v.number(),
 };
+
+/** What a provider sees about the latest administrator status decision. */
+export const listingStatusNoticeValidator = v.union(
+  v.object({
+    action: listingStatusActionValidator,
+    reason: v.optional(v.string()),
+    createdAt: v.number(),
+  }),
+  v.null(),
+);
 
 export const professionalStatusEventFieldsValidator = v.object({
   professionalId: v.id("professionals"),
@@ -59,6 +81,8 @@ export const companyStatusEventFieldsValidator = v.object({
   ...listingStatusEventFields,
 });
 
-export type ListingStatusAction = "published" | "unpublished" | "suspended" | "archived";
+export type ListingStatusAction =
+  "published" | "unpublished" | "suspended" | "archived" | "changes_requested";
+export type ListingStatusActorKind = "administrator" | "provider";
 export type ListingProfileStatus =
   "draft" | "pending_review" | "published" | "suspended" | "archived";
