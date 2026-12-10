@@ -91,6 +91,11 @@ export async function presentLead(
     ...(assignment === undefined ? {} : { assignment }),
     ...(nextFollowUp === undefined ? {} : { nextFollowUp }),
     status: lead.status,
+    spam: {
+      state: lead.spamState ?? null,
+      signals: lead.spamSignals ?? [],
+      hidden: lead.spamHidden === true,
+    },
     createdAt: lead.createdAt,
     updatedAt: lead.updatedAt,
   };

@@ -188,7 +188,17 @@
     "retry": "Réessayer",
     "more": "Charger plus de demandes",
     "selectProvider": "Choisissez un prestataire dans les résultats ou effacez la recherche.",
-    "selectCity": "Choisissez une ville dans les résultats ou effacez la recherche."
+    "selectCity": "Choisissez une ville dans les résultats ou effacez la recherche.",
+    "spam": {
+      "title": "Spam",
+      "description": "Totaux uniquement. Les prestataires marquent le spam dans leur propre boîte ; les administrateurs ne voient jamais les demandes.",
+      "valid": "Valides",
+      "marked": "Marquées comme spam",
+      "suspected": "Signalées par les contrôles",
+      "suspectedHelp": "Signalement automatique (champ caché, liens, volume) à confirmer par le prestataire.",
+      "byMonth": "Demandes valides et spam par mois",
+      "month": "Mois"
+    }
   },
   "adminConfiguration": {
     "common": {
@@ -2832,6 +2842,41 @@
       "in_progress": "En cours",
       "won": "Gagné",
       "lost": "Perdu"
+    },
+    "spam": {
+      "filter": "Spam",
+      "states": {
+        "suspected": "Spam suspecté",
+        "spam": "Spam"
+      },
+      "title": "Spam",
+      "stateHelp": {
+        "none": "Si cette demande est du spam, marquez-la : elle sort de votre boîte et de vos totaux. Vous la retrouverez avec le filtre Spam.",
+        "suspected": "Les contrôles automatiques signalent cette demande comme spam possible. Confirmez-le ou indiquez que ce n’est pas du spam.",
+        "spam": "Vous avez marqué cette demande comme spam. Elle est sortie de votre boîte et de vos totaux et reste sous le filtre Spam.",
+        "not_spam": "Vous avez indiqué que cette demande n’est pas du spam."
+      },
+      "signalsLabel": "Raison du signalement",
+      "signals": {
+        "honeypot": "Un champ caché du formulaire a été rempli",
+        "links": "Trop de liens",
+        "high_volume": "Nombre inhabituel de demandes"
+      },
+      "reason": "Motif (facultatif)",
+      "markSpam": "Marquer comme spam",
+      "markNotSpam": "Pas du spam",
+      "markedSpam": "Demande marquée comme spam.",
+      "markedNotSpam": "Demande marquée comme n’étant pas du spam.",
+      "reasonTooLong": "Le motif doit faire moins de {max, number} caractères.",
+      "error": "Votre décision n’a pas pu être enregistrée. Réessayez.",
+      "historyLabel": "Historique spam",
+      "actions": {
+        "flagged_suspected": "Signalée par les contrôles automatiques",
+        "marked_spam": "Marquée comme spam",
+        "marked_not_spam": "Marquée comme n’étant pas du spam"
+      },
+      "emptyTitle": "Aucun spam",
+      "emptyDescription": "Les demandes que vous marquez comme spam apparaissent ici."
     }
   },
   "studio": {

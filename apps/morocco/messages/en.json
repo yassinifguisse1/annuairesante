@@ -188,7 +188,17 @@
     "retry": "Try again",
     "more": "Load more enquiries",
     "selectProvider": "Choose a provider from the search results or clear the search.",
-    "selectCity": "Choose a city from the search results or clear the search."
+    "selectCity": "Choose a city from the search results or clear the search.",
+    "spam": {
+      "title": "Spam",
+      "description": "Counts only. Providers mark spam in their own inbox; administrators never see the requests.",
+      "valid": "Valid",
+      "marked": "Marked as spam",
+      "suspected": "Flagged by checks",
+      "suspectedHelp": "Raised automatically (hidden field, links, volume) for the Provider to confirm.",
+      "byMonth": "Valid and spam requests by month",
+      "month": "Month"
+    }
   },
   "adminConfiguration": {
     "common": {
@@ -2832,6 +2842,41 @@
       "in_progress": "In progress",
       "won": "Won",
       "lost": "Lost"
+    },
+    "spam": {
+      "filter": "Spam",
+      "states": {
+        "suspected": "Suspected spam",
+        "spam": "Spam"
+      },
+      "title": "Spam",
+      "stateHelp": {
+        "none": "If this request is spam, mark it so it leaves your inbox and counts. You can find it again under the Spam filter.",
+        "suspected": "Automatic checks flagged this request as possible spam. Confirm it or mark it as not spam.",
+        "spam": "You marked this request as spam. It is out of your inbox and counts and stays under the Spam filter.",
+        "not_spam": "You marked this request as not spam."
+      },
+      "signalsLabel": "Why it was flagged",
+      "signals": {
+        "honeypot": "A hidden form field was filled",
+        "links": "Too many links",
+        "high_volume": "Unusual number of requests"
+      },
+      "reason": "Reason (optional)",
+      "markSpam": "Mark as spam",
+      "markNotSpam": "Not spam",
+      "markedSpam": "Request marked as spam.",
+      "markedNotSpam": "Request marked as not spam.",
+      "reasonTooLong": "Keep the reason under {max, number} characters.",
+      "error": "Your decision could not be saved. Try again.",
+      "historyLabel": "Spam history",
+      "actions": {
+        "flagged_suspected": "Flagged by automatic checks",
+        "marked_spam": "Marked as spam",
+        "marked_not_spam": "Marked as not spam"
+      },
+      "emptyTitle": "No spam",
+      "emptyDescription": "Requests you mark as spam appear here."
     }
   },
   "studio": {

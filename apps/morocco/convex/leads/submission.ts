@@ -115,17 +115,8 @@ export function normalizeSubmissionToken(value: string): string {
 /**
  * Non-semantic honeypot form field name. Must NOT use autofill-prone names
  * such as `website`, `url`, `homepage`, `email`, or `phone`. Keep in sync with
- * `lib/lead-honeypot.ts` and the Lead contact form.
+ * `lib/lead-honeypot.ts` and the Lead contact form. A filled honeypot does not
+ * reject the submission: the Lead is stored as suspected spam and hidden from
+ * the Provider until an administrator reviews it (`lib/lead-spam.ts`).
  */
 export const LEAD_HONEYPOT_FIELD_NAME = "hp_chk" as const;
-
-/**
- * Honeypot: a hidden field real users never fill. A non-empty value is a bot
- * signal and the submission is rejected with a generic error (no distinct
- * honeypot leak in the public response).
- */
-export function assertHoneypotEmpty(value: string | undefined) {
-  if (value !== undefined && value.trim().length > 0) {
-    leadError("LEAD_SUBMISSION_REJECTED", "This request could not be processed.");
-  }
-}

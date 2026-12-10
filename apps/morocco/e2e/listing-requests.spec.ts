@@ -46,7 +46,7 @@ test("a public removal request reaches the admin queue and is resolved with a re
   await expect(page.getByText("request-visitor@example.test")).toBeVisible();
   await expect(page.getByText(admin.removalGuidance.title)).toBeVisible();
 
-  await page.getByLabel(admin.notes.label).fill("Confirmed by phone.");
+  await page.getByRole("textbox", { name: admin.notes.label }).fill("Confirmed by phone.");
   await page.getByRole("button", { name: admin.notes.add }).click();
   await expect(page.getByText("Confirmed by phone.")).toBeVisible();
 

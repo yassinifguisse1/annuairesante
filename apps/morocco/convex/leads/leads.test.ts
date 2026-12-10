@@ -573,6 +573,7 @@ describe("Lead privacy DTO and pagination", () => {
         "context",
         "requesterIsAuthenticated",
         "status",
+        "spam",
         "createdAt",
         "updatedAt",
       ]),
@@ -1332,6 +1333,7 @@ describe("Provider CRM search and counts", () => {
         won: { count: 1, capped: false },
         lost: { count: 0, capped: false },
       },
+      spam: { count: 0, capped: false },
     });
   });
 

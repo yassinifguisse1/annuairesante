@@ -35,6 +35,7 @@ const viewOptions = [
 type LeadCounts = {
   counts: Record<LeadStatus, { count: number; capped: boolean }>;
   total: { count: number; capped: boolean };
+  spam: { count: number; capped: boolean };
 };
 
 type LeadWorkspaceViewProps = {
@@ -109,7 +110,7 @@ export function LeadWorkspaceView({
         selection={selection}
       />
 
-      {view === "pipeline" ? (
+      {view === "pipeline" && statusFilter !== "spam" ? (
         <LeadPipelineView
           assignmentScope={assignmentScope}
           buildDetailHref={buildDetailHref}
@@ -161,12 +162,16 @@ function LeadWorkspaceToolbar({
   }
 
   function filterHref(statusFilter: LeadStatusFilter) {
-    return leadRouteHref(inboxHref, { ...selection, statusFilter });
+    return leadRouteHref(inboxHref, {
+      ...selection,
+      statusFilter,
+      ...(statusFilter === "spam" ? { view: "inbox" as const } : {}),
+    });
   }
 
   const filters = LEAD_STATUS_FILTERS.map((filter) => {
-    const label = filter === "all" ? t("filterAll") : t(`status.${filter}`);
-    const tally = filter === "all" ? counts?.total : counts?.counts[filter];
+    const label = filter === "all" ? t("filterAll") : filter === "spam" ? t("spam.filter") : t(`status.${filter}`);
+    const tally = filter === "all" ? counts?.total : filter === "spam" ? counts?.spam : counts?.counts[filter];
     const value = tally === undefined ? undefined : formatNumber(tally.count, locale);
     const count = value !== undefined && tally?.capped ? t("cappedCount", { count: value }) : value;
     return { filter, label, count };

@@ -251,6 +251,19 @@ export type LeadActivityDto = Infer<typeof leadActivityDtoValidator>;
 // Fields shared by both target variants. `contactEmailNormalized` is reserved
 // (kept separate from the submitted display value) for future duplicate/spam
 // detection in Step 10.2; Step 10.1 never writes it.
+export const leadSpamStateValidator = v.union(v.literal("suspected"), v.literal("spam"), v.literal("not_spam"));
+export const leadSpamSignalValidator = v.union(v.literal("honeypot"), v.literal("links"), v.literal("high_volume"));
+export const leadSpamFilterValidator = v.union(v.literal("clean"), v.literal("suspected"), v.literal("spam"));
+
+export const leadSpamEventDocumentValidator = v.object({
+  leadId: v.id("leads"),
+  action: v.union(v.literal("flagged_suspected"), v.literal("marked_spam"), v.literal("marked_not_spam")),
+  signals: v.optional(v.array(leadSpamSignalValidator)),
+  reason: v.optional(v.string()),
+  actorCountryUserId: v.optional(v.id("countryUsers")),
+  createdAt: v.number(),
+});
+
 const leadSharedFields = {
   requesterCountryUserId: v.optional(v.id("countryUsers")),
   contactName: v.string(),
@@ -264,6 +277,10 @@ const leadSharedFields = {
   equipmentTypeId: v.optional(v.id("equipmentTypes")),
   cityId: v.optional(v.id("cities")),
   status: leadStatusValidator,
+  /** Set only while the Lead is hidden from its Provider (confirmed spam, or a honeypot hit). */
+  spamHidden: v.optional(v.literal(true)),
+  spamState: v.optional(leadSpamStateValidator),
+  spamSignals: v.optional(v.array(leadSpamSignalValidator)),
   createdAt: v.number(),
   updatedAt: v.number(),
 };
@@ -344,6 +361,12 @@ export const leadDtoValidator = v.object({
   assignment: v.optional(leadAssignmentDtoValidator),
   nextFollowUp: v.optional(nextLeadFollowUpValidator),
   status: leadStatusValidator,
+  /** Provider-facing spam review: automatic signals and the Provider's decision. */
+  spam: v.object({
+    state: v.union(leadSpamStateValidator, v.null()),
+    signals: v.array(leadSpamSignalValidator),
+    hidden: v.boolean(),
+  }),
   createdAt: v.number(),
   updatedAt: v.number(),
 });

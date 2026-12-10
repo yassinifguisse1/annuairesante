@@ -66,6 +66,7 @@ import type * as leads_mutations from "../leads/mutations.js";
 import type * as leads_notes from "../leads/notes.js";
 import type * as leads_present from "../leads/present.js";
 import type * as leads_queries from "../leads/queries.js";
+import type * as leads_spam from "../leads/spam.js";
 import type * as leads_submission from "../leads/submission.js";
 import type * as leads_validators from "../leads/validators.js";
 import type * as listingImports_helpers from "../listingImports/helpers.js";
@@ -196,6 +197,7 @@ declare const fullApi: ApiFromModules<{
   "leads/notes": typeof leads_notes;
   "leads/present": typeof leads_present;
   "leads/queries": typeof leads_queries;
+  "leads/spam": typeof leads_spam;
   "leads/submission": typeof leads_submission;
   "leads/validators": typeof leads_validators;
   "listingImports/helpers": typeof listingImports_helpers;

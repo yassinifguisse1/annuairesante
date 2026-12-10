@@ -5,6 +5,7 @@ import { v } from "convex/values";
 import {
   leadActivityDocumentValidator,
   leadDocumentValidator,
+  leadSpamEventDocumentValidator,
   leadFollowUpDocumentValidator,
   leadNoteDocumentValidator,
   leadStatusEventDocumentValidator,
@@ -786,30 +787,45 @@ export default defineSchema({
   // authenticated list reads; the requester index backs a future authenticated
   // visitor history (Step 10.2+).
   leads: defineTable(leadDocumentValidator)
-    .index("by_created", ["createdAt"])
-    .index("by_status_and_created", ["status", "createdAt"])
-    .index("by_target_type_and_created", ["targetType", "createdAt"])
-    .index("by_target_type_status_and_created", ["targetType", "status", "createdAt"])
+    // `spamHidden` follows the scope fields so default lists and counts skip
+    // hidden Leads through the index; it is undefined for visible Leads.
+    .index("by_visibility_and_created", ["spamHidden", "createdAt"])
+    .index("by_visibility_status_and_created", ["spamHidden", "status", "createdAt"])
+    .index("by_visibility_target_type_and_created", ["spamHidden", "targetType", "createdAt"])
+    .index("by_visibility_target_type_status_and_created", ["spamHidden", "targetType", "status", "createdAt"])
+    .index("by_visibility_city_and_created", ["spamHidden", "cityId", "createdAt"])
     .index("by_city_and_created", ["cityId", "createdAt"])
-    .index("by_professional_and_created", ["professionalId", "createdAt"])
-    .index("by_professional_status_and_created", [
+    .index("by_spam_state_and_created", ["spamState", "createdAt"])
+    .index("by_professional_visibility_and_created", ["professionalId", "spamHidden", "createdAt"])
+    .index("by_professional_visibility_status_and_created", [
       "professionalId",
+      "spamHidden",
       "status",
       "createdAt",
     ])
-    .index("by_company_and_created", ["companyId", "createdAt"])
-    .index("by_company_status_and_created", [
+    .index("by_company_visibility_and_created", ["companyId", "spamHidden", "createdAt"])
+    .index("by_company_visibility_status_and_created", [
       "companyId",
+      "spamHidden",
       "status",
       "createdAt",
     ])
-    .index("by_company_assignee_and_created", ["companyId", "assignment.memberId", "createdAt"])
-    .index("by_company_status_assignee_and_created", ["companyId", "status", "assignment.memberId", "createdAt"])
+    .index("by_company_visibility_assignee_and_created", ["companyId", "spamHidden", "assignment.memberId", "createdAt"])
+    .index("by_company_visibility_status_assignee_and_created", [
+      "companyId",
+      "spamHidden",
+      "status",
+      "assignment.memberId",
+      "createdAt",
+    ])
     .index("by_requester_and_created", ["requesterCountryUserId", "createdAt"])
     .searchIndex("search_contact_name", {
       searchField: "contactName",
-      filterFields: ["professionalId", "companyId", "status", "assignment.memberId"],
+      filterFields: ["professionalId", "companyId", "status", "assignment.memberId", "spamHidden"],
     }),
+
+  leadSpamEvents: defineTable(leadSpamEventDocumentValidator)
+    .index("by_lead_and_created", ["leadId", "createdAt"]),
 
   leadStatusEvents: defineTable(leadStatusEventDocumentValidator)
     .index("by_lead_and_created_at", ["leadId", "createdAt"]),
