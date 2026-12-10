@@ -109,6 +109,26 @@ export async function getNextLeadFollowUp(ctx: QueryCtx | MutationCtx, leadId: I
   return presentNext(timed && "dueDate" in timed ? timed : first);
 }
 
+/** Cancels a Lead's open follow-ups (a Lead marked as spam keeps no reminders). */
+export async function cancelOpenLeadFollowUps(ctx: MutationCtx, leadId: Id<"leads">, now: number) {
+  const open = await openLeadFollowUps(ctx, leadId).take(100);
+  for (const row of open) {
+    if ("dueDate" in row) await ctx.db.patch("leadFollowUps", row._id, { cancelledAt: now, revision: row.revision + 1 });
+  }
+}
+
+/** Keeps the Sales reminder scope in step with a Company Lead's assignee. */
+export async function reassignOpenLeadFollowUps(
+  ctx: MutationCtx,
+  leadId: Id<"leads">,
+  assigneeMemberId: Id<"companyMembers"> | null,
+) {
+  const open = await openLeadFollowUps(ctx, leadId).take(100);
+  for (const row of open) {
+    if ("dueDate" in row) await ctx.db.patch("leadFollowUps", row._id, { assigneeMemberId: assigneeMemberId ?? undefined });
+  }
+}
+
 export const listLeadFollowUps = query({
   args: { ...leadScope, completed: v.boolean(), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(leadFollowUpDtoValidator),
@@ -129,32 +149,48 @@ export const listLeadFollowUps = query({
 const overviewItem = nextLeadFollowUpValidator.extend({ leadId: v.id("leads"), contactName: v.string() });
 const overviewGroup = v.object({ items: v.array(overviewItem), hasMore: v.boolean() });
 const overviewLimit = 6;
+/** Rows read per group; leaves room for skipped spam-hidden or reassigned Leads. */
+const overviewScan = 24;
 
 export const getProviderFollowUps = query({
   args: { provider: leadProviderValidator, now: v.number() },
   returns: v.object({ overdue: overviewGroup, upcoming: overviewGroup }),
   handler: async (ctx, { provider, now }) => {
+    // Owners and managers see every reminder; a Sales member sees reminders on
+    // the Leads assigned to them (S11b).
+    let salesMemberId: Id<"companyMembers"> | null = null;
     if (provider.kind === "company") {
-      await requireCompanyLeadAccess(ctx, provider.id, true);
+      const access = await requireCompanyLeadAccess(ctx, provider.id);
+      if (!access.canAssign) salesMemberId = access.membership._id;
     } else {
       await requireProfessionalLeadAccess(ctx, provider.id);
     }
     if (!Number.isSafeInteger(now)) leadError("INVALID_LEAD_FOLLOW_UP_DATE", "Choose a valid date.");
     async function group(overdue: boolean) {
-      const rows = await ctx.db.query("leadFollowUps")
-        .withIndex("by_provider_cancelled_completed_schedule_at", (q) => {
-          const open = q.eq("provider.kind", provider.kind).eq("provider.id", provider.id)
-            .eq("cancelledAt", undefined).eq("completedAt", null);
-          return overdue ? open.lt("scheduleAt", now) : open.gte("scheduleAt", now);
-        }).take(overviewLimit + 1);
-      const items = await Promise.all(rows.slice(0, overviewLimit).map(async (row) => {
+      const rows = salesMemberId === null
+        ? await ctx.db.query("leadFollowUps")
+            .withIndex("by_provider_cancelled_completed_schedule_at", (q) => {
+              const open = q.eq("provider.kind", provider.kind).eq("provider.id", provider.id)
+                .eq("cancelledAt", undefined).eq("completedAt", null);
+              return overdue ? open.lt("scheduleAt", now) : open.gte("scheduleAt", now);
+            }).take(overviewScan)
+        : await ctx.db.query("leadFollowUps")
+            .withIndex("by_provider_assignee_cancelled_completed_schedule_at", (q) => {
+              const open = q.eq("provider.kind", provider.kind).eq("provider.id", provider.id)
+                .eq("assigneeMemberId", salesMemberId ?? undefined).eq("cancelledAt", undefined).eq("completedAt", null);
+              return overdue ? open.lt("scheduleAt", now) : open.gte("scheduleAt", now);
+            }).take(overviewScan);
+      const items = (await Promise.all(rows.map(async (row) => {
         if (!("dueDate" in row)) return null;
         const lead = await ctx.db.get("leads", row.leadId);
         if (!lead || lead.targetType !== provider.kind ||
             (lead.targetType === "company" ? lead.companyId : lead.professionalId) !== provider.id) return null;
+        // Spam-hidden Leads never count as due or overdue.
+        if (lead.spamHidden === true) return null;
+        if (salesMemberId !== null && (lead.targetType !== "company" || lead.assignment?.memberId !== salesMemberId)) return null;
         return { ...presentNext(row), leadId: lead._id, contactName: lead.contactName };
-      }));
-      return { items: items.filter((item) => item !== null), hasMore: rows.length > overviewLimit };
+      }))).filter((item) => item !== null);
+      return { items: items.slice(0, overviewLimit), hasMore: items.length > overviewLimit || rows.length === overviewScan };
     }
     const [overdue, upcoming] = await Promise.all([group(true), group(false)]);
     return { overdue, upcoming };
@@ -162,6 +198,31 @@ export const getProviderFollowUps = query({
 });
 
 /** Backfill the Provider and deadline indexes from earlier CRM and date-only rows. */
+/**
+ * One-off (S11b): copies the assignee of assigned Company Leads onto their
+ * open follow-ups written before `assigneeMemberId` existed, so Sales members
+ * see them in their reminders. Re-run with the returned cursor until `isDone`.
+ */
+export const backfillFollowUpAssignees = internalMutation({
+  args: { cursor: v.union(v.string(), v.null()) },
+  returns: v.object({ count: v.number(), isDone: v.boolean(), continueCursor: v.string() }),
+  handler: async (ctx, { cursor }) => {
+    const { page, isDone, continueCursor } = await ctx.db.query("leadFollowUps")
+      .withIndex("by_cancelled_completed_schedule_at", (q) => q.eq("cancelledAt", undefined).eq("completedAt", null))
+      .paginate({ cursor, numItems: 100 });
+    let count = 0;
+    for (const row of page) {
+      if (!("dueDate" in row) || row.assigneeMemberId !== undefined) continue;
+      const lead = await ctx.db.get("leads", row.leadId);
+      const memberId = lead?.targetType === "company" ? lead.assignment?.memberId : undefined;
+      if (!memberId) continue;
+      await ctx.db.patch("leadFollowUps", row._id, { assigneeMemberId: memberId });
+      count += 1;
+    }
+    return { count, isDone, continueCursor };
+  },
+});
+
 export const migrateLegacyLeadFollowUps = internalMutation({
   args: { cursor: v.union(v.string(), v.null()) },
   returns: v.object({ count: v.number(), isDone: v.boolean(), continueCursor: v.string() }),
@@ -208,8 +269,9 @@ export const scheduleLeadFollowUp = mutation({
   args: { ...leadScope, ...dueFields, title: v.optional(v.string()), description: v.optional(v.string()) },
   returns: v.id("leadFollowUps"),
   handler: async (ctx, { provider, leadId, dueDate, dueAt, title, description }) => {
-    const { countryUser } = await requireProviderLead(ctx, provider, leadId);
+    const { countryUser, lead } = await requireProviderLead(ctx, provider, leadId);
     assertDueDate(dueDate, dueAt);
+    const assigneeMemberId = lead.targetType === "company" ? lead.assignment?.memberId ?? undefined : undefined;
     const details = title === undefined && dueAt === undefined && description === undefined
       ? undefined : normalizeDetails(title ?? "", description);
     const now = Date.now();
@@ -219,6 +281,7 @@ export const scheduleLeadFollowUp = mutation({
       dueDate,
       scheduleAt: leadFollowUpDeadline(dueDate, dueAt),
       ...(dueAt === undefined ? {} : { dueAt }),
+      ...(assigneeMemberId === undefined ? {} : { assigneeMemberId }),
       ...(details ? { title: details.title } : {}),
       ...(details?.description === undefined ? {} : { description: details.description }),
       completedAt: null,

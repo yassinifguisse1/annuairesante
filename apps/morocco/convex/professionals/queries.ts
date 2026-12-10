@@ -7,6 +7,7 @@ import {
 import { ConvexError, v, type Infer } from "convex/values";
 
 import { query } from "../_generated/server";
+import { hasAdministrativeAccess } from "../authorization/accountSeparation";
 import { affiliationStatusValidator } from "../affiliations/validators";
 import { ADMIN_ACTIVITY_PERMISSIONS, type PermissionKey } from "../authorization/catalog";
 import { hasPermission, requireAnyPermission, requirePermission } from "../authorization/helpers";
@@ -20,7 +21,9 @@ import {
   publicProfessionalCardValidator,
   publicProfessionalProfileValidator,
 } from "../publicDirectory/validators";
+import { listingStatusActionValidator } from "../providers/validators";
 import { requireActiveCountryUser } from "../users/helpers";
+import { countryUserStatusValidator } from "../users/validators";
 import { professionalVerificationLevelValidator, verificationRequestStatusValidator } from "../verification/validators";
 import {
   MAXIMUM_PROFESSIONAL_CONTACTS,
@@ -32,6 +35,7 @@ import {
 import {
   listActiveLanguages,
   loadProfessionalPublicationReview,
+  loadProfessionalPublicationRevision,
   loadPublicProfessional,
   presentManagedProfessional,
 } from "./present";
@@ -169,6 +173,8 @@ const publicationReviewItemValidator = v.object({
   profileStatus: professionalProfileStatusValidator,
   verified: v.boolean(),
   updatedAt: v.number(),
+  /** Pass back to `publishProfessional` as `expectedRevision`. */
+  revision: v.string(),
   professions: v.array(publicProfessionValidator),
   specialties: v.array(publicSpecialtyValidator),
   services: v.array(publicServiceValidator),
@@ -318,6 +324,7 @@ const historyKindValidator = v.union(
   v.literal("revocations"),
   v.literal("affiliations"),
   v.literal("members"),
+  v.literal("status"),
 );
 type HistoryKind = Infer<typeof historyKindValidator>;
 
@@ -327,6 +334,7 @@ const historyPermissions = {
   revocations: ADMIN_ACTIVITY_PERMISSIONS.verification,
   affiliations: "affiliations.manage",
   members: "professionals.members.manage",
+  status: "professionals.manage",
 } as const satisfies Record<HistoryKind, PermissionKey>;
 
 const historyMetadata = v.object({
@@ -355,6 +363,11 @@ const historyItemValidator = v.union(
     kind: v.literal("members"), _id: v.id("professionalMembers"),
     status: professionalRelationshipStatusValidator, name: v.union(v.string(), v.null()), role: professionalMemberRoleValidator,
   }),
+  historyMetadata.extend({
+    kind: v.literal("status"), _id: v.id("professionalStatusEvents"),
+    status: professionalProfileStatusValidator, previousStatus: professionalProfileStatusValidator,
+    action: listingStatusActionValidator, reason: v.optional(v.string()), name: v.union(v.string(), v.null()),
+  }),
 );
 
 async function mapHistoryPage<Row>(
@@ -374,7 +387,10 @@ export const getProfessionalOverviewAdmin = query({
     updatedAt: v.number(),
     publishedAt: v.optional(v.number()),
     canBrowsePublished: v.boolean(),
+    canManageMembers: v.boolean(),
     historyKinds: v.array(historyKindValidator),
+    /** Pass back to `publishProfessional` as `expectedRevision`. */
+    publicationRevision: v.string(),
   }), v.null()),
   handler: async (ctx, { slug, locale }) => {
     const { permissionKeys } = await requireAnyPermission(ctx, ["professionals.manage"]);
@@ -392,7 +408,9 @@ export const getProfessionalOverviewAdmin = query({
       updatedAt: professional.updatedAt,
       ...(professional.publishedAt === undefined ? {} : { publishedAt: professional.publishedAt }),
       canBrowsePublished: permissionKeys.has("professionals.publish"),
+      canManageMembers: permissionKeys.has("professionals.members.manage"),
       historyKinds: (Object.keys(historyPermissions) as HistoryKind[]).filter((kind) => permissionKeys.has(historyPermissions[kind])),
+      publicationRevision: await loadProfessionalPublicationRevision(ctx, professional),
     };
   },
 });
@@ -456,6 +474,16 @@ export const listProfessionalHistoryAdmin = query({
           _id, kind, status, role, updatedAt, name: (await ctx.db.get("countryUsers", countryUserId))?.displayName ?? null,
         }));
       }
+      case "status": {
+        const result = await ctx.db.query("professionalStatusEvents")
+          .withIndex("by_professional", (index) => index.eq("professionalId", professionalId))
+          .order("desc").paginate(options);
+        return await mapHistoryPage(result, async ({ _id, action, previousStatus, newStatus, reason, actorCountryUserId, createdAt }) => ({
+          _id, kind, action, previousStatus, status: newStatus, updatedAt: createdAt,
+          ...(reason === undefined ? {} : { reason }),
+          name: (await ctx.db.get("countryUsers", actorCountryUserId))?.displayName ?? null,
+        }));
+      }
     }
   },
 });
@@ -501,6 +529,8 @@ export const getMyProfessionalMemberships = query({
   returns: v.array(membershipSummaryValidator),
   handler: async (ctx) => {
     const countryUser = await requireActiveCountryUser(ctx);
+    // Administrative accounts never act through a membership.
+    if (await hasAdministrativeAccess(ctx, countryUser._id)) return [];
     const memberships = await ctx.db
       .query("professionalMembers")
       .withIndex("by_user_and_status", (index) =>
@@ -537,6 +567,8 @@ export const listProfessionalMembers = query({
     v.object({
       membershipId: v.id("professionalMembers"),
       countryUserId: v.id("countryUsers"),
+      displayName: v.union(v.string(), v.null()),
+      accountStatus: v.union(countryUserStatusValidator, v.null()),
       role: professionalMemberRoleValidator,
       status: professionalRelationshipStatusValidator,
     }),
@@ -550,11 +582,16 @@ export const listProfessionalMembers = query({
         index.eq("professionalId", args.professionalId),
       )
       .take(MAXIMUM_PROFESSIONAL_MEMBERS);
-    return memberships.map((membership) => ({
-      membershipId: membership._id,
-      countryUserId: membership.countryUserId,
-      role: membership.role,
-      status: membership.status,
+    return await Promise.all(memberships.map(async (membership) => {
+      const account = await ctx.db.get("countryUsers", membership.countryUserId);
+      return {
+        membershipId: membership._id,
+        countryUserId: membership.countryUserId,
+        displayName: account?.displayName ?? null,
+        accountStatus: account?.status ?? null,
+        role: membership.role,
+        status: membership.status,
+      };
     }));
   },
 });
@@ -595,9 +632,10 @@ export const listProfessionalsPendingReviewAdmin = query({
     return {
       ...result,
       page: await Promise.all(
-        result.page.map((professional) =>
-          loadProfessionalPublicationReview(ctx, professional),
-        ),
+        result.page.map(async (professional) => ({
+          ...await loadProfessionalPublicationReview(ctx, professional),
+          revision: await loadProfessionalPublicationRevision(ctx, professional),
+        })),
       ),
     };
   },

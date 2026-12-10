@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import { mutation } from "../listingQuality/trackedMutation";
 import { validateLocationHierarchy } from "../geography/helpers";
 import {
   MAXIMUM_COMPANY_BRANCHES,

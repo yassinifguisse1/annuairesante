@@ -1,8 +1,10 @@
+import { countryConfig } from "../../config/country";
+import { E164_PATTERN, normalizePhoneNumber, normalizeWebsiteUrl } from "../../lib/phone";
 import type { ProviderContactType } from "./validators";
 
 export const MAXIMUM_PROVIDER_CONTACT_VALUE_LENGTH = 320;
 
-export const PHONE_PATTERN = /^\+[1-9]\d{6,14}$/;
+export const PHONE_PATTERN = E164_PATTERN;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type ValidationFailure = (code: string, message: string) => never;
@@ -40,9 +42,11 @@ export function sanitizeProviderWebsiteUrl(
   value: string,
   fail: ValidationFailure,
 ): string {
+  // A website typed without a scheme (`www.clinique.ma`) gets `https://`.
+  const normalized = normalizeWebsiteUrl(value);
   let parsed: URL;
   try {
-    parsed = new URL(value);
+    parsed = new URL(normalized ?? value);
   } catch {
     fail("INVALID_WEBSITE_URL", "Website must be a valid HTTP or HTTPS URL.");
   }
@@ -77,13 +81,15 @@ export function sanitizeProviderContactValue(
   }
 
   if (type === "phone" || type === "whatsapp") {
-    if (!PHONE_PATTERN.test(trimmed)) {
+    // National (`06 61 23 45 67`) and `00` forms are stored as E.164.
+    const phone = normalizeProviderPhone(trimmed);
+    if (phone === null) {
       fail(
         "INVALID_PHONE",
-        "Phone and WhatsApp numbers must use international E.164 format.",
+        "Enter a valid phone number, for example 06 61 23 45 67 or +212 6 61 23 45 67.",
       );
     }
-    return trimmed;
+    return phone;
   }
 
   if (type === "email") {
@@ -94,4 +100,12 @@ export function sanitizeProviderContactValue(
   }
 
   return sanitizeProviderWebsiteUrl(trimmed, fail);
+}
+
+/** Reads a typed phone number as E.164 with the Country's phone prefix. */
+export function normalizeProviderPhone(value: string): string | null {
+  return normalizePhoneNumber(value, {
+    phonePrefix: countryConfig.phonePrefix,
+    nationalNumberLength: countryConfig.phoneNationalNumberLength,
+  });
 }

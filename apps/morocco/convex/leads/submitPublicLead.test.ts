@@ -55,12 +55,38 @@ async function assignRole(
 type ProfileStatus =
   "draft" | "pending_review" | "published" | "suspended" | "archived";
 
-function createProfessional(
+/**
+ * Lead forms open only on managed listings (S22): published fixtures get an
+ * active owner so submissions are accepted.
+ */
+async function addManagingOwner(
+  t: TestBackend,
+  target: { professionalId: Id<"professionals"> } | { companyId: Id<"companies"> },
+) {
+  await t.run(async (ctx) => {
+    const now = Date.now();
+    const countryUserId = await ctx.db.insert("countryUsers", {
+      displayName: "Listing owner", email: `owner-${now}-${Math.random()}@example.ma`,
+      preferredLocale: "fr", status: "active", createdAt: now, updatedAt: now,
+    });
+    if ("professionalId" in target) {
+      await ctx.db.insert("professionalMembers", {
+        professionalId: target.professionalId, countryUserId, role: "owner", status: "active", updatedAt: now,
+      });
+    } else {
+      await ctx.db.insert("companyMembers", {
+        companyId: target.companyId, countryUserId, role: "owner", status: "active", updatedAt: now,
+      });
+    }
+  });
+}
+
+async function createProfessional(
   t: TestBackend,
   slug: string,
   profileStatus: ProfileStatus = "published",
 ) {
-  return t.run((ctx) =>
+  const professionalId = await t.run((ctx) =>
     ctx.db.insert("professionals", {
       slug,
       displayName: "Dr " + slug,
@@ -70,14 +96,16 @@ function createProfessional(
       updatedAt: Date.now(),
     }),
   );
+  await addManagingOwner(t, { professionalId });
+  return professionalId;
 }
 
-function createCompany(
+async function createCompany(
   t: TestBackend,
   slug: string,
   profileStatus: ProfileStatus = "published",
 ) {
-  return t.run((ctx) =>
+  const companyId = await t.run((ctx) =>
     ctx.db.insert("companies", {
       slug,
       displayName: "Company " + slug,
@@ -87,6 +115,8 @@ function createCompany(
       updatedAt: Date.now(),
     }),
   );
+  await addManagingOwner(t, { companyId });
+  return companyId;
 }
 
 function baseArgs(
@@ -116,7 +146,7 @@ async function professionalLeads(
   return await t.run((ctx) =>
     ctx.db
       .query("leads")
-      .withIndex("by_professional_and_created", (index) =>
+      .withIndex("by_professional_visibility_and_created", (index) =>
         index.eq("professionalId", professionalId),
       )
       .collect(),
@@ -127,7 +157,7 @@ async function companyLeads(t: TestBackend, companyId: Id<"companies">) {
   return await t.run((ctx) =>
     ctx.db
       .query("leads")
-      .withIndex("by_company_and_created", (index) =>
+      .withIndex("by_company_visibility_and_created", (index) =>
         index.eq("companyId", companyId),
       )
       .collect(),
@@ -410,7 +440,7 @@ describe("Public lead submission — anti-spam", () => {
     ).resolves.toEqual({ status: "received" });
   });
 
-  it("accepts an empty honeypot and rejects a populated honeypot generically", async () => {
+  it("accepts an empty honeypot and keeps a populated honeypot as hidden suspected spam", async () => {
     const t = createConvexTest(schema);
     const professionalId = await createProfessional(t, "hp-pro");
 
@@ -434,7 +464,7 @@ describe("Public lead submission — anti-spam", () => {
           hpField: "http://spam.example",
         }),
       ),
-    ).rejects.toThrow("could not be processed");
+    ).resolves.toEqual({ status: "received" });
 
     // Name/email-like values belong on contact fields, not the honeypot —
     // they must not be treated as honeypot signals when hpField stays empty.
@@ -449,7 +479,14 @@ describe("Public lead submission — anti-spam", () => {
       ),
     ).resolves.toEqual({ status: "received" });
 
-    expect(await professionalLeads(t, professionalId)).toHaveLength(3);
+    const leads = await professionalLeads(t, professionalId);
+    expect(leads).toHaveLength(4);
+    const flagged = leads.filter((lead) => lead.spamState !== undefined);
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]).toMatchObject({ spamState: "suspected", spamSignals: ["honeypot"], spamHidden: true });
+    const events = await t.run((ctx) => ctx.db.query("leadSpamEvents")
+      .withIndex("by_lead_and_created", (q) => q.eq("leadId", flagged[0]!._id)).collect());
+    expect(events).toMatchObject([{ action: "flagged_suspected", signals: ["honeypot"] }]);
   });
 
   it("dedups a repeated submission token", async () => {

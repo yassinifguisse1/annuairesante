@@ -1,8 +1,9 @@
 import { getAuthSessionId } from "@convex-dev/auth/server";
 import { ConvexError } from "convex/values";
 
-import { emailCodeProviderId } from "../../lib/email-code";
-import { env, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { emailCodeProviderId, passwordProviderId } from "../../lib/email-code";
+import { internal } from "../_generated/api";
+import { env, type ActionCtx, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { requireAuthenticatedUser } from "./helpers";
 
 export function normalizeEmail(value: string) {
@@ -36,14 +37,32 @@ export async function reserveEmailSend(ctx: MutationCtx, key: string, duration: 
   }
 }
 
-export function canSendEmail() {
-  return Boolean(env.RESEND_API_KEY && env.RESEND_FROM_EMAIL);
+/**
+ * The development outbox stores outgoing email in the `devEmailOutbox` table
+ * instead of sending it. Browser tests turn it on for their anonymous local
+ * deployment so they can read sign-in codes. A configured Resend key always
+ * wins, so the outbox can never capture production mail.
+ */
+export function usesDevEmailOutbox() {
+  return env.EMAIL_DEV_OUTBOX === "enabled" && !env.RESEND_API_KEY;
 }
+
+export function canSendEmail() {
+  return Boolean(env.RESEND_API_KEY && env.RESEND_FROM_EMAIL) || usesDevEmailOutbox();
+}
+
+type EmailSenderCtx = Pick<ActionCtx, "runMutation">;
 
 export async function sendTransactionalEmail(
   mail: { to: string; subject: string; text: string },
   idempotencyKey: string,
+  ctx?: EmailSenderCtx,
 ) {
+  if (usesDevEmailOutbox()) {
+    if (!ctx) throw new ConvexError({ code: "EMAIL_UNAVAILABLE", message: "Email delivery is unavailable." });
+    await ctx.runMutation(internal.users.devEmailOutbox.record, { ...mail, idempotencyKey });
+    return;
+  }
   const apiKey = env.RESEND_API_KEY;
   const from = env.RESEND_FROM_EMAIL;
   if (!apiKey || !from) {
@@ -77,12 +96,14 @@ export async function getVerifiedEmail(ctx: QueryCtx | MutationCtx) {
   const session = sessionId === null ? null : await ctx.db.get("authSessions", sessionId);
   if (session?.userId !== authUserId || session.expirationTime <= Date.now()) return null;
 
-  // Never attach Company access to an identity that can also sign in using
-  // an existing password credential from before email verification.
+  // Never attach access to an identity that can also sign in with a credential
+  // whose email was not verified (a password created before verification was
+  // required). Every sign-in method of the identity must have proven this
+  // exact address: a verified email code, or a verified password account.
   const accounts = await ctx.db.query("authAccounts")
-    .withIndex("userIdAndProvider", (q) => q.eq("userId", authUserId)).take(2);
-  const account = accounts[0];
-  return accounts.length === 1 && account?.provider === emailCodeProviderId &&
-    account.emailVerified === authUser.email && account.providerAccountId === authUser.email
-    ? authUser.email : null;
+    .withIndex("userIdAndProvider", (q) => q.eq("userId", authUserId)).take(4);
+  const allVerified = accounts.length > 0 && accounts.length < 4 && accounts.every((account) =>
+    (account.provider === emailCodeProviderId || account.provider === passwordProviderId) &&
+    account.emailVerified === authUser.email && account.providerAccountId === authUser.email);
+  return allVerified ? authUser.email : null;
 }

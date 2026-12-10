@@ -429,7 +429,61 @@ function LeadStatistics({ locale, stats }: { locale: AppLocale; stats: LeadStats
           </CardContent>
         </Card>
       </div>
+      <SpamStatistics locale={locale} stats={stats} />
     </section>
+  );
+}
+
+/** Spam counts only: administrators never see the contents of Leads marked as spam. */
+function SpamStatistics({ locale, stats }: { locale: AppLocale; stats: LeadStats }) {
+  const t = useTranslations("adminLeads");
+  const { spam } = stats;
+  const count = (value: number, capped: boolean) => `${formatNumber(value, locale)}${capped ? "+" : ""}`;
+  const months = [...new Set([...stats.volumes, ...spam.volumes].map(({ month }) => month))].sort((a, b) => a - b);
+  const valid = new Map(stats.volumes.map(({ month, count: num }) => [month, num]));
+  const marked = new Map(spam.volumes.map(({ month, count: num }) => [month, num]));
+  return (
+    <Card aria-labelledby="admin-lead-spam-title" role="region">
+      <CardHeader>
+        <CardTitle><h3 id="admin-lead-spam-title">{t("spam.title")}</h3></CardTitle>
+        <CardDescription>{t("spam.description")}</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <dl className="grid grid-cols-3 gap-3">
+          {[
+            { label: t("spam.valid"), value: count(stats.total, stats.capped) },
+            { label: t("spam.marked"), value: count(spam.total, spam.capped) },
+            { label: t("spam.suspected"), value: count(spam.suspected, spam.capped), help: t("spam.suspectedHelp") },
+          ].map(({ label, value, help }) => (
+            <div className="grid content-start gap-1" key={label}>
+              <dt className="text-sm font-semibold">{label}</dt>
+              <dd className="text-2xl font-semibold tabular-nums"><bdi>{value}</bdi></dd>
+              {help && <dd className="text-xs text-[#50676b]">{help}</dd>}
+            </div>
+          ))}
+        </dl>
+        {months.length > 0 && (
+          <Table scrollLabel={t("spam.byMonth")}>
+            <TableHeader className="bg-[#f4f8f7]">
+              <TableRow>
+                <TableHead scope="col">{t("spam.month")}</TableHead>
+                <TableHead scope="col">{t("spam.valid")}</TableHead>
+                <TableHead scope="col">{t("spam.marked")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {months.map((month) => (
+                <TableRow key={month}>
+                  <TableCell>{formatDate(month, locale, { month: "short", year: "numeric", timeZone: "UTC" })}</TableCell>
+                  <TableCell className="tabular-nums">{formatNumber(valid.get(month) ?? 0, locale)}</TableCell>
+                  <TableCell className="tabular-nums">{formatNumber(marked.get(month) ?? 0, locale)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

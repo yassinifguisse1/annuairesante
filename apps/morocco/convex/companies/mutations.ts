@@ -1,9 +1,12 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
-import { mutation, type MutationCtx } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation } from "../listingQuality/trackedMutation";
 import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import { appLocaleValidator } from "../localization";
+import { recordCompanyStatusEvent, sanitizeStatusReason } from "../providers/listingStatus";
+import type { ListingProfileStatus, ListingStatusAction } from "../providers/validators";
 import {
   MAXIMUM_COMPANY_DESCRIPTION_LENGTH,
   MAXIMUM_COMPANY_HEADLINE_LENGTH,
@@ -13,6 +16,8 @@ import {
   companyError,
   ensureUniqueCompanySlug,
   findCompanyMembership,
+  listCurrentCompanyMembers,
+  requireActiveCompanyCategory,
   requireCompany,
   requireCompanyAdmin,
   requireCompanyManageAccess,
@@ -24,6 +29,7 @@ import {
   sanitizeOptionalCompanyNarrative,
 } from "./helpers";
 import { loadCompanyPublicationReview } from "./publicationReview";
+import { lowerCompanyVerificationForIdentityEdit } from "../verification/identityEdit";
 import { companyMemberRoleValidator } from "./validators";
 
 const companyNarrativeArgs = {
@@ -75,20 +81,36 @@ export const createCompany = mutation({
     slug: v.string(),
     displayName: v.string(),
     ...companyNarrativeArgs,
+    primaryCompanyCategoryId: v.optional(v.id("companyCategories")),
   },
   returns: v.id("companies"),
   handler: async (ctx, args) => {
     await requireCompanyAdmin(ctx);
     const slug = sanitizeCompanySlug(args.slug);
     await ensureUniqueCompanySlug(ctx, slug);
-    return await ctx.db.insert("companies", {
+    const { primaryCompanyCategoryId, ...profile } = args;
+    if (primaryCompanyCategoryId !== undefined) {
+      await requireActiveCompanyCategory(ctx, primaryCompanyCategoryId);
+    }
+    const now = Date.now();
+    const companyId = await ctx.db.insert("companies", {
       slug,
-      displayName: sanitizeCompanyDisplayName(args.displayName),
-      ...narrativePatch(args),
+      displayName: sanitizeCompanyDisplayName(profile.displayName),
+      ...narrativePatch(profile),
       profileStatus: "draft",
       verificationStatus: "unverified",
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
+    if (primaryCompanyCategoryId !== undefined) {
+      await ctx.db.insert("companyCategoryLinks", {
+        companyId,
+        companyCategoryId: primaryCompanyCategoryId,
+        isPrimary: true,
+        status: "active",
+        updatedAt: now,
+      });
+    }
+    return companyId;
   },
 });
 
@@ -100,15 +122,22 @@ export const updateCompanyProfile = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
+    const { company, countryUser } = await requireCompanyManageAccess(ctx, args.companyId);
     assertCompanyMutable(company);
+    const displayName = args.displayName === undefined
+      ? undefined
+      : sanitizeCompanyDisplayName(args.displayName);
     await ctx.db.patch("companies", company._id, {
-      ...(args.displayName === undefined
-        ? {}
-        : { displayName: sanitizeCompanyDisplayName(args.displayName) }),
+      ...(displayName === undefined ? {} : { displayName }),
       ...narrativePatch(args),
       updatedAt: Math.max(Date.now(), company.updatedAt + 1),
     });
+    // A new public name is no longer covered by the reviewed verification (B4).
+    if (displayName !== undefined && displayName !== company.displayName) {
+      await lowerCompanyVerificationForIdentityEdit(
+        ctx, company._id, countryUser._id, "display_name",
+      );
+    }
     return null;
   },
 });
@@ -133,26 +162,50 @@ export const submitCompanyForReview = mutation({
   },
 });
 
-async function publishCompanyProfile(
+type CompanyStatusChange = {
+  company: Doc<"companies">;
+  actor: Doc<"countryUsers">;
+  action: ListingStatusAction;
+  newStatus: ListingProfileStatus;
+  reason: string | undefined;
+};
+
+async function applyCompanyStatusChange(
   ctx: MutationCtx,
-  company: Doc<"companies">,
+  { company, actor, action, newStatus, reason }: CompanyStatusChange,
 ) {
-  const now = Date.now();
+  const now = Math.max(Date.now(), company.updatedAt + 1);
   await ctx.db.patch("companies", company._id, {
-    profileStatus: "published",
-    publishedAt: company.publishedAt ?? now,
+    profileStatus: newStatus,
+    ...(newStatus === "published" ? { publishedAt: company.publishedAt ?? now } : {}),
     updatedAt: now,
+  });
+  await recordCompanyStatusEvent(ctx, company._id, {
+    action,
+    previousStatus: company.profileStatus,
+    newStatus,
+    reason,
+    actorCountryUserId: actor._id,
+    createdAt: now,
   });
 }
 
+/**
+ * Publishes a draft, pending, or suspended Company. Republishing a suspended
+ * listing reverses a moderation decision, so it requires a reason.
+ */
 export const publishCompany = mutation({
-  args: { companyId: v.id("companies") },
+  args: { companyId: v.id("companies"), reason: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireCompanyPublisher(ctx);
+    const actor = await requireCompanyPublisher(ctx);
     const company = await requireCompany(ctx, args.companyId);
     assertCompanyMutable(company);
-    await publishCompanyProfile(ctx, company);
+    if (company.profileStatus === "published") return null;
+    const reason = sanitizeStatusReason(args.reason, company.profileStatus === "suspended");
+    await applyCompanyStatusChange(ctx, {
+      company, actor, action: "published", newStatus: "published", reason,
+    });
     return null;
   },
 });
@@ -165,7 +218,7 @@ export const publishCompanyFromReview = mutation({
   },
   returns: v.union(v.literal("published"), v.literal("already_published")),
   handler: async (ctx, { companyId, locale, expectedRevision }) => {
-    await requireCompanyPublisher(ctx);
+    const actor = await requireCompanyPublisher(ctx);
     const company = await requireCompany(ctx, companyId);
     if (company.profileStatus === "published") return "already_published" as const;
     if (company.profileStatus !== "pending_review") {
@@ -179,36 +232,60 @@ export const publishCompanyFromReview = mutation({
     if (revision !== expectedRevision) {
       companyError("COMPANY_REVIEW_CHANGED", "The Company changed after the review was opened.");
     }
-    await publishCompanyProfile(ctx, company);
+    await applyCompanyStatusChange(ctx, {
+      company, actor, action: "published", newStatus: "published", reason: undefined,
+    });
     return "published" as const;
   },
 });
 
-export const suspendCompany = mutation({
-  args: { companyId: v.id("companies") },
+/** Returns a published Company to draft so it leaves every public surface. */
+export const unpublishCompany = mutation({
+  args: { companyId: v.id("companies"), reason: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireCompanyPublisher(ctx);
+    const actor = await requireCompanyPublisher(ctx);
+    const company = await requireCompany(ctx, args.companyId);
+    if (company.profileStatus !== "published") {
+      companyError(
+        "INVALID_COMPANY_STATUS_TRANSITION",
+        "Only a published Company can be unpublished.",
+      );
+    }
+    const reason = sanitizeStatusReason(args.reason, true);
+    await applyCompanyStatusChange(ctx, {
+      company, actor, action: "unpublished", newStatus: "draft", reason,
+    });
+    return null;
+  },
+});
+
+export const suspendCompany = mutation({
+  args: { companyId: v.id("companies"), reason: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const actor = await requireCompanyPublisher(ctx);
     const company = await requireCompany(ctx, args.companyId);
     assertCompanyMutable(company);
-    await ctx.db.patch("companies", company._id, {
-      profileStatus: "suspended",
-      updatedAt: Date.now(),
+    const reason = sanitizeStatusReason(args.reason, true);
+    if (company.profileStatus === "suspended") return null;
+    await applyCompanyStatusChange(ctx, {
+      company, actor, action: "suspended", newStatus: "suspended", reason,
     });
     return null;
   },
 });
 
 export const archiveCompany = mutation({
-  args: { companyId: v.id("companies") },
+  args: { companyId: v.id("companies"), reason: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireCompanyPublisher(ctx);
+    const actor = await requireCompanyPublisher(ctx);
     const company = await requireCompany(ctx, args.companyId);
+    const reason = sanitizeStatusReason(args.reason, true);
     if (company.profileStatus === "archived") return null;
-    await ctx.db.patch("companies", company._id, {
-      profileStatus: "archived",
-      updatedAt: Date.now(),
+    await applyCompanyStatusChange(ctx, {
+      company, actor, action: "archived", newStatus: "archived", reason,
     });
     return null;
   },
@@ -250,6 +327,15 @@ export const assignCompanyMember = mutation({
           "This Country User already has this Company membership.",
         );
       }
+      if (
+        existing.status === "archived" &&
+        (await listCurrentCompanyMembers(ctx, args.companyId)).length >= MAXIMUM_COMPANY_MEMBERS
+      ) {
+        companyError(
+          "COMPANY_MEMBER_LIMIT",
+          "This Company has too many memberships.",
+        );
+      }
       await assertNotRemovingLastCompanyOwner(
         ctx,
         args.companyId,
@@ -265,10 +351,7 @@ export const assignCompanyMember = mutation({
       return existing._id;
     }
 
-    const memberships = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company", (index) => index.eq("companyId", args.companyId))
-      .take(MAXIMUM_COMPANY_MEMBERS + 1);
+    const memberships = await listCurrentCompanyMembers(ctx, args.companyId);
     if (memberships.length >= MAXIMUM_COMPANY_MEMBERS) {
       companyError(
         "COMPANY_MEMBER_LIMIT",
@@ -320,7 +403,11 @@ export const updateCompanyMember = mutation({
 });
 
 export const archiveCompanyMember = mutation({
-  args: { membershipId: v.id("companyMembers") },
+  args: {
+    membershipId: v.id("companyMembers"),
+    /** Set only when an administrator explicitly removes the final active owner. */
+    allowLastOwnerRemoval: v.optional(v.boolean()),
+  },
   returns: v.null(),
   handler: async (ctx, args) => {
     await requireCompanyMembersAdmin(ctx);
@@ -332,13 +419,15 @@ export const archiveCompanyMember = mutation({
       );
     }
     if (membership.status === "archived") return null;
-    await assertNotRemovingLastCompanyOwner(
-      ctx,
-      membership.companyId,
-      membership,
-      membership.role,
-      "archived",
-    );
+    if (args.allowLastOwnerRemoval !== true) {
+      await assertNotRemovingLastCompanyOwner(
+        ctx,
+        membership.companyId,
+        membership,
+        membership.role,
+        "archived",
+      );
+    }
     await ctx.db.patch("companyMembers", membership._id, {
       status: "archived",
       updatedAt: Math.max(Date.now(), membership.updatedAt + 1),

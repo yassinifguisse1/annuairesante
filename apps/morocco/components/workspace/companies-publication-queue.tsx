@@ -7,12 +7,15 @@ import { useDeferredValue, useState } from "react";
 
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
+import { AdminListingCreate } from "@/components/workspace/admin-listing-create";
+import { AdminListingStatusFilter } from "@/components/workspace/admin-listing-status-filter";
 import { AdminListingsTable } from "@/components/workspace/admin-listings-table";
 import { AdminListingRowsSkeleton } from "@/components/loading/admin-skeletons";
 import { AdminPageHeading, AdminQueueEmpty, PublicationViewLinks, type PublicationView } from "@/components/workspace/admin-review-ui";
 import { ADMIN_TABLE_PAGE_SIZE, useAdminTablePages } from "@/components/workspace/use-admin-table-pages";
 import { fieldClassName, secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
+import type { AdminListingStatusFilter as StatusFilter } from "@/domain/admin-listing";
 import { Link } from "@/i18n/navigation";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 import { pathnames } from "@/routing/pathnames";
@@ -26,9 +29,10 @@ function companyDetailHref(slug: string, published: boolean) {
   };
 }
 
-export function CompaniesPublicationQueue({ canBrowsePublished, view }: Readonly<{
+export function CompaniesPublicationQueue({ canBrowsePublished, view, status = "all" }: Readonly<{
   canBrowsePublished: boolean;
   view: PublicationView;
+  status?: StatusFilter;
 }>) {
   const t = useTranslations("companyPublication");
   const [search, setSearch] = useState("");
@@ -39,6 +43,7 @@ export function CompaniesPublicationQueue({ canBrowsePublished, view }: Readonly
   return (
     <div className="grid gap-5">
       <AdminPageHeading title={t("title")} description={t("intro")} />
+      {canBrowsePublished && <AdminListingCreate type="company" />}
       {canBrowsePublished && (
         <PublicationViewLinks
           label={t("viewsLabel")}
@@ -54,6 +59,8 @@ export function CompaniesPublicationQueue({ canBrowsePublished, view }: Readonly
             <h2 className="text-lg font-semibold text-[#172e32]" id="company-review-queue">{title}</h2>
             <p className="mt-1 text-sm text-[#50676b]">{t(published ? "publishedDescription" : "queueDescription")}</p>
           </div>
+          <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+          {published && <AdminListingStatusFilter pathname={pathnames.workspaceAdminCompanies} value={status} />}
           <label className="grid w-full max-w-sm gap-1.5 text-sm font-semibold text-[#345459]">
             {t(published ? "searchPublished" : "search")}
             <span className="relative">
@@ -68,12 +75,14 @@ export function CompaniesPublicationQueue({ canBrowsePublished, view }: Readonly
               />
             </span>
           </label>
+          </div>
         </div>
         <CompanyQueueResults
           canBrowsePublished={canBrowsePublished}
-          key={JSON.stringify([view, term])}
+          key={JSON.stringify([view, term, status])}
           onClear={() => setSearch("")}
           search={term}
+          status={status}
           title={title}
           view={view}
         />
@@ -82,9 +91,10 @@ export function CompaniesPublicationQueue({ canBrowsePublished, view }: Readonly
   );
 }
 
-function CompanyQueueResults({ canBrowsePublished, search, title, view, onClear }: Readonly<{
+function CompanyQueueResults({ canBrowsePublished, search, status, title, view, onClear }: Readonly<{
   canBrowsePublished: boolean;
   search: string;
+  status: StatusFilter;
   title: string;
   view: PublicationView;
   onClear: () => void;
@@ -94,7 +104,7 @@ function CompanyQueueResults({ canBrowsePublished, search, title, view, onClear 
   const published = view === "published";
   const canQuery = shouldSubscribeToPrivateQuery({ isAuthenticated, isAuthLoading: isLoading, isSigningOut });
   const args = {
-    ...(published ? { profileStatus: "published" as const } : {}),
+    ...(published && status !== "all" ? { profileStatus: status } : {}),
     ...(search ? { search } : {}),
   };
   const page = usePaginatedQuery(
@@ -126,7 +136,8 @@ function CompanyQueueResults({ canBrowsePublished, search, title, view, onClear 
       listings={table.rows}
       pagination={table.pagination}
       showPublishedDate={published}
-      renderAction={(company) => (
+      showStatus={published}
+      renderAction={(company) => (!published || company.profileStatus === "published") && (
         <CompanyQueueAction name={company.displayName} published={published} slug={company.slug} />
       )}
     />

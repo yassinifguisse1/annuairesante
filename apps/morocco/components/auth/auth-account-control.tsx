@@ -40,7 +40,7 @@ function ConfiguredAuthAccountControl({
   );
   const accountContext = useQuery(
     api.workspace.queries.getMyAccountContext,
-    shouldLoadPrivateAccountData && currentUser ? {} : "skip",
+    shouldLoadPrivateAccountData && currentUser && currentUser.status !== "suspended" ? {} : "skip",
   );
   const visibility = deriveAccountNavigationVisibility(
     accountContext?.hasAdminAccess ?? false,

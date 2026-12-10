@@ -4,10 +4,7 @@ import { NextResponse } from "next/server";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-
-function safeFileName(value: string) {
-  return value.replaceAll(/["\r\n]/g, "").slice(0, 180) || "evidence";
-}
+import { attachmentContentDisposition } from "@/lib/content-disposition";
 
 export async function GET(
   _request: Request,
@@ -45,7 +42,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": file.contentType,
-        "Content-Disposition": `attachment; filename="${safeFileName(file.fileName)}"`,
+        "Content-Disposition": attachmentContentDisposition(file.fileName),
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },

@@ -16,6 +16,7 @@ type Listing = {
   displayName: string;
   updatedAt: number;
   publishedAt?: number;
+  profileStatus?: "draft" | "pending_review" | "published" | "suspended" | "archived";
   verificationStatus: "unverified" | "identity_verified" | "professional_verified" | "company_verified";
 };
 
@@ -29,16 +30,19 @@ function ListingDate({ value, locale }: Readonly<{ value: number; locale: string
   );
 }
 
-export function AdminListingsTable({ listings, label, renderAction, getDetailsHref, showPublishedDate, pagination }: Readonly<{
+export function AdminListingsTable({ listings, label, renderAction, getDetailsHref, showPublishedDate, showStatus = false, pagination }: Readonly<{
   listings: Listing[];
   label: string;
   renderAction: (listing: Listing) => ReactNode;
   getDetailsHref?: (listing: Listing) => ComponentProps<typeof Link>["href"];
   showPublishedDate: boolean;
+  /** Adds a publication status column, for lists that mix statuses. */
+  showStatus?: boolean;
   pagination: ComponentProps<typeof AdminTablePagination>;
 }>) {
   const t = useTranslations("adminListingsTable");
   const verification = useTranslations("verification.listingStatus");
+  const profileStatus = useTranslations("provider.status");
   const locale = useLocale();
   const columns = useMemo(() => [
     column.accessor("displayName", {
@@ -57,6 +61,17 @@ export function AdminListingsTable({ listings, label, renderAction, getDetailsHr
       header: t("slug"),
       cell: ({ getValue }) => <bdi className="text-[#50676b] wrap-anywhere">{getValue()}</bdi>,
     }),
+    ...(showStatus ? [column.accessor("profileStatus", {
+      header: t("status"),
+      cell: ({ getValue }) => {
+        const value = getValue();
+        return value === undefined ? null : (
+          <span className="inline-flex w-max rounded-full bg-[#f4f8f7] px-2.5 py-1 text-xs font-semibold text-[#243e42]">
+            {profileStatus(value)}
+          </span>
+        );
+      },
+    })] : []),
     column.accessor("verificationStatus", {
       header: t("verification"),
       cell: ({ getValue }) => (
@@ -80,7 +95,7 @@ export function AdminListingsTable({ listings, label, renderAction, getDetailsHr
       id: "actions",
       header: t("actions"),
     }),
-  ], [getDetailsHref, locale, showPublishedDate, t, verification]);
+  ], [getDetailsHref, locale, profileStatus, showPublishedDate, showStatus, t, verification]);
   // The Convex query supplies the ordered, paginated rows.
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({

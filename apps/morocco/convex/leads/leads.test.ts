@@ -372,7 +372,7 @@ describe("Professional lead authorization", () => {
     ).rejects.toThrow("access");
   });
 
-  it("keeps membership authoritative for an owner who is also an admin", async () => {
+  it("denies an admin even when a leftover owner membership exists", async () => {
     const t = createConvexTest(schema);
     const professionalId = await createProfessional(t, "owner-admin-pro");
     const admin = await createAdmin(t, "owner-admin@example.ma");
@@ -383,11 +383,13 @@ describe("Professional lead authorization", () => {
       "owner",
     );
     const leadId = await insertProfessionalLead(t, professionalId);
-    const detail = await admin.authenticated.query(
-      api.leads.queries.getProfessionalLead,
-      { professionalId, leadId, locale: "fr" },
-    );
-    expect(detail.id).toBe(leadId);
+    await expect(
+      admin.authenticated.query(api.leads.queries.getProfessionalLead, {
+        professionalId,
+        leadId,
+        locale: "fr",
+      }),
+    ).rejects.toThrow("access");
   });
 });
 
@@ -571,6 +573,7 @@ describe("Lead privacy DTO and pagination", () => {
         "context",
         "requesterIsAuthenticated",
         "status",
+        "spam",
         "createdAt",
         "updatedAt",
       ]),
@@ -970,7 +973,7 @@ it("preserves Lead history, notes, and follow-ups from before the CRM upgrade", 
   }]);
   expect((await readNotes()).page).toEqual([{
     id: noteId, body: "Legacy note", authorDisplayName: owner.countryUser.displayName,
-    createdAt, updatedAt, revision: 1,
+    createdAt, updatedAt, revision: 1, canEdit: true, canDelete: true,
   }]);
   await owner.authenticated.mutation(api.leads.notes.updateLeadNote, {
     ...scope, noteId, expectedRevision: 1, body: "Updated note",
@@ -1230,19 +1233,19 @@ describe("Provider CRM authorization", () => {
       await assertDenied(caller.authenticated, company, coLead, "FORBIDDEN");
     }
     await assertDenied(admin.authenticated, professional, proLead, "FORBIDDEN");
-    await assertDenied(suspended.authenticated, company, coLead, "COUNTRY_USER_INACTIVE");
+    await assertDenied(suspended.authenticated, company, coLead, "ACCOUNT_SUSPENDED");
     await assertDenied(t, company, coLead, "UNAUTHENTICATED");
     expect(await t.run((ctx) => ctx.db.query("leadStatusEvents").take(1))).toEqual([]);
     expect((await t.run((ctx) => ctx.db.get("leads", coLead)))?.status).toBe("new");
     expect((await t.run((ctx) => ctx.db.get("leads", proLead)))?.status).toBe("new");
   });
 
-  it("authorizes an admin by membership and rejects lead IDs from other provider contexts", async () => {
+  it("rejects lead IDs from other provider contexts", async () => {
     const t = createConvexTest(schema);
     const owned = await createProfessional(t, "crm-owned");
     const unrelated = await createProfessional(t, "crm-unrelated");
     const company = await createCompany(t, "crm-unrelated-company");
-    const adminOwner = await createAdmin(t, "crm-member-admin@example.ma");
+    const adminOwner = await createUser(t, "crm-member-owner@example.ma");
     await addProfessionalMember(t, owned, adminOwner.countryUser._id, "owner");
     const provider = { kind: "professional", id: owned } as const;
     const leadIds = [
@@ -1330,6 +1333,7 @@ describe("Provider CRM search and counts", () => {
         won: { count: 1, capped: false },
         lost: { count: 0, capped: false },
       },
+      spam: { count: 0, capped: false },
     });
   });
 
@@ -1398,20 +1402,27 @@ describe("Private Lead Notes", () => {
           authorDisplayName: manager.countryUser.displayName, createdAt,
           updatedAt: createdAt, revision: 1,
         };
-        expect((await list()).page).toEqual([original]);
+        // The owner sees the manager's note and may delete it, but not edit it (S11).
+        expect((await list()).page).toEqual([{ ...original, canEdit: false, canDelete: true }]);
+        expect((await manager.authenticated.query(api.leads.notes.listLeadNotes, {
+          ...scope, paginationOpts: PAGE,
+        })).page).toMatchObject([{ id: noteId, canEdit: true, canDelete: true }]);
 
         const noteScope = { ...scope, noteId, expectedRevision: 1 };
+        await expect(owner.authenticated.mutation(api.leads.notes.updateLeadNote, {
+          ...noteScope, body: "Owner rewrite",
+        })).rejects.toThrow("LEAD_NOTE_FORBIDDEN");
         clock.mockReturnValue(updatedAt);
-        await owner.authenticated.mutation(api.leads.notes.updateLeadNote, {
+        await manager.authenticated.mutation(api.leads.notes.updateLeadNote, {
           ...noteScope, body: "Shared opening hours by phone.",
         });
-        expect((await list()).page).toEqual([{
+        expect((await list()).page).toEqual([{ canEdit: false, canDelete: true,
           ...original, body: "Shared opening hours by phone.", updatedAt, revision: 2,
         }]);
 
         await expect(owner.authenticated.mutation(api.leads.notes.removeLeadNote, noteScope))
           .rejects.toThrow("LEAD_NOTE_CHANGED");
-        await expect(owner.authenticated.mutation(api.leads.notes.updateLeadNote, {
+        await expect(manager.authenticated.mutation(api.leads.notes.updateLeadNote, {
           ...noteScope, body: "Stale edit",
         })).rejects.toThrow("LEAD_NOTE_CHANGED");
         await owner.authenticated.mutation(api.leads.notes.removeLeadNote, {
@@ -1885,17 +1896,25 @@ describe("Company Team permissions", () => {
     const getRoster = (user: typeof owner) => user.authenticated.query(team.getCompanyTeam, { slug });
     const roster = await getRoster(owner);
     expect(roster).toMatchObject({ companyId, displayName: `Company ${slug}`, canManage: true });
-    expect(roster?.members).toHaveLength(5);
+    // Removed (archived) members are retained for Lead history but leave the roster.
+    expect(roster?.members).toHaveLength(4);
     expect(roster?.members).toEqual(expect.arrayContaining([
-      expect.objectContaining({ membershipId: salesMember, displayName: sales.countryUser.displayName, role: "sales", status: "active", hasCrmAccess: true }),
-      expect.objectContaining({ displayName: former.countryUser.displayName, role: "staff", status: "archived", hasCrmAccess: false }),
+      expect.objectContaining({ membershipId: salesMember, displayName: sales.countryUser.displayName, email: "roster-sales@example.ma", role: "sales", status: "active", hasCrmAccess: true }),
     ]));
+    expect(roster?.members.some((member) => member.displayName === former.countryUser.displayName)).toBe(false);
     for (const membership of roster?.members ?? []) {
       expect(Object.keys(membership).sort()).toEqual([
-        "displayName", "hasCrmAccess", "membershipId", "role", "status", "updatedAt",
+        "displayName", "email", "hasCrmAccess", "membershipId", "role", "status", "updatedAt",
       ]);
     }
-    expect(await getRoster(manager)).toEqual({ ...roster, canManage: false });
+    // Managers get the same roster read-only and without member emails.
+    const managerRoster = await getRoster(manager);
+    expect(managerRoster).toEqual({
+      ...roster,
+      canManage: false,
+      viewerMembershipId: expect.any(String),
+      members: roster?.members.map((member) => ({ ...member, email: undefined })),
+    });
     for (const caller of [sales, staff, former, admin]) {
       expect(await getRoster(caller)).toBeNull();
     }
@@ -1943,7 +1962,7 @@ describe("Company Team permissions", () => {
     const staffMember = await addCompanyMember(t, companyId, admin.countryUser._id, "staff");
     await expect(admin.authenticated.mutation(api.companies.mutations.updateCompanyMember, {
       membershipId: staffMember, role: "manager",
-    })).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    })).rejects.toThrow("COMPANY_MEMBER_REQUIRED");
     await expect(admin.authenticated.query(api.leads.queries.getCompanyLead, {
       companyId, leadId, locale: "en",
     })).rejects.toThrow("FORBIDDEN");
@@ -2155,8 +2174,10 @@ describe("Sales CRM access changes", () => {
     expect((await first.query(followUps.listLeadFollowUps, { ...leadQueries, completed: false })).page)
       .toMatchObject([{ id: followUpId, dueDate: "2027-01-11", revision: 2 }]);
     expect((await first.query(queries.getCompanyLead, detailArgs)).nextFollowUp).toMatchObject({ id: followUpId });
-    await expect(first.query(followUps.getProviderFollowUps, { provider, now: Date.UTC(2027, 0, 10) }))
-      .rejects.toThrow("FORBIDDEN");
+    // Sales members see reminders only for the Leads assigned to them (S11b).
+    const reminderArgs = { provider, now: Date.UTC(2027, 0, 10) };
+    expect((await first.query(followUps.getProviderFollowUps, reminderArgs)).upcoming.items)
+      .toMatchObject([{ id: followUpId, leadId }]);
 
     async function expectPrivateAccessDenied(caller: typeof first, code: string) {
       const readAndWriteChecks = [
@@ -2181,14 +2202,23 @@ describe("Sales CRM access changes", () => {
     }
 
     await expectPrivateAccessDenied(second, "LEAD_NOT_FOUND");
+    expect((await second.query(followUps.getProviderFollowUps, reminderArgs)).upcoming.items).toEqual([]);
     await setAssignee(secondMember, 1);
     await expectPrivateAccessDenied(first, "LEAD_NOT_FOUND");
+    expect((await first.query(followUps.getProviderFollowUps, reminderArgs)).upcoming.items).toEqual([]);
+    expect((await second.query(followUps.getProviderFollowUps, reminderArgs)).upcoming.items)
+      .toMatchObject([{ id: followUpId }]);
     expect((await first.query(queries.listCompanyLeads, listArgs)).page).toEqual([]);
     expect((await second.query(notes.listLeadNotes, leadQueries)).page[0]?.body).toBe("Updated private note");
     expect((await second.query(queries.getLeadStatusHistory, leadQueries)).page[0])
       .toMatchObject({ status: "contacted", actorDisplayName: firstSales.countryUser.displayName });
     await second.mutation(followUps.completeLeadFollowUp, followUpArgs);
-    await second.mutation(notes.removeLeadNote, { ...noteArgs, expectedRevision: 2 });
+    // Notes stay with their author: the new assignee cannot edit or delete them; an owner can delete.
+    await expect(second.mutation(notes.updateLeadNote, { ...noteArgs, expectedRevision: 2, body: "Not mine" }))
+      .rejects.toThrow("LEAD_NOTE_FORBIDDEN");
+    await expect(second.mutation(notes.removeLeadNote, { ...noteArgs, expectedRevision: 2 }))
+      .rejects.toThrow("LEAD_NOTE_FORBIDDEN");
+    await ownerClient.mutation(notes.removeLeadNote, { ...noteArgs, expectedRevision: 2 });
     expect((await second.query(notes.listLeadNotes, leadQueries)).page).toEqual([]);
     expect((await second.query(followUps.listLeadFollowUps, { ...leadQueries, completed: true })).page[0])
       .toMatchObject({ id: followUpId, completedAt: expect.any(Number), revision: 3 });

@@ -3,6 +3,7 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { hasAdministrativeAccess } from "../authorization/accountSeparation";
 import { hasPermission, requirePermission } from "../authorization/helpers";
 import {
   geographyError,
@@ -209,6 +210,22 @@ export async function findMembership(
     .unique();
 }
 
+/**
+ * The membership through which a Country User may act on a Professional. An
+ * account with effective administrative access never acts through a
+ * membership, even one recorded before account separation was enforced, so an
+ * active membership of such an account resolves to null here.
+ */
+export async function findActingMembership(
+  ctx: DatabaseCtx,
+  professionalId: Id<"professionals">,
+  countryUserId: Id<"countryUsers">,
+) {
+  const membership = await findMembership(ctx, professionalId, countryUserId);
+  if (membership?.status !== "active") return membership;
+  return (await hasAdministrativeAccess(ctx, countryUserId)) ? null : membership;
+}
+
 export async function countActiveOwners(
   ctx: DatabaseCtx,
   professionalId: Id<"professionals">,
@@ -227,7 +244,7 @@ export async function requireProfessionalMember(
   professionalId: Id<"professionals">,
 ) {
   const countryUser = await requireActiveCountryUser(ctx);
-  const membership = await findMembership(ctx, professionalId, countryUser._id);
+  const membership = await findActingMembership(ctx, professionalId, countryUser._id);
   if (membership === null || membership.status !== "active") {
     professionalError(
       "PROFESSIONAL_MEMBER_REQUIRED",
@@ -260,7 +277,7 @@ export async function requireProfessionalManageAccess(
 ) {
   await requireProfessional(ctx, professionalId);
   const countryUser = await requireActiveCountryUser(ctx);
-  const membership = await findMembership(ctx, professionalId, countryUser._id);
+  const membership = await findActingMembership(ctx, professionalId, countryUser._id);
   if (
     membership !== null &&
     membership.status === "active" &&

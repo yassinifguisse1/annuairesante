@@ -40,39 +40,79 @@ function catalogSearchTerm(term: string) {
 
 function candidateLeads(ctx: QueryCtx, { provider, targetType, cityId, status, fromAt, toAt }: AdminLeadFilters) {
   const leads = ctx.db.query("leads");
+  // Lists and statistics skip Leads that Providers hid as spam through the `spamHidden` index prefix.
   if (provider?.kind === "professional") {
     return (status === undefined
-      ? leads.withIndex("by_professional_and_created", (q) =>
-        q.eq("professionalId", provider.id).gte("createdAt", fromAt).lt("createdAt", toAt))
-      : leads.withIndex("by_professional_status_and_created", (q) =>
-        q.eq("professionalId", provider.id).eq("status", status).gte("createdAt", fromAt).lt("createdAt", toAt)))
+      ? leads.withIndex("by_professional_visibility_and_created", (q) =>
+        q.eq("professionalId", provider.id).eq("spamHidden", undefined).gte("createdAt", fromAt).lt("createdAt", toAt))
+      : leads.withIndex("by_professional_visibility_status_and_created", (q) =>
+        q.eq("professionalId", provider.id).eq("spamHidden", undefined).eq("status", status)
+          .gte("createdAt", fromAt).lt("createdAt", toAt)))
       .order("desc");
   }
   if (provider?.kind === "company") {
     return (status === undefined
-      ? leads.withIndex("by_company_and_created", (q) =>
-        q.eq("companyId", provider.id).gte("createdAt", fromAt).lt("createdAt", toAt))
-      : leads.withIndex("by_company_status_and_created", (q) =>
-        q.eq("companyId", provider.id).eq("status", status).gte("createdAt", fromAt).lt("createdAt", toAt)))
+      ? leads.withIndex("by_company_visibility_and_created", (q) =>
+        q.eq("companyId", provider.id).eq("spamHidden", undefined).gte("createdAt", fromAt).lt("createdAt", toAt))
+      : leads.withIndex("by_company_visibility_status_and_created", (q) =>
+        q.eq("companyId", provider.id).eq("spamHidden", undefined).eq("status", status)
+          .gte("createdAt", fromAt).lt("createdAt", toAt)))
       .order("desc");
   }
   if (cityId !== undefined) {
-    return leads.withIndex("by_city_and_created", (q) =>
-      q.eq("cityId", cityId).gte("createdAt", fromAt).lt("createdAt", toAt)).order("desc");
+    return leads.withIndex("by_visibility_city_and_created", (q) =>
+      q.eq("spamHidden", undefined).eq("cityId", cityId).gte("createdAt", fromAt).lt("createdAt", toAt)).order("desc");
   }
   if (targetType !== undefined && status !== undefined) {
-    return leads.withIndex("by_target_type_status_and_created", (q) =>
-      q.eq("targetType", targetType).eq("status", status).gte("createdAt", fromAt).lt("createdAt", toAt)).order("desc");
+    return leads.withIndex("by_visibility_target_type_status_and_created", (q) =>
+      q.eq("spamHidden", undefined).eq("targetType", targetType).eq("status", status)
+        .gte("createdAt", fromAt).lt("createdAt", toAt)).order("desc");
   }
   if (targetType !== undefined) {
-    return leads.withIndex("by_target_type_and_created", (q) =>
-      q.eq("targetType", targetType).gte("createdAt", fromAt).lt("createdAt", toAt)).order("desc");
+    return leads.withIndex("by_visibility_target_type_and_created", (q) =>
+      q.eq("spamHidden", undefined).eq("targetType", targetType).gte("createdAt", fromAt).lt("createdAt", toAt))
+      .order("desc");
   }
   if (status !== undefined) {
-    return leads.withIndex("by_status_and_created", (q) =>
-      q.eq("status", status).gte("createdAt", fromAt).lt("createdAt", toAt)).order("desc");
+    return leads.withIndex("by_visibility_status_and_created", (q) =>
+      q.eq("spamHidden", undefined).eq("status", status).gte("createdAt", fromAt).lt("createdAt", toAt)).order("desc");
   }
-  return leads.withIndex("by_created", (q) => q.gte("createdAt", fromAt).lt("createdAt", toAt)).order("desc");
+  return leads.withIndex("by_visibility_and_created", (q) =>
+    q.eq("spamHidden", undefined).gte("createdAt", fromAt).lt("createdAt", toAt)).order("desc");
+}
+
+const MAXIMUM_SPAM_CANDIDATES = 1_000;
+
+/**
+ * Counts only, never Lead contents: how many Leads in the period Providers
+ * marked as spam, and how many automatic signals flagged as suspected, by month.
+ */
+async function countSpamLeads(ctx: QueryCtx, filters: AdminLeadFilters) {
+  const { provider, targetType, cityId, status, fromAt, toAt } = filters;
+  const matches = (lead: Doc<"leads">) =>
+    (provider === undefined || (provider.kind === "professional"
+      ? lead.targetType === "professional" && lead.professionalId === provider.id
+      : lead.targetType === "company" && lead.companyId === provider.id)) &&
+    (targetType === undefined || lead.targetType === targetType) &&
+    (cityId === undefined || lead.cityId === cityId) &&
+    (status === undefined || lead.status === status);
+  const [spam, suspected] = await Promise.all((["spam", "suspected"] as const).map((state) =>
+    ctx.db.query("leads").withIndex("by_spam_state_and_created", (q) =>
+      q.eq("spamState", state).gte("createdAt", fromAt).lt("createdAt", toAt))
+      .order("desc")
+      .take(MAXIMUM_SPAM_CANDIDATES + 1)));
+  const byMonth = new Map<number, number>();
+  const spamLeads = spam!.slice(0, MAXIMUM_SPAM_CANDIDATES).filter(matches);
+  for (const lead of spamLeads) {
+    const month = leadMonthKey(lead.createdAt);
+    if (byMonth.has(month) || byMonth.size < 6) byMonth.set(month, (byMonth.get(month) ?? 0) + 1);
+  }
+  return {
+    total: spamLeads.length,
+    suspected: suspected!.slice(0, MAXIMUM_SPAM_CANDIDATES).filter(matches).length,
+    volumes: [...byMonth.entries()].reverse().map(([month, count]) => ({ month, count })),
+    capped: spam!.length > MAXIMUM_SPAM_CANDIDATES || suspected!.length > MAXIMUM_SPAM_CANDIDATES,
+  };
 }
 
 function providerRef(lead: Doc<"leads">): LeadProviderRef {
@@ -199,9 +239,11 @@ export const getAdminLeadOversightStats = query({
       const month = leadMonthKey(lead.createdAt);
       if (byMonth.has(month) || byMonth.size < 6) byMonth.set(month, (byMonth.get(month) ?? 0) + 1);
     }
+    const spam = await countSpamLeads(ctx, filters);
     return {
       total,
       unattended,
+      spam,
       statuses: LEAD_STATUSES.map((status) => ({ status, count: counts.get(status) ?? 0 })),
       volumes: [...byMonth.entries()].reverse().map(([month, count]) => ({ month, count })),
       capped: !isDone,

@@ -576,3 +576,35 @@ export function buildSearchMetadata(locale: string): SeoDocument {
     treatAsSearch: true,
   });
 }
+
+export type LegalPageKey =
+  | "legalNotice"
+  | "privacyNotice"
+  | "termsOfUse"
+  | "cookiePolicy";
+
+export const LEGAL_PAGE_KEYS: readonly LegalPageKey[] = [
+  "legalNotice",
+  "privacyNotice",
+  "termsOfUse",
+  "cookiePolicy",
+];
+
+export function buildLegalPageMetadata(
+  locale: string,
+  page: LegalPageKey,
+): SeoDocument {
+  const routes = createRoutes(locale);
+  const copy = getSeoCopy(locale).legal[page];
+  const path = routes[page]();
+
+  return createSeoDocument({
+    locale,
+    title: copy.title,
+    description: copy.description,
+    path,
+    breadcrumbs: crumbs(locale, [{ name: copy.breadcrumb, path }]),
+    entityType: "hub",
+    indexability: "indexable",
+  });
+}

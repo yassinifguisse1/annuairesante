@@ -103,6 +103,7 @@ export function ProfessionSettings({
               }
               initial={row}
               locale={locale}
+              typeVerified={workspace.managed.verificationStatus === "professional_verified"}
               {...props}
             />
           )}
@@ -186,6 +187,7 @@ function ProfessionEditor({
   hasSpecialties,
   initial,
   locale,
+  typeVerified,
   onSubmit,
   ...props
 }: EditorProps<ProfessionDraft> & {
@@ -193,6 +195,7 @@ function ProfessionEditor({
   hasSpecialties: boolean;
   initial: Profession | null;
   locale: AppLocale;
+  typeVerified: boolean;
 }) {
   const t = useTranslations("provider");
   const professions = useQuery(
@@ -217,6 +220,10 @@ function ProfessionEditor({
       professionId !== initial.professionId ||
       isPrimary !== initial.isPrimary),
   );
+  // A different primary Profession lowers `professional_verified` (B4).
+  const primaryChanges = initial
+    ? isPrimary !== initial.isPrimary || (isPrimary && professionId !== initial.professionId)
+    : isPrimary;
 
   return (
     <AssignmentForm
@@ -262,6 +269,11 @@ function ProfessionEditor({
         />
         {t("isPrimary")}
       </label>
+      {typeVerified && primaryChanges && (
+        <p className="rounded-lg border border-[#e7c98f] bg-[#fff8ea] p-2.5 text-sm text-[#5b3d0f]" role="alert">
+          {t("listingControl.primaryProfessionWarning")}
+        </p>
+      )}
     </AssignmentForm>
   );
 }

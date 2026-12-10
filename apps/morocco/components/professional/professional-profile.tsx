@@ -18,6 +18,8 @@ import {
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { ProfessionalVerifiedBadge } from "@/components/professional/professional-verified-badge";
+import { ListingRequestLink } from "@/components/listing-requests/listing-request-link";
+import { ClaimListingCta } from "@/components/public-profile/claim-listing-cta";
 import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
 import { OpeningHoursCard } from "@/components/public-profile/opening-hours-card";
 import {
@@ -224,7 +226,9 @@ export async function ProfessionalProfile({
                       </span>
                       <span className="mt-0.5 block text-xs font-normal text-[#6b8185]">
                         {registration(
-                          professional.verified ? "verifiedNote" : "declaredNote",
+                          professional.verified
+                            ? "verifiedNote"
+                            : "declaredNote",
                         )}
                       </span>
                     </>
@@ -342,7 +346,9 @@ export async function ProfessionalProfile({
                         <span className="block font-semibold text-[#171d1f] [overflow-wrap:anywhere]">
                           {affiliation.displayName}
                         </span>
-                        {affiliation.branches.some((branch) => branch.branchLabel) ? (
+                        {affiliation.branches.some(
+                          (branch) => branch.branchLabel,
+                        ) ? (
                           <span className="mt-0.5 block text-xs text-[#567176]">
                             {affiliation.branches
                               .flatMap((branch) =>
@@ -358,7 +364,19 @@ export async function ProfessionalProfile({
               </ul>
             </ProfileSection>
           ) : null}
-          <LeadContactForm slug={professional.slug} targetType="professional" />
+          <LeadContactForm
+            contactLabels={{
+              phone: t("phone"),
+              whatsapp: t("whatsapp"),
+              email: t("email"),
+              website: t("website"),
+            }}
+            contacts={professional.contactMethods}
+            slug={professional.slug}
+            targetType="professional"
+          />
+          <ClaimListingCta kind="professional" slug={professional.slug} />
+          <ListingRequestLink kind="professional" slug={professional.slug} />
         </div>
 
         <aside
@@ -369,7 +387,9 @@ export async function ProfessionalProfile({
             contacts={professional.contactMethods}
             copy={{
               title: t("contactTitle"),
-              description: t("contactDescription", { name: professional.displayName }),
+              description: t("contactDescription", {
+                name: professional.displayName,
+              }),
               missing: (channels) => t("contactMissing", { channels }),
               requestLabel: t("sendRequest"),
               labels: {

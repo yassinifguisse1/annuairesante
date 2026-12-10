@@ -9,6 +9,7 @@ import {
   Search,
   Stethoscope,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
@@ -28,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ManagedListingContact } from "@/components/workspace/managed-listing-contact";
 import {
   fieldClassName,
   primaryButtonClassName,
@@ -37,6 +39,7 @@ import { api } from "@/convex/_generated/api";
 import { formatDate } from "@/i18n/format";
 import { Link } from "@/i18n/navigation";
 import { claimErrorMessageKey } from "@/lib/claim-errors";
+import { onboardingHref, readClaimPrefill } from "@/lib/claim-links";
 import { pathnames } from "@/routing/pathnames";
 
 type Candidate = FunctionReturnType<
@@ -116,22 +119,31 @@ function ClaimListingSearch({
   onViewClaim: (status: ClaimStatus) => void;
 }) {
   const t = useTranslations("claims");
-  const [kind, setKind] = useState<ClaimKind>("professional");
-  const [search, setSearch] = useState("");
-  const [submittedSearch, setSubmittedSearch] = useState("");
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  // `?type=&slug=` from a public profile or onboarding preselects that listing:
+  // the exact slug match is always part of the search results.
+  const [prefill] = useState(() => readClaimPrefill(searchParams));
+  const [kind, setKind] = useState<ClaimKind>(prefill?.kind ?? "professional");
+  const [search, setSearch] = useState(prefill?.slug ?? "");
+  const [submittedSearch, setSubmittedSearch] = useState(prefill?.slug ?? "");
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(
+    prefill?.slug ?? null,
+  );
   const [notice, setNotice] = useState<string | null>(null);
   const results = useQuery(
     api.claims.queries.searchClaimCandidates,
     submittedSearch ? { type: kind, search: submittedSearch } : "skip",
   );
-  const selectedListing = results?.find(
-    (listing) => listing.slug === selectedSlug,
-  );
   const openClaims = new Map(
     claims
       ?.filter(isOpenClaim)
       .map((claim) => [`${claim.type}:${claim.slug}`, claim]),
+  );
+  const selectedListing = results?.find(
+    (listing) =>
+      listing.slug === selectedSlug &&
+      // A prefilled listing with an open claim shows its status in the list.
+      !openClaims.has(`${listing.type}:${listing.slug}`),
   );
 
   return (
@@ -234,9 +246,7 @@ function ClaimListingSearch({
                 {results === undefined ? (
                   <p className="text-sm text-[#50676b]">{t("searching")}</p>
                 ) : results.length === 0 ? (
-                  <p className="rounded-xl border border-[#dce6e3] bg-[#f6f9f8] px-4 py-3 text-sm text-[#465d61]">
-                    {t("notFound")}
-                  </p>
+                  <ClaimNotFound kind={kind} />
                 ) : (
                   <>
                     <h3 className="text-sm font-semibold text-[#29464b]">
@@ -255,6 +265,7 @@ function ClaimListingSearch({
                         />
                       ))}
                     </ul>
+                    <ClaimSearchFootnote kind={kind} />
                   </>
                 )}
               </div>
@@ -337,11 +348,53 @@ function CandidateRow({
           {t("startClaim")}
         </button>
       ) : (
-        <Badge className="border-[#dce6e3] bg-[#f3f6f5] text-[#465d61]">
-          {t("alreadyManaged")}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge className="border-[#dce6e3] bg-[#f3f6f5] text-[#465d61]">
+            {t("alreadyManaged")}
+          </Badge>
+          <ManagedListingContact
+            name={listing.displayName}
+            slug={listing.slug}
+            variant="inline"
+          />
+        </div>
       )}
     </li>
+  );
+}
+
+function ClaimNotFound({ kind }: { kind: ClaimKind }) {
+  const t = useTranslations("claims");
+  const flow = useTranslations("claimFlow");
+  return (
+    <div className="grid gap-3 rounded-xl border border-[#dce6e3] bg-[#f6f9f8] px-4 py-3 text-sm text-[#465d61]">
+      <p>{t("notFound")}</p>
+      <p>{flow("draftsNotClaimable")}</p>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span>{flow("notFoundCreatePrompt")}</span>
+        <Link
+          className="inline-flex min-h-11 items-center font-semibold text-[#09645f] underline underline-offset-4 hover:text-[#074c48]"
+          href={onboardingHref(kind)}
+        >
+          {flow("createListing")}
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+function ClaimSearchFootnote({ kind }: { kind: ClaimKind }) {
+  const flow = useTranslations("claimFlow");
+  return (
+    <p className="text-xs leading-5 text-[#6b8185]">
+      {flow("draftsNotClaimable")}{" "}
+      <Link
+        className="font-semibold text-[#09645f] underline underline-offset-4"
+        href={onboardingHref(kind)}
+      >
+        {flow("createListing")}
+      </Link>
+    </p>
   );
 }
 
@@ -534,9 +587,16 @@ function ClaimRequestForm({
           </button>
         </form>
       ) : (
-        <output className="block text-sm text-[#50676b]">
-          {t("managedHelp")}
-        </output>
+        <div className="grid gap-2">
+          <output className="block text-sm text-[#50676b]">
+            {t("managedHelp")}
+          </output>
+          <ManagedListingContact
+            name={candidate.displayName}
+            slug={candidate.slug}
+            variant="block"
+          />
+        </div>
       )}
       {error ? (
         <p

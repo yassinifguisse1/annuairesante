@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { AccountSuspendedNotice } from "@/components/auth/account-suspended-notice";
 import { AdminSidebar } from "@/components/workspace/admin-sidebar";
 import { cardClassName, secondaryButtonClassName, workspaceSidebarLayoutClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
@@ -32,8 +33,14 @@ export default async function AdminLayout({ children, params }: {
   if (!token) redirect(`/${locale}${pathnames.signIn}` as Route);
 
   const access = await fetchQuery(api.authorization.queries.getMyAdminAccess, {}, { token }).catch(
-    (error: unknown) => accessDenialCodes.has(getConvexErrorCode(error) ?? "") ? null : undefined,
+    (error: unknown) => {
+      const code = getConvexErrorCode(error) ?? "";
+      if (code === "ACCOUNT_SUSPENDED") return "suspended" as const;
+      return accessDenialCodes.has(code) ? null : undefined;
+    },
   );
+
+  if (access === "suspended") return <AccountSuspendedNotice />;
 
   if (!access) {
     const t = await getTranslations({ locale, namespace: "workspace.admin" });

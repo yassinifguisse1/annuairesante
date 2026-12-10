@@ -1,47 +1,131 @@
 "use client";
 
-import { useMutation } from "convex/react";
-import { CheckCircle2, LoaderCircle } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useMutation, useQuery } from "convex/react";
+import { CheckCircle2, Info, LoaderCircle } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useId, useRef, useState } from "react";
 
 import { PROFILE_FORM_ID } from "@/components/public-profile/profile-links";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
+import {
+  PublicContactList,
+  type PublicContactListProps,
+} from "@/components/public-profile/public-contact-list";
 import { api } from "@/convex/_generated/api";
+import { isSupportedLocale } from "@/i18n/locales";
+import { getConvexErrorCode } from "@/lib/provider-errors";
 import { leadErrorMessageKey } from "@/lib/lead-errors";
 import { cn } from "@/lib/utils";
 import { LEAD_HONEYPOT_FIELD_NAME } from "@/lib/lead-honeypot";
+import { useHydrated } from "@/lib/use-hydrated";
 
 const fieldClassName =
   "min-h-12 w-full min-w-0 rounded-xl border border-[#142d3220] bg-[#fcfcfa] px-4 text-[0.95rem] text-[#142d32] outline-none transition-[border-color,box-shadow] placeholder:text-[#6b8185] focus:border-[#087f78] focus:ring-3 focus:ring-[#087f7820]";
-const labelClassName =
-  "text-[0.84rem] font-semibold text-[#29464b]";
+const labelClassName = "text-[0.84rem] font-semibold text-[#29464b]";
 const submitClassName =
   "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#087f78] px-5 text-sm font-bold text-white shadow-[0_12px_28px_rgba(8,127,120,0.18)] transition-[background-color,scale] duration-150 hover:bg-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transform-none";
 
-export function LeadContactForm({
-  targetType,
-  slug,
-  className,
-}: {
+type LeadFormProps = {
   targetType: "professional" | "company";
   slug: string;
-  className?: string;
-}) {
+  /** The listing's public contacts, offered instead of the form when nobody manages the listing. */
+  contacts: PublicContactListProps["contacts"];
+  contactLabels: PublicContactListProps["labels"];
+  className?: string | undefined;
+};
+
+/**
+ * Public Lead form. It is offered only when someone can read the request: the
+ * server answers whether the listing has an active owner or manager (B2, S22).
+ * Otherwise the visitor sees the listing's phone and WhatsApp contacts and a
+ * "not managed yet" note; the claim call to action renders below the form slot.
+ */
+export function LeadContactForm(props: LeadFormProps) {
   const configured = useIsConvexConfigured();
+  if (!configured) return null;
+  return <LeadContactFormContent {...props} />;
+}
+
+function UnmanagedListingNotice({
+  contacts,
+  contactLabels,
+  formId,
+  className,
+}: Pick<LeadFormProps, "contacts" | "contactLabels" | "className"> & {
+  formId: string;
+}) {
   const t = useTranslations("leadForm");
+  const direct = contacts.filter(
+    ({ type }) => type === "phone" || type === "whatsapp",
+  );
+  return (
+    <section
+      aria-labelledby={`${formId}-unmanaged`}
+      className={cn(
+        "scroll-mt-28 rounded-[1.25rem] border border-[#142d3214] bg-[#f5f8f7] px-5 py-6",
+        className,
+      )}
+      data-testid="lead-form-unmanaged"
+      id={PROFILE_FORM_ID}
+    >
+      <h2
+        className="flex items-center gap-2 font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-semibold tracking-[-0.035em] text-[#171d1f]"
+        id={`${formId}-unmanaged`}
+      >
+        <Info aria-hidden="true" className="text-[#087f78]" size={20} />
+        {t("unmanagedTitle")}
+      </h2>
+      <p className="mt-2 text-sm leading-6 text-[#29464b]">
+        {t(direct.length > 0 ? "unmanagedNote" : "unmanagedNoContacts")}
+      </p>
+      {direct.length > 0 ? (
+        <div className="mt-4">
+          <PublicContactList contacts={direct} labels={contactLabels} />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function LeadContactFormContent({
+  targetType,
+  slug,
+  contacts,
+  contactLabels,
+  className,
+}: LeadFormProps) {
+  const hydrated = useHydrated();
+  const t = useTranslations("leadForm");
+  const localeValue = useLocale();
+  const locale = isSupportedLocale(localeValue) ? localeValue : undefined;
+  const available = useQuery(api.leads.availability.isLeadFormAvailable, {
+    targetType,
+    slug,
+  });
   const submitLead = useMutation(api.leads.mutations.submitPublicLead);
   const formId = useId();
   const [status, setStatus] = useState<"idle" | "submitting" | "success">(
     "idle",
   );
+  const [unmanaged, setUnmanaged] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const tokenRef = useRef<string>(crypto.randomUUID());
 
-  if (!configured) return null;
-
   const cta =
     targetType === "professional" ? t("ctaProfessional") : t("ctaCompany");
+
+  if (status !== "success" && (available === false || unmanaged)) {
+    return (
+      <UnmanagedListingNotice
+        className={className}
+        contactLabels={contactLabels}
+        contacts={contacts}
+        formId={formId}
+      />
+    );
+  }
+  // While availability loads (and in the server render) the form shows with
+  // its button disabled; an unmanaged listing then swaps to the notice above.
 
   if (status === "success") {
     return (
@@ -57,7 +141,11 @@ export function LeadContactForm({
           className="flex items-center gap-2 font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl font-semibold text-[#171d1f]"
           id={`${formId}-title`}
         >
-          <CheckCircle2 aria-hidden="true" className="text-[#0f6b54]" size={22} />
+          <CheckCircle2
+            aria-hidden="true"
+            className="text-[#0f6b54]"
+            size={22}
+          />
           {cta}
         </h2>
         <p className="mt-2 text-sm leading-6 text-[#29464b]" role="status">
@@ -94,13 +182,19 @@ export function LeadContactForm({
             : "company_profile",
         submissionToken: tokenRef.current,
         hpField: String(data.get(LEAD_HONEYPOT_FIELD_NAME) ?? ""),
+        ...(locale ? { locale } : {}),
       });
       form.reset();
       tokenRef.current = crypto.randomUUID();
       setStatus("success");
     } catch (caught) {
-      setError(t(leadErrorMessageKey(caught)));
       setStatus("idle");
+      // The last manager left between page load and submission.
+      if (getConvexErrorCode(caught) === "LEAD_TARGET_UNMANAGED") {
+        setUnmanaged(true);
+        return;
+      }
+      setError(t(leadErrorMessageKey(caught)));
     }
   }
 
@@ -119,11 +213,17 @@ export function LeadContactForm({
       >
         {cta}
       </h2>
-      <p className="mt-1.5 text-sm leading-6 text-[#567176] [text-wrap:pretty]">{t("intro")}</p>
+      <p className="mt-1.5 text-sm leading-6 text-[#567176] [text-wrap:pretty]">
+        {t("intro")}
+      </p>
 
       <form
         aria-busy={status === "submitting" || undefined}
         className="relative mt-5 grid gap-4"
+        // Submission needs the client handler. Until hydration the button stays
+        // disabled, and `post` keeps any native fallback submit from copying
+        // contact details into the page URL, history, or request logs.
+        method="post"
         noValidate
         onSubmit={handleSubmit}
       >
@@ -195,6 +295,7 @@ export function LeadContactForm({
                 inputMode="tel"
                 maxLength={32}
                 name="contactPhone"
+                placeholder="06 12 34 56 78"
                 type="tel"
               />
             </div>
@@ -228,7 +329,11 @@ export function LeadContactForm({
             </p>
           ) : null}
 
-          <button className={submitClassName} type="submit">
+          <button
+            className={submitClassName}
+            disabled={!hydrated || available !== true}
+            type="submit"
+          >
             {status === "submitting" ? (
               <LoaderCircle
                 aria-hidden="true"

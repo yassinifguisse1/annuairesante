@@ -7,8 +7,8 @@ import { assertCanHoldProviderMembership } from "../authorization/accountSeparat
 import { appLocaleValidator } from "../localization";
 import { canSendEmail, digestEmailSecret, getVerifiedEmail, normalizeEmail, reserveEmailSend, sendTransactionalEmail } from "../users/email";
 import { requireActiveCountryUser } from "../users/helpers";
-import { MAXIMUM_COMPANY_MEMBERS, assertCompanyMutable, companyError, findCompanyMembership, requireCompany, requireCompanyOwner } from "./helpers";
-import { invitedCompanyMemberRoleValidator } from "./validators";
+import { MAXIMUM_COMPANY_MEMBERS, assertCompanyMutable, companyError, findActingCompanyMembership, findCompanyMembership, listCurrentCompanyMembers, requireCompany, requireCompanyOwner } from "./helpers";
+import { companyInvitationRoleValidator, invitedCompanyMemberRoleValidator } from "./validators";
 
 const invitationLifetime = 7 * 24 * 60 * 60_000;
 const resendInterval = 60_000;
@@ -16,7 +16,7 @@ const deliveryValidator = v.union(v.literal("sending"), v.literal("sent"), v.lit
 const invitationFields = {
   companyId: v.id("companies"),
   email: v.string(),
-  role: invitedCompanyMemberRoleValidator,
+  role: companyInvitationRoleValidator,
   expectedSentAt: v.optional(v.number()),
 };
 
@@ -35,7 +35,7 @@ const emailCopy = {
   },
 };
 
-function invitationOrigin() {
+export function invitationOrigin() {
   try {
     const url = new URL(env.SITE_URL ?? "");
     if (url.username || url.password) return null;
@@ -58,8 +58,8 @@ async function assertCanInviteEmail(
   companyId: Id<"companies">,
   email: string,
 ) {
-  const members = await ctx.db.query("companyMembers")
-    .withIndex("by_company", (q) => q.eq("companyId", companyId)).take(MAXIMUM_COMPANY_MEMBERS);
+  // Removed (archived) memberships neither use a seat nor block a new invitation.
+  const members = await listCurrentCompanyMembers(ctx, companyId);
   if (members.length >= MAXIMUM_COMPANY_MEMBERS) companyError("COMPANY_MEMBER_LIMIT", "This Company has too many memberships.");
   const accounts = await Promise.all(members.map((member) => ctx.db.get("countryUsers", member.countryUserId)));
   if (accounts.some((account) => account?.email === email)) {
@@ -176,7 +176,7 @@ export const send = action({
         to: email,
         subject,
         text: body(displayName, `${origin}/${locale}/invitation#${secret}`),
-      }, `company-invitation/${tokenDigest}`);
+      }, `company-invitation/${tokenDigest}`, ctx);
     } catch (error) {
       await ctx.runMutation(internal.companies.invitations.recordDelivery, { invitationId, tokenDigest, delivery: "failed" });
       throw error;
@@ -208,7 +208,7 @@ async function findAvailableInvitation(ctx: QueryCtx | MutationCtx, token: strin
   const company = await ctx.db.get("companies", invitation.companyId);
   if (!company || company.profileStatus === "archived") return null;
   const inviter = await ctx.db.get("countryUsers", invitation.invitedBy);
-  const membership = await findCompanyMembership(ctx, company._id, invitation.invitedBy);
+  const membership = await findActingCompanyMembership(ctx, company._id, invitation.invitedBy);
   if (inviter?.status !== "active" || membership?.status !== "active" || membership.role !== "owner") return null;
   return { company, invitation };
 }
@@ -241,18 +241,28 @@ export const accept = mutation({
     if (result === null) companyError("INVITATION_UNAVAILABLE", "This invitation is no longer available.");
 
     const { company, invitation } = result;
-    if (await findCompanyMembership(ctx, company._id, user._id)) {
+    const existing = await findCompanyMembership(ctx, company._id, user._id);
+    if (existing !== null && existing.status !== "archived") {
       companyError("INVITATION_MEMBER_EXISTS", "This account already has a Company membership.");
     }
     await assertCanInviteEmail(ctx, company._id, email);
     await assertCanHoldProviderMembership(ctx, user._id);
-    await ctx.db.insert("companyMembers", {
-      companyId: company._id,
-      countryUserId: user._id,
-      role: invitation.role,
-      status: "active",
-      updatedAt: Date.now(),
-    });
+    if (existing !== null) {
+      // A removed member is re-invited: reactivate the retained row so Lead history stays linked.
+      await ctx.db.patch("companyMembers", existing._id, {
+        role: invitation.role,
+        status: "active",
+        updatedAt: Math.max(Date.now(), existing.updatedAt + 1),
+      });
+    } else {
+      await ctx.db.insert("companyMembers", {
+        companyId: company._id,
+        countryUserId: user._id,
+        role: invitation.role,
+        status: "active",
+        updatedAt: Date.now(),
+      });
+    }
     await ctx.db.patch("companyInvitations", invitation._id, { status: "accepted" });
     return { companySlug: company.slug, role: invitation.role };
   },

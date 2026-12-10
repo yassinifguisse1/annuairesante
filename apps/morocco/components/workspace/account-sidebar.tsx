@@ -138,7 +138,9 @@ function ActivityNavigation({ activity, currentPath, section }: {
   const t = useTranslations("provider");
   const activeSection = currentPath === activity.href ? resolveProviderWorkspaceSection(activity.type, section) : null;
   const inboxHref = providerWorkspaceInboxPaths[activity.type](activity.slug);
-  const teamHref = pathnames.workspaceCompanyMembers(activity.slug);
+  const teamHref = activity.type === "company"
+    ? pathnames.workspaceCompanyMembers(activity.slug)
+    : pathnames.workspaceProfessionalMembers(activity.slug);
 
   return (
     <div className="grid gap-0.5">
@@ -157,7 +159,7 @@ function ActivityNavigation({ activity, currentPath, section }: {
           <Inbox aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
         </SidebarLink>
       ) : null}
-      {activity.type === "company" && activity.canManageListing && activity.canViewLeads && (
+      {activity.canManageListing && activity.canViewLeads && (
         <SidebarLink active={isAccountNavItemActive(currentPath, { href: teamHref })} href={teamHref} label={t("companyTeam.title")}>
           <UsersRound aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
         </SidebarLink>

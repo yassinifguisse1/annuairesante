@@ -6,6 +6,7 @@
     "types": ["node"]
   },
   "files": [
+    "./accounts/accountSuspension.test.ts",
     "./adminOverview/adminOverview.test.ts",
     "./authorization/adminTeam.test.ts",
     "./companies/invitations.test.ts",
@@ -14,7 +15,13 @@
     "./leads/adminLeadOversight.test.ts",
     "./leads/leads.test.ts",
     "./leads/submitPublicLead.test.ts",
+    "./listingImports/listingImports.test.ts",
+    "./listingQuality/listingQuality.test.ts",
+    "./leads/leadSpam.test.ts",
+    "./notifications/notifications.test.ts",
+    "./listingRequests/listingRequests.test.ts",
     "./providers/selfService.test.ts",
+    "./providers/onboardingLookup.test.ts",
     "./studio/studio.test.ts",
     "./taxonomies/taxonomies.test.ts",
     "./workspace/postLoginDestination.test.ts"

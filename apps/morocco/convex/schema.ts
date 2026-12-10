@@ -2,9 +2,11 @@ import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { countryUserStatusEventFieldsValidator } from "./accounts/validators";
 import {
   leadActivityDocumentValidator,
   leadDocumentValidator,
+  leadSpamEventDocumentValidator,
   leadFollowUpDocumentValidator,
   leadNoteDocumentValidator,
   leadStatusEventDocumentValidator,
@@ -73,6 +75,24 @@ import {
   professionalVerificationEventFieldsValidator,
   professionalVerificationRequestFieldsValidator,
 } from "./verification/validators";
+import {
+  companyStatusEventFieldsValidator,
+  professionalStatusEventFieldsValidator,
+} from "./providers/validators";
+import {
+  listingNameKeyDocumentValidator,
+  listingQualityIssueDocumentValidator,
+} from "./listingQuality/validators";
+import {
+  listingImportBatchDocumentValidator,
+  listingImportRowDocumentValidator,
+} from "./listingImports/validators";
+import {
+  listingRequestDocumentValidator,
+  listingRequestEventDocumentValidator,
+  listingRequestUploadGrantDocumentValidator,
+  publicRequestRateLimitDocumentValidator,
+} from "./listingRequests/validators";
 
 import {
   editorialAuthorFieldsValidator,
@@ -109,7 +129,24 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_auth_subject", ["authSubject"])
-    .index("by_auth_user", ["authUserId"]),
+    .index("by_auth_user", ["authUserId"])
+    .index("by_email", ["email"])
+    .index("by_status_and_updated", ["status", "updatedAt"]),
+
+  // Admin account suspension history. Every suspend / reinstate writes one row.
+  countryUserStatusEvents: defineTable(
+    countryUserStatusEventFieldsValidator.fields,
+  ).index("by_country_user_and_created", ["countryUserId", "createdAt"]),
+
+  // Development-only mail sink, written only when EMAIL_DEV_OUTBOX=enabled and
+  // no Resend key is configured (browser tests). Always empty in production.
+  devEmailOutbox: defineTable({
+    to: v.string(),
+    subject: v.string(),
+    text: v.string(),
+    idempotencyKey: v.string(),
+    createdAt: v.number(),
+  }).index("by_idempotency_key", ["idempotencyKey"]),
 
   emailSendLimits: defineTable({
     key: v.string(),
@@ -319,6 +356,22 @@ export default defineSchema({
     .index("by_professional_and_role", ["professionalId", "role"])
     .index("by_professional_and_status", ["professionalId", "status"])
     .index("by_user_and_status", ["countryUserId", "status"]),
+
+  /** Professional Invitation: an Owner invites a manager (for example a secretary). */
+  professionalInvitations: defineTable({
+    professionalId: v.id("professionals"),
+    email: v.string(),
+    role: v.literal("manager"),
+    invitedBy: v.id("countryUsers"),
+    tokenDigest: v.string(),
+    sentAt: v.number(),
+    expiresAt: v.number(),
+    status: v.union(v.literal("pending"), v.literal("revoked"), v.literal("accepted")),
+    delivery: v.union(v.literal("sending"), v.literal("sent"), v.literal("failed")),
+  })
+    .index("by_professional_and_email", ["professionalId", "email"])
+    .index("by_professional_status_and_expiry", ["professionalId", "status", "expiresAt"])
+    .index("by_token_digest", ["tokenDigest"]),
 
   professionalProfessions: defineTable(
     professionalProfessionFieldsValidator.fields,
@@ -535,6 +588,33 @@ export default defineSchema({
     .index("by_request", ["requestId"])
     .index("by_storage", ["storageId"]),
 
+  // One row per verification upload URL minted. Rate-limits minting per
+  // account, ties an uploaded blob to the account that asked for the URL,
+  // and lets the scheduled sweep recognise unattached verification uploads.
+  verificationUploadGrants: defineTable({
+    countryUserId: v.id("countryUsers"),
+    target: v.union(
+      v.object({
+        kind: v.literal("professional"),
+        requestId: v.id("professionalVerificationRequests"),
+      }),
+      v.object({
+        kind: v.literal("company"),
+        requestId: v.id("companyVerificationRequests"),
+      }),
+    ),
+    createdAt: v.number(),
+    consumedStorageId: v.optional(v.id("_storage")),
+  })
+    .index("by_user_and_created", ["countryUserId", "createdAt"])
+    .index("by_created", ["createdAt"]),
+
+  verificationUploadSweepState: defineTable({
+    key: v.literal("unattachedUploads"),
+    watermark: v.number(),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
+
   professionalVerificationEvents: defineTable(
     professionalVerificationEventFieldsValidator.fields,
   )
@@ -546,6 +626,55 @@ export default defineSchema({
   )
     .index("by_company", ["companyId"])
     .index("by_company_and_eventType", ["companyId", "eventType"]),
+
+  professionalStatusEvents: defineTable(
+    professionalStatusEventFieldsValidator.fields,
+  ).index("by_professional", ["professionalId"]),
+
+  companyStatusEvents: defineTable(
+    companyStatusEventFieldsValidator.fields,
+  ).index("by_company", ["companyId"]),
+
+  // Public correction / removal / objection requests (Law 09-08). Requester
+  // data is private; indexes back the paginated admin queue and its filters.
+  listingRequests: defineTable(listingRequestDocumentValidator)
+    .index("by_created", ["createdAt"])
+    .index("by_status_and_created", ["status", "createdAt"])
+    .index("by_type_and_created", ["requestType", "createdAt"])
+    .index("by_type_status_and_created", ["requestType", "status", "createdAt"])
+    .index("by_professional_and_created", ["professionalId", "createdAt"])
+    .index("by_company_and_created", ["companyId", "createdAt"])
+    .index("by_submission_token", ["submissionToken"])
+    .index("by_attachment_storage", ["attachmentStorageId"]),
+
+  listingRequestEvents: defineTable(listingRequestEventDocumentValidator)
+    .index("by_request_and_created", ["requestId", "createdAt"]),
+
+  // One row per anonymous upload URL minted for a request attachment. Ties the
+  // blob to the browser submission token and lets the upload sweep recognise
+  // unattached request uploads.
+  listingRequestUploadGrants: defineTable(listingRequestUploadGrantDocumentValidator)
+    .index("by_token_and_created", ["submissionToken", "createdAt"])
+    .index("by_created", ["createdAt"]),
+
+  publicRequestRateLimits: defineTable(publicRequestRateLimitDocumentValidator)
+    .index("by_key", ["key"]),
+
+  listingImportBatches: defineTable(listingImportBatchDocumentValidator)
+    .index("by_kind_and_created", ["kind", "createdAt"]),
+
+  listingImportRows: defineTable(listingImportRowDocumentValidator)
+    .index("by_batch_and_row", ["batchId", "rowNumber"]),
+
+  listingQualityIssues: defineTable(listingQualityIssueDocumentValidator)
+    .index("by_issue_kind_and_updated", ["issue", "listingKind", "listingUpdatedAt"])
+    .index("by_professional", ["professionalId"])
+    .index("by_company", ["companyId"]),
+
+  listingNameKeys: defineTable(listingNameKeyDocumentValidator)
+    .index("by_kind_name_city", ["listingKind", "nameKey", "cityId"])
+    .index("by_professional", ["professionalId"])
+    .index("by_company", ["companyId"]),
 
   companyServiceAreas: defineTable(companyServiceAreaFieldsValidator.fields)
     .index("by_company", ["companyId"])
@@ -697,30 +826,49 @@ export default defineSchema({
   // authenticated list reads; the requester index backs a future authenticated
   // visitor history (Step 10.2+).
   leads: defineTable(leadDocumentValidator)
-    .index("by_created", ["createdAt"])
-    .index("by_status_and_created", ["status", "createdAt"])
-    .index("by_target_type_and_created", ["targetType", "createdAt"])
-    .index("by_target_type_status_and_created", ["targetType", "status", "createdAt"])
+    // `spamHidden` follows the scope fields so default lists and counts skip
+    // hidden Leads through the index; it is undefined for visible Leads.
+    .index("by_visibility_and_created", ["spamHidden", "createdAt"])
+    .index("by_visibility_status_and_created", ["spamHidden", "status", "createdAt"])
+    .index("by_visibility_target_type_and_created", ["spamHidden", "targetType", "createdAt"])
+    .index("by_visibility_target_type_status_and_created", ["spamHidden", "targetType", "status", "createdAt"])
+    .index("by_visibility_city_and_created", ["spamHidden", "cityId", "createdAt"])
     .index("by_city_and_created", ["cityId", "createdAt"])
-    .index("by_professional_and_created", ["professionalId", "createdAt"])
-    .index("by_professional_status_and_created", [
+    .index("by_spam_state_and_created", ["spamState", "createdAt"])
+    .index("by_professional_visibility_and_created", ["professionalId", "spamHidden", "createdAt"])
+    .index("by_professional_visibility_status_and_created", [
       "professionalId",
+      "spamHidden",
       "status",
       "createdAt",
     ])
-    .index("by_company_and_created", ["companyId", "createdAt"])
-    .index("by_company_status_and_created", [
+    .index("by_company_visibility_and_created", ["companyId", "spamHidden", "createdAt"])
+    .index("by_company_visibility_status_and_created", [
       "companyId",
+      "spamHidden",
       "status",
       "createdAt",
     ])
-    .index("by_company_assignee_and_created", ["companyId", "assignment.memberId", "createdAt"])
-    .index("by_company_status_assignee_and_created", ["companyId", "status", "assignment.memberId", "createdAt"])
+    .index("by_company_visibility_assignee_and_created", ["companyId", "spamHidden", "assignment.memberId", "createdAt"])
+    .index("by_company_visibility_status_assignee_and_created", [
+      "companyId",
+      "spamHidden",
+      "status",
+      "assignment.memberId",
+      "createdAt",
+    ])
     .index("by_requester_and_created", ["requesterCountryUserId", "createdAt"])
+    // Data-rights requests from visitors who were not signed in.
+    .index("by_contact_email_and_created", ["contactEmailNormalized", "createdAt"])
+    // Lead retention sweep (S21).
+    .index("by_last_activity", ["lastActivityAt"])
     .searchIndex("search_contact_name", {
       searchField: "contactName",
-      filterFields: ["professionalId", "companyId", "status", "assignment.memberId"],
+      filterFields: ["professionalId", "companyId", "status", "assignment.memberId", "spamHidden"],
     }),
+
+  leadSpamEvents: defineTable(leadSpamEventDocumentValidator)
+    .index("by_lead_and_created", ["leadId", "createdAt"]),
 
   leadStatusEvents: defineTable(leadStatusEventDocumentValidator)
     .index("by_lead_and_created_at", ["leadId", "createdAt"]),
@@ -735,7 +883,26 @@ export default defineSchema({
     .index("by_lead_cancelled_completed_due_date_schedule_at",
       ["leadId", "cancelledAt", "completedAt", "dueDate", "scheduleAt"])
     .index("by_provider_cancelled_completed_schedule_at",
-      ["provider.kind", "provider.id", "cancelledAt", "completedAt", "scheduleAt"]),
+      ["provider.kind", "provider.id", "cancelledAt", "completedAt", "scheduleAt"])
+    // Sales members' reminders card: their assigned Leads only.
+    .index("by_provider_assignee_cancelled_completed_schedule_at",
+      ["provider.kind", "provider.id", "assigneeMemberId", "cancelledAt", "completedAt", "scheduleAt"])
+    // Daily reminder digest: every open follow-up due by the end of the day.
+    .index("by_cancelled_completed_schedule_at", ["cancelledAt", "completedAt", "scheduleAt"]),
+
+  // Daily follow-up digest being assembled: one row per recipient and day,
+  // deleted once its email is scheduled. Holds counts and Lead ids only.
+  leadFollowUpDigests: defineTable({
+    digestDate: v.string(),
+    countryUserId: v.id("countryUsers"),
+    dueCount: v.number(),
+    overdueCount: v.number(),
+    leads: v.array(v.object({
+      kind: v.union(v.literal("professional"), v.literal("company")),
+      slug: v.string(),
+      leadId: v.id("leads"),
+    })),
+  }).index("by_date_and_user", ["digestDate", "countryUserId"]),
 
   // Step 10.2 anti-abuse — kept separate from the canonical Lead record.
   // Fixed-window counters keyed by a non-PII abuse key (account / target).

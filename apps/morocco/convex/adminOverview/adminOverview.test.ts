@@ -217,7 +217,7 @@ describe("Admin Overview", () => {
     for (const query of [getOverview, getRecentActivity]) {
       await expect(t.query(query, {})).rejects.toThrow("Authentication is required");
       await expect(visitor.authed.query(query, {})).rejects.toThrow("required permission");
-      await expect(suspended.authed.query(query, {})).rejects.toThrow("disabled");
+      await expect(suspended.authed.query(query, {})).rejects.toThrow("ACCOUNT_SUSPENDED");
     }
   });
 
@@ -257,6 +257,8 @@ describe("Admin Overview", () => {
       publishedCompanies: null,
       verification: null,
       claims: null,
+      openListingRequests: null,
+      listingQuality: null,
     });
   });
 
@@ -410,6 +412,8 @@ describe("Admin Overview", () => {
       },
       publishedProfessionals: { count: 1, capped: false },
       publishedCompanies: { count: 1, capped: false },
+      openListingRequests: { count: 0, capped: false },
+      listingQuality: expect.arrayContaining([expect.objectContaining({ view: "published_incomplete" })]),
       claims: {
         pending: { count: 2, capped: false },
         tasks: [

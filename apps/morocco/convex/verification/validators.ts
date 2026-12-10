@@ -84,12 +84,31 @@ export const companyVerificationEvidenceFieldsValidator = v.object({
   ...verificationEvidenceFields,
 });
 
-export const verificationEventTypeValidator = v.literal("revocation");
+/**
+ * `revocation`: an administrator revoked the Verification Status.
+ * `identity_edit`: a verification-sensitive identity field changed (display
+ * name, primary Profession, primary Company Category), which lowered the
+ * Verification Status automatically.
+ */
+export const verificationEventTypeValidator = v.union(
+  v.literal("revocation"),
+  v.literal("identity_edit"),
+);
+
+export const identityEditFieldValidator = v.union(
+  v.literal("display_name"),
+  v.literal("primary_profession"),
+  v.literal("primary_category"),
+);
+
+export type IdentityEditField = "display_name" | "primary_profession" | "primary_category";
 
 const verificationEventFields = {
   eventType: verificationEventTypeValidator,
   actorCountryUserId: v.id("countryUsers"),
   reason: v.string(),
+  /** Set on `identity_edit` events: the field whose change lowered the status. */
+  changedField: v.optional(identityEditFieldValidator),
   createdAt: v.number(),
 };
 
@@ -99,7 +118,7 @@ export const professionalVerificationEventFieldsValidator = v.object({
     v.literal("identity_verified"),
     v.literal("professional_verified"),
   ),
-  newStatus: v.literal("unverified"),
+  newStatus: v.union(v.literal("unverified"), v.literal("identity_verified")),
   ...verificationEventFields,
 });
 
@@ -109,7 +128,7 @@ export const companyVerificationEventFieldsValidator = v.object({
     v.literal("identity_verified"),
     v.literal("company_verified"),
   ),
-  newStatus: v.literal("unverified"),
+  newStatus: v.union(v.literal("unverified"), v.literal("identity_verified")),
   ...verificationEventFields,
 });
 

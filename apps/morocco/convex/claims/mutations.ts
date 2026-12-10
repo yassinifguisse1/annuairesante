@@ -1,6 +1,11 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
+import type { LeadProviderRef } from "../leads/validators";
+import { scheduleListingNotification } from "../notifications/delivery";
+
+import { mutation } from "../listingQuality/trackedMutation";
 import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import {
   claimError,
@@ -43,6 +48,21 @@ const submissionResult = v.object({
     v.literal("needs_more_information"),
   ),
 });
+
+/** Emails the Claimant about a decision or an information request (S2). */
+async function notifyClaimant(
+  ctx: MutationCtx,
+  claimantCountryUserId: Id<"countryUsers">,
+  provider: LeadProviderRef,
+  claimId: string,
+  decision: "approved" | "rejected" | "information_requested",
+  now: number,
+  reason?: string,
+) {
+  await scheduleListingNotification(ctx, claimantCountryUserId, provider, (listing) => ({
+    type: "claim_decision", decision, listing, ...(reason ? { reason } : {}),
+  }), `claim/${claimId}/${decision}/${now}`);
+}
 
 export const submitProfessionalClaim = mutation({
   args: {
@@ -282,6 +302,7 @@ export const requestProfessionalClaimInformation = mutation({
       args.message,
       now,
     );
+    await notifyClaimant(ctx, claim.claimantCountryUserId, { kind: "professional", id: claim.professionalId }, claim._id, "information_requested", now, sanitizeClaimMessage(args.message, "message"));
     return null;
   },
 });
@@ -306,6 +327,7 @@ export const requestCompanyClaimInformation = mutation({
       args.message,
       now,
     );
+    await notifyClaimant(ctx, claim.claimantCountryUserId, { kind: "company", id: claim.companyId }, claim._id, "information_requested", now, sanitizeClaimMessage(args.message, "message"));
     return null;
   },
 });
@@ -323,14 +345,16 @@ export const rejectProfessionalClaim = mutation({
       );
     }
     const now = Date.now();
+    const reason = sanitizeClaimMessage(args.reason, "reason");
     await ctx.db.patch("professionalClaims", claim._id, {
       status: "rejected",
-      decisionReason: sanitizeClaimMessage(args.reason, "reason"),
+      decisionReason: reason,
       reviewedByCountryUserId: reviewer._id,
       reviewedAt: now,
       rejectedAt: now,
       updatedAt: now,
     });
+    await notifyClaimant(ctx, claim.claimantCountryUserId, { kind: "professional", id: claim.professionalId }, claim._id, "rejected", now, reason);
     return null;
   },
 });
@@ -348,14 +372,16 @@ export const rejectCompanyClaim = mutation({
       );
     }
     const now = Date.now();
+    const reason = sanitizeClaimMessage(args.reason, "reason");
     await ctx.db.patch("companyClaims", claim._id, {
       status: "rejected",
-      decisionReason: sanitizeClaimMessage(args.reason, "reason"),
+      decisionReason: reason,
       reviewedByCountryUserId: reviewer._id,
       reviewedAt: now,
       rejectedAt: now,
       updatedAt: now,
     });
+    await notifyClaimant(ctx, claim.claimantCountryUserId, { kind: "company", id: claim.companyId }, claim._id, "rejected", now, reason);
     return null;
   },
 });
@@ -426,6 +452,7 @@ export const approveProfessionalClaim = mutation({
       approvedAt: now,
       updatedAt: now,
     });
+    await notifyClaimant(ctx, claim.claimantCountryUserId, { kind: "professional", id: claim.professionalId }, claim._id, "approved", now);
     await Promise.all(
       openClaims
         .filter((openClaim) => openClaim._id !== claim._id)
@@ -506,6 +533,7 @@ export const approveCompanyClaim = mutation({
       approvedAt: now,
       updatedAt: now,
     });
+    await notifyClaimant(ctx, claim.claimantCountryUserId, { kind: "company", id: claim.companyId }, claim._id, "approved", now);
     await Promise.all(
       openClaims
         .filter((openClaim) => openClaim._id !== claim._id)

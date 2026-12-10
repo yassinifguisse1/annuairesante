@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import { mutation } from "../listingQuality/trackedMutation";
+import { withPrimaryProfessionGuard } from "../verification/identityEdit";
 import { requireProfession } from "../taxonomies/helpers";
 import {
   MAXIMUM_PROFESSIONAL_LANGUAGES,
@@ -27,72 +28,74 @@ export const assignProfession = mutation({
   },
   returns: v.id("professionalProfessions"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
-    const profession = await requireProfession(ctx, args.professionId);
-    if (profession.status !== "active") {
-      professionalError(
-        "INACTIVE_PROFESSION",
-        "Only an active profession can be assigned to a Professional.",
-      );
-    }
-    const existing = await findProfessionAssignment(
-      ctx,
-      args.professionalId,
-      args.professionId,
-    );
-    const now = Date.now();
-    const isPrimary = args.isPrimary ?? existing?.isPrimary ?? false;
-
-    if (existing !== null) {
-      if (existing.status === "active") {
+    const { countryUser } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    return await withPrimaryProfessionGuard(ctx, args.professionalId, countryUser._id, async () => {
+      const profession = await requireProfession(ctx, args.professionId);
+      if (profession.status !== "active") {
         professionalError(
-          "DUPLICATE_PROFESSIONAL_PROFESSION",
-          "This profession is already assigned to the Professional.",
+          "INACTIVE_PROFESSION",
+          "Only an active profession can be assigned to a Professional.",
         );
       }
-      await ctx.db.patch("professionalProfessions", existing._id, {
-        status: "active",
+      const existing = await findProfessionAssignment(
+        ctx,
+        args.professionalId,
+        args.professionId,
+      );
+      const now = Date.now();
+      const isPrimary = args.isPrimary ?? existing?.isPrimary ?? false;
+
+      if (existing !== null) {
+        if (existing.status === "active") {
+          professionalError(
+            "DUPLICATE_PROFESSIONAL_PROFESSION",
+            "This profession is already assigned to the Professional.",
+          );
+        }
+        await ctx.db.patch("professionalProfessions", existing._id, {
+          status: "active",
+          isPrimary,
+          updatedAt: Math.max(now, existing.updatedAt + 1),
+        });
+        if (isPrimary) {
+          await clearOtherPrimaryProfessions(
+            ctx,
+            args.professionalId,
+            existing._id,
+          );
+        }
+        return existing._id;
+      }
+
+      const current = await ctx.db
+        .query("professionalProfessions")
+        .withIndex("by_professional", (index) =>
+          index.eq("professionalId", args.professionalId),
+        )
+        .take(MAXIMUM_PROFESSIONAL_PROFESSIONS + 1);
+      if (current.length >= MAXIMUM_PROFESSIONAL_PROFESSIONS) {
+        professionalError(
+          "PROFESSIONAL_PROFESSION_LIMIT",
+          "This Professional has too many profession assignments.",
+        );
+      }
+
+      const assignmentId = await ctx.db.insert("professionalProfessions", {
+        professionalId: args.professionalId,
+        professionId: args.professionId,
         isPrimary,
-        updatedAt: Math.max(now, existing.updatedAt + 1),
+        status: "active",
+        updatedAt: now,
       });
       if (isPrimary) {
         await clearOtherPrimaryProfessions(
           ctx,
           args.professionalId,
-          existing._id,
+          assignmentId,
         );
       }
-      return existing._id;
-    }
-
-    const current = await ctx.db
-      .query("professionalProfessions")
-      .withIndex("by_professional", (index) =>
-        index.eq("professionalId", args.professionalId),
-      )
-      .take(MAXIMUM_PROFESSIONAL_PROFESSIONS + 1);
-    if (current.length >= MAXIMUM_PROFESSIONAL_PROFESSIONS) {
-      professionalError(
-        "PROFESSIONAL_PROFESSION_LIMIT",
-        "This Professional has too many profession assignments.",
-      );
-    }
-
-    const assignmentId = await ctx.db.insert("professionalProfessions", {
-      professionalId: args.professionalId,
-      professionId: args.professionId,
-      isPrimary,
-      status: "active",
-      updatedAt: now,
+      return assignmentId;
     });
-    if (isPrimary) {
-      await clearOtherPrimaryProfessions(
-        ctx,
-        args.professionalId,
-        assignmentId,
-      );
-    }
-    return assignmentId;
   },
 });
 
@@ -106,76 +109,78 @@ export const updateProfessionAssignment = mutation({
   },
   returns: v.id("professionalProfessions"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
-    const assignment = await ctx.db.get(
-      "professionalProfessions",
-      args.assignmentId,
-    );
-    if (
-      assignment?.professionalId !== args.professionalId ||
-      assignment.status !== "active" ||
-      assignment.updatedAt !== args.expectedUpdatedAt
-    ) {
-      professionalError(
-        "SETTINGS_ENTRY_CHANGED",
-        "This profession assignment has changed.",
+    const { countryUser } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    return await withPrimaryProfessionGuard(ctx, args.professionalId, countryUser._id, async () => {
+      const assignment = await ctx.db.get(
+        "professionalProfessions",
+        args.assignmentId,
       );
-    }
-    if (
-      assignment.professionId === args.professionId &&
-      assignment.isPrimary === args.isPrimary
-    )
-      return assignment._id;
+      if (
+        assignment?.professionalId !== args.professionalId ||
+        assignment.status !== "active" ||
+        assignment.updatedAt !== args.expectedUpdatedAt
+      ) {
+        professionalError(
+          "SETTINGS_ENTRY_CHANGED",
+          "This profession assignment has changed.",
+        );
+      }
+      if (
+        assignment.professionId === args.professionId &&
+        assignment.isPrimary === args.isPrimary
+      )
+        return assignment._id;
 
-    const profession = await requireProfession(ctx, args.professionId);
-    if (profession.status !== "active") {
-      professionalError(
-        "INACTIVE_PROFESSION",
-        "Only an active profession can be assigned.",
-      );
-    }
-    const target = await findProfessionAssignment(
-      ctx,
-      args.professionalId,
-      args.professionId,
-    );
-    if (target?.status === "active" && target._id !== assignment._id) {
-      professionalError(
-        "DUPLICATE_PROFESSIONAL_PROFESSION",
-        "This profession is already assigned.",
-      );
-    }
-    if (assignment.professionId !== args.professionId) {
-      await assertProfessionHasNoActiveSpecialties(
+      const profession = await requireProfession(ctx, args.professionId);
+      if (profession.status !== "active") {
+        professionalError(
+          "INACTIVE_PROFESSION",
+          "Only an active profession can be assigned.",
+        );
+      }
+      const target = await findProfessionAssignment(
         ctx,
         args.professionalId,
-        assignment.professionId,
+        args.professionId,
       );
-    }
+      if (target?.status === "active" && target._id !== assignment._id) {
+        professionalError(
+          "DUPLICATE_PROFESSIONAL_PROFESSION",
+          "This profession is already assigned.",
+        );
+      }
+      if (assignment.professionId !== args.professionId) {
+        await assertProfessionHasNoActiveSpecialties(
+          ctx,
+          args.professionalId,
+          assignment.professionId,
+        );
+      }
 
-    const updatedAt = Math.max(
-      Date.now(),
-      assignment.updatedAt + 1,
-      (target?.updatedAt ?? 0) + 1,
-    );
-    const nextId = target?._id ?? assignment._id;
-    if (nextId !== assignment._id) {
-      await ctx.db.patch("professionalProfessions", assignment._id, {
-        status: "archived",
-        isPrimary: false,
+      const updatedAt = Math.max(
+        Date.now(),
+        assignment.updatedAt + 1,
+        (target?.updatedAt ?? 0) + 1,
+      );
+      const nextId = target?._id ?? assignment._id;
+      if (nextId !== assignment._id) {
+        await ctx.db.patch("professionalProfessions", assignment._id, {
+          status: "archived",
+          isPrimary: false,
+          updatedAt,
+        });
+      }
+      await ctx.db.patch("professionalProfessions", nextId, {
+        professionId: args.professionId,
+        status: "active",
+        isPrimary: args.isPrimary,
         updatedAt,
       });
-    }
-    await ctx.db.patch("professionalProfessions", nextId, {
-      professionId: args.professionId,
-      status: "active",
-      isPrimary: args.isPrimary,
-      updatedAt,
+      if (args.isPrimary) {
+        await clearOtherPrimaryProfessions(ctx, args.professionalId, nextId);
+      }
+      return nextId;
     });
-    if (args.isPrimary) {
-      await clearOtherPrimaryProfessions(ctx, args.professionalId, nextId);
-    }
-    return nextId;
   },
 });
 
@@ -186,24 +191,26 @@ export const removeProfession = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
-    const assignment = await findProfessionAssignment(
-      ctx,
-      args.professionalId,
-      args.professionId,
-    );
-    if (assignment === null || assignment.status === "archived") return null;
-    await assertProfessionHasNoActiveSpecialties(
-      ctx,
-      args.professionalId,
-      args.professionId,
-    );
-    await ctx.db.patch("professionalProfessions", assignment._id, {
-      status: "archived",
-      isPrimary: false,
-      updatedAt: Math.max(Date.now(), assignment.updatedAt + 1),
+    const { countryUser } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    return await withPrimaryProfessionGuard(ctx, args.professionalId, countryUser._id, async () => {
+      const assignment = await findProfessionAssignment(
+        ctx,
+        args.professionalId,
+        args.professionId,
+      );
+      if (assignment === null || assignment.status === "archived") return null;
+      await assertProfessionHasNoActiveSpecialties(
+        ctx,
+        args.professionalId,
+        args.professionId,
+      );
+      await ctx.db.patch("professionalProfessions", assignment._id, {
+        status: "archived",
+        isPrimary: false,
+        updatedAt: Math.max(Date.now(), assignment.updatedAt + 1),
+      });
+      return null;
     });
-    return null;
   },
 });
 

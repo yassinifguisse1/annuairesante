@@ -53,7 +53,7 @@ async function submitEnquiry(page: Page, contact: string, number: number) {
   await form.getByLabel("Email", { exact: true }).fill(`visitor-${number}@example.test`);
   await form.getByLabel("Your message").fill("Do you accept new patients in the morning?");
   await form.getByRole("button", { name: "Send request" }).click();
-  await expect(form.getByText("Your request has been sent.")).toBeVisible();
+  await expect(form.getByText("Your request was sent to the holder of this listing")).toBeVisible();
 }
 
 async function setAssignee(page: Page, label: string) {
@@ -100,8 +100,13 @@ test("Company membership governs live lead assignment and mobile CRM access", as
       await page.getByRole("link", { name: "Team", exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`${roster}$`));
       await page.getByRole("button", { name: en.companyInvitation.invite, exact: true }).click();
-      await expect(page.getByText(en.companyInvitation.deliveryUnavailable)).toBeVisible();
+      // The development outbox makes delivery available; Staff is no longer an invitation role.
+      const inviteRole = page.getByLabel(en.companyInvitation.role, { exact: true });
+      await expect(inviteRole).toBeVisible();
+      await expect(inviteRole.locator("option")).toHaveText([en.provider.role.sales, en.provider.role.manager]);
       await page.getByRole("button", { name: en.companyInvitation.invite, exact: true }).click();
+      // Owners see member emails; Managers do not.
+      await expect(page.getByRole("listitem", { name: sales.name }).getByText(sales.email)).toBeVisible();
       const ownerRow = page.getByRole("listitem", { name: owner.name });
       await expect(ownerRow.getByLabel("Role", { exact: true })).toHaveValue("owner");
       await ownerRow.getByLabel("Status", { exact: true }).selectOption("suspended");
@@ -113,6 +118,7 @@ test("Company membership governs live lead assignment and mobile CRM access", as
       await expect(managerPage.getByRole("listitem", { name: sales.name })).toBeVisible();
       await expect(managerPage.getByRole("button", { name: fr.provider.companyTeam.save })).toHaveCount(0);
       await expect(managerPage.getByRole("button", { name: fr.companyInvitation.invite })).toHaveCount(0);
+      await expect(managerPage.getByText(sales.email)).toHaveCount(0);
 
       await visitorPage.goto(`/ar/invitation#${"a".repeat(64)}`);
       await expect(visitorPage.locator("html")).toHaveAttribute("dir", "rtl");

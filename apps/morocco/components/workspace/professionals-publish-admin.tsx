@@ -7,13 +7,17 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
+import { ReasonConfirmDialog } from "@/components/ui/reason-confirm-dialog";
+import { AdminListingCreate } from "@/components/workspace/admin-listing-create";
+import { AdminListingStatusFilter } from "@/components/workspace/admin-listing-status-filter";
 import { AdminListingsTable } from "@/components/workspace/admin-listings-table";
 import { AdminListingRowsSkeleton, AdminReviewRowsSkeleton } from "@/components/loading/admin-skeletons";
 import { AdminPageHeading, AdminQueueEmpty, PublicationViewLinks, adminReviewPanelClass, type PublicationView } from "@/components/workspace/admin-review-ui";
 import { catalogLabel } from "@/components/workspace/catalog-label";
 import { ADMIN_TABLE_PAGE_SIZE, useAdminTablePages } from "@/components/workspace/use-admin-table-pages";
-import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
+import { primaryButtonClassName, secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
+import type { AdminListingStatusFilter as StatusFilter } from "@/domain/admin-listing";
 import { formatDate } from "@/i18n/format";
 import { defaultLocale, isSupportedLocale, type AppLocale } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
@@ -40,11 +44,16 @@ function ListingDate({ value, locale }: { value: number; locale: string }) {
   return <span className="text-sm text-[#50676b]">{t("updated", { date: formatDate(value, locale, { dateStyle: "medium", timeZone: "Africa/Casablanca" }) })}</span>;
 }
 
-export function ProfessionalsPublishAdmin({ canBrowsePublished, view }: { canBrowsePublished: boolean; view: PublicationView }) {
+export function ProfessionalsPublishAdmin({ canBrowsePublished, view, status = "all" }: {
+  canBrowsePublished: boolean;
+  view: PublicationView;
+  status?: StatusFilter;
+}) {
   const t = useTranslations("professionals.admin");
   return (
     <div className="grid gap-5">
       <AdminPageHeading title={t("title")} description={t("intro")} />
+      {canBrowsePublished && <AdminListingCreate type="professional" />}
       {canBrowsePublished && (
         <PublicationViewLinks
           label={t("viewsLabel")}
@@ -54,7 +63,7 @@ export function ProfessionalsPublishAdmin({ canBrowsePublished, view }: { canBro
           view={view}
         />
       )}
-      {view === "published" && canBrowsePublished ? <PublishedProfessionals /> : <PublicationQueue canBrowsePublished={canBrowsePublished} />}
+      {view === "published" && canBrowsePublished ? <PublishedProfessionals status={status} /> : <PublicationQueue canBrowsePublished={canBrowsePublished} />}
     </div>
   );
 }
@@ -64,6 +73,7 @@ function PublicationQueue({ canBrowsePublished }: { canBrowsePublished: boolean 
   const localeValue = useLocale();
   const locale = isSupportedLocale(localeValue) ? localeValue : defaultLocale;
   const publish = useMutation(api.professionals.mutations.publishProfessional);
+  const requestChanges = useMutation(api.professionals.listingControl.requestProfessionalChanges);
   const [notice, setNotice] = useState("");
   const page = usePaginatedQuery(api.professionals.queries.listProfessionalsPendingReviewAdmin, {}, { initialNumItems: 10 });
 
@@ -89,8 +99,12 @@ function PublicationQueue({ canBrowsePublished }: { canBrowsePublished: boolean 
             <li key={item.professionalId}>
               <PublicationReviewCard item={item} locale={locale} onPublish={async () => {
                 setNotice("");
-                await publish({ professionalId: item.professionalId });
+                await publish({ professionalId: item.professionalId, expectedRevision: item.revision });
                 setNotice(t("publishedNotice", { name: item.displayName }));
+              }} onRequestChanges={async (reason) => {
+                setNotice("");
+                await requestChanges({ professionalId: item.professionalId, reason });
+                setNotice(t("changesRequestedNotice", { name: item.displayName }));
               }} />
             </li>
           ))}
@@ -102,7 +116,12 @@ function PublicationQueue({ canBrowsePublished }: { canBrowsePublished: boolean 
   );
 }
 
-function PublicationReviewCard({ item, locale, onPublish }: { item: ReviewItem; locale: AppLocale; onPublish: () => Promise<void> }) {
+function PublicationReviewCard({ item, locale, onPublish, onRequestChanges }: {
+  item: ReviewItem;
+  locale: AppLocale;
+  onPublish: () => Promise<void>;
+  onRequestChanges: (reason: string) => Promise<void>;
+}) {
   const t = useTranslations("professionals.admin");
   const headlines = { fr: item.headlineFr, ar: item.headlineAr, en: item.headlineEn };
   const headline = headlines[locale] ?? headlines.fr ?? headlines.en ?? headlines.ar;
@@ -144,7 +163,26 @@ function PublicationReviewCard({ item, locale, onPublish }: { item: ReviewItem; 
           ))}
         </dl>
       </details>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
+        <ReasonConfirmDialog
+          cancelLabel={t("cancel")}
+          confirmClassName={primaryButtonClassName}
+          confirmLabel={t("requestChanges")}
+          description={t("requestChangesDescription", { name: item.displayName })}
+          getErrorMessage={(caught) => {
+            const code = getConvexErrorCode(caught);
+            if (code === "FORBIDDEN") return t("errors.forbidden");
+            if (code === "STATUS_REASON_REQUIRED" || code === "INVALID_STATUS_REASON") return t("errors.reason");
+            return t("errors.generic");
+          }}
+          maxLength={1_000}
+          onConfirm={onRequestChanges}
+          reasonError={t("errors.reason")}
+          reasonLabel={t("requestChangesReason")}
+          title={t("requestChangesTitle")}
+          triggerClassName={secondaryButtonClassName}
+          triggerLabel={t("requestChanges")}
+        />
         <ApprovalDialog
           cancelLabel={t("cancel")}
           confirmLabel={t("confirmPublish")}
@@ -153,6 +191,7 @@ function PublicationReviewCard({ item, locale, onPublish }: { item: ReviewItem; 
             const code = getConvexErrorCode(caught);
             if (code === "FORBIDDEN") return t("errors.forbidden");
             if (code === "ARCHIVED_PROFESSIONAL_IMMUTABLE") return t("errors.archived");
+            if (code === "PROFESSIONAL_REVIEW_CHANGED") return t("errors.changed");
             return t("errors.generic");
           }}
           onConfirm={onPublish}
@@ -164,16 +203,21 @@ function PublicationReviewCard({ item, locale, onPublish }: { item: ReviewItem; 
   );
 }
 
-function PublishedProfessionals() {
+function PublishedProfessionals({ status }: { status: StatusFilter }) {
   const t = useTranslations("professionals.admin");
   const tableLabels = useTranslations("adminListingsTable");
-  const page = usePaginatedQuery(api.professionals.queries.listProfessionals, { profileStatus: "published" }, { initialNumItems: ADMIN_TABLE_PAGE_SIZE });
+  const page = usePaginatedQuery(
+    api.professionals.queries.listProfessionals,
+    status === "all" ? {} : { profileStatus: status },
+    { initialNumItems: ADMIN_TABLE_PAGE_SIZE },
+  );
   const table = useAdminTablePages(page);
 
   return (
     <section aria-labelledby="published-professionals" className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 className="text-lg font-semibold text-[#172e32]" id="published-professionals">{t("publishedTitle")}</h2>
+        <AdminListingStatusFilter pathname={pathnames.workspaceAdminProfessionals} value={status} />
       </div>
       {page.status === "LoadingFirstPage" ? (
         <AdminListingRowsSkeleton professional published />
@@ -185,8 +229,9 @@ function PublishedProfessionals() {
           listings={table.rows}
           pagination={table.pagination}
           showPublishedDate
+          showStatus
           getDetailsHref={(item) => pathnames.workspaceAdminProfessionalDetail(item.slug)}
-          renderAction={(item) => (
+          renderAction={(item) => item.profileStatus === "published" && (
             <Link
               className={`${secondaryButtonClassName} min-h-11 whitespace-nowrap`}
               href={pathnames.professional(item.slug)}

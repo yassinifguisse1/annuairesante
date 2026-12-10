@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CircleCheck,
   ClipboardCheck,
+  MessageSquareWarning,
   ShieldCheck,
   Stethoscope,
 } from "lucide-react";
@@ -46,6 +47,7 @@ const metricStyles = {
   claims: { Icon: ClipboardCheck, accent: "bg-[#fff1dc] text-[#805020]" },
   published: { Icon: BadgeCheck, accent: "bg-[#eef3e7] text-[#456136]" },
   publishedCompanies: { Icon: BadgeCheck, accent: "bg-[#eef3e7] text-[#456136]" },
+  listingRequests: { Icon: MessageSquareWarning, accent: "bg-[#fdecec] text-[#7a3434]" },
 };
 
 const activityIcons = { claim: ClipboardCheck, verification: ShieldCheck, authorization: Activity };
@@ -94,14 +96,22 @@ export async function AdminOverviewDashboard({ activity, locale, overview }: {
     stats.push({
       key: "published",
       count: overview.publishedProfessionals,
-      href: { pathname: pathnames.workspaceAdminProfessionals, query: { view: "published" } },
+      href: { pathname: pathnames.workspaceAdminProfessionals, query: { view: "published", status: "published" } },
     });
   }
   if (overview?.publishedCompanies) {
     stats.push({
       key: "publishedCompanies",
       count: overview.publishedCompanies,
-      href: { pathname: pathnames.workspaceAdminCompanies, query: { view: "published" } },
+      href: { pathname: pathnames.workspaceAdminCompanies, query: { view: "published", status: "published" } },
+    });
+  }
+
+  if (overview?.openListingRequests) {
+    stats.push({
+      key: "listingRequests",
+      count: overview.openListingRequests,
+      href: { pathname: pathnames.workspaceAdminRequests, query: { status: "new" } },
     });
   }
 
@@ -154,6 +164,33 @@ export async function AdminOverviewDashboard({ activity, locale, overview }: {
               );
             })}
           </ul>
+        </section>
+      )}
+
+      {overview?.listingQuality && (
+        <section aria-labelledby="admin-quality-title">
+          <Card>
+            <CardHeader>
+              <CardTitle><h2 id="admin-quality-title">{t("quality.title")}</h2></CardTitle>
+              <CardDescription>{t("quality.description")}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="grid gap-2 @xl:grid-cols-2">
+                {overview.listingQuality.map(({ view, count, capped }) => (
+                  <li key={view}>
+                    <Link
+                      className={cn("flex items-center justify-between gap-3 rounded-lg border border-[#dbe7e5] px-3 py-2 text-sm hover:border-[#9ebfb7] hover:bg-[#f3f9f6]", focusClass)}
+                      href={{ pathname: pathnames.workspaceAdminQuality, query: { view } }}
+                      prefetch={false}
+                    >
+                      <span className="font-semibold text-[#345459]">{t(`quality.views.${view}`)}</span>
+                      <span className="font-semibold tabular-nums text-[#172e32]"><AdminCount locale={locale} t={t} value={{ count, capped }} /></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
         </section>
       )}
 

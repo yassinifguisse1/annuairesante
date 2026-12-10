@@ -1,5 +1,7 @@
 import { v, type Infer } from "convex/values";
 
+import { appLocaleValidator } from "../localization";
+
 /**
  * Lead domain validators (Step 10.1).
  *
@@ -114,6 +116,10 @@ export const leadNoteDtoValidator = v.object({
   createdAt: leadNoteFields.createdAt,
   updatedAt: leadNoteFields.updatedAt,
   revision: leadNoteFields.revision,
+  /** The caller wrote the note. */
+  canEdit: v.boolean(),
+  /** The caller wrote the note, or is an owner or manager. */
+  canDelete: v.boolean(),
 });
 export type LeadNoteDto = Infer<typeof leadNoteDtoValidator>;
 
@@ -124,6 +130,8 @@ export const leadFollowUpFields = {
   // scheduleAt also indexes earlier date-only reminders at the end of their due day.
   scheduleAt: v.optional(v.number()),
   provider: v.optional(leadProviderValidator),
+  /** Company Lead assignee at scheduling or reassignment; scopes Sales members' reminders. */
+  assigneeMemberId: v.optional(v.id("companyMembers")),
   title: v.optional(v.string()),
   description: v.optional(v.string()),
   completedAt: v.union(v.number(), v.null()),
@@ -251,6 +259,19 @@ export type LeadActivityDto = Infer<typeof leadActivityDtoValidator>;
 // Fields shared by both target variants. `contactEmailNormalized` is reserved
 // (kept separate from the submitted display value) for future duplicate/spam
 // detection in Step 10.2; Step 10.1 never writes it.
+export const leadSpamStateValidator = v.union(v.literal("suspected"), v.literal("spam"), v.literal("not_spam"));
+export const leadSpamSignalValidator = v.union(v.literal("honeypot"), v.literal("links"), v.literal("high_volume"));
+export const leadSpamFilterValidator = v.union(v.literal("clean"), v.literal("suspected"), v.literal("spam"));
+
+export const leadSpamEventDocumentValidator = v.object({
+  leadId: v.id("leads"),
+  action: v.union(v.literal("flagged_suspected"), v.literal("marked_spam"), v.literal("marked_not_spam")),
+  signals: v.optional(v.array(leadSpamSignalValidator)),
+  reason: v.optional(v.string()),
+  actorCountryUserId: v.optional(v.id("countryUsers")),
+  createdAt: v.number(),
+});
+
 const leadSharedFields = {
   requesterCountryUserId: v.optional(v.id("countryUsers")),
   contactName: v.string(),
@@ -264,6 +285,18 @@ const leadSharedFields = {
   equipmentTypeId: v.optional(v.id("equipmentTypes")),
   cityId: v.optional(v.id("cities")),
   status: leadStatusValidator,
+  /** Set only while the Lead is hidden from its Provider (confirmed spam, or a honeypot hit). */
+  spamHidden: v.optional(v.literal(true)),
+  spamState: v.optional(leadSpamStateValidator),
+  spamSignals: v.optional(v.array(leadSpamSignalValidator)),
+  /** Page language at submission; picks the language of the visitor's confirmation email. */
+  contactLocale: v.optional(appLocaleValidator),
+  /**
+   * Last Provider or visitor activity (submission, status, spam decision,
+   * note, follow-up, assignment). Lead retention counts from it. Absent only
+   * on Leads written before retention; `backfillLeadLastActivity` sets it.
+   */
+  lastActivityAt: v.optional(v.number()),
   createdAt: v.number(),
   updatedAt: v.number(),
 };
@@ -344,6 +377,12 @@ export const leadDtoValidator = v.object({
   assignment: v.optional(leadAssignmentDtoValidator),
   nextFollowUp: v.optional(nextLeadFollowUpValidator),
   status: leadStatusValidator,
+  /** Provider-facing spam review: automatic signals and the Provider's decision. */
+  spam: v.object({
+    state: v.union(leadSpamStateValidator, v.null()),
+    signals: v.array(leadSpamSignalValidator),
+    hidden: v.boolean(),
+  }),
   createdAt: v.number(),
   updatedAt: v.number(),
 });

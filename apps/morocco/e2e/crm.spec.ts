@@ -51,7 +51,7 @@ for (const kind of ["professional", "company"] as const) {
       await request.getByLabel("Email", { exact: true }).fill(`contact-${kind}@example.test`);
       await request.getByLabel("Your message").fill("Could you share your opening hours?");
       await request.getByRole("button", { name: "Send request" }).click();
-      await expect(request.getByText("Your request has been sent.")).toBeVisible();
+      await expect(request.getByText("Your request was sent to the holder of this listing")).toBeVisible();
     } finally {
       await visitor.close();
     }

@@ -343,7 +343,7 @@ describe("Provider self-service onboarding", () => {
       isPrimary: true,
     });
     await expect(
-      authenticated.mutation(edit, { contactMethodId, value: "0612345679" }),
+      authenticated.mutation(edit, { contactMethodId, value: "06123" }),
     ).rejects.toThrow("INVALID_PHONE");
     expect(await t.run((ctx) => ctx.db.get("professionalContactMethods", contactMethodId))).toMatchObject({
       value: "+212612345679",
@@ -478,7 +478,7 @@ describe("Provider review lifecycle", () => {
     await expect(
       user.authenticated.mutation(
         api.professionals.mutations.publishProfessional,
-        { professionalId: created.professionalId },
+        { professionalId: created.professionalId, expectedRevision: "any" },
       ),
     ).rejects.toThrow();
   });
@@ -588,7 +588,7 @@ describe("Professional listing overview", () => {
     await expect(claimsOnly.authenticated.query(history, historyArgs)).rejects.toThrow("permission");
     await expect(reviewer.authenticated.query(overview, overviewArgs)).resolves.toMatchObject({
       professionalId, profileStatus: "published", headline: "Headline EN",
-      verificationStatus: "unverified", canBrowsePublished: false, historyKinds: [],
+      verificationStatus: "unverified", canBrowsePublished: false, historyKinds: ["status"],
     });
     await expect(reviewer.authenticated.query(history, historyArgs)).rejects.toThrow("permission");
 
@@ -763,7 +763,7 @@ describe("Company publication review", () => {
     await expect(reviewer.authenticated.query(history, claims)).rejects.toThrow("permission");
     await grant("companies.manage");
     await expect(reviewer.authenticated.query(detail, detailArgs)).resolves.toMatchObject({
-      companyId, profileStatus: "draft", canBrowsePublished: true, historyKinds: ["claims"],
+      companyId, profileStatus: "draft", canBrowsePublished: true, historyKinds: ["claims", "status"],
     });
     await expect(reviewer.authenticated.query(history, { ...claims, kind: "verification" })).rejects.toThrow("permission");
 
@@ -1458,7 +1458,7 @@ describe("Safe provider locations and branches", () => {
     ).resolves.toBeNull();
   });
 
-  it("preserves an active Professional membership when the member also has admin access", async () => {
+  it("drops Provider membership rights while the member also has admin access", async () => {
     const t = createConvexTest(schema);
     await t.mutation(internal.authorization.seed.seedAuthorization, {});
     const owner = await createAuthenticatedCountryUser(
@@ -1476,7 +1476,6 @@ describe("Safe provider locations and branches", () => {
       { slug: created.slug },
     );
 
-    expect(workspace).not.toBeNull();
-    expect(workspace?.membershipRole).toBe("owner");
+    expect(workspace?.membershipRole ?? null).toBeNull();
   });
 });

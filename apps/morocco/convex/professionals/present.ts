@@ -385,3 +385,31 @@ export function presentManagedProfessional(professional: Doc<"professionals">) {
     updatedAt: professional.updatedAt,
   };
 }
+
+/**
+ * Digest of everything an administrator sees before publishing a Professional
+ * (S19). `publishProfessional` refuses a stale revision, as Companies do, so
+ * content edited after the review was opened is never published unseen.
+ */
+export async function loadProfessionalPublicationRevision(
+  ctx: DatabaseCtx,
+  professional: Doc<"professionals">,
+): Promise<string> {
+  const publicProfile = await loadPublicProfessional(ctx, professional);
+  const reviewedData = JSON.stringify([
+    professional._id,
+    professional.updatedAt,
+    professional.profileStatus,
+    professional.verificationStatus,
+    professional.displayName,
+    professional.headlineFr,
+    professional.headlineAr,
+    professional.headlineEn,
+    professional.bioFr,
+    professional.bioAr,
+    professional.bioEn,
+    publicProfile,
+  ]);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(reviewedData));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}

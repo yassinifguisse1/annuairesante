@@ -6,13 +6,14 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { CompaniesPublicationQueue } from "@/components/workspace/companies-publication-queue";
 import { api } from "@/convex/_generated/api";
+import { resolveAdminListingStatusFilter } from "@/domain/admin-listing";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
 
 type Props = Readonly<{
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{ view?: string | string[]; status?: string | string[] }>;
 }>;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -38,6 +39,13 @@ export default async function AdminCompaniesPage({ params, searchParams }: Props
   }
 
   const canBrowsePublished = access.permissionKeys.includes("companies.manage");
-  const view = canBrowsePublished && (await searchParams).view === "published" ? "published" : "pending";
-  return <CompaniesPublicationQueue canBrowsePublished={canBrowsePublished} view={view} />;
+  const query = await searchParams;
+  const view = canBrowsePublished && query.view === "published" ? "published" : "pending";
+  return (
+    <CompaniesPublicationQueue
+      canBrowsePublished={canBrowsePublished}
+      status={resolveAdminListingStatusFilter(query.status)}
+      view={view}
+    />
+  );
 }

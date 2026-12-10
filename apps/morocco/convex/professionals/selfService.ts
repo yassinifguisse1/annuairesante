@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
-import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { mutation } from "../listingQuality/trackedMutation";
 import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import { insertPhysicalLocation, updateLinkedPhysicalLocation } from "../geography/helpers";
 import {

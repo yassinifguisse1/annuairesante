@@ -3,14 +3,15 @@ import { getTranslations } from "next-intl/server";
 
 import { FooterLocaleSwitcher } from "@/components/footer/footer-locale-switcher";
 import { Link } from "@/i18n/navigation";
+import { pathnames } from "@/routing/pathnames";
 
 export async function FooterBottomBar() {
   const t = await getTranslations("footer");
   const legalLinks = [
-    { label: t("legal.legalNotice"), href: "#mentions-legales" },
-    { label: t("legal.privacy"), href: "#politique-confidentialite" },
-    { label: t("legal.terms"), href: "#conditions-utilisation" },
-    { label: t("legal.cookies"), href: "#gestion-cookies" },
+    { label: t("legal.legalNotice"), href: pathnames.legalNotice },
+    { label: t("legal.privacy"), href: pathnames.privacyNotice },
+    { label: t("legal.terms"), href: pathnames.termsOfUse },
+    { label: t("legal.cookies"), href: pathnames.cookiePolicy },
   ] as const;
 
   return (

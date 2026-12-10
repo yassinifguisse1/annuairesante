@@ -71,7 +71,7 @@ test("takes a company from owner onboarding through administrator publication", 
     const metrics = review.getByRole("region", { name: "Review statistics" });
     const pending = review.getByRole("region", { name: "Pending Reviews" });
     const activity = review.getByRole("region", { name: "Recent Activity" });
-    await expect(metrics.getByRole("link")).toHaveCount(6);
+    await expect(metrics.getByRole("link")).toHaveCount(7);
     await expect(pending).toBeVisible();
     await expect(activity).toBeVisible();
     expect((await pending.boundingBox())!.x).toBeLessThan((await activity.boundingBox())!.x);
@@ -83,9 +83,10 @@ test("takes a company from owner onboarding through administrator publication", 
     await review.setViewportSize({ width: 1280, height: 720 });
 
     await metrics.getByRole("link", { name: /Published companies/ }).click();
-    await expect(review).toHaveURL(`${queue}?view=published`);
+    await expect(review).toHaveURL(`${queue}?view=published&status=published`);
     await review.goBack();
-    await activity.getByRole("link", { name: /Authorization change recorded/ }).first().click();
+    // The preview shows only the newest events, whatever specs ran earlier.
+    await activity.getByRole("listitem").first().getByRole("link").click();
     await expect(review).toHaveURL(/\/en\/espace\/admin\/activite\/[^/]+$/);
     await review.goBack();
     await activity.getByRole("link", { name: "View all activity" }).click();

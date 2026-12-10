@@ -81,7 +81,8 @@ describe("Company Overview Leads", () => {
     expect(html).toContain("Follow-up reminders");
     expect(html).toContain("View profile checklist");
     expect(html).not.toContain("<details open");
-    expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual([{
+    // The status notice query is skipped: an administrative null role has no membership.
+    expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip", {
       provider: { kind: "company", id: "test-company" },
       monthStart: expect.any(Number),
     }, "skip"]);
@@ -99,6 +100,6 @@ describe("Company Overview Leads", () => {
     expect(html).not.toContain('data-slot="chart"');
     expect(html).not.toContain("/espace/entreprise/test-company/leads");
     expect(html).not.toContain("Follow-up reminders");
-    expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip"]);
+    expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip", "skip"]);
   });
 });

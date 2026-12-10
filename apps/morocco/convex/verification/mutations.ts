@@ -1,8 +1,8 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import { mutation } from "../listingQuality/trackedMutation";
 import {
-  assertStorageIdUnused,
+  claimVerificationUpload,
   findOpenCompanyVerificationRequest,
   findOpenProfessionalVerificationRequest,
   isMutableEvidenceStatus,
@@ -17,6 +17,7 @@ import {
   professionalLevelRank,
   professionalStatusRank,
   readStorageMetadata,
+  recordVerificationUploadGrant,
   requestMoreCompanyVerificationInformation,
   requestMoreProfessionalVerificationInformation,
   requiredEvidenceKindForCompanyLevel,
@@ -38,6 +39,10 @@ import {
   professionalEvidenceKindValidator,
   professionalVerificationLevelValidator,
 } from "./validators";
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
+import type { LeadProviderRef } from "../leads/validators";
+import { scheduleListingNotification, scheduleListingOwnersNotification } from "../notifications/delivery";
 
 const requestIdResult = v.object({
   created: v.boolean(),
@@ -74,6 +79,21 @@ function assertRequiredCompanyEvidence(
   }
 }
 
+/** Emails the person who submitted a Verification request about its outcome (S2). */
+async function notifyVerificationRequester(
+  ctx: MutationCtx,
+  countryUserId: Id<"countryUsers">,
+  provider: LeadProviderRef,
+  requestId: string,
+  decision: "approved" | "rejected" | "information_requested",
+  now: number,
+  reason?: string,
+) {
+  await scheduleListingNotification(ctx, countryUserId, provider, (listing) => ({
+    type: "verification_decision", decision, listing, ...(reason ? { reason } : {}),
+  }), `verification/${requestId}/${decision}/${now}`);
+}
+
 export const generateVerificationUploadUrl = mutation({
   args: {
     target: v.union(
@@ -100,7 +120,11 @@ export const generateVerificationUploadUrl = mutation({
           "Evidence can only be uploaded to a draft or information-request.",
         );
       }
-      await requireProfessionalVerificationOwner(ctx, request.professionalId);
+      const { countryUser } = await requireProfessionalVerificationOwner(
+        ctx,
+        request.professionalId,
+      );
+      await recordVerificationUploadGrant(ctx, countryUser._id, args.target);
     } else {
       const request = await ctx.db.get(
         "companyVerificationRequests",
@@ -112,7 +136,11 @@ export const generateVerificationUploadUrl = mutation({
           "Evidence can only be uploaded to a draft or information-request.",
         );
       }
-      await requireCompanyVerificationOwner(ctx, request.companyId);
+      const { countryUser } = await requireCompanyVerificationOwner(
+        ctx,
+        request.companyId,
+      );
+      await recordVerificationUploadGrant(ctx, countryUser._id, args.target);
     }
     return await ctx.storage.generateUploadUrl();
   },
@@ -301,6 +329,10 @@ export const attachProfessionalVerificationEvidence = mutation({
   },
   returns: v.id("professionalVerificationEvidence"),
   handler: async (ctx, args) => {
+    const { grant, blob } = await claimVerificationUpload(ctx, args.storageId, {
+      kind: "professional",
+      requestId: args.requestId,
+    });
     const request = await ctx.db.get(
       "professionalVerificationRequests",
       args.requestId,
@@ -317,18 +349,15 @@ export const attachProfessionalVerificationEvidence = mutation({
     );
     const existing = await listProfessionalEvidence(ctx, request._id);
     if (existing.length >= MAXIMUM_EVIDENCE_FILES_PER_REQUEST) {
-      await ctx.storage.delete(args.storageId);
       verificationError(
         "VERIFICATION_EVIDENCE_LIMIT",
         "This request already has the maximum number of evidence files.",
       );
     }
-    await assertStorageIdUnused(ctx, args.storageId);
-    const metadata = await readStorageMetadata(
-      ctx,
-      args.storageId,
-      args.contentType,
-    );
+    const metadata = readStorageMetadata(blob, args.contentType);
+    await ctx.db.patch("verificationUploadGrants", grant._id, {
+      consumedStorageId: args.storageId,
+    });
     const now = Date.now();
     const evidenceId = await ctx.db.insert("professionalVerificationEvidence", {
       requestId: request._id,
@@ -357,6 +386,10 @@ export const attachCompanyVerificationEvidence = mutation({
   },
   returns: v.id("companyVerificationEvidence"),
   handler: async (ctx, args) => {
+    const { grant, blob } = await claimVerificationUpload(ctx, args.storageId, {
+      kind: "company",
+      requestId: args.requestId,
+    });
     const request = await ctx.db.get(
       "companyVerificationRequests",
       args.requestId,
@@ -373,18 +406,15 @@ export const attachCompanyVerificationEvidence = mutation({
     );
     const existing = await listCompanyEvidence(ctx, request._id);
     if (existing.length >= MAXIMUM_EVIDENCE_FILES_PER_REQUEST) {
-      await ctx.storage.delete(args.storageId);
       verificationError(
         "VERIFICATION_EVIDENCE_LIMIT",
         "This request already has the maximum number of evidence files.",
       );
     }
-    await assertStorageIdUnused(ctx, args.storageId);
-    const metadata = await readStorageMetadata(
-      ctx,
-      args.storageId,
-      args.contentType,
-    );
+    const metadata = readStorageMetadata(blob, args.contentType);
+    await ctx.db.patch("verificationUploadGrants", grant._id, {
+      consumedStorageId: args.storageId,
+    });
     const now = Date.now();
     const evidenceId = await ctx.db.insert("companyVerificationEvidence", {
       requestId: request._id,
@@ -703,13 +733,15 @@ export const requestProfessionalVerificationInformation = mutation({
         "Only a pending verification request can require more information.",
       );
     }
+    const now = Date.now();
     await requestMoreProfessionalVerificationInformation(
       ctx,
       request,
       reviewer._id,
       args.message,
-      Date.now(),
+      now,
     );
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "professional", id: request.professionalId }, request._id, "information_requested", now, sanitizeVerificationMessage(args.message, "message"));
     return null;
   },
 });
@@ -732,13 +764,15 @@ export const requestCompanyVerificationInformation = mutation({
         "Only a pending verification request can require more information.",
       );
     }
+    const now = Date.now();
     await requestMoreCompanyVerificationInformation(
       ctx,
       request,
       reviewer._id,
       args.message,
-      Date.now(),
+      now,
     );
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "company", id: request.companyId }, request._id, "information_requested", now, sanitizeVerificationMessage(args.message, "message"));
     return null;
   },
 });
@@ -766,14 +800,16 @@ export const rejectProfessionalVerification = mutation({
       );
     }
     const now = Date.now();
+    const reason = sanitizeVerificationMessage(args.reason, "reason");
     await ctx.db.patch("professionalVerificationRequests", request._id, {
       status: "rejected",
-      decisionReason: sanitizeVerificationMessage(args.reason, "reason"),
+      decisionReason: reason,
       reviewedByCountryUserId: reviewer._id,
       reviewedAt: now,
       rejectedAt: now,
       updatedAt: now,
     });
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "professional", id: request.professionalId }, request._id, "rejected", now, reason);
     return null;
   },
 });
@@ -801,14 +837,16 @@ export const rejectCompanyVerification = mutation({
       );
     }
     const now = Date.now();
+    const reason = sanitizeVerificationMessage(args.reason, "reason");
     await ctx.db.patch("companyVerificationRequests", request._id, {
       status: "rejected",
-      decisionReason: sanitizeVerificationMessage(args.reason, "reason"),
+      decisionReason: reason,
       reviewedByCountryUserId: reviewer._id,
       reviewedAt: now,
       rejectedAt: now,
       updatedAt: now,
     });
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "company", id: request.companyId }, request._id, "rejected", now, reason);
     return null;
   },
 });
@@ -874,6 +912,7 @@ export const approveProfessionalVerification = mutation({
       approvedAt: now,
       updatedAt: now,
     });
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "professional", id: request.professionalId }, request._id, "approved", now);
     if (
       verificationStatus !== "identity_verified" &&
       verificationStatus !== "professional_verified"
@@ -945,6 +984,7 @@ export const approveCompanyVerification = mutation({
       approvedAt: now,
       updatedAt: now,
     });
+    await notifyVerificationRequester(ctx, request.submittedByCountryUserId, { kind: "company", id: request.companyId }, request._id, "approved", now);
     if (
       verificationStatus !== "identity_verified" &&
       verificationStatus !== "company_verified"
@@ -972,12 +1012,18 @@ export const revokeProfessionalVerification = mutation({
   }),
   handler: async (ctx, args) => {
     const reviewer = await requireVerificationReviewer(ctx);
-    return await revokeProfessionalListingVerification(
+    const result = await revokeProfessionalListingVerification(
       ctx,
       args.professionalId,
       reviewer._id,
       args.reason,
     );
+    // Verification is owner-only, so the listing's owners are its requesters.
+    const reason = sanitizeVerificationMessage(args.reason, "reason");
+    await scheduleListingOwnersNotification(ctx, { kind: "professional", id: args.professionalId }, (listing) => ({
+      type: "verification_decision", decision: "revoked", listing, ...(reason ? { reason } : {}),
+    }), `verification-revoked/${args.professionalId}/${Date.now()}`);
+    return result;
   },
 });
 
@@ -995,11 +1041,17 @@ export const revokeCompanyVerification = mutation({
   }),
   handler: async (ctx, args) => {
     const reviewer = await requireVerificationReviewer(ctx);
-    return await revokeCompanyListingVerification(
+    const result = await revokeCompanyListingVerification(
       ctx,
       args.companyId,
       reviewer._id,
       args.reason,
     );
+    // Verification is owner-only, so the listing's owners are its requesters.
+    const reason = sanitizeVerificationMessage(args.reason, "reason");
+    await scheduleListingOwnersNotification(ctx, { kind: "company", id: args.companyId }, (listing) => ({
+      type: "verification_decision", decision: "revoked", listing, ...(reason ? { reason } : {}),
+    }), `verification-revoked/${args.companyId}/${Date.now()}`);
+    return result;
   },
 });

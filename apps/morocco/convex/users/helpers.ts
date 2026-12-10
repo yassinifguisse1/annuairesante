@@ -106,14 +106,64 @@ export async function requireActiveCountryUser(
     });
   }
 
+  assertCountryUserActive(countryUser);
+
+  return countryUser;
+}
+
+/**
+ * Rejects a Country User that is not active. A suspended account gets the
+ * distinct `ACCOUNT_SUSPENDED` code so the frontend can show its own screen.
+ */
+export function assertCountryUserActive(countryUser: Doc<"countryUsers">): void {
+  if (countryUser.status === "suspended") {
+    throw new ConvexError({
+      code: "ACCOUNT_SUSPENDED",
+      message: "This account is suspended.",
+    });
+  }
+
   if (countryUser.status !== "active") {
     throw new ConvexError({
       code: "COUNTRY_USER_INACTIVE",
       message: "Access to the Morocco application is disabled.",
     });
   }
+}
 
-  return countryUser;
+/**
+ * For public write paths that also accept anonymous visitors: a signed-in
+ * session that belongs to a suspended account is refused instead of being
+ * treated as anonymous.
+ */
+export async function rejectSuspendedSession(ctx: DatabaseCtx): Promise<void> {
+  const identity = await ctx.auth.getUserIdentity();
+  if (identity === null) return;
+  const authUserId = await getAuthUserId(ctx);
+  if (authUserId === null) return;
+  const countryUser = await findCountryUserForAuthenticatedUser(ctx, {
+    authSubject: buildConvexAuthSubject(identity.issuer, authUserId),
+    authUserId,
+  });
+  if (countryUser !== null && countryUser.status !== "active") {
+    assertCountryUserActive(countryUser);
+  }
+  if (countryUser === null) {
+    const authUser = await ctx.db.get("users", authUserId);
+    if (authUser?.email !== undefined && authUser.emailVerificationTime !== undefined) {
+      const suspended = await findSuspendedCountryUserByEmail(ctx, authUser.email);
+      if (suspended !== null) assertCountryUserActive(suspended);
+    }
+  }
+}
+
+/** A suspended Country User holding this email, used across sign-in methods. */
+export async function findSuspendedCountryUserByEmail(ctx: DatabaseCtx, email: string) {
+  const sameEmail = await ctx.db
+    .query("countryUsers")
+    .withIndex("by_email", (q) => q.eq("email", email.trim().toLocaleLowerCase("en-US")))
+    .take(10);
+  return sameEmail.find((other) => other.status === "suspended") ?? null;
 }
 
 // Compatibility aliases for existing Morocco functions. New authorization

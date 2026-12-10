@@ -1,11 +1,14 @@
 "use client";
 
-import { useMutation } from "convex/react";
+import { isValidSlug } from "@annuaire-sante/seo/slug";
+import type { FunctionReturnType } from "convex/server";
+import { useMutation, useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { OnboardingSkeleton } from "@/components/loading/account-skeletons";
+import { ManagedListingContact } from "@/components/workspace/managed-listing-contact";
 import { RequireAuth } from "@/components/workspace/require-auth";
 import {
   cardClassName,
@@ -14,9 +17,15 @@ import {
   secondaryButtonClassName,
 } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
-import { suggestProviderSlug } from "@/domain/provider-slug";
+import { containsArabicScript } from "@/domain/arabic-transliteration";
+import {
+  finalizeSlugInput,
+  normalizeSlugInput,
+  suggestProviderSlug,
+} from "@/domain/provider-slug";
 import { Link, useRouter } from "@/i18n/navigation";
 import { isSupportedLocale } from "@/i18n/locales";
+import { claimListingHref } from "@/lib/claim-links";
 import {
   getConvexErrorSuggestion,
   providerErrorMessageKey,
@@ -110,6 +119,17 @@ function OnboardingContent() {
   return <CreateActivityForm kind={kind} onBack={() => setKind(null)} />;
 }
 
+const SLUG_CHECK_DELAY_MS = 400;
+
+function useDebouncedValue<Value>(value: Value, delay: number): Value {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), delay);
+    return () => window.clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
+
 function CreateActivityForm({
   kind,
   onBack,
@@ -118,6 +138,7 @@ function CreateActivityForm({
   onBack: () => void;
 }) {
   const t = useTranslations("provider");
+  const flow = useTranslations("claimFlow");
   const router = useRouter();
   const localeValue = useLocale();
   const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
@@ -128,7 +149,7 @@ function CreateActivityForm({
     api.companies.selfService.createMyCompanyProfile,
   );
   const [displayName, setDisplayName] = useState("");
-  const [slug, setSlug] = useState("");
+  const [slugInput, setSlugInput] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [suggestion, setSuggestion] = useState<string | null>(null);
@@ -138,9 +159,69 @@ function CreateActivityForm({
     () => suggestProviderSlug(displayName),
     [displayName],
   );
-  const slugValue = slugTouched ? slug : suggested;
+  // Server-side validation stays authoritative; this only shapes the input.
+  const slugValue = slugTouched ? finalizeSlugInput(slugInput) : suggested;
+  const slugValid = isValidSlug(slugValue);
+  const trimmedName = displayName.trim();
+
+  const checkInput = useMemo(
+    () => ({ displayName: trimmedName, slug: slugValue }),
+    [trimmedName, slugValue],
+  );
+  const debounced = useDebouncedValue(checkInput, SLUG_CHECK_DELAY_MS);
+  const settled =
+    debounced.displayName === checkInput.displayName &&
+    debounced.slug === checkInput.slug;
+  const debouncedSlugValid = isValidSlug(debounced.slug);
+
+  // The suggest queries throw on an invalid slug, so they only run on a valid one.
+  const professionalAvailability = useQuery(
+    api.professionals.selfService.suggestMyProfessionalSlug,
+    kind === "professional" && debouncedSlugValid
+      ? { displayName: debounced.displayName, slug: debounced.slug }
+      : "skip",
+  );
+  const companyAvailability = useQuery(
+    api.companies.selfService.suggestMyCompanySlug,
+    kind === "company" && debouncedSlugValid
+      ? { displayName: debounced.displayName, slug: debounced.slug }
+      : "skip",
+  );
+  const availabilityResult =
+    kind === "professional" ? professionalAvailability : companyAvailability;
+  const availability =
+    settled && availabilityResult?.slug === slugValue
+      ? availabilityResult
+      : undefined;
+  const existing = useQuery(
+    api.providers.onboardingLookup.findExistingListingForOnboarding,
+    debounced.displayName.length >= 2
+      ? {
+          type: kind,
+          displayName: debounced.displayName,
+          ...(debouncedSlugValid ? { slug: debounced.slug } : {}),
+        }
+      : "skip",
+  );
+
+  const disabledReason =
+    trimmedName.length === 0
+      ? flow("disabledNeedName")
+      : !slugValid
+        ? flow("disabledNeedSlug")
+        : availability?.available === false
+          ? flow("disabledSlugTaken")
+          : null;
+
+  function applySlug(next: string) {
+    setSlugTouched(true);
+    setSlugInput(next);
+    setError(null);
+    setSuggestion(null);
+  }
 
   async function handleSubmit() {
+    if (disabledReason !== null) return;
     setError(null);
     setSuggestion(null);
     setSubmitting(true);
@@ -166,6 +247,9 @@ function CreateActivityForm({
       setSubmitting(false);
     }
   }
+
+  const disabledReasonId = "onboarding-create-disabled-reason";
+  const slugStatusId = "onboarding-slug-status";
 
   return (
     <div className="mx-auto grid w-full max-w-[34rem] gap-5">
@@ -198,51 +282,107 @@ function CreateActivityForm({
             </span>
             <input
               className={fieldClassName}
+              dir="auto"
               onChange={(event) => setDisplayName(event.target.value)}
               required
               value={displayName}
             />
           </label>
-          <label className="grid gap-1.5">
-            <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
-              {t("slug")}
-            </span>
-            <input
-              className={fieldClassName}
-              dir="ltr"
-              onChange={(event) => {
-                setSlugTouched(true);
-                setSlug(event.target.value);
-              }}
-              required
-              value={slugValue}
-            />
-            <span className="text-xs leading-5 text-[#6b8185]">
-              {t("slugHint", { locale })}
-            </span>
-          </label>
+          {existing && settled ? (
+            <ExistingListingNotice kind={kind} result={existing} />
+          ) : null}
+          <div className="grid gap-1.5">
+            <label className="grid gap-1.5">
+              <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
+                {t("slug")}
+              </span>
+              <input
+                aria-describedby={slugStatusId}
+                autoCapitalize="none"
+                autoComplete="off"
+                className={fieldClassName}
+                dir="ltr"
+                onBlur={() => {
+                  if (slugTouched) setSlugInput(finalizeSlugInput(slugInput));
+                }}
+                onChange={(event) => {
+                  setSlugTouched(true);
+                  setSlugInput(normalizeSlugInput(event.target.value));
+                }}
+                required
+                spellCheck={false}
+                value={slugTouched ? slugInput : suggested}
+              />
+            </label>
+            <div
+              aria-live="polite"
+              className="grid gap-1 text-xs leading-5"
+              id={slugStatusId}
+            >
+              {slugValid && !settled ? (
+                <span className="text-[#6b8185]">{flow("slugChecking")}</span>
+              ) : availability?.available === true ? (
+                <span className="font-semibold text-[#126044]">
+                  {flow("slugAvailable")}
+                </span>
+              ) : availability?.available === false ? (
+                <span className="flex flex-wrap items-center gap-2 font-semibold text-[#9b2c2c]">
+                  {flow("slugTaken")}
+                  <SlugSuggestionButton
+                    label={flow("useSuggestion", { slug: availability.suggestion })}
+                    onClick={() => applySlug(availability.suggestion)}
+                  />
+                </span>
+              ) : null}
+              {!slugTouched && suggested && containsArabicScript(displayName) ? (
+                <span className="text-[#784910]">{flow("slugFromArabic")}</span>
+              ) : null}
+              {slugTouched && suggested && suggested !== slugValue ? (
+                <span>
+                  <SlugSuggestionButton
+                    label={flow("useSuggestion", { slug: suggested })}
+                    onClick={() => applySlug(suggested)}
+                  />
+                </span>
+              ) : null}
+              <span className="text-[#6b8185]">{flow("slugFormatHint")}</span>
+              <span className="text-[#6b8185]">
+                {t("slugHint", { locale })}
+              </span>
+            </div>
+          </div>
           {error ? (
-            <p
-              className="rounded-xl bg-[#fff5f5] px-3 py-3 text-sm font-semibold text-[#9b2c2c]"
+            <div
+              className="grid gap-2 rounded-xl bg-[#fff5f5] px-3 py-3 text-sm font-semibold text-[#9b2c2c]"
               role="alert"
             >
-              {error}
-              {suggestion
-                ? ` ${t("slugSuggestion", { slug: suggestion })}`
-                : ""}
-            </p>
+              <span>{error}</span>
+              {suggestion ? (
+                <span>
+                  <SlugSuggestionButton
+                    label={flow("useSuggestion", { slug: suggestion })}
+                    onClick={() => applySlug(suggestion)}
+                  />
+                </span>
+              ) : null}
+            </div>
           ) : null}
           <button
+            aria-describedby={disabledReason ? disabledReasonId : undefined}
             className={primaryButtonClassName}
-            disabled={
-              submitting ||
-              displayName.trim().length === 0 ||
-              slugValue.length === 0
-            }
+            disabled={submitting || disabledReason !== null}
             type="submit"
           >
             {submitting ? t("saving") : t("create")}
           </button>
+          {disabledReason ? (
+            <p
+              className="-mt-2 text-xs leading-5 text-[#567176]"
+              id={disabledReasonId}
+            >
+              {disabledReason}
+            </p>
+          ) : null}
           <button
             className={secondaryButtonClassName}
             onClick={onBack}
@@ -253,5 +393,96 @@ function CreateActivityForm({
         </form>
       </div>
     </div>
+  );
+}
+
+function SlugSuggestionButton({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      className="inline-flex min-h-8 items-center rounded-full border border-[#087f7840] bg-white px-3 text-xs font-bold text-[#09645f] hover:bg-[#edf9f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78]"
+      dir="ltr"
+      onClick={onClick}
+      type="button"
+    >
+      {label}
+    </button>
+  );
+}
+
+type ExistingListingResult = FunctionReturnType<
+  typeof api.providers.onboardingLookup.findExistingListingForOnboarding
+>;
+
+/** "This listing exists, claim it" instead of creating a duplicate (S3, S3c). */
+function ExistingListingNotice({
+  kind,
+  result,
+}: {
+  kind: OnboardingType;
+  result: ExistingListingResult;
+}) {
+  const t = useTranslations("provider");
+  const flow = useTranslations("claimFlow");
+  if (result.matches.length === 0 && !result.unpublishedMatch) return null;
+
+  return (
+    <section
+      aria-labelledby="onboarding-existing-title"
+      className="grid gap-3 rounded-xl border border-[#ead1ac] bg-[#fff8ec] px-4 py-4 text-sm leading-6 text-[#5c3b0d]"
+      data-testid="onboarding-existing-listing"
+      role="status"
+    >
+      <h2 className="font-semibold text-[#3f2808]" id="onboarding-existing-title">
+        {flow("existsTitle")}
+      </h2>
+      {result.matches.map((match) => (
+        <div className="grid gap-2" key={match.slug}>
+          {match.managedByYou ? (
+            <>
+              <p dir="auto">{flow("existsManagedByYou", { name: match.displayName })}</p>
+              <Link
+                className={`${secondaryButtonClassName} w-fit`}
+                href={
+                  kind === "professional"
+                    ? pathnames.workspaceProfessional(match.slug)
+                    : pathnames.workspaceCompany(match.slug)
+                }
+              >
+                {flow("openListing")}
+              </Link>
+            </>
+          ) : match.claimable ? (
+            <>
+              <p dir="auto">{flow("existsClaimable", { name: match.displayName })}</p>
+              <Link
+                className={`${primaryButtonClassName} w-fit`}
+                href={claimListingHref(kind, match.slug)}
+              >
+                {flow("claimThis", { name: match.displayName })}
+              </Link>
+              <p className="text-xs leading-5 text-[#784910]">
+                {t("claimExistingHelp")}
+              </p>
+            </>
+          ) : (
+            <>
+              <p dir="auto">{flow("existsManaged", { name: match.displayName })}</p>
+              <ManagedListingContact
+                name={match.displayName}
+                slug={match.slug}
+                variant="block"
+              />
+            </>
+          )}
+        </div>
+      ))}
+      {result.unpublishedMatch ? <p>{flow("draftExists")}</p> : null}
+    </section>
   );
 }

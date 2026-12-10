@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowUpRight, CalendarDays, Mail, MessageSquare, Phone, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarDays, Mail, MessageCircle, MessageSquare, Phone, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ComponentType, ReactNode } from "react";
 
@@ -10,6 +10,7 @@ import { CompanyLeadAssignment, LeadAssigneeName } from "@/components/workspace/
 import { LeadActivityTimeline } from "@/components/workspace/leads/lead-activity-timeline";
 import { LeadFollowUps } from "@/components/workspace/leads/lead-follow-ups";
 import { LeadNotes } from "@/components/workspace/leads/lead-notes";
+import { LeadSpamBadge, LeadSpamControl } from "@/components/workspace/leads/lead-spam-control";
 import { LeadStatusControl } from "@/components/workspace/leads/lead-status-control";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
 import { countryConfig } from "@/config/country";
@@ -17,6 +18,7 @@ import type { LeadDto, LeadProviderRef } from "@/convex/leads/validators";
 import { leadSourceLabelKey } from "@/domain/lead-display";
 import { formatDate } from "@/i18n/format";
 import { Link } from "@/i18n/navigation";
+import { whatsappLink } from "@/lib/phone";
 
 export function LeadDetailView({
   backHref,
@@ -50,6 +52,8 @@ export function LeadDetailView({
   const phoneHref = lead.contactPhone && /^\+?[\d\s().-]+$/.test(lead.contactPhone) && /\d/.test(lead.contactPhone)
     ? `tel:${lead.contactPhone.replace(/[^\d+]/g, "")}`
     : undefined;
+  // Phones are stored in E.164, so a WhatsApp reply needs no reformatting (S10).
+  const whatsappHref = lead.contactPhone ? whatsappLink(lead.contactPhone) ?? undefined : undefined;
 
   return (
     <div className="@container/lead grid w-full min-w-0 gap-5 pb-10">
@@ -87,6 +91,7 @@ export function LeadDetailView({
                 <Badge className="border-[#cde0d6] bg-white/85 px-2.5 py-1.5 text-[#365e55]">
                   {t(leadSourceLabelKey(lead.source) as never)}
                 </Badge>
+                <LeadSpamBadge spam={lead.spam} />
               </div>
             </div>
           </div>
@@ -105,6 +110,7 @@ export function LeadDetailView({
               </p>
             </div>
           </LeadDetailCard>
+          <LeadSpamControl key={`spam-${lead.id}`} lead={lead} provider={provider} />
           <LeadFollowUps key={lead.id} leadId={lead.id} nextFollowUpId={lead.nextFollowUp?.id} provider={provider} />
           <LeadNotes key={lead.id} leadId={lead.id} provider={provider} />
         </div>
@@ -113,6 +119,9 @@ export function LeadDetailView({
             <dl className="grid gap-4">
               <DetailRow href={emailHref} icon={Mail} label={t("email")} value={lead.contactEmail} />
               <DetailRow href={phoneHref} icon={Phone} label={t("phone")} value={lead.contactPhone} />
+              {whatsappHref && (
+                <DetailRow external href={whatsappHref} icon={MessageCircle} label={t("whatsapp")} value={lead.contactPhone} />
+              )}
             </dl>
             {context.length > 0 && (
               <div className="mt-5 border-t border-[#e1eae5] pt-4">
@@ -161,7 +170,8 @@ function LeadDetailCard({ icon: Icon, title, children }: {
   );
 }
 
-function DetailRow({ href, icon: Icon, label, value }: {
+function DetailRow({ external = false, href, icon: Icon, label, value }: {
+  external?: boolean;
   href?: string | undefined;
   icon?: ComponentType<{ className: string; "aria-hidden": true }>;
   label: string;
@@ -180,7 +190,7 @@ function DetailRow({ href, icon: Icon, label, value }: {
       </dt>
       <dd className="mt-1 text-sm wrap-anywhere text-[#142d32]">
         {href ? (
-          <a className="rounded-sm font-semibold text-[#09645f] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78]" href={href}>
+          <a className="rounded-sm font-semibold text-[#09645f] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78]" href={href} {...(external ? { rel: "noopener noreferrer", target: "_blank" } : {})}>
             <bdi>{value}</bdi> <ArrowUpRight aria-hidden="true" className="inline size-3.5 align-text-bottom rtl:-scale-x-100" />
           </a>
         ) : <bdi>{value ?? t("noContactValue")}</bdi>}

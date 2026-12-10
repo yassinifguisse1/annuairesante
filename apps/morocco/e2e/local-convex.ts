@@ -34,3 +34,18 @@ export function runLocalConvex(args: string[], input?: string) {
 export function readLocalCountryUsers(): Array<{ _id: string; email: string; authSubject: string }> {
   return JSON.parse(runLocalConvex(["data", "countryUsers", "--format", "jsonArray"]));
 }
+
+/** Most recent development-outbox email sent to `to` (see EMAIL_DEV_OUTBOX). */
+export function readLatestEmail(to: string): { subject: string; text: string } | undefined {
+  const rows: Array<{ to: string; subject: string; text: string }> = JSON.parse(
+    runLocalConvex(["data", "devEmailOutbox", "--format", "jsonArray", "--limit", "200", "--order", "desc"]),
+  );
+  return rows.find((row) => row.to === to);
+}
+
+/** The code from the most recent sign-in, confirmation or reset email. */
+export function readLatestEmailCode(to: string): string {
+  const code = readLatestEmail(to)?.text.split("\n")[2];
+  if (!code || !/^[A-F0-9]{10}$/.test(code)) throw new Error(`No email code was sent to ${to}.`);
+  return code;
+}

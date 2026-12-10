@@ -2,8 +2,8 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { findCompanyMembership, hasCompanyCrmRole } from "../companies/helpers";
-import { findMembership } from "../professionals/helpers";
+import { findActingCompanyMembership, hasCompanyCrmRole } from "../companies/helpers";
+import { findActingMembership } from "../professionals/helpers";
 import { requireActiveCountryUser } from "../users/helpers";
 import type { CompanyLeadAssignmentScope, LeadProviderRef } from "./validators";
 
@@ -36,17 +36,17 @@ export type ProfessionalLeadAccess = {
 
 /**
  * Authorize the caller for a Professional's leads via an ACTIVE owner/manager
- * membership only. Global Admin capability never grants Provider CRM access, so
- * a Professional owner who is also an Admin is still authorized through their
- * membership (never demoted by Admin state), and an Admin without a membership
- * is denied. Existence of the Professional is never revealed to a non-member.
+ * membership only. Global Admin capability never grants Provider CRM access,
+ * and an account with administrative access never acts through a membership
+ * (account separation), so an Admin is denied even if a membership recorded
+ * before separation remains. Existence of the Professional is never revealed to a non-member.
  */
 export async function requireProfessionalLeadAccess(
   ctx: DatabaseCtx,
   professionalId: Id<"professionals">,
 ): Promise<ProfessionalLeadAccess> {
   const countryUser = await requireActiveCountryUser(ctx);
-  const membership = await findMembership(ctx, professionalId, countryUser._id);
+  const membership = await findActingMembership(ctx, professionalId, countryUser._id);
   if (
     membership === null ||
     membership.status !== "active" ||
@@ -76,7 +76,7 @@ export async function requireCompanyLeadAccess(
   managersOnly = false,
 ): Promise<CompanyLeadAccess> {
   const countryUser = await requireActiveCountryUser(ctx);
-  const membership = await findCompanyMembership(
+  const membership = await findActingCompanyMembership(
     ctx,
     companyId,
     countryUser._id,
@@ -159,6 +159,24 @@ export async function requireProviderLead(
   }
   const access = await requireCompanyLeadAccess(ctx, provider.id);
   return { countryUser: access.countryUser, lead: await requireCompanyLead(ctx, access, leadId) };
+}
+
+/** Like `requireProviderLead`, and says whether the caller is an owner or manager. */
+export async function requireProviderLeadWithRole(
+  ctx: DatabaseCtx,
+  provider: LeadProviderRef,
+  leadId: Id<"leads">,
+) {
+  if (provider.kind === "professional") {
+    const { countryUser } = await requireProfessionalLeadAccess(ctx, provider.id);
+    return { countryUser, lead: await requireProfessionalLead(ctx, provider.id, leadId), isManager: true };
+  }
+  const access = await requireCompanyLeadAccess(ctx, provider.id);
+  return {
+    countryUser: access.countryUser,
+    lead: await requireCompanyLead(ctx, access, leadId),
+    isManager: access.canAssign,
+  };
 }
 
 export function assertLeadPageSize(paginationOpts: { numItems: number }) {

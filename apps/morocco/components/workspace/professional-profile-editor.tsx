@@ -13,7 +13,7 @@ import {
   ProfessionalServicesSettings,
 } from "@/components/workspace/professional-settings-tables";
 import { PracticalDetailsSettings } from "@/components/workspace/practical-details-settings";
-import { ProviderProfileNavigation } from "@/components/workspace/provider-profile-navigation";
+import { ProviderProfileNavigation, type ProviderSectionHref } from "@/components/workspace/provider-profile-navigation";
 import { ProviderProfileForm } from "@/components/workspace/provider-profile-form";
 import { api } from "@/convex/_generated/api";
 import type { ProviderEditorSection } from "@/domain/account-navigation";
@@ -23,10 +23,14 @@ export function ProfessionalProfileEditor({
   workspace,
   locale,
   section,
+  sections,
+  getSectionHref,
 }: {
   workspace: ProfessionalWorkspace;
   locale: AppLocale;
   section: ProviderEditorSection<"professional">;
+  sections?: readonly ProviderEditorSection<"professional">[];
+  getSectionHref?: ProviderSectionHref;
 }) {
   return (
     <div className="grid min-w-0 gap-4">
@@ -34,6 +38,8 @@ export function ProfessionalProfileEditor({
         section={section}
         slug={workspace.managed.slug}
         type="professional"
+        {...(sections ? { sections } : {})}
+        {...(getSectionHref ? { getSectionHref } : {})}
       />
       {section === "profile" ? <ProfileForm workspace={workspace} /> : null}
       {section === "practical" ? (

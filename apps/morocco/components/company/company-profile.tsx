@@ -20,6 +20,8 @@ import {
 import { getTranslations } from "next-intl/server";
 
 import { CompanyVerifiedBadge } from "@/components/company/company-verified-badge";
+import { ListingRequestLink } from "@/components/listing-requests/listing-request-link";
+import { ClaimListingCta } from "@/components/public-profile/claim-listing-cta";
 import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
 import { OpeningHoursCard } from "@/components/public-profile/opening-hours-card";
 import {
@@ -100,7 +102,9 @@ export async function CompanyProfile({
   ].filter((value): value is string => value !== null);
   const serviceNames = [
     equipment.some((item) => item.offersDelivery) ? t("delivery") : null,
-    equipment.some((item) => item.offersInstallation) ? t("installation") : null,
+    equipment.some((item) => item.offersInstallation)
+      ? t("installation")
+      : null,
     equipment.some((item) => item.offersMaintenance) ? t("maintenance") : null,
   ].filter((value): value is string => value !== null);
 
@@ -239,17 +243,19 @@ export async function CompanyProfile({
                       icon: ScrollText,
                       label: registration("rcNumber"),
                       value: company.registration.rcNumber ? (
-                  <>
-                    <span className="tabular-nums" dir="ltr">
-                      {company.registration.rcNumber}
-                    </span>
-                    <span className="mt-0.5 block text-xs font-normal text-[#6b8185]">
-                      {registration(
-                        company.verified ? "verifiedNote" : "declaredNote",
-                      )}
-                    </span>
-                  </>
-                ) : null,
+                        <>
+                          <span className="tabular-nums" dir="ltr">
+                            {company.registration.rcNumber}
+                          </span>
+                          <span className="mt-0.5 block text-xs font-normal text-[#6b8185]">
+                            {registration(
+                              company.verified
+                                ? "verifiedNote"
+                                : "declaredNote",
+                            )}
+                          </span>
+                        </>
+                      ) : null,
                     },
                   ]
                 : []),
@@ -286,7 +292,11 @@ export async function CompanyProfile({
           />
 
           {company.description ? (
-            <ProfileSection icon={Building2} id="company-about" title={t("about")}>
+            <ProfileSection
+              icon={Building2}
+              id="company-about"
+              title={t("about")}
+            >
               <p className="max-w-[70ch] whitespace-pre-line text-[0.98rem] leading-7 text-[#29464b] [overflow-wrap:anywhere]">
                 {company.description}
               </p>
@@ -327,10 +337,16 @@ export async function CompanyProfile({
               {saleCount > 0 || rentalCount > 0 ? (
                 <p className="m-0 mb-4 flex flex-wrap gap-2">
                   {saleCount > 0 ? (
-                    <OfferBadge kind="sale" label={t("saleCount", { count: saleCount })} />
+                    <OfferBadge
+                      kind="sale"
+                      label={t("saleCount", { count: saleCount })}
+                    />
                   ) : null}
                   {rentalCount > 0 ? (
-                    <OfferBadge kind="rental" label={t("rentalCount", { count: rentalCount })} />
+                    <OfferBadge
+                      kind="rental"
+                      label={t("rentalCount", { count: rentalCount })}
+                    />
                   ) : null}
                 </p>
               ) : null}
@@ -348,7 +364,11 @@ export async function CompanyProfile({
                     >
                       <div className="flex min-w-0 items-start gap-3">
                         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-[#087f78] shadow-[0_0_0_1px_rgba(20,45,50,0.06)]">
-                          <Package aria-hidden="true" size={18} strokeWidth={1.75} />
+                          <Package
+                            aria-hidden="true"
+                            size={18}
+                            strokeWidth={1.75}
+                          />
                         </span>
                         <p className="m-0 min-w-0 pt-2 font-semibold leading-6 text-[#171d1f] [overflow-wrap:anywhere]">
                           {item.name}
@@ -356,15 +376,27 @@ export async function CompanyProfile({
                       </div>
                       {item.offersSale || item.offersRental ? (
                         <div className="flex flex-wrap gap-1.5">
-                          {item.offersSale ? <OfferBadge kind="sale" label={t("sale")} /> : null}
-                          {item.offersRental ? <OfferBadge kind="rental" label={t("rental")} /> : null}
+                          {item.offersSale ? (
+                            <OfferBadge kind="sale" label={t("sale")} />
+                          ) : null}
+                          {item.offersRental ? (
+                            <OfferBadge kind="rental" label={t("rental")} />
+                          ) : null}
                         </div>
                       ) : null}
                       {services.length > 0 ? (
                         <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-[0.82rem] text-[#3b5559]">
                           {services.map((service) => (
-                            <li className="flex items-center gap-1" key={service}>
-                              <CircleCheck aria-hidden="true" className="text-[#087f78]" size={14} strokeWidth={2} />
+                            <li
+                              className="flex items-center gap-1"
+                              key={service}
+                            >
+                              <CircleCheck
+                                aria-hidden="true"
+                                className="text-[#087f78]"
+                                size={14}
+                                strokeWidth={2}
+                              />
                               {service}
                             </li>
                           ))}
@@ -428,7 +460,9 @@ export async function CompanyProfile({
                         <span className="block font-semibold text-[#171d1f] [overflow-wrap:anywhere]">
                           {affiliation.displayName}
                         </span>
-                        {affiliation.branches.some((branch) => branch.branchLabel) ? (
+                        {affiliation.branches.some(
+                          (branch) => branch.branchLabel,
+                        ) ? (
                           <span className="mt-0.5 block text-xs text-[#567176]">
                             {affiliation.branches
                               .flatMap((branch) =>
@@ -444,15 +478,27 @@ export async function CompanyProfile({
               </ul>
             </ProfileSection>
           ) : null}
-          <LeadContactForm slug={company.slug} targetType="company" />
+          <LeadContactForm
+            contactLabels={contactLabels}
+            contacts={contacts}
+            slug={company.slug}
+            targetType="company"
+          />
+          <ClaimListingCta kind="company" slug={company.slug} />
+          <ListingRequestLink kind="company" slug={company.slug} />
         </div>
 
-        <aside aria-label={t("contact")} className="grid min-w-0 gap-5 min-[1024px]:sticky min-[1024px]:top-24">
+        <aside
+          aria-label={t("contact")}
+          className="grid min-w-0 gap-5 min-[1024px]:sticky min-[1024px]:top-24"
+        >
           <ProfileContactCard
             contacts={contacts}
             copy={{
               title: t("contactTitle"),
-              description: t("contactDescription", { name: company.displayName }),
+              description: t("contactDescription", {
+                name: company.displayName,
+              }),
               missing: (channels) => t("contactMissing", { channels }),
               requestLabel: t("sendRequest"),
               labels: contactLabels,
@@ -486,7 +532,13 @@ export async function CompanyProfile({
 }
 
 /** Sale and rental get distinct colors and icons so they read at a glance. */
-function OfferBadge({ kind, label }: { kind: "sale" | "rental"; label: string }) {
+function OfferBadge({
+  kind,
+  label,
+}: {
+  kind: "sale" | "rental";
+  label: string;
+}) {
   const Icon = kind === "sale" ? ShoppingBag : CalendarClock;
   return (
     <span

@@ -27,6 +27,8 @@ export const delegableAdministrativePermissionKeyValidator = v.union(
   v.literal("companies.members.manage"),
   v.literal("affiliations.manage"),
   v.literal("claims.manage"),
+  v.literal("privacy.requests.manage"),
+  v.literal("accounts.suspend"),
 );
 
 export const adminTeamAccessValidator = v.object({

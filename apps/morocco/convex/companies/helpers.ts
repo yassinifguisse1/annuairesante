@@ -3,6 +3,7 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { hasAdministrativeAccess } from "../authorization/accountSeparation";
 import { hasPermission, requirePermission } from "../authorization/helpers";
 import {
   requireCity,
@@ -163,6 +164,51 @@ export async function findCompanyMembership(
     .unique();
 }
 
+/**
+ * The membership through which a Country User may act on a Company. An account
+ * with effective administrative access never acts through a membership, even
+ * one recorded before account separation was enforced, so an active membership
+ * of such an account resolves to null here.
+ */
+export async function findActingCompanyMembership(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+  countryUserId: Id<"countryUsers">,
+) {
+  const membership = await findCompanyMembership(ctx, companyId, countryUserId);
+  if (membership?.status !== "active") return membership;
+  return (await hasAdministrativeAccess(ctx, countryUserId)) ? null : membership;
+}
+
+/**
+ * Memberships that occupy a Company Team seat: active and suspended. A removed
+ * (archived) membership is kept so Lead assignment history stays resolvable,
+ * but it no longer counts toward the team limit or blocks a new invitation.
+ */
+export async function listCurrentCompanyMembers(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+) {
+  const [active, suspended] = await Promise.all(
+    (["active", "suspended"] as const).map((status) =>
+      ctx.db
+        .query("companyMembers")
+        .withIndex("by_company_and_status", (index) =>
+          index.eq("companyId", companyId).eq("status", status),
+        )
+        .take(MAXIMUM_COMPANY_MEMBERS + 1),
+    ),
+  );
+  const rows = [...(active ?? []), ...(suspended ?? [])];
+  if (rows.length > MAXIMUM_COMPANY_MEMBERS) {
+    companyError(
+      "COMPANY_MEMBER_LIMIT",
+      "This Company has too many memberships.",
+    );
+  }
+  return rows;
+}
+
 export function hasCompanyCrmRole(role: CompanyMemberRole): boolean {
   return role === "owner" || role === "manager" || role === "sales";
 }
@@ -195,7 +241,7 @@ export async function requireCompanyMember(
   companyId: Id<"companies">,
 ) {
   const countryUser = await requireActiveCountryUser(ctx);
-  const membership = await findCompanyMembership(
+  const membership = await findActingCompanyMembership(
     ctx,
     companyId,
     countryUser._id,
@@ -233,7 +279,7 @@ export async function requireCompanyManageAccess(
     return { company, countryUser, via: "admin" as const, membership: null };
   }
 
-  const membership = await findCompanyMembership(
+  const membership = await findActingCompanyMembership(
     ctx,
     companyId,
     countryUser._id,

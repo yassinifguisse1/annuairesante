@@ -59,6 +59,10 @@ export function createRoutes(locale: string = countryConfig.defaultLocale) {
     guidesHub: () => localePath(locale, pathnames.guidesHub),
     guide: (slug: string) => localePath(locale, pathnames.guide(slug)),
     author: (slug: string) => localePath(locale, pathnames.author(slug)),
+    legalNotice: () => localePath(locale, pathnames.legalNotice),
+    privacyNotice: () => localePath(locale, pathnames.privacyNotice),
+    termsOfUse: () => localePath(locale, pathnames.termsOfUse),
+    cookiePolicy: () => localePath(locale, pathnames.cookiePolicy),
     search: ((query?: RouteQuery) => {
       const path = localePath(locale, pathnames.search);
       return query ? withQuery(path, query) : path;

@@ -37,7 +37,8 @@ describe("Lead inbox display model", () => {
     assert.equal(resolveLeadStatusFilter("won"), "won");
     assert.equal(resolveLeadStatusFilter(["contacted", "lost"]), "contacted");
     assert.equal(resolveLeadStatusFilter("forged"), "all");
-    assert.deepEqual(LEAD_STATUS_FILTERS, ["all", ...LEAD_STATUS_KEYS]);
+    assert.deepEqual(LEAD_STATUS_FILTERS, ["all", ...LEAD_STATUS_KEYS, "spam"]);
+    assert.equal(resolveLeadStatusFilter("spam"), "spam");
   });
 
   it("preserves only safe stage and view selections for list and detail links", () => {

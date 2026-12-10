@@ -144,7 +144,9 @@ describe("private query subscriptions during auth transitions", () => {
       { hasAdminAccess: false },
     ];
     expect(renderAccountWorkspace()).toContain("private workspace");
+    // The fourth subscription is the pending-items notice (S2).
     expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual([
+      {},
       {},
       {},
       {},
@@ -171,7 +173,7 @@ describe("private query subscriptions during auth transitions", () => {
     state.useQuery.mockClear();
     renderAdminSidebar();
     renderAddActivityLink();
-    expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip"]);
+    expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip", "skip"]);
   });
 
   it.each([
@@ -222,10 +224,12 @@ describe("private query subscriptions during auth transitions", () => {
   });
 
   it("hides the add-activity action from administrators only", () => {
-    state.queryResults = [{ hasAdminAccess: true }];
+    state.queryResults = [{ status: "active" }, { hasAdminAccess: true }];
     expect(renderAddActivityLink()).toBe("");
-    state.queryResults = [{ hasAdminAccess: false }];
+    state.queryResults = [{ status: "active" }, { hasAdminAccess: false }];
     expect(renderAddActivityLink()).toContain('href="/espace/onboarding"');
+    state.queryResults = [{ status: "suspended" }];
+    expect(renderAddActivityLink()).toBe("");
   });
 
   it.each([

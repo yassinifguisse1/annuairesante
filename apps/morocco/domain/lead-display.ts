@@ -29,8 +29,11 @@ export const LEAD_SOURCE_KEYS = [
 ] as const;
 export type LeadSourceKey = (typeof LEAD_SOURCE_KEYS)[number];
 
-/** Filter values for the status filter: every status plus "all". */
-export const LEAD_STATUS_FILTERS = ["all", ...LEAD_STATUS_KEYS] as const;
+/**
+ * Filter values for the status filter: every status plus "all", and "spam" for
+ * Leads the Provider hid as spam (left out of every other filter and count).
+ */
+export const LEAD_STATUS_FILTERS = ["all", ...LEAD_STATUS_KEYS, "spam"] as const;
 export type LeadStatusFilter = (typeof LEAD_STATUS_FILTERS)[number];
 
 export function isLeadStatusFilter(value: string): value is LeadStatusFilter {
@@ -77,7 +80,8 @@ export function resolveLeadRouteSelection(
   return {
     ...(scopeValue !== undefined && isLeadAssignmentScope(scopeValue) ? { assignmentScope: scopeValue } : {}),
     statusFilter: resolveLeadStatusFilter(status),
-    view: viewValue === "pipeline" ? "pipeline" : "inbox",
+    // Spam Leads have no pipeline stage: the spam filter always uses the inbox.
+    view: viewValue === "pipeline" && resolveLeadStatusFilter(status) !== "spam" ? "pipeline" : "inbox",
   };
 }
 

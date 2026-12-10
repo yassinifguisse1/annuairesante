@@ -13,7 +13,7 @@ import {
   type CompanyWorkspace,
 } from "@/components/workspace/company-settings-tables";
 import { PracticalDetailsSettings } from "@/components/workspace/practical-details-settings";
-import { ProviderProfileNavigation } from "@/components/workspace/provider-profile-navigation";
+import { ProviderProfileNavigation, type ProviderSectionHref } from "@/components/workspace/provider-profile-navigation";
 import { ProviderProfileForm } from "@/components/workspace/provider-profile-form";
 import { api } from "@/convex/_generated/api";
 import type { ProviderEditorSection } from "@/domain/account-navigation";
@@ -23,10 +23,14 @@ export function CompanyProfileEditor({
   workspace,
   locale,
   section,
+  sections,
+  getSectionHref,
 }: {
   workspace: CompanyWorkspace;
   locale: AppLocale;
   section: ProviderEditorSection<"company">;
+  sections?: readonly ProviderEditorSection<"company">[];
+  getSectionHref?: ProviderSectionHref;
 }) {
   return (
     <div className="grid min-w-0 gap-4">
@@ -34,6 +38,8 @@ export function CompanyProfileEditor({
         section={section}
         slug={workspace.managed.slug}
         type="company"
+        {...(sections ? { sections } : {})}
+        {...(getSectionHref ? { getSectionHref } : {})}
       />
       {section === "profile" ? <ProfileForm workspace={workspace} /> : null}
       {section === "practical" ? (

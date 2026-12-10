@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import { mutation } from "../listingQuality/trackedMutation";
+import { withPrimaryCompanyCategoryGuard } from "../verification/identityEdit";
 import {
   MAXIMUM_COMPANY_CATEGORIES,
   MAXIMUM_COMPANY_SERVICES,
@@ -20,66 +21,68 @@ export const assignCompanyCategory = mutation({
   },
   returns: v.id("companyCategoryLinks"),
   handler: async (ctx, args) => {
-    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
-    assertCompanyMutable(company);
-    await requireActiveCompanyCategory(ctx, args.companyCategoryId);
-    const existing = await ctx.db
-      .query("companyCategoryLinks")
-      .withIndex("by_company_and_category", (index) =>
-        index
-          .eq("companyId", args.companyId)
-          .eq("companyCategoryId", args.companyCategoryId),
-      )
-      .unique();
-    const now = Date.now();
-    if (existing !== null) {
-      if (existing.status === "active") {
+    const { company, countryUser } = await requireCompanyManageAccess(ctx, args.companyId);
+    return await withPrimaryCompanyCategoryGuard(ctx, args.companyId, countryUser._id, async () => {
+      assertCompanyMutable(company);
+      await requireActiveCompanyCategory(ctx, args.companyCategoryId);
+      const existing = await ctx.db
+        .query("companyCategoryLinks")
+        .withIndex("by_company_and_category", (index) =>
+          index
+            .eq("companyId", args.companyId)
+            .eq("companyCategoryId", args.companyCategoryId),
+        )
+        .unique();
+      const now = Date.now();
+      if (existing !== null) {
+        if (existing.status === "active") {
+          companyError(
+            "DUPLICATE_COMPANY_CATEGORY",
+            "This Company Category is already assigned.",
+          );
+        }
+        const nextIsPrimary = args.isPrimary ?? existing.isPrimary;
+        await ctx.db.patch("companyCategoryLinks", existing._id, {
+          status: "active",
+          isPrimary: nextIsPrimary,
+          updatedAt: now,
+        });
+        if (nextIsPrimary) {
+          await clearOtherPrimaryCompanyCategories(
+            ctx,
+            args.companyId,
+            existing._id,
+          );
+        }
+        return existing._id;
+      }
+
+      const current = await ctx.db
+        .query("companyCategoryLinks")
+        .withIndex("by_company", (index) => index.eq("companyId", args.companyId))
+        .take(MAXIMUM_COMPANY_CATEGORIES + 1);
+      if (current.length >= MAXIMUM_COMPANY_CATEGORIES) {
         companyError(
-          "DUPLICATE_COMPANY_CATEGORY",
-          "This Company Category is already assigned.",
+          "COMPANY_CATEGORY_LIMIT",
+          "This Company has too many Category assignments.",
         );
       }
-      const nextIsPrimary = args.isPrimary ?? existing.isPrimary;
-      await ctx.db.patch("companyCategoryLinks", existing._id, {
+      const relationshipId = await ctx.db.insert("companyCategoryLinks", {
+        companyId: args.companyId,
+        companyCategoryId: args.companyCategoryId,
+        isPrimary: args.isPrimary ?? false,
         status: "active",
-        isPrimary: nextIsPrimary,
         updatedAt: now,
       });
-      if (nextIsPrimary) {
+      if (args.isPrimary) {
         await clearOtherPrimaryCompanyCategories(
           ctx,
           args.companyId,
-          existing._id,
+          relationshipId,
         );
       }
-      return existing._id;
-    }
-
-    const current = await ctx.db
-      .query("companyCategoryLinks")
-      .withIndex("by_company", (index) => index.eq("companyId", args.companyId))
-      .take(MAXIMUM_COMPANY_CATEGORIES + 1);
-    if (current.length >= MAXIMUM_COMPANY_CATEGORIES) {
-      companyError(
-        "COMPANY_CATEGORY_LIMIT",
-        "This Company has too many Category assignments.",
-      );
-    }
-    const relationshipId = await ctx.db.insert("companyCategoryLinks", {
-      companyId: args.companyId,
-      companyCategoryId: args.companyCategoryId,
-      isPrimary: args.isPrimary ?? false,
-      status: "active",
-      updatedAt: now,
+      return relationshipId;
     });
-    if (args.isPrimary) {
-      await clearOtherPrimaryCompanyCategories(
-        ctx,
-        args.companyId,
-        relationshipId,
-      );
-    }
-    return relationshipId;
   },
 });
 
@@ -93,67 +96,69 @@ export const updateCompanyCategoryAssignment = mutation({
   },
   returns: v.id("companyCategoryLinks"),
   handler: async (ctx, args) => {
-    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
-    assertCompanyMutable(company);
-    const assignment = await ctx.db.get(
-      "companyCategoryLinks",
-      args.assignmentId,
-    );
-    if (
-      assignment?.companyId !== args.companyId ||
-      assignment.status !== "active" ||
-      assignment.updatedAt !== args.expectedUpdatedAt
-    ) {
-      companyError(
-        "SETTINGS_ENTRY_CHANGED",
-        "This Category assignment has changed.",
+    const { company, countryUser } = await requireCompanyManageAccess(ctx, args.companyId);
+    return await withPrimaryCompanyCategoryGuard(ctx, args.companyId, countryUser._id, async () => {
+      assertCompanyMutable(company);
+      const assignment = await ctx.db.get(
+        "companyCategoryLinks",
+        args.assignmentId,
       );
-    }
+      if (
+        assignment?.companyId !== args.companyId ||
+        assignment.status !== "active" ||
+        assignment.updatedAt !== args.expectedUpdatedAt
+      ) {
+        companyError(
+          "SETTINGS_ENTRY_CHANGED",
+          "This Category assignment has changed.",
+        );
+      }
 
-    await requireActiveCompanyCategory(ctx, args.companyCategoryId);
-    if (
-      assignment.companyCategoryId === args.companyCategoryId &&
-      assignment.isPrimary === args.isPrimary
-    )
-      return assignment._id;
-    const target = await ctx.db
-      .query("companyCategoryLinks")
-      .withIndex("by_company_and_category", (q) =>
-        q
-          .eq("companyId", args.companyId)
-          .eq("companyCategoryId", args.companyCategoryId),
+      await requireActiveCompanyCategory(ctx, args.companyCategoryId);
+      if (
+        assignment.companyCategoryId === args.companyCategoryId &&
+        assignment.isPrimary === args.isPrimary
       )
-      .unique();
-    if (target?.status === "active" && target._id !== assignment._id) {
-      companyError(
-        "DUPLICATE_COMPANY_CATEGORY",
-        "This Company Category is already assigned.",
-      );
-    }
+        return assignment._id;
+      const target = await ctx.db
+        .query("companyCategoryLinks")
+        .withIndex("by_company_and_category", (q) =>
+          q
+            .eq("companyId", args.companyId)
+            .eq("companyCategoryId", args.companyCategoryId),
+        )
+        .unique();
+      if (target?.status === "active" && target._id !== assignment._id) {
+        companyError(
+          "DUPLICATE_COMPANY_CATEGORY",
+          "This Company Category is already assigned.",
+        );
+      }
 
-    const updatedAt = Math.max(
-      Date.now(),
-      assignment.updatedAt + 1,
-      (target?.updatedAt ?? 0) + 1,
-    );
-    const nextId = target?._id ?? assignment._id;
-    if (nextId !== assignment._id) {
-      await ctx.db.patch("companyCategoryLinks", assignment._id, {
-        status: "archived",
-        isPrimary: false,
+      const updatedAt = Math.max(
+        Date.now(),
+        assignment.updatedAt + 1,
+        (target?.updatedAt ?? 0) + 1,
+      );
+      const nextId = target?._id ?? assignment._id;
+      if (nextId !== assignment._id) {
+        await ctx.db.patch("companyCategoryLinks", assignment._id, {
+          status: "archived",
+          isPrimary: false,
+          updatedAt,
+        });
+      }
+      await ctx.db.patch("companyCategoryLinks", nextId, {
+        companyCategoryId: args.companyCategoryId,
+        status: "active",
+        isPrimary: args.isPrimary,
         updatedAt,
       });
-    }
-    await ctx.db.patch("companyCategoryLinks", nextId, {
-      companyCategoryId: args.companyCategoryId,
-      status: "active",
-      isPrimary: args.isPrimary,
-      updatedAt,
+      if (args.isPrimary) {
+        await clearOtherPrimaryCompanyCategories(ctx, args.companyId, nextId);
+      }
+      return nextId;
     });
-    if (args.isPrimary) {
-      await clearOtherPrimaryCompanyCategories(ctx, args.companyId, nextId);
-    }
-    return nextId;
   },
 });
 
@@ -164,23 +169,25 @@ export const removeCompanyCategory = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
-    assertCompanyMutable(company);
-    const existing = await ctx.db
-      .query("companyCategoryLinks")
-      .withIndex("by_company_and_category", (index) =>
-        index
-          .eq("companyId", args.companyId)
-          .eq("companyCategoryId", args.companyCategoryId),
-      )
-      .unique();
-    if (existing === null || existing.status === "archived") return null;
-    await ctx.db.patch("companyCategoryLinks", existing._id, {
-      status: "archived",
-      isPrimary: false,
-      updatedAt: Date.now(),
+    const { company, countryUser } = await requireCompanyManageAccess(ctx, args.companyId);
+    return await withPrimaryCompanyCategoryGuard(ctx, args.companyId, countryUser._id, async () => {
+      assertCompanyMutable(company);
+      const existing = await ctx.db
+        .query("companyCategoryLinks")
+        .withIndex("by_company_and_category", (index) =>
+          index
+            .eq("companyId", args.companyId)
+            .eq("companyCategoryId", args.companyCategoryId),
+        )
+        .unique();
+      if (existing === null || existing.status === "archived") return null;
+      await ctx.db.patch("companyCategoryLinks", existing._id, {
+        status: "archived",
+        isPrimary: false,
+        updatedAt: Date.now(),
+      });
+      return null;
     });
-    return null;
   },
 });
 

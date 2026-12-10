@@ -16,11 +16,11 @@ const invitations = api.companies.invitations;
 const emailProvider = "email-code";
 type TestBackend = ReturnType<typeof createConvexTest<typeof schema.tables>>;
 
-async function account(t: TestBackend, email: string, provider = "password") {
+async function account(t: TestBackend, email: string, provider = "password", verified = true) {
   const ids = await t.run(async (ctx) => {
-    const userId = await ctx.db.insert("users", { email, emailVerificationTime: Date.now() });
+    const userId = await ctx.db.insert("users", verified ? { email, emailVerificationTime: Date.now() } : { email });
     const session = await ctx.db.insert("authSessions", { userId, expirationTime: Date.now() + 600_000 });
-    await ctx.db.insert("authAccounts", { userId, provider, providerAccountId: email, emailVerified: email });
+    await ctx.db.insert("authAccounts", { userId, provider, providerAccountId: email, ...(verified ? { emailVerified: email } : {}) });
     return { userId, session };
   });
   const client = t.withIdentity({ issuer, subject: `${ids.userId}|${ids.session}` });
@@ -78,7 +78,8 @@ describe("Company invitations", () => {
     const { emails } = stubResend();
     const owner = await account(t, "owner@example.test");
     const email = "employee@example.test";
-    const legacy = await account(t, email);
+    // A password account created before email confirmation was required.
+    const legacy = await account(t, email, "password", false);
     const outsider = await account(t, "wrong@example.test", emailProvider);
     const { companyId } = await owner.client.mutation(api.companies.selfService.createMyCompanyProfile, {
       slug: "invitation-clinic",
@@ -116,7 +117,7 @@ describe("Company invitations", () => {
     });
     await expect(recipient.mutation(invitations.accept, { token })).rejects.toThrow("INVITATION_UNAVAILABLE");
     expect(await owner.client.query(api.companies.team.getCompanyTeam, { slug: "invitation-clinic" }))
-      .toMatchObject({ members: expect.arrayContaining([{ membershipId: expect.any(String), displayName: "employee", role: "sales", status: "active", hasCrmAccess: true, updatedAt: expect.any(Number) }]) });
+      .toMatchObject({ members: expect.arrayContaining([{ membershipId: expect.any(String), displayName: "employee", email, role: "sales", status: "active", hasCrmAccess: true, updatedAt: expect.any(Number) }]) });
     const membership = await t.run(async (ctx) => await ctx.db.query("companyMembers")
       .withIndex("by_company_and_user", (q) => q.eq("companyId", companyId).eq("countryUserId", recipientUser._id)).unique());
     expect(membership?.role).toBe("sales");
@@ -138,7 +139,9 @@ describe("Company invitations", () => {
     await t.run((ctx) => ctx.db.insert("companyMembers", {
       companyId, countryUserId: manager.user._id, role: "manager", status: "active", updatedAt: Date.now(),
     }));
-    const args = { companyId, email: "employee@example.test", role: "staff", locale: "ar" } as const;
+    const args = { companyId, email: "employee@example.test", role: "manager", locale: "ar" } as const;
+    // Staff is no longer offered as an invitation role.
+    await expect(owner.client.action(invitations.send, { ...args, role: "staff" as never })).rejects.toThrow(/Validator|validator|role/);
     await expect(manager.client.action(invitations.send, args)).rejects.toThrow("COMPANY_OWNER_REQUIRED");
     await expect(manager.client.query(invitations.listPending, { companyId })).rejects.toThrow("COMPANY_OWNER_REQUIRED");
     expect(send).not.toHaveBeenCalled();

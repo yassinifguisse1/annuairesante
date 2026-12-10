@@ -5,15 +5,18 @@ import { createListing, registerProvider, signInAdmin } from "./fixtures";
 const statement = "The attached document belongs to my Morocco browser test listing.";
 const question = "Please confirm whose name appears on the uploaded document.";
 const reply = "The owner named in the document manages this listing.";
-const testFile = {
-  name: "synthetic-verification.pdf",
-  mimeType: "application/pdf",
-  buffer: Buffer.from("%PDF-1.4\nSynthetic verification fixture\n%%EOF\n"),
-};
+const pdf = Buffer.from("%PDF-1.4\nSynthetic verification fixture\n%%EOF\n");
+// The company run uses an Arabic file name: download headers must stay valid for non-ASCII names.
+const testFiles = {
+  professional: { name: "synthetic-verification.pdf", mimeType: "application/pdf", buffer: pdf },
+  company: { name: "سجل-تجاري.pdf", mimeType: "application/pdf", buffer: pdf },
+} as const;
+const revocationReason = "The registration document expired during the browser test.";
 
 for (const kind of ["professional", "company"] as const) {
   test(`completes the ${kind} verification workflow with private evidence`, async ({ browser, page }) => {
     const professional = kind === "professional";
+    const testFile = testFiles[kind];
     const requiredDocument = professional ? "Professional authorization" : "Company registration document";
     const level = professional ? "Professional verification" : "Company verification";
     const verifiedStatus = professional ? "Professional verified" : "Company verified";
@@ -54,6 +57,9 @@ for (const kind of ["professional", "company"] as const) {
     const ownerFile = await page.request.get(evidencePath);
     expect(ownerFile.status()).toBe(200);
     expect(ownerFile.headers()["cache-control"]).toBe("private, no-store");
+    expect(ownerFile.headers()["content-disposition"]).toContain(
+      professional ? `filename="${testFile.name}"` : `filename*=UTF-8''${encodeURIComponent(testFile.name)}`,
+    );
     expect(await ownerFile.body()).toEqual(testFile.buffer);
 
     const outsider = await browser.newContext();
@@ -86,6 +92,17 @@ for (const kind of ["professional", "company"] as const) {
       await expect(page.getByText(verifiedStatus, { exact: true })).toBeVisible();
       const history = page.getByRole("row").filter({ hasText: level });
       await expect(history.getByText("Approved", { exact: true })).toBeVisible();
+
+      if (!professional) {
+        await review.goto(`${queue}&status=all`);
+        await review.getByRole("button", { name: "Revoke current verification" }).click();
+        const revocation = review.getByRole("dialog", { name: "Revoke current verification" });
+        await revocation.getByLabel("Reason for revocation").fill(revocationReason);
+        await revocation.getByRole("button", { name: "Confirm revocation" }).click();
+        await expect(review.getByRole("status").filter({ hasText: "Verification revoked" })).toBeVisible();
+        await expect(page.getByText(verifiedStatus, { exact: true })).toHaveCount(0);
+        expect((await review.request.get(evidencePath)).status()).toBe(200);
+      }
     } finally {
       await outsider.close();
       await administrator.close();

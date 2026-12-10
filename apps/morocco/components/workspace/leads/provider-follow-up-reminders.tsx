@@ -18,7 +18,12 @@ import { pathnames } from "@/routing/pathnames";
 
 type ReminderGroup = FunctionReturnType<typeof api.leads.followUps.getProviderFollowUps>["overdue"];
 
-export function ProviderFollowUpReminders({ provider, slug }: { provider: LeadProviderRef; slug: string }) {
+export function ProviderFollowUpReminders({ provider, slug, leadHref: customLeadHref }: {
+  provider: LeadProviderRef;
+  slug: string;
+  /** Overrides the detail link (the Sales inbox keeps its own route state). */
+  leadHref?: (leadId: string) => string;
+}) {
   const t = useTranslations("leadsInbox.followUps");
   const now = useLeadFollowUpClock();
   const [cutoff, setCutoff] = useState(0);
@@ -29,7 +34,8 @@ export function ProviderFollowUpReminders({ provider, slug }: { provider: LeadPr
   if (now > cutoff && (cutoff === 0 || (next && leadFollowUpDeadline(next.dueDate, next.dueAt) < now))) {
     setCutoff(now);
   }
-  const leadHref = provider.kind === "professional" ? pathnames.workspaceProfessionalLead : pathnames.workspaceCompanyLead;
+  const defaultLeadHref = provider.kind === "professional" ? pathnames.workspaceProfessionalLead : pathnames.workspaceCompanyLead;
+  const leadHref = (listingSlug: string, leadId: string) => customLeadHref?.(leadId) ?? defaultLeadHref(listingSlug, leadId);
 
   return (
     <Card>

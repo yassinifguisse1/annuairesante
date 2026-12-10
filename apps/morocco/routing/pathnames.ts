@@ -23,6 +23,10 @@ export const pathnames = {
   guide: (slug: string) => `/guides/${slug}`,
   author: (slug: string) => `/auteurs/${slug}`,
   search: "/recherche",
+  legalNotice: "/mentions-legales",
+  privacyNotice: "/confidentialite",
+  termsOfUse: "/conditions-utilisation",
+  cookiePolicy: "/cookies",
   signIn: "/connexion",
   companyInvitation: "/invitation",
   workspaceHome: "/espace",
@@ -36,6 +40,14 @@ export const pathnames = {
     `/espace/admin/professionnels/${slug}`,
   workspaceAdminCompanies: "/espace/admin/entreprises",
   workspaceAdminLeads: "/espace/admin/leads",
+  workspaceAdminRequests: "/espace/admin/demandes",
+  workspaceAdminImport: "/espace/admin/import",
+  workspaceAdminQuality: "/espace/admin/qualite",
+  workspaceAdminUsers: "/espace/admin/utilisateurs",
+  workspaceAdminRequestDetail: (requestId: string) =>
+    `/espace/admin/demandes/${encodeURIComponent(requestId)}`,
+  professionalRequest: (slug: string) => `/professionnel/${slug}/demande`,
+  companyRequest: (slug: string) => `/entreprise/${slug}/demande`,
   workspaceAdminGeography: "/espace/admin/geographie",
   workspaceAdminTaxonomies: "/espace/admin/taxonomies",
   workspaceAdminTeam: "/espace/admin/equipe",
@@ -55,6 +67,7 @@ export const pathnames = {
   studioAuthors: "/studio/auteurs",
   studioCategories: "/studio/categories",
   workspaceProfessional: (slug: string) => `/espace/professionnel/${slug}`,
+  workspaceProfessionalMembers: (slug: string) => `/espace/professionnel/${slug}/members`,
   workspaceProfessionalLeads: (slug: string) =>
     `/espace/professionnel/${slug}/leads`,
   workspaceProfessionalLead: (slug: string, leadId: string) =>
@@ -99,6 +112,7 @@ export function shouldOmitPublicAlternateLinks(pathname: string) {
     path === pathnames.companyInvitation ||
     isWorkspacePathname(path) ||
     isStudioPathname(path) ||
+    /^\/(professionnel|entreprise)\/[^/]+\/demande\/?$/.test(path) ||
     /^\/guides\/[^/]+\/?$/.test(path) ||
     /^\/auteurs\/[^/]+\/?$/.test(path)
   );

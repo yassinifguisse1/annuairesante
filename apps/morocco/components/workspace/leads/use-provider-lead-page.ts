@@ -20,6 +20,7 @@ export function useProviderLeadPage(
   search: string | undefined,
   pageSize: number,
   assignmentScope: LeadAssignmentScope | undefined,
+  spam = false,
 ): LeadPage {
   const activeLocale = useLocale();
   const locale = isSupportedLocale(activeLocale) ? activeLocale : "fr";
@@ -27,6 +28,7 @@ export function useProviderLeadPage(
     locale,
     ...(status === undefined ? {} : { status }),
     ...(search === undefined ? {} : { search }),
+    ...(spam ? { spam } : {}),
   };
   const professionalPage = usePaginatedQuery(
     api.leads.queries.listProfessionalLeads,
