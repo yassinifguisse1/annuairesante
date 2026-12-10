@@ -5,6 +5,11 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 
+import {
+  professionalRegistrationKeyValidator,
+  registrationKeysForProfession,
+} from "../providers/registrationValidators";
+
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { requirePermission } from "../authorization/helpers";
@@ -378,6 +383,8 @@ const adminTaxonomyRowValidator = taxonomyNamesValidator.extend({
   status: taxonomyStatusValidator,
   sortOrder: v.optional(v.number()),
   parent: v.optional(taxonomyNamesValidator),
+  /** Professions only: the numbers its practitioners can declare. */
+  registrationNumbers: v.optional(v.array(professionalRegistrationKeyValidator)),
 });
 
 export const listAdminTaxonomies = query({
@@ -414,6 +421,13 @@ export const listAdminTaxonomies = query({
           status: record.status,
           ...(record.sortOrder === undefined ? {} : { sortOrder: record.sortOrder }),
           ...(parent ? { parent: taxonomyNames(parent) } : {}),
+          ...(kind === "professions" && "key" in record
+            ? {
+                registrationNumbers: [
+                  ...registrationKeysForProfession(record as Doc<"professions">),
+                ],
+              }
+            : {}),
         };
       }));
     return { ...results, page };

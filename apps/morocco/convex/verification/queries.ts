@@ -254,6 +254,12 @@ const adminProfessionalRequestValidator = v.object({
   listingRevocationEvents: v.array(professionalRevocationEventValidator),
   submitterDisplayName: v.string(),
   submitterAccountEmail: v.string(),
+  registrationNumbers: v.array(
+    v.object({
+      key: v.union(v.literal("inpe"), v.literal("ordreNumber")),
+      value: v.string(),
+    }),
+  ),
   evidence: v.array(professionalEvidenceItemValidator),
   ...requestSummaryFields,
 });
@@ -273,6 +279,12 @@ const adminCompanyRequestValidator = v.object({
   listingRevocationEvents: v.array(companyRevocationEventValidator),
   submitterDisplayName: v.string(),
   submitterAccountEmail: v.string(),
+  registrationNumbers: v.array(
+    v.object({
+      key: v.union(v.literal("ice"), v.literal("rcNumber")),
+      value: v.string(),
+    }),
+  ),
   evidence: v.array(companyEvidenceItemValidator),
   ...requestSummaryFields,
 });
@@ -335,6 +347,12 @@ export const listProfessionalVerificationsAdmin = query({
             >,
             submitterDisplayName: submitter.displayName,
             submitterAccountEmail: submitter.email,
+            registrationNumbers: [
+              ...(target.inpe ? [{ key: "inpe" as const, value: target.inpe }] : []),
+              ...(target.ordreNumber
+                ? [{ key: "ordreNumber" as const, value: target.ordreNumber }]
+                : []),
+            ],
             evidence: evidence.map(presentEvidence),
           };
         }),
@@ -417,6 +435,12 @@ export const listCompanyVerificationsAdmin = query({
             >,
             submitterDisplayName: submitter.displayName,
             submitterAccountEmail: submitter.email,
+            registrationNumbers: [
+              ...(target.ice ? [{ key: "ice" as const, value: target.ice }] : []),
+              ...(target.rcNumber
+                ? [{ key: "rcNumber" as const, value: target.rcNumber }]
+                : []),
+            ],
             evidence: evidence.map(presentEvidence),
           };
         }),

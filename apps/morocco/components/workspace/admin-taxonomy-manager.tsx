@@ -32,6 +32,24 @@ import { cn } from "@/lib/utils";
 import { pathnames } from "@/routing/pathnames";
 
 const taxonomy = api.taxonomies;
+const REGISTRATION_CHOICES = {
+  none: [],
+  inpe: ["inpe"],
+  ordreNumber: ["ordreNumber"],
+  both: ["inpe", "ordreNumber"],
+} as const satisfies Record<string, readonly ("inpe" | "ordreNumber")[]>;
+type RegistrationChoice = keyof typeof REGISTRATION_CHOICES;
+
+function registrationChoice(keys: readonly string[] | undefined): RegistrationChoice {
+  const inpe = keys?.includes("inpe") ?? false;
+  const ordre = keys?.includes("ordreNumber") ?? false;
+  return inpe && ordre ? "both" : inpe ? "inpe" : ordre ? "ordreNumber" : "none";
+}
+
+function registrationNumbers(value: string | undefined) {
+  const choice = (value ?? "none") as RegistrationChoice;
+  return [...(REGISTRATION_CHOICES[choice] ?? REGISTRATION_CHOICES.none)];
+}
 const PAGE_SIZE = 30;
 const STATUS_OPTIONS = ["active", "inactive"] as const;
 type CommonTranslations = ReturnType<typeof useTranslations<"adminConfiguration.common">>;
@@ -140,7 +158,7 @@ function useTaxonomyMutations(section: Section) {
       ...(values.sortOrder?.trim() ? { sortOrder: Number(values.sortOrder) } : {}),
     };
     switch (section) {
-      case "professions": return createProfession(record);
+      case "professions": return createProfession({ ...record, registrationNumbers: registrationNumbers(values.registrationNumbers) });
       case "specialties": return createSpecialty(record);
       case "companyCategories": return createCompanyCategory(record);
       case "serviceCategories": return createServiceCategory(record);
@@ -157,7 +175,7 @@ function useTaxonomyMutations(section: Section) {
       sortOrder: values.sortOrder?.trim() ? Number(values.sortOrder) : null,
     };
     switch (section) {
-      case "professions": return updateProfession({ ...record, professionId: id as Id<"professions"> });
+      case "professions": return updateProfession({ ...record, professionId: id as Id<"professions">, registrationNumbers: registrationNumbers(values.registrationNumbers) });
       case "specialties": return updateSpecialty({ ...record, specialtyId: id as Id<"specialties"> });
       case "companyCategories": return updateCompanyCategory({ ...record, companyCategoryId: id as Id<"companyCategories"> });
       case "serviceCategories": return updateServiceCategory({ ...record, serviceCategoryId: id as Id<"serviceCategories"> });
@@ -188,6 +206,18 @@ function TaxonomyList({ section }: { section: Section }) {
   const parentLabel = section === "services" ? t("serviceCategory") : section === "equipmentTypes" ? t("equipmentCategory") : null;
   const parentOptions = section === "services" ? serviceCategories : equipmentCategories;
   const baseFields = commonFields(common);
+  if (section === "professions") {
+    baseFields.push({
+      name: "registrationNumbers",
+      label: t("registrationNumbers"),
+      type: "select",
+      required: true,
+      options: (Object.keys(REGISTRATION_CHOICES) as RegistrationChoice[]).map((value) => ({
+        value,
+        label: t(`registrationChoices.${value}`),
+      })),
+    });
+  }
   const creationFields = [...identityFields(common), ...baseFields];
   if (parentLabel) {
     creationFields.unshift({
@@ -207,7 +237,7 @@ function TaxonomyList({ section }: { section: Section }) {
           title={t("createTitle")}
           submitLabel={common("create")}
           fields={creationFields}
-          initialValues={{ status: "active" }}
+          initialValues={{ status: "active", ...(section === "professions" ? { registrationNumbers: "none" } : {}) }}
           description={common("stableIdentity")}
           describeError={describeError}
           onSubmit={create}
@@ -246,6 +276,7 @@ function TaxonomyList({ section }: { section: Section }) {
                     sortOrder: row.sortOrder === undefined ? "" : String(row.sortOrder),
                     parent,
                     revision: String(row.updatedAt),
+                    registrationNumbers: registrationChoice(row.registrationNumbers),
                   }}
                   onSubmit={(values) => update(row.id, values)}
                 />

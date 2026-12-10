@@ -13,6 +13,7 @@ convex/devQa.ts
 !components/auth/private-query-transition.integration.test.tsx
 !components/footer/public-footer.integration.test.tsx
 !components/public-directory/public-provider-cards.integration.test.tsx
+!components/public-profile/profile-layout.integration.test.tsx
 !convex/adminOverview/adminOverview.test.ts
 !convex/authorization/accountSeparation.test.ts
 !convex/authorization/adminTeam.test.ts
@@ -22,6 +23,7 @@ convex/devQa.ts
 !convex/leads/adminLeadOversight.test.ts
 !convex/leads/leads.test.ts
 !convex/leads/submitPublicLead.test.ts
+!convex/providers/practical.test.ts
 !convex/providers/selfService.test.ts
 !convex/studio/studio.test.ts
 !convex/taxonomies/taxonomies.test.ts
@@ -29,6 +31,7 @@ convex/devQa.ts
 !convex/workspace/postLoginDestination.test.ts
 !domain/account-navigation.test.ts
 !domain/claims.test.ts
+!domain/home-search.test.ts
 !domain/lead-display.test.ts
 !domain/provider-workspace.test.ts
 !domain/verification.test.ts

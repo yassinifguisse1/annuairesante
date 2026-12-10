@@ -266,6 +266,13 @@
         "sort": "Saisissez un nombre entier compris entre 0 et 1 000 000 pour l’ordre d’affichage.",
         "parent": "Sélectionnez une entrée parent active.",
         "stale": "L’entrée a changé pendant la modification. Rouvrez l’éditeur pour consulter les valeurs à jour."
+      },
+      "registrationNumbers": "Numéros d’enregistrement sur les fiches",
+      "registrationChoices": {
+        "none": "Aucun",
+        "inpe": "INPE uniquement",
+        "ordreNumber": "N° d’Ordre uniquement",
+        "both": "INPE et N° d’Ordre"
       }
     }
   },
@@ -625,7 +632,7 @@
     "showGrid": "Afficher en grille"
   },
   "hero": {
-    "badge": "#1 guide santé de proximité au Maroc",
+    "badge": "Le guide santé de proximité au Maroc",
     "title": "Trouvez les <highlight>professionnels</highlight>, services et équipements de santé près de chez vous",
     "journeyTitle": "Tout votre parcours santé",
     "journeySubtitle": "réuni dans un seul annuaire",
@@ -660,7 +667,8 @@
       "oxygenConcentrator": "Concentrateur d’oxygène",
       "ambulance": "Ambulance",
       "oxygen": "Oxygène"
-    }
+    },
+    "providerPrompt": "Vous êtes un professionnel ou une entreprise de santé ?"
   },
   "categories": {
     "eyebrow": "Explorer par catégorie",
@@ -722,7 +730,11 @@
       "delivery": "Livraison disponible",
       "home-visit": "Intervention à domicile",
       "rental": "Location disponible"
-    }
+    },
+    "emptyTitle": "Les entreprises vérifiées arrivent bientôt",
+    "emptyDescription": "Nous vérifions actuellement des entreprises de santé partout au Maroc. En attendant, parcourez l’annuaire complet ou ajoutez votre entreprise.",
+    "joinTitle": "Votre entreprise est-elle référencée ?",
+    "joinDescription": "Ajoutez votre entreprise pour toucher les patients et les familles à la recherche de matériel et de soins."
   },
   "professionals": {
     "eyebrow": "Professionnels de confiance",
@@ -787,7 +799,11 @@
       "updated": "Mise à jour le {date}",
       "listingDetails": "Détails de la fiche",
       "viewPublicProfile": "Voir la fiche publique"
-    }
+    },
+    "emptyTitle": "Les profils vérifiés arrivent bientôt",
+    "emptyDescription": "Nous vérifions actuellement des professionnels de santé partout au Maroc. En attendant, parcourez l’annuaire complet ou inscrivez votre cabinet.",
+    "joinTitle": "Vous êtes professionnel de santé ?",
+    "joinDescription": "Créez votre profil et soyez trouvé par les patients qui cherchent près de chez vous."
   },
   "publicDirectory": {
     "filters": "Filtres de recherche",
@@ -835,7 +851,22 @@
     "noCompanies": "Aucune entreprise publiée ne correspond actuellement à cette page.",
     "nextPage": "Page suivante",
     "paginationProfessionals": "Pagination des professionnels",
-    "paginationCompanies": "Pagination des entreprises"
+    "paginationCompanies": "Pagination des entreprises",
+    "filtersHeading": "Filtres",
+    "clearAll": "Tout effacer",
+    "groupCare": "Type de soins",
+    "groupActivity": "Activité",
+    "groupLocation": "Localisation",
+    "groupMore": "Plus d’options",
+    "removeFilter": "Retirer le filtre : {label}",
+    "searchSubmit": "Rechercher",
+    "searchChip": "« {text} »",
+    "serviceAreaChip": "Intervient à {city}",
+    "activeFilters": "Filtres actifs",
+    "quickFilters": "Accès rapide",
+    "forSale": "À la vente",
+    "forRent": "À la location",
+    "verifiedOnly": "Vérifiés uniquement"
   },
   "professionalDirectory": {
     "eyebrow": "Annuaire des professionnels",
@@ -916,7 +947,15 @@
       "label": "Pagination des professionnels",
       "previous": "Page précédente",
       "next": "Page suivante"
-    }
+    },
+    "specialtyEyebrow": "Spécialité médicale",
+    "specialtyIntro": "Comparez les professionnels en {specialty} partout au Maroc : services, modes de consultation et villes couvertes.",
+    "specialtyCityIntro": "Les professionnels en {specialty} installés à {city}, et ceux des environs qui s’y déplacent.",
+    "serving": {
+      "title": "Interviennent aussi à {city}",
+      "description": "Installés dans une autre ville, ces spécialistes reçoivent aussi à {city} ou s’y déplacent."
+    },
+    "seeNationwide": "Voir {specialty} dans tout le Maroc"
   },
   "companyDirectory": {
     "eyebrow": "Annuaire des entreprises",
@@ -1223,7 +1262,26 @@
     "publicContacts": "Coordonnées publiques",
     "primaryLocation": "Lieu principal",
     "fallbackProfession": "Professionnel de santé",
-    "fallbackLocation": "Maroc"
+    "fallbackLocation": "Maroc",
+    "sendRequest": "Envoyer une demande",
+    "getDirections": "Itinéraire",
+    "practicalInfo": "Informations pratiques",
+    "contactDetails": "Coordonnées",
+    "notProvided": "Non renseigné",
+    "verification": "Vérification",
+    "verifiedByPlatform": "Vérifié par Annuaire Santé",
+    "notVerified": "Pas encore vérifié",
+    "chat": "Discuter",
+    "write": "Écrire",
+    "visit": "Visiter",
+    "addressLabel": "Adresse",
+    "otherLocations": "Autres adresses",
+    "factGroups": {
+      "location": "Lieu et zones",
+      "consultation": "Consultation",
+      "identity": "Identification professionnelle"
+    },
+    "contactMissing": "Non renseigné : {channels}"
   },
   "adminListingsTable": {
     "emptyPage": "Aucune fiche sur cette page.",
@@ -1349,14 +1407,37 @@
     "verified": "Vérifié",
     "verifiedAria": "Entreprise vérifiée",
     "categories": "Catégories",
-    "equipment": "Équipements et capacités",
+    "equipment": "Équipements à vendre ou à louer",
     "branches": "Succursales publiques",
     "serviceAreas": "Zones de service déclarées",
     "affiliatedProfessionals": "Professionnels affiliés",
     "publicContacts": "Coordonnées publiques",
     "primaryBranch": "Succursale principale",
     "fallbackCategory": "Entreprise de santé",
-    "fallbackLocation": "Maroc"
+    "fallbackLocation": "Maroc",
+    "sendRequest": "Envoyer une demande",
+    "getDirections": "Itinéraire",
+    "practicalInfo": "Informations pratiques",
+    "contactDetails": "Coordonnées",
+    "notProvided": "Non renseigné",
+    "verification": "Vérification",
+    "verifiedByPlatform": "Vérifié par Annuaire Santé",
+    "notVerified": "Pas encore vérifié",
+    "chat": "Discuter",
+    "write": "Écrire",
+    "visit": "Visiter",
+    "addressLabel": "Adresse",
+    "otherLocations": "Autres adresses",
+    "factGroups": {
+      "location": "Lieu et zones",
+      "activity": "Activité",
+      "identity": "Identification de l’entreprise"
+    },
+    "contactMissing": "Non renseigné : {channels}",
+    "offerLabel": "Vente ou location",
+    "servicesLabel": "Services associés",
+    "saleCount": "{count, plural, one {# équipement à la vente} other {# équipements à la vente}}",
+    "rentalCount": "{count, plural, one {# équipement en location} other {# équipements en location}}"
   },
   "cities": {
     "eyebrow": "Explorer le Maroc",
@@ -1416,7 +1497,26 @@
     "related": {
       "title": "Explorer d’autres villes"
     },
-    "linkWithCity": "{label} à {city}"
+    "linkWithCity": "{label} à {city}",
+    "page": {
+      "eyebrow": "Santé à {city}",
+      "title": "Santé à {city}",
+      "intro": "Trouvez des professionnels de santé, des entreprises, des soins à domicile et du matériel médical à {city}.",
+      "hubIntro": "Choisissez votre ville pour voir les professionnels, entreprises et services à domicile près de chez vous.",
+      "browseTitle": "Trouver des soins à {city}",
+      "browseIntro": "Ouvrez une spécialité, un service à domicile ou un type de matériel, déjà filtré pour {city}.",
+      "allSpecialties": "Toutes les spécialités",
+      "allHomeCare": "Tous les services à domicile",
+      "allEquipment": "Tout le matériel médical",
+      "seeAll": "Voir tout",
+      "browseDirectory": "Parcourir l’annuaire",
+      "noProfessionals": "Aucun professionnel n’exerce encore à {city}.",
+      "noCompanies": "Aucune entreprise n’est encore installée à {city}.",
+      "servingTitle": "Interviennent aussi à {city}",
+      "servingIntro": "Installés dans une autre ville, ces prestataires se déplacent ou livrent aussi à {city}.",
+      "servingStat": "interviennent en ville",
+      "allCities": "Toutes les villes"
+    }
   },
   "howItWorks": {
     "eyebrow": "Simple et rapide",
@@ -2319,7 +2419,9 @@
       "branches": "Agences",
       "affiliations": "Établissements & affiliations",
       "verification": "Vérification",
-      "leads": "Demandes"
+      "leads": "Demandes",
+      "practical": "Infos pratiques",
+      "companyPractical": "Infos pratiques"
     },
     "status": {
       "draft": "Brouillon",
@@ -3189,5 +3291,83 @@
       "assets": "Ressources",
       "organization": "Organisation"
     }
+  },
+  "practicalDetails": {
+    "openingHours": "Horaires d’ouverture",
+    "closed": "Fermé",
+    "openNow": "Ouvert maintenant",
+    "closedNow": "Fermé actuellement",
+    "consultationFee": "Tarif de consultation",
+    "feeIndicative": "Indicatif, peut varier",
+    "days": {
+      "monday": "Lundi",
+      "tuesday": "Mardi",
+      "wednesday": "Mercredi",
+      "thursday": "Jeudi",
+      "friday": "Vendredi",
+      "saturday": "Samedi",
+      "sunday": "Dimanche"
+    },
+    "editor": {
+      "title": "Infos pratiques",
+      "companyTitle": "Infos pratiques",
+      "description": "Ces informations apparaissent sur votre fiche publique.",
+      "photo": "Photo de profil",
+      "logo": "Logo de l’entreprise",
+      "imageHint": "JPEG, PNG ou WebP, 3 Mo maximum. Une image carrée rend mieux.",
+      "upload": "Importer une image",
+      "replace": "Remplacer",
+      "remove": "Supprimer",
+      "uploading": "Import en cours…",
+      "imageTooLarge": "Cette image dépasse 3 Mo.",
+      "imageWrongType": "Utilisez une image JPEG, PNG ou WebP.",
+      "imageFailed": "L’image n’a pas pu être importée. Réessayez.",
+      "hoursHint": "Format 24 heures. Désactivez un jour pour l’afficher comme fermé.",
+      "open": "Ouvert",
+      "addBreak": "Ajouter une deuxième plage",
+      "removeBreak": "Retirer la deuxième plage",
+      "opens": "Ouverture",
+      "closes": "Fermeture",
+      "copyToWeekdays": "Copier le lundi sur tous les jours de semaine",
+      "feeHint": "Montants entiers en {currency}. Laissez le maximum vide pour un prix unique.",
+      "feeMinimum": "À partir de",
+      "feeMaximum": "Jusqu’à (facultatif)",
+      "save": "Enregistrer horaires et tarifs",
+      "saveCompany": "Enregistrer les horaires",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "saveFailed": "Enregistrement impossible. Vérifiez les horaires et montants, puis réessayez."
+    },
+    "registration": {
+      "title": "Numéros d’enregistrement",
+      "description": "Les numéros officiels aident les patients et notre équipe à confirmer votre identité.",
+      "companyDescription": "Les numéros officiels aident vos clients et notre équipe à confirmer votre entreprise.",
+      "inpe": "Numéro INPE",
+      "ordreNumber": "N° d’inscription à l’Ordre",
+      "ice": "ICE",
+      "rcNumber": "Registre de commerce (RC)",
+      "inpeHint": "Chiffres uniquement, comme sur votre attestation INPE.",
+      "ordreHint": "Votre numéro d’inscription auprès de votre ordre professionnel.",
+      "iceHint": "Exactement 15 chiffres.",
+      "rcHint": "Numéro RC suivi de la ville du tribunal, par exemple 123456 Casablanca.",
+      "verifiedNote": "Vérifié par Annuaire Santé",
+      "declaredNote": "Déclaré, pas encore vérifié",
+      "locked": "Ces numéros ont été vérifiés. Contactez Annuaire Santé pour les modifier.",
+      "save": "Enregistrer les numéros",
+      "saved": "Numéros enregistrés.",
+      "invalid": "Vérifiez le format des numéros, puis réessayez.",
+      "taken": "Ce numéro est déjà déclaré sur une autre fiche. Contactez Annuaire Santé s’il vous appartient.",
+      "failed": "Impossible d’enregistrer les numéros. Réessayez."
+    }
+  },
+  "searchResults": {
+    "title": "Résultats pour « {subject} »",
+    "titleWithCity": "Résultats pour « {subject} » à {city}",
+    "everything": "tout l’annuaire",
+    "unknownCity": "Nous ne reconnaissons pas la ville « {city} ». Les résultats couvrent tout le Maroc.",
+    "professionals": "Professionnels de santé",
+    "companies": "Entreprises et matériel",
+    "seeAllProfessionals": "Voir tous les professionnels",
+    "seeAllCompanies": "Voir toutes les entreprises"
   }
 }

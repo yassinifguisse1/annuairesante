@@ -29,7 +29,13 @@ export function ProviderProfileNavigation({ type, slug, section }: Readonly<{
           key={item}
           scroll={false}
         >
-          {t(type === "company" && item === "profile" ? "nav.companyProfile" : `nav.${item}`)}
+          {t(
+            type === "company" && item === "profile"
+              ? "nav.companyProfile"
+              : type === "company" && item === "practical"
+                ? "nav.companyPractical"
+                : `nav.${item}`,
+          )}
         </Link>
       ))}
     </nav>

@@ -6,9 +6,15 @@ import { DiscoverySkeleton } from "@/components/loading/public-skeletons";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PublicProviderDiscoveryPage } from "@/components/public-directory/public-discovery-pages";
+import { CityDiscoveryPage } from "@/components/public-directory/city-discovery-page";
+import {
+  findCityDirectoryEntry,
+  listRelatedCities,
+  localizeCityDirectoryEntry,
+} from "@/config/city-directory";
 import {
   getPublicCity,
+  getPublicDirectoryCatalogs,
   getPublishedCompanyCards,
   getPublishedProfessionalCards,
 } from "@/lib/public-directory";
@@ -63,6 +69,36 @@ async function cityResults(
   ]);
 }
 
+/** Providers based elsewhere that list the city as a service area. */
+const SERVING_LIMIT = 6;
+
+async function servingResults(
+  locale: ReturnType<typeof requireAppLocale>,
+  citySlug: string,
+) {
+  // One extra row each, so a provider already shown above can be dropped.
+  return await Promise.all([
+    getPublishedProfessionalCards({
+      locale,
+      filters: { serviceAreaCitySlug: citySlug, verified: false },
+      pageSize: SERVING_LIMIT + 6,
+    }),
+    getPublishedCompanyCards({
+      locale,
+      filters: {
+        serviceAreaCitySlug: citySlug,
+        verified: false,
+        sale: false,
+        rental: false,
+        delivery: false,
+        installation: false,
+        maintenance: false,
+      },
+      pageSize: SERVING_LIMIT + 6,
+    }),
+  ]);
+}
+
 function indexability(count: number) {
   return evaluateIndexability({
     resultCount: count,
@@ -81,7 +117,12 @@ export async function generateMetadata({
   redirectCityIfNeeded(locale, ville);
   const city = await getPublicCity(ville, locale);
   if (!city) notFound();
-  const [professionals, companies] = await cityResults(locale, city.slug, 3, {});
+  const [professionals, companies] = await cityResults(
+    locale,
+    city.slug,
+    3,
+    {},
+  );
   return metadataWithFilters(
     buildCityMetadata({
       locale,
@@ -114,14 +155,25 @@ export default async function CityRoutePage({
   );
 }
 
-async function CityDiscoveryContent({ locale, city, cursors }: {
+async function CityDiscoveryContent({
+  locale,
+  city,
+  cursors,
+}: {
   locale: ReturnType<typeof requireAppLocale>;
   city: NonNullable<Awaited<ReturnType<typeof getPublicCity>>>;
   cursors: ReturnType<typeof parseDiscoveryPaginationParams>;
 }) {
-  const [[professionals, companies], t] = await Promise.all([
+  const [
+    [professionals, companies],
+    [servingProfessionals, servingCompanies],
+    catalogs,
+    context,
+  ] = await Promise.all([
     cityResults(locale, city.slug, 12, cursors),
-    getTranslations("citiesDirectory"),
+    servingResults(locale, city.slug),
+    getPublicDirectoryCatalogs(locale),
+    getTranslations("cities.context"),
   ]);
   const cityName = city.name ?? city.slug;
   const path = pathnames.city(city.slug) as `/${string}`;
@@ -133,6 +185,20 @@ async function CityDiscoveryContent({ locale, city, cursors }: {
       professionals.items.length + companies.items.length,
     ),
   });
+  const entry = findCityDirectoryEntry(city.slug);
+  const editorial = entry ? localizeCityDirectoryEntry(entry, locale) : null;
+  const shownProfessionals = new Set(
+    professionals.items.map((item) => item.slug),
+  );
+  const shownCompanies = new Set(companies.items.map((item) => item.slug));
+  const relatedCities = listRelatedCities(city.slug, locale).map((item) => ({
+    slug: item.slug,
+    name: item.name,
+    href: pathnames.city(item.slug),
+    featured: false,
+    image: item.image,
+    contextKey: item.contextKey,
+  }));
   const jsonLd = buildCitiesDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
@@ -142,8 +208,26 @@ async function CityDiscoveryContent({ locale, city, cursors }: {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <PublicProviderDiscoveryPage
+      <CityDiscoveryPage
         breadcrumbs={document.breadcrumbs}
+        catalogs={catalogs}
+        city={{
+          slug: city.slug,
+          name: cityName,
+          editorial: editorial
+            ? {
+                eyebrow: editorial.eyebrow,
+                h1: editorial.h1,
+                intro: editorial.intro,
+                region: editorial.region,
+                image: editorial.image,
+              }
+            : null,
+        }}
+        cityContext={{
+          professionalsAndCompanies: context("professionalsAndCompanies"),
+          nearbyHealth: context("nearbyHealth"),
+        }}
         companies={companies}
         companiesNextHref={
           companies.isDone
@@ -156,8 +240,6 @@ async function CityDiscoveryContent({ locale, city, cursors }: {
                 }),
               )
         }
-        eyebrow={t("hub.eyebrow")}
-        intro={t("hub.intro")}
         professionals={professionals}
         professionalsNextHref={
           professionals.isDone
@@ -170,7 +252,13 @@ async function CityDiscoveryContent({ locale, city, cursors }: {
                 }),
               )
         }
-        title={cityName}
+        relatedCities={relatedCities}
+        servingCompanies={servingCompanies.items
+          .filter((item) => !shownCompanies.has(item.slug))
+          .slice(0, SERVING_LIMIT)}
+        servingProfessionals={servingProfessionals.items
+          .filter((item) => !shownProfessionals.has(item.slug))
+          .slice(0, SERVING_LIMIT)}
       />
     </>
   );

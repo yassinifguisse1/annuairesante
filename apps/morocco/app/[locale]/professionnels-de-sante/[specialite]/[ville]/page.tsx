@@ -8,6 +8,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { RealProfessionalsDirectoryPage } from "@/components/public-directory/public-directory-pages";
 import {
+  RelatedSpecialties,
+  SpecialtyCityLinks,
+  SpecialtyServingSection,
+} from "@/components/public-directory/specialty-discovery";
+import {
   getPublicCity,
   getPublicDirectoryCatalogs,
   getPublishedProfessionalCards,
@@ -17,6 +22,8 @@ import {
   parsePublicProfessionalDirectoryParams,
   type DirectorySearchParams,
 } from "@/routing/filters";
+import { getPathname } from "@/i18n/navigation";
+import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
 import { buildSpecialtyCityMetadata } from "@/seo/builders";
 import { metadataWithFilters } from "@/seo/page-metadata";
@@ -41,6 +48,9 @@ async function resolveContext(
   if (!specialty || !city) notFound();
   return { specialty, city };
 }
+
+/** Specialists from other cities shown under the local results. */
+const SERVING_LIMIT = 6;
 
 function indexability(resultCount: number) {
   return evaluateIndexability({
@@ -97,26 +107,50 @@ export default async function SpecialtyCityPage({
   });
   return (
     <Suspense fallback={<DirectorySkeleton page="specialty-city" />}>
-      <SpecialtyCityDirectoryContent locale={locale} specialty={specialty} city={city} query={query} />
+      <SpecialtyCityDirectoryContent
+        locale={locale}
+        specialty={specialty}
+        city={city}
+        query={query}
+      />
     </Suspense>
   );
 }
 
-async function SpecialtyCityDirectoryContent({ locale, specialty, city, query }: {
+async function SpecialtyCityDirectoryContent({
+  locale,
+  specialty,
+  city,
+  query,
+}: {
   locale: ReturnType<typeof requireAppLocale>;
   specialty: NonNullable<Awaited<ReturnType<typeof getPublicSpecialty>>>;
   city: NonNullable<Awaited<ReturnType<typeof getPublicCity>>>;
   query: ReturnType<typeof parsePublicProfessionalDirectoryParams>;
 }) {
-  const [result, catalogs, t] = await Promise.all([
+  const [result, serving, catalogs, t] = await Promise.all([
     getPublishedProfessionalCards({
       locale,
       filters: query.filters,
       ...(query.cursor ? { cursor: query.cursor } : {}),
     }),
+    // Specialists based elsewhere who travel to this city.
+    getPublishedProfessionalCards({
+      locale,
+      filters: {
+        specialtySlug: specialty.slug,
+        serviceAreaCitySlug: city.slug,
+        verified: false,
+      },
+      pageSize: SERVING_LIMIT + 6,
+    }),
     getPublicDirectoryCatalogs(locale),
     getTranslations("professionalDirectory"),
   ]);
+  const shown = new Set(result.items.map((item) => item.slug));
+  const servingProfessionals = serving.items
+    .filter((item) => !shown.has(item.slug))
+    .slice(0, SERVING_LIMIT);
   const specialtyName = specialty.name ?? specialty.slug;
   const cityName = city.name ?? city.slug;
   const document = buildSpecialtyCityMetadata({
@@ -151,7 +185,38 @@ async function SpecialtyCityDirectoryContent({ locale, specialty, city, query }:
         canonicalPath={document.canonicalPath}
         catalogs={catalogs}
         filters={query.filters}
-        intro={t("hubIntro")}
+        afterResults={
+          <>
+            <SpecialtyServingSection
+              cityName={cityName}
+              professionals={servingProfessionals}
+            />
+            <RelatedSpecialties
+              citySlug={city.slug}
+              currentSlug={specialty.slug}
+              specialties={catalogs.specialties}
+            />
+          </>
+        }
+        emptyAction={{
+          href: getPathname({
+            href: pathnames.specialty(specialty.slug),
+            locale,
+          }),
+          label: t("seeNationwide", { specialty: specialtyName }),
+        }}
+        eyebrow={t("specialtyEyebrow")}
+        heroLinks={
+          <SpecialtyCityLinks
+            cities={catalogs.cities}
+            currentCitySlug={city.slug}
+            specialtySlug={specialty.slug}
+          />
+        }
+        intro={t("specialtyCityIntro", {
+          specialty: specialtyName,
+          city: cityName,
+        })}
         lockedPhysicalCity
         lockedSpecialty
         result={result}

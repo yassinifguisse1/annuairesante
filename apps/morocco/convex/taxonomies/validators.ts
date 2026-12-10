@@ -1,5 +1,7 @@
 import { v } from "convex/values";
 
+import { professionalRegistrationKeyValidator } from "../providers/registrationValidators";
+
 export const taxonomyStatusValidator = v.union(
   v.literal("active"),
   v.literal("inactive"),
@@ -15,6 +17,11 @@ export const canonicalTaxonomyFieldsValidator = v.object({
   status: taxonomyStatusValidator,
   sortOrder: v.optional(v.number()),
   updatedAt: v.number(),
+});
+
+export const professionFieldsValidator = canonicalTaxonomyFieldsValidator.extend({
+  /** Registration numbers practitioners of this profession can declare. */
+  registrationNumbers: v.optional(v.array(professionalRegistrationKeyValidator)),
 });
 
 export const professionSpecialtyFieldsValidator = v.object({

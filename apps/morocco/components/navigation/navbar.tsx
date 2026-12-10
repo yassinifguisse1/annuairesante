@@ -29,7 +29,7 @@ export async function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-[#142d3214] bg-[#fcfcfa]/90 backdrop-blur-lg ">
       <Link
-        className="fixed top-3 z-[100] -translate-y-[180%] rounded-full bg-[#142d32] px-4 py-3 text-sm font-bold text-white transition-transform focus:translate-y-0 motion-reduce:transition-none inset-inline-start-3"
+        className="sr-only rounded-full bg-[#142d32] text-sm font-bold text-white no-underline shadow-[0_12px_28px_rgba(20,45,50,0.24)] focus-visible:not-sr-only focus-visible:fixed focus-visible:px-4 focus-visible:py-3 focus-visible:start-3 focus-visible:top-3 focus-visible:z-[100] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
         href="#contenu-principal"
       >
         {t("skipToContent")}

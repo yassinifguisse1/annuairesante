@@ -49,6 +49,16 @@ export function buildCompanyJsonLd(options: {
       "@type": "Organization",
       name: options.company.displayName,
       url: canonical,
+      ...(options.company.imageUrl ? { logo: options.company.imageUrl } : {}),
+      ...(options.company.registration.ice
+        ? {
+            identifier: {
+              "@type": "PropertyValue",
+              propertyID: "ICE",
+              value: options.company.registration.ice,
+            },
+          }
+        : {}),
       ...(options.company.description
         ? { description: options.company.description }
         : {}),

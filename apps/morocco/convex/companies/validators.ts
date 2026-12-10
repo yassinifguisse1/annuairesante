@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 
+import { openingHoursValidator } from "../providers/practicalValidators";
 import {
   providerContactTypeValidator,
   providerRelationshipStatusValidator,
@@ -61,6 +62,10 @@ export const companyFieldsValidator = v.object({
   descriptionFr: v.optional(v.string()),
   descriptionAr: v.optional(v.string()),
   descriptionEn: v.optional(v.string()),
+  logoStorageId: v.optional(v.id("_storage")),
+  openingHours: v.optional(openingHoursValidator),
+  ice: v.optional(v.string()),
+  rcNumber: v.optional(v.string()),
   profileStatus: companyProfileStatusValidator,
   verificationStatus: companyVerificationStatusValidator,
   publishedAt: v.optional(v.number()),

@@ -1,6 +1,11 @@
 import { v, type Infer } from "convex/values";
 
 import { appLocaleValidator } from "../localization";
+import {
+  consultationFeeValidator,
+  openingHoursValidator,
+} from "../providers/practicalValidators";
+import { professionalRegistrationKeyValidator } from "../providers/registrationValidators";
 import { providerContactTypeValidator } from "../providers/validators";
 
 export { appLocaleValidator };
@@ -75,6 +80,14 @@ export const publicProfessionalProfileValidator = v.object({
   displayName: v.string(),
   headline: nullableLocalizedTextValidator,
   bio: nullableLocalizedTextValidator,
+  imageUrl: v.union(v.string(), v.null()),
+  openingHours: v.union(openingHoursValidator, v.null()),
+  consultationFee: v.union(consultationFeeValidator, v.null()),
+  registration: v.object({
+    applicable: v.array(professionalRegistrationKeyValidator),
+    inpe: v.union(v.string(), v.null()),
+    ordreNumber: v.union(v.string(), v.null()),
+  }),
   verified: v.boolean(),
   professions: v.array(publicAssignedCatalogItemValidator),
   specialties: v.array(publicAssignedCatalogItemValidator),
@@ -107,6 +120,12 @@ export const publicCompanyProfileValidator = v.object({
   displayName: v.string(),
   headline: nullableLocalizedTextValidator,
   description: nullableLocalizedTextValidator,
+  imageUrl: v.union(v.string(), v.null()),
+  openingHours: v.union(openingHoursValidator, v.null()),
+  registration: v.object({
+    ice: v.union(v.string(), v.null()),
+    rcNumber: v.union(v.string(), v.null()),
+  }),
   verified: v.boolean(),
   categories: v.array(publicAssignedCatalogItemValidator),
   services: v.array(publicCatalogItemValidator),
@@ -121,6 +140,7 @@ export const publicProfessionalCardValidator = v.object({
   slug: v.string(),
   displayName: v.string(),
   headline: nullableLocalizedTextValidator,
+  imageUrl: v.union(v.string(), v.null()),
   verified: v.boolean(),
   primaryProfession: v.union(publicCatalogItemValidator, v.null()),
   primarySpecialty: v.union(publicCatalogItemValidator, v.null()),
@@ -133,6 +153,7 @@ export const publicCompanyCardValidator = v.object({
   slug: v.string(),
   displayName: v.string(),
   headline: nullableLocalizedTextValidator,
+  imageUrl: v.union(v.string(), v.null()),
   verified: v.boolean(),
   primaryCategory: v.union(publicCatalogItemValidator, v.null()),
   primaryLocationCity: v.union(publicGeographyItemValidator, v.null()),
