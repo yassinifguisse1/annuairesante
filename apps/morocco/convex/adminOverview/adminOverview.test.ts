@@ -217,7 +217,7 @@ describe("Admin Overview", () => {
     for (const query of [getOverview, getRecentActivity]) {
       await expect(t.query(query, {})).rejects.toThrow("Authentication is required");
       await expect(visitor.authed.query(query, {})).rejects.toThrow("required permission");
-      await expect(suspended.authed.query(query, {})).rejects.toThrow("disabled");
+      await expect(suspended.authed.query(query, {})).rejects.toThrow("ACCOUNT_SUSPENDED");
     }
   });
 

@@ -8,6 +8,10 @@
  * @module
  */
 
+import type * as accounts_helpers from "../accounts/helpers.js";
+import type * as accounts_queries from "../accounts/queries.js";
+import type * as accounts_suspension from "../accounts/suspension.js";
+import type * as accounts_validators from "../accounts/validators.js";
 import type * as adminOverview_queries from "../adminOverview/queries.js";
 import type * as affiliations_helpers from "../affiliations/helpers.js";
 import type * as affiliations_mutations from "../affiliations/mutations.js";
@@ -139,6 +143,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "accounts/helpers": typeof accounts_helpers;
+  "accounts/queries": typeof accounts_queries;
+  "accounts/suspension": typeof accounts_suspension;
+  "accounts/validators": typeof accounts_validators;
   "adminOverview/queries": typeof adminOverview_queries;
   "affiliations/helpers": typeof affiliations_helpers;
   "affiliations/mutations": typeof affiliations_mutations;

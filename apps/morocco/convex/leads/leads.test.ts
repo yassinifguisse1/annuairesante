@@ -1233,7 +1233,7 @@ describe("Provider CRM authorization", () => {
       await assertDenied(caller.authenticated, company, coLead, "FORBIDDEN");
     }
     await assertDenied(admin.authenticated, professional, proLead, "FORBIDDEN");
-    await assertDenied(suspended.authenticated, company, coLead, "COUNTRY_USER_INACTIVE");
+    await assertDenied(suspended.authenticated, company, coLead, "ACCOUNT_SUSPENDED");
     await assertDenied(t, company, coLead, "UNAUTHENTICATED");
     expect(await t.run((ctx) => ctx.db.query("leadStatusEvents").take(1))).toEqual([]);
     expect((await t.run((ctx) => ctx.db.get("leads", coLead)))?.status).toBe("new");

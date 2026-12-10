@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 
+import { AccountSuspendedNotice } from "@/components/auth/account-suspended-notice";
 import { EmailCodeForm } from "@/components/auth/email-code-form";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
@@ -48,7 +49,8 @@ function InvitationAcceptanceForm() {
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { signOut } = useAuthActions();
   const currentUser = useQuery(api.users.queries.getCurrentUser, isAuthenticated && token ? {} : "skip");
-  const details = useQuery(api.companies.invitations.getForRecipient, token && currentUser ? { token } : "skip");
+  const suspended = currentUser?.status === "suspended";
+  const details = useQuery(api.companies.invitations.getForRecipient, token && currentUser && !suspended ? { token } : "skip");
   const accept = useMutation(api.companies.invitations.accept);
   const [joinedPath, setJoinedPath] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -104,6 +106,7 @@ function InvitationAcceptanceForm() {
       </>
     );
   }
+  if (suspended) return <AccountSuspendedNotice />;
   if (details === undefined) return <p role="status">{t("loading")}</p>;
   return (
     <>

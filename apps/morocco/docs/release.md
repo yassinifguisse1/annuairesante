@@ -151,6 +151,40 @@ Do these once, before the first Production deploy of the Convex-backed app.
 6. Smoke-check Production. Watch errors for 30 minutes (see
    [Monitoring](#monitoring)).
 
+### Post-deploy steps
+
+Run these against Production right after the merge deploy, before the smoke
+check. Each command is idempotent, so running it twice is safe. Drop an item
+from this list once it has run in Production.
+
+Pending since PR #17 (privacy requests, CSV import, data quality, lead spam)
+and the account suspension PR:
+
+1. Register the new permissions (`privacy.requests.manage` and
+   `accounts.suspend`) and grant them to Country administrators:
+
+   ```bash
+   pnpm exec convex run --prod authorization/seed:seedAuthorization '{}'
+   ```
+
+2. Build the data-quality views for listings written before PR #17:
+
+   ```bash
+   pnpm exec convex run --prod listingQuality/refresh:backfillListingQuality '{}'
+   ```
+
+3. Confirm no account is both administrative and a Provider Member. The result
+   must be `{ "conflicts": [], "truncated": false }`; otherwise clear one side
+   in Team & Permissions or the listing's members before launch:
+
+   ```bash
+   pnpm exec convex run --prod authorization/audit:listAccountSeparationConflicts
+   ```
+
+Account suspension needs no data migration: the new `countryUserStatusEvents`
+table starts empty, and the new `countryUsers.by_status_and_updated` index is
+built by `convex deploy`. Leads need no backfill.
+
 ## Smoke check
 
 The Vercel deployment URLs are behind Vercel Authentication. Use

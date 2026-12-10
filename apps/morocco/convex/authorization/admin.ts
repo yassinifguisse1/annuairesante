@@ -8,6 +8,7 @@ import {
   mutation,
   type MutationCtx,
 } from "../_generated/server";
+import { recordCountryUserStatusEvent } from "../accounts/helpers";
 import { getVerifiedEmail } from "../users/email";
 import { requireActiveCountryUser } from "../users/helpers";
 import { assertCanHoldAdministrativeAccess } from "./accountSeparation";
@@ -752,9 +753,19 @@ export const suspendWorker = mutation({
     }
 
     await protectFinalActiveOwner(ctx, target);
+    const now = Date.now();
     await ctx.db.patch("countryUsers", target._id, {
       status: "suspended",
-      updatedAt: Date.now(),
+      updatedAt: now,
+    });
+    await recordCountryUserStatusEvent(ctx, {
+      countryUserId: target._id,
+      action: "suspended",
+      previousStatus: target.status,
+      newStatus: "suspended",
+      reason: undefined,
+      actorCountryUserId: actor._id,
+      createdAt: now,
     });
     await writeAuditEvent(ctx, {
       action: "worker.suspended",
@@ -791,9 +802,19 @@ export const reactivateWorker = mutation({
       return { changed: false };
     }
 
+    const now = Date.now();
     await ctx.db.patch("countryUsers", target._id, {
       status: "active",
-      updatedAt: Date.now(),
+      updatedAt: now,
+    });
+    await recordCountryUserStatusEvent(ctx, {
+      countryUserId: target._id,
+      action: "reinstated",
+      previousStatus: target.status,
+      newStatus: "active",
+      reason: undefined,
+      actorCountryUserId: actor._id,
+      createdAt: now,
     });
     await writeAuditEvent(ctx, {
       action: "worker.reactivated",

@@ -7,6 +7,7 @@ import type { MutationCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
 import {
   buildConvexAuthSubject,
+  assertCountryUserActive,
   findCountryUserForAuthenticatedUser,
 } from "../users/helpers";
 import { detectLeadSpamSignals, hidesLeadFromProvider } from "../../lib/lead-spam";
@@ -44,9 +45,10 @@ async function resolveOptionalRequester(
     authSubject: buildConvexAuthSubject(identity.issuer, authUserId),
     authUserId,
   });
-  return countryUser !== null && countryUser.status === "active"
-    ? countryUser._id
-    : undefined;
+  if (countryUser === null) return undefined;
+  // A suspended account is refused, never downgraded to an anonymous visitor.
+  assertCountryUserActive(countryUser);
+  return countryUser._id;
 }
 
 /**

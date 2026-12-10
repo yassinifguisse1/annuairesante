@@ -40,6 +40,7 @@ const permissionLabels = {
   "affiliations.manage": "manageAffiliations",
   "privacy.requests.manage": "reviewPrivacyRequests",
   "claims.manage": "reviewClaims",
+  "accounts.suspend": "suspendAccounts",
 } as const;
 
 export function AdminTeam() {

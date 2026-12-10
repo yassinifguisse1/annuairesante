@@ -54,6 +54,7 @@ convex/devQa.ts
 !domain/listing-import.test.ts
 !convex/listingQuality/listingQuality.test.ts
 !convex/leads/leadSpam.test.ts
+!convex/accounts/accountSuspension.test.ts
 !lib/lead-spam.test.ts
 !domain/listing-quality.test.ts
 !domain/listing-requests.test.ts

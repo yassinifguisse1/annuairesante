@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { AccountSuspendedNotice } from "@/components/auth/account-suspended-notice";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
@@ -76,6 +77,10 @@ export function RequireAuth({ children, loading }: { children: ReactNode; loadin
     currentUser === null
   ) {
     return loading;
+  }
+
+  if (currentUser.status === "suspended") {
+    return <AccountSuspendedNotice />;
   }
 
   return <>{children}</>;

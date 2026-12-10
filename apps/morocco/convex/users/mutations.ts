@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 
 import { mutation } from "../_generated/server";
 import {
+  assertCountryUserActive,
   findCountryUserForAuthenticatedUser,
   requireAuthenticatedUser,
   requireCountryUser,
@@ -39,12 +40,7 @@ export const ensureCurrentUser = mutation({
     );
 
     if (existing !== null) {
-      if (existing.status !== "active") {
-        throw new ConvexError({
-          code: "COUNTRY_USER_INACTIVE",
-          message: "Access to the Morocco application is disabled.",
-        });
-      }
+      assertCountryUserActive(existing);
 
       const normalizedEmail = authUser.email?.trim().toLocaleLowerCase("en-US");
       const identityNeedsMigration = existing.authSubject === undefined;

@@ -108,6 +108,11 @@ export const PERMISSIONS = [
     description:
       "Review public correction, removal and objection requests about listings (Law 09-08).",
   },
+  {
+    key: "accounts.suspend",
+    description:
+      "Suspend and reinstate Morocco Country User accounts. Suspending an administrative account also requires platform.admins.remove.",
+  },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
@@ -138,6 +143,7 @@ export const DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS = [
   "affiliations.manage",
   "claims.manage",
   "privacy.requests.manage",
+  "accounts.suspend",
 ] as const satisfies readonly PermissionKey[];
 
 export const ADMIN_PORTAL_PERMISSION_KEYS = [

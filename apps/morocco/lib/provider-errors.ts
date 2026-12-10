@@ -72,6 +72,7 @@ const PROVIDER_ERROR_MESSAGE_KEYS = {
   ARCHIVED_BRANCH_CONTACT_IMMUTABLE: "errors.unavailableItem",
   ARCHIVED_COMPANY_BRANCH_IMMUTABLE: "errors.unavailableItem",
   COUNTRY_USER_INACTIVE: "errors.forbidden",
+  ACCOUNT_SUSPENDED: "errors.forbidden",
   FORBIDDEN: "errors.forbidden",
   AFFILIATION_ALREADY_EXISTS: "errors.affiliationExists",
   BRANCH_AFFILIATION_ALREADY_EXISTS: "errors.affiliationExists",
