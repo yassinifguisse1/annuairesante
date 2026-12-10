@@ -195,6 +195,41 @@ Pending since the provider trust and access PR:
    hosting provider) before launch. Production hides unfilled lines; Preview
    shows an "À compléter" marker.
 
+Pending since the provider communications and Leads PR:
+
+7. Give Leads written before retention a last-activity date, so the daily
+   retention sweep can see them. Re-run with the returned `cursor` until the
+   result has `"isDone": true`:
+
+   ```bash
+   pnpm exec convex run --prod leads/retention:backfillLeadLastActivity '{"cursor":null}'
+   ```
+
+8. Confirm `SITE_URL` is the public https origin on Production
+   (`pnpm exec convex env list --prod`, names only, then check the value in
+   the dashboard). Notification emails link to it and are skipped, with a
+   warning in the logs, when it is missing or not https.
+   Then copy Company Lead assignees onto open follow-ups, so Sales members
+   see their reminders (same cursor loop):
+
+   ```bash
+   pnpm exec convex run --prod leads/followUps:backfillFollowUpAssignees '{"cursor":null}'
+   ```
+
+9. Expect two new daily crons in the dashboard: "email daily lead follow-up
+   digest" (07:00 UTC) and "delete leads past retention" (02:30 UTC). Nothing
+   to run. The first retention sweep deletes Leads with no activity in the
+   last 24 months.
+10. Lead forms now open only on listings with an active owner or manager.
+    Unclaimed imported listings show their phone and the claim invitation
+    instead; nothing to run.
+
+The provider communications PR adds the `leads.by_contact_email_and_created`
+and `leads.by_last_activity` indexes, two `leadFollowUps` indexes, the
+`leadFollowUpDigests` table and optional `contactLocale`, `lastActivityAt` and
+`assigneeMemberId` fields. All are additive; the two backfills in step 7 fill
+the new fields on existing rows.
+
 This PR adds the `countryUsers.by_email` index, the `devEmailOutbox` and
 `professionalInvitations` tables, and widens status/verification event
 validators. All are additive: no backfill. Account deletion requests follow

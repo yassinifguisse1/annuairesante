@@ -126,8 +126,9 @@ function ContactMethodForm({
 }) {
   const t = useTranslations("provider");
   const [draft, setDraft] = useState(initial ?? EMPTY_CONTACT);
+  // Websites are typed as text so `www.exemple.ma` is accepted; the server adds https://.
   const inputType =
-    draft.type === "email" ? "email" : draft.type === "website" ? "url" : "tel";
+    draft.type === "email" ? "email" : draft.type === "website" ? "text" : "tel";
   const unchanged =
     initial &&
     draft.value === initial.value &&
@@ -176,7 +177,14 @@ function ContactMethodForm({
           <input
             className={fieldClassName}
             dir="ltr"
-            placeholder={inputType === "tel" ? "+212612345678" : undefined}
+            inputMode={draft.type === "website" ? "url" : undefined}
+            placeholder={
+              inputType === "tel"
+                ? "06 12 34 56 78"
+                : draft.type === "website"
+                  ? "www.exemple.ma"
+                  : undefined
+            }
             required
             type={inputType}
             value={draft.value}

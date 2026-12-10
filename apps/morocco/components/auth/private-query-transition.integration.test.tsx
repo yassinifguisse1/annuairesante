@@ -144,7 +144,9 @@ describe("private query subscriptions during auth transitions", () => {
       { hasAdminAccess: false },
     ];
     expect(renderAccountWorkspace()).toContain("private workspace");
+    // The fourth subscription is the pending-items notice (S2).
     expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual([
+      {},
       {},
       {},
       {},

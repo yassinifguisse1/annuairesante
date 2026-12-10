@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import ar from "../messages/ar.json";
 import { createListing, registerProvider, signInAdmin } from "./fixtures";
-import { runLocalConvex } from "./local-convex";
+import { readLatestEmail, runLocalConvex } from "./local-convex";
 
 // Launch-readiness checks across the Provider listing lifecycle, public SEO,
 // privacy boundaries, Claims, and Administrative Workspace authorization.
@@ -224,6 +224,9 @@ test("Claims are rejected or approved by an administrator and approval grants ow
     await rejectDialog.getByLabel("Claimant-visible rejection reason").fill(rejection);
     await rejectDialog.getByRole("button", { name: "Reject claim" }).click();
     await expect(review.getByText("Claim rejected.")).toBeVisible();
+    // The Claimant is emailed the decision with its reason (S2).
+    await expect.poll(() => readLatestEmail(`claimant-${suffix}@example.test`)?.subject ?? "").toContain("Revendication refusée");
+    expect(readLatestEmail(`claimant-${suffix}@example.test`)?.text).toContain(rejection);
 
     await page.reload();
     await expect(page.getByText("Rejected").first()).toBeVisible();

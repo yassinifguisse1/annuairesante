@@ -199,6 +199,62 @@ providers' own retention and deletion settings if the request covers them.
 | `ACCOUNT_STILL_ACTIVE` | The account is active. | Suspend it from its admin page, then re-run. |
 | `ACCOUNT_HAS_ADMIN_ACCESS` | The account has a role, a permission or an active Studio membership. The message lists which. | Remove that access in `/espace/admin/equipe`, then re-run. |
 | `CONFIRM_EMAIL_MISMATCH` | `confirmEmail` is not the account's e-mail. | Check the id and the e-mail. |
+| `CONFIRM_SLUG_MISMATCH` | `confirmSlug` does not repeat `listingSlug` (provider Lead data). | Check the slug. |
+| `LISTING_NOT_FOUND` | No listing of that `kind` has this slug. | Check the kind and the slug. |
+| `REQUESTER_REQUIRED` | Neither `email` nor `countryUserId` was given. | Pass at least one. |
+
+## Lead retention and Lead-only requests
+
+Leads are not kept forever. The retention period is `leadRetentionMonths` in
+`config/country.ts` (24 months), counted from a Lead's **last activity**
+(`leads.lastActivityAt`: submission, status change, note, follow-up,
+assignment or spam decision). The privacy notice states the same period.
+
+- **Daily sweep.** The cron "delete leads past retention" (02:30 UTC) runs
+  `leads/retention:sweepExpiredLeads`. It deletes expired Leads with their
+  notes, follow-ups, status, activity and spam history, at most 400 documents
+  per run, and schedules itself again until nothing expired is left. Nothing
+  to do by hand.
+- **Older Leads.** Leads written before retention existed have no
+  `lastActivityAt` and are skipped until the one-off backfill in
+  [the release runbook](release.md#post-deploy-steps) has run.
+
+The functions below are internal, like the account deletion: the same admin
+gate applies. Use them when a person asks only for their **Lead data** to be
+deleted, without deleting an account.
+
+### A visitor's requests
+
+A visitor may ask for the requests they sent to be deleted. Confirm the
+request comes from the address used on the Lead (or from the signed-in account
+that sent it), then preview and delete by e-mail, account id, or both:
+
+```sh
+pnpm exec convex run --prod leads/retention:previewRequesterLeadData \
+  '{"email":"<visitor e-mail>"}'
+pnpm exec convex run --prod leads/retention:deleteRequesterLeadData \
+  '{"email":"<visitor e-mail>"}'
+```
+
+Use `"countryUserId":"<countryUsers id>"` instead of, or with, `email` for
+requests sent while signed in. Re-run the delete until it returns
+`"done": true`. The e-mail match is exact after trimming and lower-casing.
+
+### A provider's Lead data
+
+A listing's owner may ask for all Leads addressed to their listing to be
+deleted (the listing itself stays). Confirm the requester is an active owner,
+then:
+
+```sh
+pnpm exec convex run --prod leads/retention:previewProviderLeadData \
+  '{"kind":"professional","listingSlug":"<slug>"}'
+pnpm exec convex run --prod leads/retention:deleteProviderLeadData \
+  '{"kind":"professional","listingSlug":"<slug>","confirmSlug":"<slug>"}'
+```
+
+`kind` is `professional` or `company`. `confirmSlug` must repeat the slug
+(`CONFIRM_SLUG_MISMATCH` otherwise). Re-run until `"done": true`.
 
 ## Tests
 
@@ -206,4 +262,5 @@ providers' own retention and deletion settings if the request covers them.
 (sole-owned draft deleted with its Leads, files and auth rows; shared draft and
 published company kept with only the membership removed; Leads the account sent
 deleted) and the batching (`done: false` until finished, at most 200 documents
-per run). Run it with `pnpm test:backend`.
+per run). `convex/notifications/notifications.test.ts` covers the retention
+sweep and a visitor's Lead data request. Run them with `pnpm test:backend`.

@@ -2,9 +2,12 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { isValidSlug } from "@annuaire-sante/seo/slug";
 import { v } from "convex/values";
 
+import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { mutation } from "../_generated/server";
+import { appLocaleValidator } from "../localization";
+import { digestEmailSecret } from "../users/email";
 import {
   buildConvexAuthSubject,
   assertCountryUserActive,
@@ -13,7 +16,10 @@ import {
 import { detectLeadSpamSignals, hidesLeadFromProvider } from "../../lib/lead-spam";
 import { sanitizeExplicitReturnTo } from "../workspace/postLoginDestination";
 import { leadError, requireProviderLead } from "./helpers";
+import { listingAcceptsLeads } from "./recipients";
 import {
+  LEAD_CONFIRMATION_LIMIT_PER_ADDRESS,
+  LEAD_CONFIRMATION_WINDOW_MS,
   LEAD_RATE_LIMIT_PER_ACCOUNT,
   LEAD_RATE_LIMIT_PER_TARGET,
   LEAD_RATE_LIMIT_WINDOW_MS,
@@ -86,6 +92,34 @@ async function enforceRateLimit(
   }
   await ctx.db.patch("leadRateLimits", row._id, { count: row.count + 1 });
   return { count: row.count + 1, limit };
+}
+
+/**
+ * Non-throwing counter for the visitor confirmation email: a typed address can
+ * belong to someone else, so each address receives a bounded number of
+ * confirmations per window. The key stores a digest, never the address.
+ */
+async function consumeConfirmationAllowance(ctx: MutationCtx, normalizedEmail: string, now: number) {
+  const key = `confirmation:${await digestEmailSecret(normalizedEmail)}`;
+  const row = await ctx.db.query("leadRateLimits").withIndex("by_key", (q) => q.eq("key", key)).unique();
+  if (row === null) {
+    await ctx.db.insert("leadRateLimits", { key, windowStart: now, count: 1 });
+    return true;
+  }
+  if (now - row.windowStart >= LEAD_CONFIRMATION_WINDOW_MS) {
+    await ctx.db.patch("leadRateLimits", row._id, { windowStart: now, count: 1 });
+    return true;
+  }
+  if (row.count >= LEAD_CONFIRMATION_LIMIT_PER_ADDRESS) return false;
+  await ctx.db.patch("leadRateLimits", row._id, { count: row.count + 1 });
+  return true;
+}
+
+function unmanaged(): never {
+  leadError(
+    "LEAD_TARGET_UNMANAGED",
+    "This listing is not managed yet, so it cannot receive requests. Use its public contact details.",
+  );
 }
 
 function normalizeContextSlug(slug: string | undefined): string | undefined {
@@ -168,6 +202,8 @@ export const submitPublicLead = mutation({
     submissionToken: v.string(),
     /** Non-semantic honeypot; see `LEAD_HONEYPOT_FIELD_NAME` / form `hp_chk`. */
     hpField: v.optional(v.string()),
+    /** Page language; used only for the visitor's confirmation email. */
+    locale: v.optional(appLocaleValidator),
   },
   returns: v.object({ status: v.literal("received") }),
   handler: async (ctx, args) => {
@@ -232,7 +268,9 @@ export const submitPublicLead = mutation({
       ...(serviceId === undefined ? {} : { serviceId }),
       ...(equipmentTypeId === undefined ? {} : { equipmentTypeId }),
       ...(cityId === undefined ? {} : { cityId }),
+      ...(args.locale === undefined ? {} : { contactLocale: args.locale }),
       status: DEFAULT_LEAD_STATUS,
+      lastActivityAt: now,
       createdAt: now,
       updatedAt: now,
     };
@@ -257,6 +295,8 @@ export const submitPublicLead = mutation({
       if (professional === null || professional.profileStatus !== "published") {
         leadError("LEAD_TARGET_UNAVAILABLE", "This listing is not available.");
       }
+      // Only a listing someone can read accepts Leads (B2, S22).
+      if (!(await listingAcceptsLeads(ctx, { kind: "professional", id: professional._id }))) unmanaged();
       rates.push(await enforceRateLimit(
         ctx,
         `target:professional:${professional._id}`,
@@ -278,6 +318,7 @@ export const submitPublicLead = mutation({
       if (company === null || company.profileStatus !== "published") {
         leadError("LEAD_TARGET_UNAVAILABLE", "This listing is not available.");
       }
+      if (!(await listingAcceptsLeads(ctx, { kind: "company", id: company._id }))) unmanaged();
       rates.push(await enforceRateLimit(
         ctx,
         `target:company:${company._id}`,
@@ -309,6 +350,12 @@ export const submitPublicLead = mutation({
       createdAt: now,
     });
 
+    // Spam-hidden Leads (honeypot hits) notify nobody, visitor included.
+    if (inserted?.spamHidden !== true) {
+      const confirmVisitor = email !== undefined && await consumeConfirmationAllowance(ctx, email.normalized, now);
+      await ctx.scheduler.runAfter(0, internal.notifications.delivery.notifyNewLead, { leadId, confirmVisitor });
+    }
+
     return { status: "received" as const };
   },
 });
@@ -335,7 +382,7 @@ export const updateLeadStatus = mutation({
     }
 
     const updatedAt = Date.now();
-    await ctx.db.patch("leads", leadId, { status, updatedAt });
+    await ctx.db.patch("leads", leadId, { status, updatedAt, lastActivityAt: updatedAt });
     await ctx.db.insert("leadStatusEvents", {
       leadId,
       previousStatus: lead.status,

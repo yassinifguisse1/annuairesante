@@ -973,7 +973,7 @@ it("preserves Lead history, notes, and follow-ups from before the CRM upgrade", 
   }]);
   expect((await readNotes()).page).toEqual([{
     id: noteId, body: "Legacy note", authorDisplayName: owner.countryUser.displayName,
-    createdAt, updatedAt, revision: 1,
+    createdAt, updatedAt, revision: 1, canEdit: true, canDelete: true,
   }]);
   await owner.authenticated.mutation(api.leads.notes.updateLeadNote, {
     ...scope, noteId, expectedRevision: 1, body: "Updated note",
@@ -1402,20 +1402,27 @@ describe("Private Lead Notes", () => {
           authorDisplayName: manager.countryUser.displayName, createdAt,
           updatedAt: createdAt, revision: 1,
         };
-        expect((await list()).page).toEqual([original]);
+        // The owner sees the manager's note and may delete it, but not edit it (S11).
+        expect((await list()).page).toEqual([{ ...original, canEdit: false, canDelete: true }]);
+        expect((await manager.authenticated.query(api.leads.notes.listLeadNotes, {
+          ...scope, paginationOpts: PAGE,
+        })).page).toMatchObject([{ id: noteId, canEdit: true, canDelete: true }]);
 
         const noteScope = { ...scope, noteId, expectedRevision: 1 };
+        await expect(owner.authenticated.mutation(api.leads.notes.updateLeadNote, {
+          ...noteScope, body: "Owner rewrite",
+        })).rejects.toThrow("LEAD_NOTE_FORBIDDEN");
         clock.mockReturnValue(updatedAt);
-        await owner.authenticated.mutation(api.leads.notes.updateLeadNote, {
+        await manager.authenticated.mutation(api.leads.notes.updateLeadNote, {
           ...noteScope, body: "Shared opening hours by phone.",
         });
-        expect((await list()).page).toEqual([{
+        expect((await list()).page).toEqual([{ canEdit: false, canDelete: true,
           ...original, body: "Shared opening hours by phone.", updatedAt, revision: 2,
         }]);
 
         await expect(owner.authenticated.mutation(api.leads.notes.removeLeadNote, noteScope))
           .rejects.toThrow("LEAD_NOTE_CHANGED");
-        await expect(owner.authenticated.mutation(api.leads.notes.updateLeadNote, {
+        await expect(manager.authenticated.mutation(api.leads.notes.updateLeadNote, {
           ...noteScope, body: "Stale edit",
         })).rejects.toThrow("LEAD_NOTE_CHANGED");
         await owner.authenticated.mutation(api.leads.notes.removeLeadNote, {
@@ -2167,8 +2174,10 @@ describe("Sales CRM access changes", () => {
     expect((await first.query(followUps.listLeadFollowUps, { ...leadQueries, completed: false })).page)
       .toMatchObject([{ id: followUpId, dueDate: "2027-01-11", revision: 2 }]);
     expect((await first.query(queries.getCompanyLead, detailArgs)).nextFollowUp).toMatchObject({ id: followUpId });
-    await expect(first.query(followUps.getProviderFollowUps, { provider, now: Date.UTC(2027, 0, 10) }))
-      .rejects.toThrow("FORBIDDEN");
+    // Sales members see reminders only for the Leads assigned to them (S11b).
+    const reminderArgs = { provider, now: Date.UTC(2027, 0, 10) };
+    expect((await first.query(followUps.getProviderFollowUps, reminderArgs)).upcoming.items)
+      .toMatchObject([{ id: followUpId, leadId }]);
 
     async function expectPrivateAccessDenied(caller: typeof first, code: string) {
       const readAndWriteChecks = [
@@ -2193,14 +2202,23 @@ describe("Sales CRM access changes", () => {
     }
 
     await expectPrivateAccessDenied(second, "LEAD_NOT_FOUND");
+    expect((await second.query(followUps.getProviderFollowUps, reminderArgs)).upcoming.items).toEqual([]);
     await setAssignee(secondMember, 1);
     await expectPrivateAccessDenied(first, "LEAD_NOT_FOUND");
+    expect((await first.query(followUps.getProviderFollowUps, reminderArgs)).upcoming.items).toEqual([]);
+    expect((await second.query(followUps.getProviderFollowUps, reminderArgs)).upcoming.items)
+      .toMatchObject([{ id: followUpId }]);
     expect((await first.query(queries.listCompanyLeads, listArgs)).page).toEqual([]);
     expect((await second.query(notes.listLeadNotes, leadQueries)).page[0]?.body).toBe("Updated private note");
     expect((await second.query(queries.getLeadStatusHistory, leadQueries)).page[0])
       .toMatchObject({ status: "contacted", actorDisplayName: firstSales.countryUser.displayName });
     await second.mutation(followUps.completeLeadFollowUp, followUpArgs);
-    await second.mutation(notes.removeLeadNote, { ...noteArgs, expectedRevision: 2 });
+    // Notes stay with their author: the new assignee cannot edit or delete them; an owner can delete.
+    await expect(second.mutation(notes.updateLeadNote, { ...noteArgs, expectedRevision: 2, body: "Not mine" }))
+      .rejects.toThrow("LEAD_NOTE_FORBIDDEN");
+    await expect(second.mutation(notes.removeLeadNote, { ...noteArgs, expectedRevision: 2 }))
+      .rejects.toThrow("LEAD_NOTE_FORBIDDEN");
+    await ownerClient.mutation(notes.removeLeadNote, { ...noteArgs, expectedRevision: 2 });
     expect((await second.query(notes.listLeadNotes, leadQueries)).page).toEqual([]);
     expect((await second.query(followUps.listLeadFollowUps, { ...leadQueries, completed: true })).page[0])
       .toMatchObject({ id: followUpId, completedAt: expect.any(Number), revision: 3 });

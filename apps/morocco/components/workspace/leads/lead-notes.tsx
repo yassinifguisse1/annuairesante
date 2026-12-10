@@ -24,6 +24,7 @@ const noteErrorKeys = {
   INVALID_LEAD_NOTE: "invalidBody",
   LEAD_NOTE_NOT_FOUND: "unavailable",
   LEAD_NOTE_CHANGED: "changed",
+  LEAD_NOTE_FORBIDDEN: "forbidden",
   LEAD_NOT_FOUND: "unavailable",
   FORBIDDEN: "unavailable",
   COUNTRY_USER_INACTIVE: "unavailable",
@@ -161,13 +162,15 @@ function LeadNoteItem({ leadId, note, provider, onRemoved, onSaved }: NoteScope 
           <span>{t("created")} {noteTime(note.createdAt)}</span>
           {(note.revision > 1 || note.updatedAt > note.createdAt) && <span>{t("edited")} {noteTime(note.updatedAt)}</span>}
         </div>
-        {!editing && (
+        {!editing && (note.canEdit || note.canDelete) && (
           <div className="flex flex-wrap items-center gap-1">
-            <Button onClick={() => setEditing(note)} ref={editButton} variant="ghost">
-              <Pencil aria-hidden="true" />
-              {t("edit")}
-            </Button>
-            <ApprovalDialog
+            {note.canEdit && (
+              <Button onClick={() => setEditing(note)} ref={editButton} variant="ghost">
+                <Pencil aria-hidden="true" />
+                {t("edit")}
+              </Button>
+            )}
+            {note.canDelete && <ApprovalDialog
               key={note.revision}
               cancelLabel={t("cancel")}
               confirmLabel={t("remove")}
@@ -181,7 +184,7 @@ function LeadNoteItem({ leadId, note, provider, onRemoved, onSaved }: NoteScope 
               pendingLabel={t("removing")}
               title={t("removeTitle")}
               triggerLabel={t("remove")}
-            />
+            />}
           </div>
         )}
       </div>

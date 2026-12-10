@@ -53,7 +53,7 @@ async function submitEnquiry(page: Page, contact: string, number: number) {
   await form.getByLabel("Email", { exact: true }).fill(`visitor-${number}@example.test`);
   await form.getByLabel("Your message").fill("Do you accept new patients in the morning?");
   await form.getByRole("button", { name: "Send request" }).click();
-  await expect(form.getByText("Your request has been sent.")).toBeVisible();
+  await expect(form.getByText("Your request was sent to the holder of this listing")).toBeVisible();
 }
 
 async function setAssignee(page: Page, label: string) {

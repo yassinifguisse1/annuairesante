@@ -1,5 +1,7 @@
 import { v, type Infer } from "convex/values";
 
+import { appLocaleValidator } from "../localization";
+
 /**
  * Lead domain validators (Step 10.1).
  *
@@ -114,6 +116,10 @@ export const leadNoteDtoValidator = v.object({
   createdAt: leadNoteFields.createdAt,
   updatedAt: leadNoteFields.updatedAt,
   revision: leadNoteFields.revision,
+  /** The caller wrote the note. */
+  canEdit: v.boolean(),
+  /** The caller wrote the note, or is an owner or manager. */
+  canDelete: v.boolean(),
 });
 export type LeadNoteDto = Infer<typeof leadNoteDtoValidator>;
 
@@ -124,6 +130,8 @@ export const leadFollowUpFields = {
   // scheduleAt also indexes earlier date-only reminders at the end of their due day.
   scheduleAt: v.optional(v.number()),
   provider: v.optional(leadProviderValidator),
+  /** Company Lead assignee at scheduling or reassignment; scopes Sales members' reminders. */
+  assigneeMemberId: v.optional(v.id("companyMembers")),
   title: v.optional(v.string()),
   description: v.optional(v.string()),
   completedAt: v.union(v.number(), v.null()),
@@ -281,6 +289,14 @@ const leadSharedFields = {
   spamHidden: v.optional(v.literal(true)),
   spamState: v.optional(leadSpamStateValidator),
   spamSignals: v.optional(v.array(leadSpamSignalValidator)),
+  /** Page language at submission; picks the language of the visitor's confirmation email. */
+  contactLocale: v.optional(appLocaleValidator),
+  /**
+   * Last Provider or visitor activity (submission, status, spam decision,
+   * note, follow-up, assignment). Lead retention counts from it. Absent only
+   * on Leads written before retention; `backfillLeadLastActivity` sets it.
+   */
+  lastActivityAt: v.optional(v.number()),
   createdAt: v.number(),
   updatedAt: v.number(),
 };

@@ -29,6 +29,8 @@ export async function appendLeadActivity(
     ...assignment,
     ...(dueAt === undefined ? {} : { dueAt }),
   });
+  // Lead retention counts from the last activity on the Lead.
+  await ctx.db.patch("leads", leadId, { lastActivityAt: createdAt });
 }
 
 export async function getCompanyAssigneeActivityName(

@@ -2661,7 +2661,7 @@
       "duplicateLocation": "Cette adresse figure déjà sur votre fiche.",
       "invalidContent": "Raccourcissez le texte de ce champ et réessayez.",
       "invalidContact": "Saisissez des coordonnées plus courtes et réessayez.",
-      "invalidPhone": "Saisissez un numéro avec son indicatif, par exemple +212612345678.",
+      "invalidPhone": "Saisissez un numéro valide, par exemple 06 12 34 56 78 ou +212612345678.",
       "invalidEmail": "Vérifiez l’adresse e-mail et réessayez.",
       "invalidWebsite": "Saisissez une adresse de site commençant par https:// ou http://.",
       "invalidAddress": "Vérifiez que l’adresse est complète, puis réessayez.",
@@ -2745,18 +2745,22 @@
     "honeypotLabel": "Laissez ce champ vide",
     "submit": "Envoyer la demande",
     "submitting": "Envoi en cours…",
-    "success": "Votre demande a été envoyée.",
+    "success": "Votre demande a été transmise au titulaire de cette fiche, qui vous répondra directement. Si vous avez indiqué une adresse e-mail, une confirmation vous a été envoyée.",
     "errors": {
       "contactRequired": "Indiquez au moins une adresse e-mail ou un numéro de téléphone.",
       "invalidEmail": "Saisissez une adresse e-mail valide.",
-      "invalidPhone": "Saisissez un numéro de téléphone international valide (ex. +2126…).",
+      "invalidPhone": "Saisissez un numéro de téléphone valide (ex. 06 12 34 56 78).",
       "invalidName": "Saisissez votre nom.",
       "invalidMessage": "Saisissez un message.",
       "rateLimited": "Trop de demandes pour le moment. Veuillez réessayer plus tard.",
       "unavailable": "Cette fiche n’est pas disponible.",
       "generic": "Votre demande n’a pas pu être envoyée. Veuillez réessayer.",
-      "accountSuspended": "Votre compte est suspendu. Vous ne pouvez pas envoyer de demande pour le moment."
-    }
+      "accountSuspended": "Votre compte est suspendu. Vous ne pouvez pas envoyer de demande pour le moment.",
+      "unmanaged": "Cette fiche n’accepte pas encore de demandes en ligne. Utilisez les coordonnées affichées."
+    },
+    "unmanagedTitle": "Cette fiche n’est pas encore gérée",
+    "unmanagedNote": "Personne ne gère encore cette fiche sur Annuaire Santé : les demandes en ligne ne sont pas disponibles. Contactez directement le prestataire avec les coordonnées ci-dessous.",
+    "unmanagedNoContacts": "Aucune coordonnée n’est publiée pour cette fiche."
   },
   "leadsInbox": {
     "assignment": {
@@ -2874,7 +2878,8 @@
       "invalidBody": "Saisissez une note de {max, number} caractères au maximum.",
       "changed": "Cette note a été modifiée ailleurs. Copiez vos modifications non enregistrées, puis rouvrez la note.",
       "unavailable": "Cette note n’est plus disponible.",
-      "saveError": "Impossible de mettre à jour les notes. Réessayez."
+      "saveError": "Impossible de mettre à jour les notes. Réessayez.",
+      "forbidden": "Vous ne pouvez modifier que vos propres notes."
     },
     "views": "Vues des demandes",
     "viewInbox": "Boîte de réception",
@@ -2990,7 +2995,8 @@
       },
       "emptyTitle": "Aucun spam",
       "emptyDescription": "Les demandes que vous marquez comme spam apparaissent ici."
-    }
+    },
+    "whatsapp": "WhatsApp"
   },
   "studio": {
     "fixtureNotice": "Données de présentation pour la fondation UI de l’étape 11.3 uniquement — non connectées au backend éditorial.",
@@ -4022,7 +4028,7 @@
           },
           "retention": {
             "title": "Durée de conservation",
-            "p1": "Nous conservons les données le temps nécessaire aux finalités ci-dessus : les données de compte tant que le compte existe, les fiches publiées tant qu’elles figurent dans l’annuaire et les demandes de contact tant que le prestataire les conserve dans son espace."
+            "p1": "Nous conservons les données le temps nécessaire aux finalités ci-dessus : les données de compte tant que le compte existe et les fiches publiées tant qu’elles figurent dans l’annuaire. Les demandes de contact sont supprimées automatiquement 24 mois après leur dernière activité, ou plus tôt si le prestataire les supprime ou sur demande de suppression."
           },
           "rights": {
             "title": "Vos droits",
@@ -4153,5 +4159,13 @@
     "acceptTitle": "Invitation à gérer une fiche",
     "invitedAs": "{professional} vous invite à l’aider à gérer sa fiche en tant que {role}.",
     "joined": "Vous aidez désormais à gérer cette fiche."
+  },
+  "workspacePending": {
+    "title": "Éléments en attente",
+    "changesRequested": "Modifications demandées pour {name}",
+    "claimNeedsInformation": "Informations demandées pour votre revendication de {name}",
+    "claimInReview": "Revendication de {name} en cours d’examen",
+    "verificationNeedsInformation": "Informations demandées pour la vérification de {name}",
+    "verificationInReview": "Vérification de {name} en cours d’examen"
   }
 }

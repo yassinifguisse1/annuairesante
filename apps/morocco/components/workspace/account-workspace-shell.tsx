@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { AccountSidebar } from "@/components/workspace/account-sidebar";
+import { PendingItemsNotice } from "@/components/workspace/pending-items-notice";
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { AccountShellLoading } from "@/components/loading/account-route-loading";
@@ -155,7 +156,10 @@ function AccountWorkspaceShellInner({ children }: { children: ReactNode }) {
           </aside>
         </div>
 
-        <div className={cn("w-full min-w-0", !fullWidth && "max-w-[80rem]")}>{children}</div>
+        <div className={cn("w-full min-w-0", !fullWidth && "max-w-[80rem]")}>
+          <PendingItemsNotice />
+          {children}
+        </div>
       </div>
     </AccountWorkspaceContext.Provider>
   );

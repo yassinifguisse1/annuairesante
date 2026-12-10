@@ -161,6 +161,24 @@ export async function requireProviderLead(
   return { countryUser: access.countryUser, lead: await requireCompanyLead(ctx, access, leadId) };
 }
 
+/** Like `requireProviderLead`, and says whether the caller is an owner or manager. */
+export async function requireProviderLeadWithRole(
+  ctx: DatabaseCtx,
+  provider: LeadProviderRef,
+  leadId: Id<"leads">,
+) {
+  if (provider.kind === "professional") {
+    const { countryUser } = await requireProfessionalLeadAccess(ctx, provider.id);
+    return { countryUser, lead: await requireProfessionalLead(ctx, provider.id, leadId), isManager: true };
+  }
+  const access = await requireCompanyLeadAccess(ctx, provider.id);
+  return {
+    countryUser: access.countryUser,
+    lead: await requireCompanyLead(ctx, access, leadId),
+    isManager: access.canAssign,
+  };
+}
+
 export function assertLeadPageSize(paginationOpts: { numItems: number }) {
   if (
     !Number.isSafeInteger(paginationOpts.numItems) ||

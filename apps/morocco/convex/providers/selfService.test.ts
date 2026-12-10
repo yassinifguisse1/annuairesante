@@ -343,7 +343,7 @@ describe("Provider self-service onboarding", () => {
       isPrimary: true,
     });
     await expect(
-      authenticated.mutation(edit, { contactMethodId, value: "0612345679" }),
+      authenticated.mutation(edit, { contactMethodId, value: "06123" }),
     ).rejects.toThrow("INVALID_PHONE");
     expect(await t.run((ctx) => ctx.db.get("professionalContactMethods", contactMethodId))).toMatchObject({
       value: "+212612345679",

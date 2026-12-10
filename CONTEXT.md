@@ -365,6 +365,22 @@ _Avoid_: Admin-only Professional membership changes as the provider path, member
 An optional reference on a Company Lead to a membership of that Company. Owners and Managers can set, replace, or clear the assignment in Lead Detail using the eligible roster of active Owners, Managers, and Sales members. The Inbox, Pipeline, and Lead Detail show the same assignment. Sales access requires both an active membership and a current assignment to that membership. An assignment to an ineligible member stays visible as inactive until an Owner or Manager reassigns or clears it.
 _Avoid_: Professional Lead assignment, cross-Company assignment, Staff assignments
 
+**Managed Listing**:
+A published Professional or Company with at least one active Owner or Manager membership held by an active (not suspended) Country User. Only a Managed Listing offers the Lead form and accepts a Public Lead Submission (`LEAD_TARGET_UNMANAGED` otherwise); an unmanaged listing shows its public phone and WhatsApp, a "not managed yet" note and the claim invitation instead.
+_Avoid_: Leads nobody can read, counting Sales or Staff as managing, counting suspended accounts or archived memberships
+
+**Provider Notification**:
+A transactional email to a Country User about their listing: a new Lead (to active Owners and Managers, plus the active assignee of a Company Lead), a Claim or Verification decision, an administrator listing decision (to Owners), or the daily follow-up digest. It names the listing and links to the workspace; it never contains Lead contact data or the message, and is never sent for a spam-hidden Lead. It uses the recipient's preferred language, falling back to the Country default, and a stable idempotency key.
+_Avoid_: Lead PII in email, emails to suspended accounts or archived members, per-Lead emails to Staff
+
+**Lead Note Ownership**:
+Each private Lead note belongs to its author. Only the author edits it; the author, an Owner or a Manager may delete it. Edits and deletions stay in the Lead activity history.
+_Avoid_: Editing a teammate's note, Sales deleting notes they did not write
+
+**Lead Retention**:
+A Lead and its notes, follow-ups and history are deleted automatically `leadRetentionMonths` (Country Configuration; 24 for Morocco) after its last activity, by a bounded daily job.
+_Avoid_: Keeping Leads indefinitely, unbounded deletion scans
+
 **Editorial Content**:
 The stable, language-neutral Morocco Guide identity with one Public Slug and one
 role (`pillar`, `cluster`, or `standalone`). Localized title/body/SEO/lifecycle

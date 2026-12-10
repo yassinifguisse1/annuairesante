@@ -147,7 +147,9 @@ export async function checkListingImportRows(
   rows: readonly ListingImportInputRow[],
 ): Promise<CheckedListingImportRow[]> {
   const lookups = createLookups(ctx);
-  const shaped = rows.map((row) => ({ rowNumber: row.rowNumber, ...validateListingImportRow(kind, row, countryConfig.phonePrefix) }));
+  const shaped = rows.map((row) => ({ rowNumber: row.rowNumber, ...validateListingImportRow(kind, row, {
+    phonePrefix: countryConfig.phonePrefix, nationalNumberLength: countryConfig.phoneNationalNumberLength,
+  }) }));
   const inFile = findInFileDuplicates(shaped);
   const checked: CheckedListingImportRow[] = [];
   for (const row of shaped) {
