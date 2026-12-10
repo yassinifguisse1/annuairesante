@@ -601,7 +601,10 @@ function ConfiguredAuthPanel() {
     return <AuthLoadingState label={t("signingOut")} />;
   }
 
-  if (isLoading) {
+  // Until we know whether email-code sign-in is available, a requested
+  // email-code form must not show the password form first: anything typed
+  // there would be lost when the email-code form replaces it.
+  if (isLoading || (!isAuthenticated && useEmailCode && emailCodeAvailable === undefined)) {
     return <AuthFormSkeleton label={t("loading")} />;
   }
 
