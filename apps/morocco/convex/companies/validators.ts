@@ -8,6 +8,8 @@ import {
   type ProviderRelationshipStatus,
   type ProviderServiceAreaScopeLevel,
 } from "../providers/validators";
+import { storedProfileImageValidator } from "../listingMedia/validators";
+import { storedOpeningHoursValidator } from "../openingHours/validators";
 
 export const companyProfileStatusValidator = v.union(
   v.literal("draft"),
@@ -70,6 +72,10 @@ export const companyFieldsValidator = v.object({
   profileStatus: companyProfileStatusValidator,
   verificationStatus: companyVerificationStatusValidator,
   publishedAt: v.optional(v.number()),
+  /** Company logo. Not an identity field: changing it keeps the Verification Status. */
+  profileImage: v.optional(storedProfileImageValidator),
+  /** Company-level default hours, used for Branches without their own hours and Companies without Branches. */
+  openingHours: v.optional(storedOpeningHoursValidator),
   updatedAt: v.number(),
 });
 
@@ -114,6 +120,8 @@ export const companyBranchFieldsValidator = v.object({
   branchLabel: v.optional(v.string()),
   isPrimary: v.boolean(),
   isPublic: v.boolean(),
+  /** Hours of this Branch; when absent the Company's default hours apply. */
+  openingHours: v.optional(storedOpeningHoursValidator),
   status: companyBranchStatusValidator,
   updatedAt: v.number(),
 });

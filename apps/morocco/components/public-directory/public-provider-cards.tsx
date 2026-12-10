@@ -1,16 +1,16 @@
 import {
   ArrowRight,
-  Building2,
   MapPin,
   PackageCheck,
   Settings,
   ShoppingBag,
   Truck,
-  UserRound,
   Wrench,
 } from "lucide-react";
 
 import { VerifiedBadge } from "@/components/home/verified-badge";
+import { ListingAvatar } from "@/components/public-profile/listing-avatar";
+import { OpeningStatusBadge } from "@/components/public-profile/opening-hours";
 import type {
   PublicCompanyCard,
   PublicProfessionalCard,
@@ -108,12 +108,8 @@ export function PublicProfessionalCardView({
   return (
     <article className="group/card relative flex h-full min-w-0 flex-col rounded-[1.2rem] border border-[#142d3214] bg-white p-5 shadow-[0_1px_0_rgba(20,45,50,0.03)] transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-[#087f7859] hover:shadow-[0_16px_36px_rgba(35,65,67,0.09)] has-[a[data-profile]:focus-visible]:outline-3 has-[a[data-profile]:focus-visible]:outline-offset-2 has-[a[data-profile]:focus-visible]:outline-[#087f7875] motion-reduce:transform-none motion-reduce:transition-none">
       <div className="flex items-start gap-3">
-        <span
-          className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#eefaf7] text-[#087f78]"
-          aria-hidden="true"
-        >
-          <UserRound size={22} />
-        </span>
+        {/* The name is the adjacent heading, so the thumbnail is decorative. */}
+        <ListingAvatar alt="" image={professional.profileImage} name={professional.displayName} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl leading-tight font-semibold tracking-[-0.035em] text-[#171d1f] [overflow-wrap:anywhere]">
@@ -142,6 +138,11 @@ export function PublicProfessionalCardView({
         primaryCity={professional.primaryLocationCity}
         serviceAreaCities={professional.serviceAreaCities}
       />
+      {professional.openingHours ? (
+        <div className="mt-3">
+          <OpeningStatusBadge hours={professional.openingHours} />
+        </div>
+      ) : null}
 
       {professional.services.length > 0 ? (
         <ul
@@ -201,12 +202,7 @@ export function PublicCompanyCardView({
   return (
     <article className="group/card relative flex h-full min-w-0 flex-col rounded-[1.2rem] border border-[#142d3214] bg-white p-5 shadow-[0_1px_0_rgba(20,45,50,0.03)] transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-[#087f7859] hover:shadow-[0_16px_36px_rgba(35,65,67,0.09)] has-[a[data-profile]:focus-visible]:outline-3 has-[a[data-profile]:focus-visible]:outline-offset-2 has-[a[data-profile]:focus-visible]:outline-[#087f7875] motion-reduce:transform-none motion-reduce:transition-none">
       <div className="flex items-start gap-3">
-        <span
-          className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#eefaf7] text-[#087f78]"
-          aria-hidden="true"
-        >
-          <Building2 size={22} />
-        </span>
+        <ListingAvatar alt="" image={company.profileImage} name={company.displayName} shape="logo" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-xl leading-tight font-semibold tracking-[-0.035em] text-[#171d1f] [overflow-wrap:anywhere]">
@@ -233,6 +229,11 @@ export function PublicCompanyCardView({
         primaryCity={company.primaryLocationCity}
         serviceAreaCities={company.serviceAreaCities}
       />
+      {company.openingHours ? (
+        <div className="mt-3">
+          <OpeningStatusBadge hours={company.openingHours} />
+        </div>
+      ) : null}
 
       {company.services.length > 0 ? (
         <ul

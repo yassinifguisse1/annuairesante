@@ -558,7 +558,9 @@
             "missing_description": "بدون وصف",
             "possible_duplicate": "تكرارات محتملة",
             "published_incomplete": "منشورة لكن غير مكتملة",
-            "stale": "منشورة ولم تُحدَّث منذ 180 يوماً"
+            "stale": "منشورة ولم تُحدَّث منذ 180 يوماً",
+            "missing_profile_image": "بدون صورة أو شعار",
+            "missing_opening_hours": "بدون مواعيد عمل"
           }
         }
       },
@@ -1279,7 +1281,9 @@
     "publicContacts": "بيانات التواصل العامة",
     "primaryLocation": "الموقع الرئيسي",
     "fallbackProfession": "مهني صحي",
-    "fallbackLocation": "المغرب"
+    "fallbackLocation": "المغرب",
+    "photoAlt": "صورة {name}",
+    "openingHours": "مواعيد العمل"
   },
   "adminListingsTable": {
     "emptyPage": "لا توجد ملفات في هذه الصفحة.",
@@ -1321,7 +1325,18 @@
       "revocations": "إلغاءات التحقق",
       "affiliations": "الارتباطات",
       "members": "الأعضاء",
-      "status": "تغييرات الحالة"
+      "status": "تغييرات الحالة",
+      "media": "الصورة / الشعار"
+    },
+    "mediaEntry": "{action} بواسطة {actor}",
+    "mediaActions": {
+      "set": "إضافة صورة",
+      "replaced": "استبدال الصورة",
+      "removed": "حذف الصورة"
+    },
+    "mediaActors": {
+      "administrator": "مسؤول",
+      "provider": "مقدم الخدمة"
     }
   },
   "companyPublication": {
@@ -1385,7 +1400,7 @@
     "interventionZones": "مناطق التدخل",
     "deliveryZones": "مناطق التوصيل",
     "address": "العنوان المهني",
-    "openingHours": "أوقات العمل",
+    "openingHours": "مواعيد العمل",
     "hoursUnavailable": "أوقات العمل غير معلنة",
     "mapPlaceholder": "الخريطة قريبًا",
     "mapUnavailable": "الخريطة التفاعلية غير متاحة بعد.",
@@ -1414,7 +1429,8 @@
     "publicContacts": "بيانات التواصل العامة",
     "primaryBranch": "الفرع الرئيسي",
     "fallbackCategory": "مؤسسة صحية",
-    "fallbackLocation": "المغرب"
+    "fallbackLocation": "المغرب",
+    "logoAlt": "شعار {name}"
   },
   "cities": {
     "eyebrow": "استكشف المغرب",
@@ -2399,7 +2415,10 @@
       "branches": "الفروع",
       "affiliations": "المؤسسات والارتباطات المهنية",
       "verification": "التحقق",
-      "leads": "الطلبات"
+      "leads": "الطلبات",
+      "media": "الصورة",
+      "companyMedia": "الشعار",
+      "hours": "مواعيد العمل"
     },
     "status": {
       "draft": "مسودة",
@@ -2495,7 +2514,13 @@
       "incomplete": "غير مكتمل",
       "contactSummary": "{publicCount, number} علنية · {privateCount, number} خاصة",
       "moreValues": "{values} +{count, number}",
-      "leadsMemberAccess": "يمكن للمالكين والمديرين الاطلاع على طلبات هذا الملف."
+      "leadsMemberAccess": "يمكن للمالكين والمديرين الاطلاع على طلبات هذا الملف.",
+      "recommended": "يُنصح به",
+      "imageAdded": "تمت إضافة الصورة",
+      "addPhoto": "أضف صورة للملف الشخصي",
+      "addLogo": "أضف شعارك",
+      "hoursAdded": "تم تحديد مواعيد العمل",
+      "addHours": "أضف مواعيد العمل"
     },
     "professionalOverview": {
       "practiceDetails": "معلومات الممارسة المهنية",
@@ -2687,7 +2712,13 @@
       "adminAccount": "لا يمكن لحساب إداري أن يدير مهنيًا أو شركة.",
       "ownerRequired": "يمكن لمالك البطاقة وحده القيام بذلك.",
       "listingNotDeletable": "لا يمكن حذف إلا مسودة لم تُنشر قط. قم بأرشفة هذه البطاقة بدلًا من ذلك.",
-      "listingStatusChanged": "تغيّرت حالة البطاقة في الأثناء. حدّث الصفحة وحاول مرة أخرى."
+      "listingStatusChanged": "تغيّرت حالة البطاقة في الأثناء. حدّث الصفحة وحاول مرة أخرى.",
+      "imageType": "استخدم صورة بصيغة JPEG أو PNG أو WebP.",
+      "imageTooLarge": "يجب ألا يتجاوز حجم الصورة 5 ميغابايت.",
+      "imageDimensions": "يجب أن يتراوح كل ضلع للصورة بين 64 و6000 بكسل.",
+      "imageRateLimited": "عدد كبير من عمليات الرفع. حاول بعد ساعة.",
+      "imageUploadFailed": "لم يكتمل الرفع. حاول مرة أخرى.",
+      "openingHoursInvalid": "بعض المواعيد غير صالحة. تحقق من الأيام المشار إليها."
     },
     "professionalTeam": {
       "description": "اطّلع على الأشخاص الذين يديرون هذه الصفحة. يمكن للمالكين دعوة مسيّر، مثل سكرتير، وإزالة الأعضاء.",
@@ -2729,6 +2760,53 @@
       "renameAcknowledge": "فهمت، غيّر الاسم على أي حال",
       "primaryProfessionWarning": "تغيير المهنة الرئيسية يُنزل التوثيق إلى مستوى «الهوية موثّقة»: تختفي شارة «موثّق».",
       "primaryCategoryWarning": "تغيير الفئة الرئيسية يُنزل التوثيق إلى مستوى «الهوية موثّقة»: تختفي شارة «موثّق»."
+    },
+    "media": {
+      "photoTitle": "صورة الملف الشخصي",
+      "logoTitle": "الشعار",
+      "photoDescription": "تظهر في ملفك العام وفي نتائج البحث وفي مساحة عملك.",
+      "logoDescription": "يظهر في ملفك العام وفي نتائج البحث وفي مساحة عملك.",
+      "requirements": "JPEG أو PNG أو WebP، بحد أقصى 5 ميغابايت، و64 × 64 بكسل على الأقل.",
+      "altLabel": "النص البديل:",
+      "photoAlt": "صورة {name}",
+      "logoAlt": "شعار {name}",
+      "previewAlt": "معاينة الصورة المختارة",
+      "verificationNote": "تغيير الصورة لا يؤثر على التحقق.",
+      "choose": "اختر صورة",
+      "replace": "استبدال الصورة",
+      "upload": "حفظ الصورة"
+    },
+    "hours": {
+      "title": "مواعيد العمل",
+      "description": "حدد مواعيدك الأسبوعية. تصبح عامة فور الحفظ.",
+      "defaultPlace": "المواعيد الافتراضية (جميع الأماكن)",
+      "unnamedPlace": "مكان",
+      "placeLabel": "مواعيد",
+      "usesDefault": "المواعيد الافتراضية",
+      "placeHint": "المكان الذي لا يملك مواعيد خاصة يعرض المواعيد الافتراضية.",
+      "kinds": {
+        "closed": "مغلق",
+        "intervals": "مفتوح",
+        "open24h": "24 ساعة"
+      },
+      "opens": "يفتح",
+      "closes": "يغلق",
+      "addInterval": "إضافة فترة",
+      "removeInterval": "حذف الفترة {index} يوم {day}",
+      "copyMonday": "نسخ الاثنين إلى الثلاثاء–الجمعة",
+      "noteTitle": "ملاحظة (اختيارية)",
+      "noteHint": "مثال: مغلق في العطل الرسمية. {max} حرفًا كحد أقصى.",
+      "midnightHint": "الإغلاق عند منتصف الليل: استخدم 00:00. المواعيد بعد منتصف الليل غير مدعومة؛ أنهِ اليوم عند 00:00 وافتح اليوم التالي من 00:00.",
+      "clear": "حذف المواعيد",
+      "useDefault": "استخدام المواعيد الافتراضية",
+      "issues": {
+        "no_intervals": "أضف فترة واحدة على الأقل أو اجعل اليوم مغلقًا.",
+        "too_many_intervals": "4 فترات كحد أقصى في اليوم.",
+        "invalid_time": "أدخل وقتي فتح وإغلاق صالحين.",
+        "end_before_start": "يجب أن يكون الإغلاق بعد الفتح. المواعيد بعد منتصف الليل غير مدعومة.",
+        "overlap": "الفترات متداخلة.",
+        "note_too_long": "الملاحظة طويلة جدًا."
+      }
     }
   },
   "leadForm": {
@@ -3711,7 +3789,8 @@
       "website": "موقع إلكتروني يبدأ بـ http:// أو https://.",
       "headline_fr": "عنوان قصير بالفرنسية، 240 حرفاً كحد أقصى.",
       "bio_fr": "نبذة بالفرنسية.",
-      "description_fr": "وصف بالفرنسية."
+      "description_fr": "وصف بالفرنسية.",
+      "opening_hours": "ساعات العمل"
     },
     "wizard": {
       "title": "فحص ملف واستيراده",
@@ -3756,7 +3835,8 @@
       "specialty_mismatch": "التخصص لا ينتمي إلى هذه المهنة",
       "unknown_category": "فئة شركة غير معروفة أو غير نشطة",
       "unknown_city": "مدينة غير معروفة أو غير نشطة",
-      "likely_duplicate": "توجد بطاقة بهذا الاسم في هذه المدينة"
+      "likely_duplicate": "توجد بطاقة بهذا الاسم في هذه المدينة",
+      "invalid_opening_hours": "صيغة مواعيد العمل غير صالحة (مثال: mon-fri 09:00-12:30,15:00-19:00; sat 09:00-13:00; sun closed)"
     },
     "errors": {
       "generic": "تعذر إكمال الاستيراد. حاول مرة أخرى.",
@@ -3801,7 +3881,9 @@
       "missing_description": "بدون وصف",
       "possible_duplicate": "تكرارات محتملة",
       "published_incomplete": "منشورة دون الحقول الإلزامية",
-      "stale": "بطاقات منشورة قديمة"
+      "stale": "بطاقات منشورة قديمة",
+      "missing_profile_image": "بدون صورة أو شعار",
+      "missing_opening_hours": "بدون مواعيد العمل"
     },
     "help": {
       "missing_primary_taxonomy": "ليس للبطاقة مهنة رئيسية (المهنيون) ولا فئة رئيسية (الشركات).",
@@ -3810,7 +3892,9 @@
       "missing_description": "ليس للبطاقة نبذة ولا وصف بأي لغة.",
       "possible_duplicate": "توجد بطاقة أخرى من نفس النوع بنفس الاسم (مع تجاهل حالة الأحرف والتشكيل والألقاب مثل «د.») في نفس المدينة. ادمج التكرارات أو أرشفها من صفحات إدارتها.",
       "published_incomplete": "بطاقات منشورة تنقصها مهنة أو فئة رئيسية أو مكان أو وسيلة تواصل.",
-      "stale": "بطاقات منشورة لم يُحدَّث ملفها منذ {days} يوماً، الأقدم أولاً."
+      "stale": "بطاقات منشورة لم يُحدَّث ملفها منذ {days} يوماً، الأقدم أولاً.",
+      "missing_profile_image": "لا تحتوي البطاقة على صورة (مهني) أو شعار (شركة). يُنصح بها، وليست إلزامية للنشر.",
+      "missing_opening_hours": "لا تحتوي البطاقة ولا أي من أماكنها أو فروعها على يوم عمل. يُنصح بها، وليست إلزامية للنشر."
     },
     "table": {
       "listing": "البطاقة",
@@ -4167,5 +4251,34 @@
     "claimInReview": "طلب المطالبة بـ {name} قيد المراجعة",
     "verificationNeedsInformation": "مطلوب معلومات إضافية للتحقق من {name}",
     "verificationInReview": "التحقق من {name} قيد المراجعة"
+  },
+  "openingHours": {
+    "days": {
+      "mon": "الاثنين",
+      "tue": "الثلاثاء",
+      "wed": "الأربعاء",
+      "thu": "الخميس",
+      "fri": "الجمعة",
+      "sat": "السبت",
+      "sun": "الأحد"
+    },
+    "today": "اليوم",
+    "open": "مفتوح",
+    "closed": "مغلق",
+    "openNow": "مفتوح الآن",
+    "closedNow": "مغلق حاليًا",
+    "closedDay": "مغلق",
+    "open24h": "مفتوح 24 ساعة",
+    "localTime": "المواعيد حسب التوقيت المحلي للمغرب.",
+    "status": {
+      "open": "مفتوح",
+      "open24h": "مفتوح 24 ساعة",
+      "closed": "لا توجد مواعيد هذا الأسبوع",
+      "closesAt": "يغلق على الساعة {time}",
+      "closesOnAt": "يغلق يوم {day} على الساعة {time}",
+      "opensAt": "يفتح على الساعة {time}",
+      "opensTomorrowAt": "يفتح غدًا على الساعة {time}",
+      "opensOnAt": "يفتح يوم {day} على الساعة {time}"
+    }
   }
 }

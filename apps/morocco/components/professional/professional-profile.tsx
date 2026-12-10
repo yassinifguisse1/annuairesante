@@ -7,6 +7,8 @@ import { ProfessionalVerifiedBadge } from "@/components/professional/professiona
 import { ListingRequestLink } from "@/components/listing-requests/listing-request-link";
 import { ClaimListingCta } from "@/components/public-profile/claim-listing-cta";
 import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
+import { ListingAvatar } from "@/components/public-profile/listing-avatar";
+import { OpeningHoursPlaces, type OpeningHoursPlace } from "@/components/public-profile/opening-hours-section";
 import { PublicContactList } from "@/components/public-profile/public-contact-list";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
 import type { PublicProfessionalProfile as PublicProfessionalProfileModel } from "@/convex/publicDirectory/validators";
@@ -71,11 +73,35 @@ export async function ProfessionalProfile({
     const name = displayArea(area);
     return name ? [{ ...area, name }] : [];
   });
+  const located = professional.locations.flatMap((location): OpeningHoursPlace[] =>
+    location.openingHours
+      ? [{
+        key: `${location.addressLine1}-${location.city.slug}`,
+        label: `${location.addressLine1}${location.city.name ? ` — ${location.city.name}` : ""}`,
+        hours: location.openingHours,
+      }]
+      : [],
+  );
+  const hoursPlaces: OpeningHoursPlace[] =
+    professional.locations.length === 0 && professional.openingHours
+      ? [{ key: "default", label: null, hours: professional.openingHours }]
+      : located.length === 1
+        ? [{ ...located[0]!, label: null }]
+        : located;
 
   return (
     <article>
       <Breadcrumbs items={breadcrumbs} />
       <header className="mt-6 overflow-hidden rounded-[1.75rem] border border-[#f1d8cd] bg-[linear-gradient(120deg,#fff0df_0%,#faeeea_48%,#f8edf5_100%)] px-[clamp(1.25rem,4vw,3.25rem)] py-[clamp(1.75rem,4vw,3.5rem)] shadow-[0_18px_45px_rgba(73,65,60,0.08)]">
+        <div className="flex flex-col gap-5 min-[640px]:flex-row min-[640px]:items-start">
+        <ListingAvatar
+          alt={t("photoAlt", { name: professional.displayName })}
+          image={professional.profileImage}
+          name={professional.displayName}
+          preload
+          size="lg"
+        />
+        <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           {professional.verified ? (
             <ProfessionalVerifiedBadge
@@ -107,6 +133,8 @@ export async function ProfessionalProfile({
             {languages.map((language) => language.name).join(", ")}
           </p>
         ) : null}
+        </div>
+        </div>
       </header>
 
       <div className="mt-8 grid gap-8 min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(17rem,21rem)] min-[1024px]:items-start">
@@ -180,6 +208,12 @@ export async function ProfessionalProfile({
                   </li>
                 ))}
               </ul>
+            </Section>
+          ) : null}
+
+          {hoursPlaces.length > 0 ? (
+            <Section id="professional-opening-hours" title={t("openingHours")}>
+              <OpeningHoursPlaces idPrefix="professional-hours-place" places={hoursPlaces} />
             </Section>
           ) : null}
 

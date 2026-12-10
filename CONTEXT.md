@@ -225,6 +225,14 @@ The public trust state of a profile: `unverified`, `identity_verified`, and a ty
 It covers the identity facts that were reviewed, so a **verification-sensitive identity edit** lowers it automatically in the same transaction and records an `identity_edit` verification event with the acting account: changing the display name drops any verified level to `unverified` (identity verification checks the document against the public name); changing the primary Profession (Professional) or primary Company Category (Company) drops the type-specific level to `identity_verified` (an `identity_verified` listing keeps its level). This applies to administrator edits too. Every other edit stays live and keeps the status. The provider is warned before saving such an edit.
 _Avoid_: Premium equals verified, sponsored equals verified, public verification documents, self-verification, renaming a verified listing without losing the badge
 
+**Profile Image**:
+The one public photo of a Professional or logo of a Company, stored in the Country Application's own file storage (JPEG, PNG or WebP; size and pixel limits; SVG refused). Owners, managers and administrators may set, replace or remove it; replacing or removing deletes the old file, and administrator removals appear in the listing history. It is presentation, not an identity fact: changing it never changes the Verification Status. Listings without one show their initials.
+_Avoid_: Avatar URL from another host, gallery, identity document, image change that drops verification
+
+**Opening Hours**:
+A weekly schedule where each day is closed, open 24 hours, or up to four non-overlapping time ranges in minutes from local midnight, with an optional note in French, Arabic and English. A listing holds default hours; a Professional Location or a Company Branch may hold its own, which replace the default for that place. Times are local to the Country Configuration's time zone; a range never crosses midnight. Edits are public at once and never change the Verification Status. The weekly schedule sits under `weekly` so dated exceptions (holidays) can be added beside it later.
+_Avoid_: Server-rendered open/closed guess, ranges past midnight, hours in UTC, per-day free text
+
 **Verification Request**:
 A private, reviewable request by the active owner of one Professional or Company to change that listing’s Verification Status. It is distinct from Claim, Affiliation, Ownership, publication, and platform authorization. Submission creates only the request and its private evidence. Approval updates Verification Status in the same transaction and creates no membership.
 _Avoid_: Claim approval side effect, public evidence, provider-written verificationStatus

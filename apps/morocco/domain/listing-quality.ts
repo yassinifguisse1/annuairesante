@@ -7,6 +7,8 @@ export const listingQualityIssueTypes = [
   "missing_description",
   "possible_duplicate",
   "published_incomplete",
+  "missing_profile_image",
+  "missing_opening_hours",
 ] as const;
 export type ListingQualityIssueType = (typeof listingQualityIssueTypes)[number];
 
@@ -27,6 +29,10 @@ export type ListingQualityFacts = {
   hasContact: boolean;
   hasDescription: boolean;
   hasDuplicate: boolean;
+  /** Recommended, not required: never part of `published_incomplete`. */
+  hasProfileImage: boolean;
+  /** Listing default or any active location/branch with at least one open day. */
+  hasOpeningHours: boolean;
 };
 
 /** Issues of one listing. Archived listings are out of the directory and carry none. */
@@ -38,6 +44,8 @@ export function evaluateListingQuality(facts: ListingQualityFacts): ListingQuali
   if (!facts.hasContact) issues.push("no_contact");
   if (!facts.hasDescription) issues.push("missing_description");
   if (facts.hasDuplicate) issues.push("possible_duplicate");
+  if (!facts.hasProfileImage) issues.push("missing_profile_image");
+  if (!facts.hasOpeningHours) issues.push("missing_opening_hours");
   if (facts.profileStatus === "published" && (!facts.hasPrimaryTaxonomy || !facts.hasLocation || !facts.hasContact)) {
     issues.push("published_incomplete");
   }

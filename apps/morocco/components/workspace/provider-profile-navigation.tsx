@@ -37,7 +37,7 @@ export function ProviderProfileNavigation({ type, slug, section, sections, getSe
           key={item}
           scroll={false}
         >
-          {t(type === "company" && item === "profile" ? "nav.companyProfile" : `nav.${item}`)}
+          {t(type === "company" && item === "profile" ? "nav.companyProfile" : type === "company" && item === "media" ? "nav.companyMedia" : `nav.${item}`)}
         </Link>
       ))}
     </nav>

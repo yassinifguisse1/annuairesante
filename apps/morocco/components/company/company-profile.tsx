@@ -7,6 +7,8 @@ import { CompanyVerifiedBadge } from "@/components/company/company-verified-badg
 import { ListingRequestLink } from "@/components/listing-requests/listing-request-link";
 import { ClaimListingCta } from "@/components/public-profile/claim-listing-cta";
 import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
+import { ListingAvatar } from "@/components/public-profile/listing-avatar";
+import { OpeningHoursPlaces, type OpeningHoursPlace } from "@/components/public-profile/opening-hours-section";
 import { PublicContactList } from "@/components/public-profile/public-contact-list";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
 import type { PublicCompanyProfile as PublicCompanyProfileModel } from "@/convex/publicDirectory/validators";
@@ -64,6 +66,21 @@ export async function CompanyProfile({
     const name = displayArea(area);
     return name ? [{ ...area, name }] : [];
   });
+  const branchHours = company.branches.flatMap((branch): OpeningHoursPlace[] =>
+    branch.location.openingHours
+      ? [{
+        key: `${branch.location.addressLine1}-${branch.location.city.slug}`,
+        label: branch.branchLabel ?? `${branch.location.addressLine1}${branch.location.city.name ? ` — ${branch.location.city.name}` : ""}`,
+        hours: branch.location.openingHours,
+      }]
+      : [],
+  );
+  const hoursPlaces: OpeningHoursPlace[] =
+    company.branches.length === 0 && company.openingHours
+      ? [{ key: "default", label: null, hours: company.openingHours }]
+      : branchHours.length === 1
+        ? [{ ...branchHours[0]!, label: null }]
+        : branchHours;
   const contactLabels = {
     phone: t("phone"),
     whatsapp: t("whatsapp"),
@@ -75,6 +92,16 @@ export async function CompanyProfile({
     <article>
       <Breadcrumbs items={breadcrumbs} />
       <header className="mt-6 overflow-hidden rounded-[1.75rem] border border-[#f1d8cd] bg-[linear-gradient(120deg,#fff0df_0%,#faeeea_48%,#f8edf5_100%)] px-[clamp(1.25rem,4vw,3.25rem)] py-[clamp(1.75rem,4vw,3.5rem)] shadow-[0_18px_45px_rgba(73,65,60,0.08)]">
+        <div className="flex flex-col gap-5 min-[640px]:flex-row min-[640px]:items-start">
+        <ListingAvatar
+          alt={t("logoAlt", { name: company.displayName })}
+          image={company.profileImage}
+          name={company.displayName}
+          preload
+          shape="logo"
+          size="lg"
+        />
+        <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           {company.verified ? (
             <CompanyVerifiedBadge
@@ -99,6 +126,8 @@ export async function CompanyProfile({
             {company.headline}
           </p>
         ) : null}
+        </div>
+        </div>
       </header>
 
       <div className="mt-8 grid gap-8 min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(17rem,21rem)] min-[1024px]:items-start">
@@ -210,6 +239,12 @@ export async function CompanyProfile({
                   </li>
                 ))}
               </ul>
+            </Section>
+          ) : null}
+
+          {hoursPlaces.length > 0 ? (
+            <Section id="company-opening-hours" title={t("openingHours")}>
+              <OpeningHoursPlaces idPrefix="company-hours-place" places={hoursPlaces} />
             </Section>
           ) : null}
 

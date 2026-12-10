@@ -21,6 +21,8 @@ const complete: ListingQualityFacts = {
   hasContact: true,
   hasDescription: true,
   hasDuplicate: false,
+  hasProfileImage: true,
+  hasOpeningHours: true,
 };
 
 describe("evaluateListingQuality", () => {
@@ -38,6 +40,8 @@ describe("evaluateListingQuality", () => {
 
   it("does not require a description to publish and skips drafts for the published rule", () => {
     assert.deepEqual(evaluateListingQuality({ ...complete, hasDescription: false }), ["missing_description"]);
+    assert.deepEqual(evaluateListingQuality({ ...complete, hasProfileImage: false }), ["missing_profile_image"]);
+    assert.deepEqual(evaluateListingQuality({ ...complete, hasOpeningHours: false }), ["missing_opening_hours"]);
     assert.deepEqual(evaluateListingQuality({ ...complete, profileStatus: "draft", hasContact: false }), ["no_contact"]);
   });
 

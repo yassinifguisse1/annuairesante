@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { ProviderOverviewSkeleton, ProviderVerificationSkeleton } from "@/components/loading/account-skeletons";
 import { DashboardHeading } from "@/components/workspace/dashboard-section";
+import { ManagedListingAvatar } from "@/components/workspace/listing-presentation";
 import { ProfessionalOverview } from "@/components/workspace/professional-overview";
 import { ProfessionalVerificationPanel } from "@/components/workspace/verification-panel";
 import { api } from "@/convex/_generated/api";
@@ -41,6 +42,7 @@ export function ProfessionalDashboard({ slug }: { slug: string }) {
   return (
     <div className="grid w-full min-w-0 gap-5">
       <DashboardHeading
+        avatar={showVerification ? undefined : <ManagedListingAvatar target={{ kind: "professional", professionalId: data.managed._id }} />}
         title={showVerification ? t("nav.verification") : data.managed.displayName}
         type={showVerification ? data.managed.displayName : t("typeProfessional")}
       />

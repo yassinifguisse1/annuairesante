@@ -85,7 +85,7 @@ describe("Company Overview Leads", () => {
     expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip", {
       provider: { kind: "company", id: "test-company" },
       monthStart: expect.any(Number),
-    }, "skip"]);
+    }, "skip", { target: { kind: "company", companyId: "test-company" } }]);
   });
 
   it("keeps leads private from a member who manages a different company", () => {
@@ -100,6 +100,7 @@ describe("Company Overview Leads", () => {
     expect(html).not.toContain('data-slot="chart"');
     expect(html).not.toContain("/espace/entreprise/test-company/leads");
     expect(html).not.toContain("Follow-up reminders");
-    expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip", "skip"]);
+    // The last call is the recommended photo/hours checklist status.
+    expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip", "skip", { target: { kind: "company", companyId: "test-company" } }]);
   });
 });

@@ -11,6 +11,8 @@ export const listingQualityIssueTypeValidator = v.union(
   v.literal("missing_description"),
   v.literal("possible_duplicate"),
   v.literal("published_incomplete"),
+  v.literal("missing_profile_image"),
+  v.literal("missing_opening_hours"),
 );
 
 /** One open problem of one listing; maintained from listing write paths and the backfill. */

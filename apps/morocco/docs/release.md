@@ -239,6 +239,30 @@ Account suspension needs no data migration: the new `countryUserStatusEvents`
 table starts empty, and the new `countryUsers.by_status_and_updated` index is
 built by `convex deploy`. Leads need no backfill.
 
+Pending since the listing photos and opening hours PR:
+
+11. Add the new "No photo or logo" and "No opening hours" data-quality issues
+    to existing listings (it rewrites every listing's issues and is safe to
+    re-run):
+
+    ```bash
+    pnpm exec convex run --prod listingQuality/refresh:backfillListingQuality '{}'
+    ```
+
+12. Nothing to set: listing images are served from this deployment's own
+    Convex storage, and `next.config.ts` allows exactly the host of
+    `NEXT_PUBLIC_CONVEX_URL` (path `/api/storage/**`) for `next/image`. That
+    variable already exists on the Vercel project; the build reads it, so a
+    Preview pointing at a different Convex deployment allows that one only.
+    The existing "sweep unattached verification uploads" cron also deletes
+    abandoned or refused photo uploads.
+
+This PR adds optional `profileImage` and `openingHours` fields on
+`professionals` and `companies`, optional `openingHours` on
+`professionalLocations` and `companyBranches`, the
+`by_profile_image_storage` indexes, and the `profileImageUploadGrants` and
+`listingMediaEvents` tables. All are additive.
+
 ## Smoke check
 
 The Vercel deployment URLs are behind Vercel Authentication. Use

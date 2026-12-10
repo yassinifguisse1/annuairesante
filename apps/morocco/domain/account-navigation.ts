@@ -58,8 +58,8 @@ export const providerWorkspaceInboxPaths = {
 };
 
 export const providerEditorSections = {
-  professional: ["profile", "profession", "services", "languages", "locations", "coverage", "contacts", "affiliations"],
-  company: ["profile", "categories", "services", "equipment", "branches", "coverage", "contacts", "affiliations"],
+  professional: ["profile", "media", "profession", "services", "languages", "locations", "hours", "coverage", "contacts", "affiliations"],
+  company: ["profile", "media", "categories", "services", "equipment", "branches", "hours", "coverage", "contacts", "affiliations"],
 } as const;
 
 export type ProviderEditorSection<Type extends ProviderActivityType = ProviderActivityType> =

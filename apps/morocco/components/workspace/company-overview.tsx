@@ -17,6 +17,7 @@ import {
   ListingVerificationCard,
   useOverviewNameSummary,
 } from "@/components/workspace/provider-overview-cards";
+import { RecommendedChecklist } from "@/components/workspace/listing-presentation";
 import { api } from "@/convex/_generated/api";
 import { providerEditorHref, providerWorkspaceSectionHref } from "@/domain/account-navigation";
 import { companyCompleteness } from "@/domain/provider-completeness";
@@ -121,7 +122,9 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
           <ListingLeadActivity canView={canViewLeads} data={leads} href={leadsHref} locale={locale} />
         </div>
         <div className="grid min-w-0 gap-4 sm:gap-5">
-          <ListingChecklistCard items={items} locale={locale} />
+          <ListingChecklistCard items={items} locale={locale}>
+            <RecommendedChecklist slug={managed.slug} target={{ kind: "company", companyId: managed._id }} />
+          </ListingChecklistCard>
           <ListingVerificationCard href={providerWorkspaceSectionHref(pathnames.workspaceCompany(managed.slug), "verification")} status={managed.verificationStatus} />
           {membershipRole === "owner" && (
             <ListingOwnerControls

@@ -588,7 +588,7 @@ describe("Professional listing overview", () => {
     await expect(claimsOnly.authenticated.query(history, historyArgs)).rejects.toThrow("permission");
     await expect(reviewer.authenticated.query(overview, overviewArgs)).resolves.toMatchObject({
       professionalId, profileStatus: "published", headline: "Headline EN",
-      verificationStatus: "unverified", canBrowsePublished: false, historyKinds: ["status"],
+      verificationStatus: "unverified", canBrowsePublished: false, historyKinds: ["status", "media"],
     });
     await expect(reviewer.authenticated.query(history, historyArgs)).rejects.toThrow("permission");
 
@@ -763,7 +763,7 @@ describe("Company publication review", () => {
     await expect(reviewer.authenticated.query(history, claims)).rejects.toThrow("permission");
     await grant("companies.manage");
     await expect(reviewer.authenticated.query(detail, detailArgs)).resolves.toMatchObject({
-      companyId, profileStatus: "draft", canBrowsePublished: true, historyKinds: ["claims", "status"],
+      companyId, profileStatus: "draft", canBrowsePublished: true, historyKinds: ["claims", "status", "media"],
     });
     await expect(reviewer.authenticated.query(history, { ...claims, kind: "verification" })).rejects.toThrow("permission");
 

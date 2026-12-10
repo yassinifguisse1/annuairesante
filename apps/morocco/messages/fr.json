@@ -558,7 +558,9 @@
             "missing_description": "Sans description",
             "possible_duplicate": "Doublons possibles",
             "published_incomplete": "Publiées mais incomplètes",
-            "stale": "Publiées, non mises à jour depuis 180 jours"
+            "stale": "Publiées, non mises à jour depuis 180 jours",
+            "missing_profile_image": "Sans photo ni logo",
+            "missing_opening_hours": "Sans horaires"
           }
         }
       },
@@ -1279,7 +1281,9 @@
     "publicContacts": "Coordonnées publiques",
     "primaryLocation": "Lieu principal",
     "fallbackProfession": "Professionnel de santé",
-    "fallbackLocation": "Maroc"
+    "fallbackLocation": "Maroc",
+    "photoAlt": "Photo de {name}",
+    "openingHours": "Horaires d'ouverture"
   },
   "adminListingsTable": {
     "emptyPage": "Aucune fiche sur cette page.",
@@ -1321,7 +1325,18 @@
       "revocations": "Retraits de vérification",
       "affiliations": "Affiliations",
       "members": "Membres",
-      "status": "Changements de statut"
+      "status": "Changements de statut",
+      "media": "Photo / logo"
+    },
+    "mediaEntry": "{action} par {actor}",
+    "mediaActions": {
+      "set": "Image ajoutée",
+      "replaced": "Image remplacée",
+      "removed": "Image supprimée"
+    },
+    "mediaActors": {
+      "administrator": "Administrateur",
+      "provider": "Prestataire"
     }
   },
   "companyPublication": {
@@ -1385,7 +1400,7 @@
     "interventionZones": "Zones d’intervention",
     "deliveryZones": "Zones de livraison",
     "address": "Adresse professionnelle",
-    "openingHours": "Horaires",
+    "openingHours": "Horaires d'ouverture",
     "hoursUnavailable": "Horaires non communiqués",
     "mapPlaceholder": "Carte à venir",
     "mapUnavailable": "La carte interactive n’est pas encore disponible.",
@@ -1414,7 +1429,8 @@
     "publicContacts": "Coordonnées publiques",
     "primaryBranch": "Succursale principale",
     "fallbackCategory": "Entreprise de santé",
-    "fallbackLocation": "Maroc"
+    "fallbackLocation": "Maroc",
+    "logoAlt": "Logo de {name}"
   },
   "cities": {
     "eyebrow": "Explorer le Maroc",
@@ -2399,7 +2415,10 @@
       "branches": "Agences",
       "affiliations": "Établissements & affiliations",
       "verification": "Vérification",
-      "leads": "Demandes"
+      "leads": "Demandes",
+      "media": "Photo",
+      "companyMedia": "Logo",
+      "hours": "Horaires"
     },
     "status": {
       "draft": "Brouillon",
@@ -2495,7 +2514,13 @@
       "incomplete": "Incomplet",
       "contactSummary": "{publicCount, plural, one {# public} other {# publics}} · {privateCount, plural, one {# privé} other {# privés}}",
       "moreValues": "{values} +{count, number}",
-      "leadsMemberAccess": "Les propriétaires et les gestionnaires peuvent consulter les demandes de ce profil."
+      "leadsMemberAccess": "Les propriétaires et les gestionnaires peuvent consulter les demandes de ce profil.",
+      "recommended": "Recommandé",
+      "imageAdded": "Image ajoutée",
+      "addPhoto": "Ajoutez une photo de profil",
+      "addLogo": "Ajoutez votre logo",
+      "hoursAdded": "Horaires renseignés",
+      "addHours": "Ajoutez vos horaires d'ouverture"
     },
     "professionalOverview": {
       "practiceDetails": "Informations sur l’activité",
@@ -2687,7 +2712,13 @@
       "adminAccount": "Un compte d’administration ne peut pas gérer un professionnel ou une entreprise.",
       "ownerRequired": "Seul le propriétaire de la fiche peut effectuer cette action.",
       "listingNotDeletable": "Seul un brouillon jamais publié peut être supprimé. Archivez plutôt cette fiche.",
-      "listingStatusChanged": "Le statut de la fiche a changé entre-temps. Actualisez la page et réessayez."
+      "listingStatusChanged": "Le statut de la fiche a changé entre-temps. Actualisez la page et réessayez.",
+      "imageType": "Utilisez une image JPEG, PNG ou WebP.",
+      "imageTooLarge": "L'image ne doit pas dépasser 5 Mo.",
+      "imageDimensions": "L'image doit mesurer entre 64 et 6 000 pixels de côté.",
+      "imageRateLimited": "Trop d'envois. Réessayez dans une heure.",
+      "imageUploadFailed": "L'envoi n'a pas abouti. Réessayez.",
+      "openingHoursInvalid": "Certains horaires ne sont pas valides. Vérifiez les jours signalés."
     },
     "professionalTeam": {
       "description": "Consultez les personnes qui gèrent cette fiche. Les propriétaires peuvent inviter un gestionnaire, par exemple un secrétaire, et retirer des membres.",
@@ -2729,6 +2760,53 @@
       "renameAcknowledge": "J’ai compris, changer le nom quand même",
       "primaryProfessionWarning": "Changer la profession principale ramène la vérification au niveau « Identité vérifiée » : le badge « Vérifié » disparaît.",
       "primaryCategoryWarning": "Changer la catégorie principale ramène la vérification au niveau « Identité vérifiée » : le badge « Vérifié » disparaît."
+    },
+    "media": {
+      "photoTitle": "Photo de profil",
+      "logoTitle": "Logo",
+      "photoDescription": "Affichée sur votre profil public, dans les résultats de recherche et dans votre espace.",
+      "logoDescription": "Affiché sur votre profil public, dans les résultats de recherche et dans votre espace.",
+      "requirements": "JPEG, PNG ou WebP, 5 Mo maximum, au moins 64 × 64 pixels.",
+      "altLabel": "Texte alternatif :",
+      "photoAlt": "Photo de {name}",
+      "logoAlt": "Logo de {name}",
+      "previewAlt": "Aperçu de l'image choisie",
+      "verificationNote": "Changer l'image n'a pas d'effet sur la vérification.",
+      "choose": "Choisir une image",
+      "replace": "Remplacer l'image",
+      "upload": "Enregistrer l'image"
+    },
+    "hours": {
+      "title": "Horaires d'ouverture",
+      "description": "Indiquez vos horaires de la semaine. Ils sont publics dès l'enregistrement.",
+      "defaultPlace": "Horaires par défaut (tous les lieux)",
+      "unnamedPlace": "Lieu",
+      "placeLabel": "Horaires de",
+      "usesDefault": "horaires par défaut",
+      "placeHint": "Un lieu sans horaires propres affiche les horaires par défaut.",
+      "kinds": {
+        "closed": "Fermé",
+        "intervals": "Ouvert",
+        "open24h": "24h/24"
+      },
+      "opens": "Ouverture",
+      "closes": "Fermeture",
+      "addInterval": "Ajouter une plage",
+      "removeInterval": "Supprimer la plage {index} du {day}",
+      "copyMonday": "Copier lundi sur mar.–ven.",
+      "noteTitle": "Note (facultative)",
+      "noteHint": "Par exemple : fermé les jours fériés. {max} caractères maximum.",
+      "midnightHint": "Fermeture à minuit : indiquez 00:00. Les horaires après minuit ne sont pas pris en charge ; terminez la journée à 00:00 et ouvrez le lendemain dès 00:00.",
+      "clear": "Supprimer les horaires",
+      "useDefault": "Utiliser les horaires par défaut",
+      "issues": {
+        "no_intervals": "Ajoutez au moins une plage ou indiquez le jour fermé.",
+        "too_many_intervals": "4 plages au maximum par jour.",
+        "invalid_time": "Saisissez une heure d'ouverture et de fermeture valides.",
+        "end_before_start": "La fermeture doit suivre l'ouverture. Les horaires après minuit ne sont pas pris en charge.",
+        "overlap": "Les plages se chevauchent.",
+        "note_too_long": "La note est trop longue."
+      }
     }
   },
   "leadForm": {
@@ -3711,7 +3789,8 @@
       "website": "Site web commençant par http:// ou https://.",
       "headline_fr": "Accroche courte en français, 240 caractères maximum.",
       "bio_fr": "Biographie en français.",
-      "description_fr": "Description en français."
+      "description_fr": "Description en français.",
+      "opening_hours": "Horaires d’ouverture"
     },
     "wizard": {
       "title": "Vérifier et importer un fichier",
@@ -3756,7 +3835,8 @@
       "specialty_mismatch": "La spécialité n’appartient pas à cette profession",
       "unknown_category": "Catégorie d’entreprise inconnue ou inactive",
       "unknown_city": "Ville inconnue ou inactive",
-      "likely_duplicate": "Une fiche portant ce nom existe déjà dans cette ville"
+      "likely_duplicate": "Une fiche portant ce nom existe déjà dans cette ville",
+      "invalid_opening_hours": "Format des horaires invalide (ex. mon-fri 09:00-12:30,15:00-19:00; sat 09:00-13:00; sun closed)"
     },
     "errors": {
       "generic": "L’import n’a pas pu aboutir. Réessayez.",
@@ -3801,7 +3881,9 @@
       "missing_description": "Sans description",
       "possible_duplicate": "Doublons possibles",
       "published_incomplete": "Publiées sans les champs obligatoires",
-      "stale": "Fiches publiées anciennes"
+      "stale": "Fiches publiées anciennes",
+      "missing_profile_image": "Sans photo ni logo",
+      "missing_opening_hours": "Sans horaires d'ouverture"
     },
     "help": {
       "missing_primary_taxonomy": "La fiche n’a pas de profession principale (professionnels) ni de catégorie principale (entreprises).",
@@ -3810,7 +3892,9 @@
       "missing_description": "La fiche n’a ni biographie ni description, dans aucune langue.",
       "possible_duplicate": "Une autre fiche du même type porte le même nom (sans tenir compte de la casse, des accents ni des titres comme « Dr ») dans la même ville. Fusionnez ou archivez les doublons depuis leur page d’administration.",
       "published_incomplete": "Fiches publiées sans profession ou catégorie principale, sans lieu ou sans moyen de contact.",
-      "stale": "Fiches publiées dont le profil n’a pas été mis à jour depuis {days} jours, les plus anciennes d’abord."
+      "stale": "Fiches publiées dont le profil n’a pas été mis à jour depuis {days} jours, les plus anciennes d’abord.",
+      "missing_profile_image": "La fiche n'a pas de photo (Professionnel) ni de logo (Entreprise). Recommandé, non obligatoire pour la publication.",
+      "missing_opening_hours": "Ni la fiche ni aucun de ses lieux ou agences n'a de jour d'ouverture. Recommandé, non obligatoire pour la publication."
     },
     "table": {
       "listing": "Fiche",
@@ -4167,5 +4251,34 @@
     "claimInReview": "Revendication de {name} en cours d’examen",
     "verificationNeedsInformation": "Informations demandées pour la vérification de {name}",
     "verificationInReview": "Vérification de {name} en cours d’examen"
+  },
+  "openingHours": {
+    "days": {
+      "mon": "Lundi",
+      "tue": "Mardi",
+      "wed": "Mercredi",
+      "thu": "Jeudi",
+      "fri": "Vendredi",
+      "sat": "Samedi",
+      "sun": "Dimanche"
+    },
+    "today": "aujourd'hui",
+    "open": "Ouvert",
+    "closed": "Fermé",
+    "openNow": "Ouvert maintenant",
+    "closedNow": "Fermé actuellement",
+    "closedDay": "Fermé",
+    "open24h": "Ouvert 24h/24",
+    "localTime": "Horaires à l'heure locale du Maroc.",
+    "status": {
+      "open": "Ouvert",
+      "open24h": "Ouvert 24h/24",
+      "closed": "Aucun horaire cette semaine",
+      "closesAt": "Ferme à {time}",
+      "closesOnAt": "Ferme {day} à {time}",
+      "opensAt": "Ouvre à {time}",
+      "opensTomorrowAt": "Ouvre demain à {time}",
+      "opensOnAt": "Ouvre {day} à {time}"
+    }
   }
 }

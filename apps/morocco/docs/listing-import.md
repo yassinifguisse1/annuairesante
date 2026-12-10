@@ -36,6 +36,7 @@ Professionals and Companies admin pages).
 | `website` | no | `http://` or `https://` only, no credentials. |
 | `headline_fr` | no | Up to 240 characters. |
 | `bio_fr` | no | Up to 8,000 characters. |
+| `opening_hours` | no | The listing's default weekly hours (see below). |
 
 ### Company columns
 
@@ -46,6 +47,24 @@ and `bio_fr`, plus:
 | --- | --- | --- |
 | `category` | yes | Active company category slug, e.g. `materiel-medical`. Becomes the primary category. |
 | `description_fr` | no | Up to 8,000 characters. |
+
+### Opening hours
+
+`opening_hours` holds day groups separated by `;`. Each group is a day or a
+day range (`mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`; ranges such as
+`mon-fri`) followed by `closed`, `24h`, or up to four `HH:MM-HH:MM` intervals
+separated by `,`:
+
+```
+mon-fri 09:00-12:30,15:00-19:00; sat 09:00-13:00; sun closed
+```
+
+Days that are not listed are closed. Intervals must not overlap and must end
+after they start; an interval that closes after midnight (`20:00-02:00`) is
+an error: write `24:00` as the end of the day and start the next day at
+`00:00` instead. Times are local to the Country Configuration's time zone
+(`Africa/Casablanca`). The hours become the listing's default; practice
+locations and branches can override them later in the editor.
 
 ### Phone rules
 
@@ -61,7 +80,7 @@ Choosing a file runs a read-only dry run that reports, per row:
 
 | Problem | Severity |
 | --- | --- |
-| Missing required value, value too long, bad slug/phone/email/website format | error |
+| Missing required value, value too long, bad slug/phone/email/website/opening hours format | error |
 | Slug repeated earlier in the file | error |
 | Slug already used by a listing | error |
 | Unknown or inactive profession, specialty, category or city; specialty not linked to the profession | error |

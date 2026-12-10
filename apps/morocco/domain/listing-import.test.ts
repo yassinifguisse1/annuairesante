@@ -107,6 +107,29 @@ describe("validateListingImportRow", () => {
       "invalid_website:website",
     ]);
   });
+
+  it("parses the optional opening_hours column into the listing default hours", () => {
+    const result = validateListingImportRow("company", {
+      rowNumber: 2,
+      values: {
+        slug: "c", display_name: "C", category: "clinique", city: "rabat",
+        opening_hours: "mon-fri 09:00-12:30,15:00-19:00; sat 09:00-13:00; sun closed",
+      },
+    }, "+212");
+    assert.deepEqual(result.issues, []);
+    const hours = result.normalized?.openingHours;
+    assert.deepEqual(hours?.weekly.mon, { kind: "intervals", intervals: [{ start: 540, end: 750 }, { start: 900, end: 1140 }] });
+    assert.deepEqual(hours?.weekly.sat, { kind: "intervals", intervals: [{ start: 540, end: 780 }] });
+    assert.deepEqual(hours?.weekly.sun, { kind: "closed" });
+  });
+
+  it("rejects malformed, overlapping and after-midnight opening hours in the dry run", () => {
+    for (const opening_hours of ["mon 9h-12h", "mon 09:00-13:00,12:00-14:00", "fri 20:00-02:00", "funday closed"]) {
+      const result = validateListingImportRow("professional", { rowNumber: 2, values: { ...base, opening_hours } }, "+212");
+      assert.equal(result.normalized, null, opening_hours);
+      assert.deepEqual(result.issues, [{ code: "invalid_opening_hours", severity: "error", column: "opening_hours" }]);
+    }
+  });
 });
 
 describe("findInFileDuplicates", () => {

@@ -55,6 +55,8 @@ describe("safe public provider cards", () => {
       services: [
         { key: "consultation", slug: "consultation", name: "Consultation" },
       ],
+      profileImage: null,
+      openingHours: null,
     };
 
     const html = renderToStaticMarkup(
@@ -72,6 +74,8 @@ describe("safe public provider cards", () => {
     expect(html).not.toContain("verificationStatus");
     expect(html).not.toContain("price");
     expect(html).not.toContain("img");
+    // Without a photo the card shows the name's initials (titles ignored).
+    expect(html).toContain('data-testid="listing-avatar-placeholder"');
   });
 
   it("shows only explicit company equipment capabilities", () => {
@@ -96,6 +100,8 @@ describe("safe public provider cards", () => {
           offersMaintenance: false,
         },
       ],
+      profileImage: null,
+      openingHours: null,
     };
 
     const html = renderToStaticMarkup(

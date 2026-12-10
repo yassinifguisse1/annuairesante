@@ -8,6 +8,7 @@ import { ProviderOverviewSkeleton, ProviderVerificationSkeleton } from "@/compon
 import { CompanyOverview } from "@/components/workspace/company-overview";
 import { CompanyVerificationPanel } from "@/components/workspace/verification-panel";
 import { DashboardHeading } from "@/components/workspace/dashboard-section";
+import { ManagedListingAvatar } from "@/components/workspace/listing-presentation";
 import { api } from "@/convex/_generated/api";
 import { isSupportedLocale } from "@/i18n/locales";
 
@@ -40,6 +41,7 @@ export function CompanyDashboard({ slug }: { slug: string }) {
   return (
     <div className="grid w-full min-w-0 gap-5">
       <DashboardHeading
+        avatar={showVerification ? undefined : <ManagedListingAvatar target={{ kind: "company", companyId: data.managed._id }} />}
         title={showVerification ? t("nav.verification") : data.managed.displayName}
         type={showVerification ? data.managed.displayName : t("typeCompany")}
       />
