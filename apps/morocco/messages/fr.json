@@ -188,7 +188,17 @@
     "retry": "Réessayer",
     "more": "Charger plus de demandes",
     "selectProvider": "Choisissez un prestataire dans les résultats ou effacez la recherche.",
-    "selectCity": "Choisissez une ville dans les résultats ou effacez la recherche."
+    "selectCity": "Choisissez une ville dans les résultats ou effacez la recherche.",
+    "spam": {
+      "title": "Spam",
+      "description": "Totaux uniquement. Les prestataires marquent le spam dans leur propre boîte ; les administrateurs ne voient jamais les demandes.",
+      "valid": "Valides",
+      "marked": "Marquées comme spam",
+      "suspected": "Signalées par les contrôles",
+      "suspectedHelp": "Signalement automatique (champ caché, liens, volume) à confirmer par le prestataire.",
+      "byMonth": "Demandes valides et spam par mois",
+      "month": "Mois"
+    }
   },
   "adminConfiguration": {
     "common": {
@@ -322,7 +332,8 @@
       "publishCompanies": "Publier les fiches d’entreprise",
       "manageCompanyMembers": "Gérer les membres des entreprises",
       "manageAffiliations": "Gérer les affiliations",
-      "reviewClaims": "Examiner les revendications"
+      "reviewClaims": "Examiner les revendications",
+      "reviewPrivacyRequests": "Traiter les demandes de correction et de suppression"
     },
     "providerAccount": "Ce compte gère un professionnel ou une entreprise. Utilisez un compte distinct pour l’administration."
   },
@@ -492,7 +503,8 @@
           "verification": "Vérifications en attente",
           "claims": "Revendications en attente",
           "published": "Professionnels publiés",
-          "publishedCompanies": "Entreprises publiées"
+          "publishedCompanies": "Entreprises publiées",
+          "listingRequests": "Demandes de correction et de suppression ouvertes"
         },
         "reviewTitle": "Demandes à examiner",
         "reviewDescription": "Les mises à jour les plus anciennes apparaissent en premier.",
@@ -514,7 +526,20 @@
         "openQueue": "Ouvrir la file",
         "updatedOn": "Mis à jour le {date}",
         "viewAllActivity": "Voir toute l’activité",
-        "activityUnavailable": "Impossible de charger l’activité récente. Actualisez la page pour réessayer."
+        "activityUnavailable": "Impossible de charger l’activité récente. Actualisez la page pour réessayer.",
+        "quality": {
+          "title": "Qualité des données",
+          "description": "Fiches aux informations manquantes ou douteuses. Les totaux portent sur les types de fiches que vous gérez.",
+          "views": {
+            "missing_primary_taxonomy": "Sans profession ou catégorie principale",
+            "missing_location": "Sans ville ni zone desservie",
+            "no_contact": "Sans moyen de contact",
+            "missing_description": "Sans description",
+            "possible_duplicate": "Doublons possibles",
+            "published_incomplete": "Publiées mais incomplètes",
+            "stale": "Publiées, non mises à jour depuis 180 jours"
+          }
+        }
       },
       "sections": {
         "overview": "Vue d’ensemble",
@@ -529,7 +554,9 @@
         "taxonomies": "Taxonomies",
         "teamAccess": "Équipe et permissions",
         "audit": "Audit",
-        "activity": "Activité"
+        "activity": "Activité",
+        "requests": "Demandes",
+        "quality": "Qualité des données"
       },
       "activity": {
         "title": "Activité récente",
@@ -2815,6 +2842,41 @@
       "in_progress": "En cours",
       "won": "Gagné",
       "lost": "Perdu"
+    },
+    "spam": {
+      "filter": "Spam",
+      "states": {
+        "suspected": "Spam suspecté",
+        "spam": "Spam"
+      },
+      "title": "Spam",
+      "stateHelp": {
+        "none": "Si cette demande est du spam, marquez-la : elle sort de votre boîte et de vos totaux. Vous la retrouverez avec le filtre Spam.",
+        "suspected": "Les contrôles automatiques signalent cette demande comme spam possible. Confirmez-le ou indiquez que ce n’est pas du spam.",
+        "spam": "Vous avez marqué cette demande comme spam. Elle est sortie de votre boîte et de vos totaux et reste sous le filtre Spam.",
+        "not_spam": "Vous avez indiqué que cette demande n’est pas du spam."
+      },
+      "signalsLabel": "Raison du signalement",
+      "signals": {
+        "honeypot": "Un champ caché du formulaire a été rempli",
+        "links": "Trop de liens",
+        "high_volume": "Nombre inhabituel de demandes"
+      },
+      "reason": "Motif (facultatif)",
+      "markSpam": "Marquer comme spam",
+      "markNotSpam": "Pas du spam",
+      "markedSpam": "Demande marquée comme spam.",
+      "markedNotSpam": "Demande marquée comme n’étant pas du spam.",
+      "reasonTooLong": "Le motif doit faire moins de {max, number} caractères.",
+      "error": "Votre décision n’a pas pu être enregistrée. Réessayez.",
+      "historyLabel": "Historique spam",
+      "actions": {
+        "flagged_suspected": "Signalée par les contrôles automatiques",
+        "marked_spam": "Marquée comme spam",
+        "marked_not_spam": "Marquée comme n’étant pas du spam"
+      },
+      "emptyTitle": "Aucun spam",
+      "emptyDescription": "Les demandes que vous marquez comme spam apparaissent ici."
     }
   },
   "studio": {
@@ -3311,7 +3373,8 @@
       "none": "Aucune pour l’instant",
       "submit": "Créer la fiche",
       "creating": "Création…",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "importCsv": "Importer un CSV"
     },
     "statusFilter": {
       "label": "Statut",
@@ -3327,5 +3390,310 @@
         "archived": "Archivée"
       }
     }
+  },
+  "listingRequest": {
+    "linkIntro": "Une information est inexacte ou vous concerne ?",
+    "link": "Demander une correction ou une suppression",
+    "metaTitle": "Demande de correction ou de suppression · {name}",
+    "title": "Demander une correction ou une suppression",
+    "intro": "Conformément à la loi marocaine 09-08 sur les données personnelles, vous pouvez nous demander de corriger cette fiche, de la supprimer ou de cesser de traiter vos données. Nous examinons chaque demande et répondons par e-mail.",
+    "back": "Retour à {name}",
+    "unavailable": "Les demandes ne peuvent pas être envoyées pour le moment. Réessayez plus tard.",
+    "successTitle": "Demande reçue",
+    "success": "Merci. Notre équipe va examiner votre demande et vous répondra à l’adresse e-mail indiquée.",
+    "honeypotLabel": "Laissez ce champ vide",
+    "typeLabel": "Que souhaitez-vous ?",
+    "types": {
+      "correction": "Corriger des informations",
+      "removal": "Supprimer la fiche",
+      "objection": "Je suis cette personne ou cet établissement et je m’oppose au traitement"
+    },
+    "typeHelp": {
+      "correction": "Une information de cette fiche est erronée ou obsolète.",
+      "removal": "Cette fiche ne devrait plus apparaître sur le site.",
+      "objection": "Vous êtes la personne ou l’établissement concerné et vous vous opposez au traitement de vos données."
+    },
+    "name": "Votre nom complet",
+    "email": "Votre adresse e-mail",
+    "relationshipLabel": "Votre lien avec cette fiche",
+    "relationships": {
+      "subject": "Je suis cette personne ou cet établissement",
+      "representative": "Représentant autorisé",
+      "employee": "Employé ou collègue",
+      "patient": "Patient ou visiteur",
+      "other": "Autre"
+    },
+    "message": "Votre demande",
+    "messageHelp": "Indiquez ce qui doit changer et pourquoi. 10 caractères minimum.",
+    "attachment": "Pièce justificative (facultatif)",
+    "attachmentHelp": "PDF, JPEG, PNG ou WebP, 5 Mo maximum. Par exemple une pièce d’identité ou un document indiquant les bonnes informations.",
+    "privacyNote": "Ces informations servent uniquement à traiter cette demande. Elles ne sont jamais affichées sur le site.",
+    "submit": "Envoyer la demande",
+    "submitting": "Envoi…",
+    "errors": {
+      "invalidName": "Indiquez votre nom.",
+      "invalidEmail": "Indiquez une adresse e-mail valide.",
+      "invalidMessage": "Décrivez votre demande en 10 à 4 000 caractères.",
+      "file": "Joignez un fichier PDF, JPEG, PNG ou WebP de 5 Mo maximum.",
+      "rateLimited": "Trop de demandes ont été envoyées. Réessayez dans une heure.",
+      "unavailable": "Cette fiche n’est plus disponible.",
+      "generic": "Votre demande n’a pas pu être envoyée. Réessayez."
+    }
+  },
+  "adminRequests": {
+    "title": "Demandes de correction et de suppression",
+    "description": "Traitez les demandes publiques de correction, de suppression ou d’opposition au traitement des fiches (loi 09-08).",
+    "loading": "Chargement de la demande…",
+    "notFound": "Demande introuvable",
+    "backToQueue": "Retour aux demandes",
+    "listingUnavailable": "La fiche n’existe plus",
+    "empty": "Aucune demande ne correspond à ces filtres.",
+    "emptyDescription": "Les nouvelles demandes envoyées depuis les profils publics apparaissent ici.",
+    "cancel": "Annuler",
+    "targetKinds": {
+      "professional": "Professionnel",
+      "company": "Entreprise"
+    },
+    "types": {
+      "correction": "Correction",
+      "removal": "Suppression",
+      "objection": "Opposition au traitement"
+    },
+    "statuses": {
+      "new": "Nouvelle",
+      "in_progress": "En cours",
+      "resolved": "Traitée",
+      "rejected": "Refusée"
+    },
+    "relationships": {
+      "subject": "La personne ou l’établissement concerné",
+      "representative": "Représentant autorisé",
+      "employee": "Employé ou collègue",
+      "patient": "Patient ou visiteur",
+      "other": "Autre"
+    },
+    "listingStatuses": {
+      "draft": "Brouillon",
+      "pending_review": "En attente de validation",
+      "published": "Publiée",
+      "suspended": "Suspendue",
+      "archived": "Archivée"
+    },
+    "filters": {
+      "status": "Statut",
+      "type": "Type de demande",
+      "allStatuses": "Tous les statuts",
+      "allTypes": "Tous les types"
+    },
+    "table": {
+      "listing": "Fiche",
+      "type": "Type",
+      "status": "Statut",
+      "attachment": "Fichier",
+      "hasAttachment": "Pièce justificative jointe",
+      "noAttachment": "Aucune pièce justificative",
+      "received": "Reçue le"
+    },
+    "detail": {
+      "metaTitle": "Détail de la demande",
+      "title": "Demande",
+      "received": "Reçue le",
+      "listing": "Fiche",
+      "requesterName": "Demandeur",
+      "requesterEmail": "E-mail",
+      "relationship": "Lien avec la fiche",
+      "attachment": "Pièce justificative",
+      "message": "Message",
+      "openListingAdmin": "Ouvrir la fiche dans l’administration",
+      "openPublicProfile": "Voir le profil public"
+    },
+    "removalGuidance": {
+      "title": "La suppression de la fiche est une étape distincte",
+      "description": "Traiter cette demande ne modifie pas la fiche. Dépubliez-la ou archivez-la depuis sa page d’administration, puis clôturez la demande avec votre motif.",
+      "noPermission": "Traiter cette demande ne modifie pas la fiche. Demandez à un collègue autorisé à publier les fiches de la dépublier ou de l’archiver.",
+      "action": "Dépublier ou archiver la fiche"
+    },
+    "decision": {
+      "title": "Statut",
+      "reason": "Motif",
+      "reasonRequired": "Indiquez un motif.",
+      "actions": {
+        "new": "Remettre en nouvelle",
+        "in_progress": "Commencer l’examen",
+        "resolved": "Marquer comme traitée",
+        "rejected": "Refuser"
+      },
+      "confirm": {
+        "resolved": "Clôturer la demande",
+        "rejected": "Refuser la demande"
+      },
+      "dialog": {
+        "resolved": "Indiquez ce qui a été fait, par exemple « Fiche archivée ». Le motif est conservé dans l’historique.",
+        "rejected": "Indiquez pourquoi la demande n’a pas été acceptée. Le motif est conservé dans l’historique."
+      }
+    },
+    "notes": {
+      "title": "Notes internes",
+      "help": "Les notes ne sont visibles que par les administrateurs.",
+      "label": "Note interne",
+      "add": "Ajouter la note",
+      "saving": "Enregistrement…"
+    },
+    "history": {
+      "title": "Historique",
+      "submitted": "Demande reçue",
+      "note_added": "Note ajoutée",
+      "status_changed": "Statut modifié",
+      "statusChanged": "Statut changé en « {status} »"
+    },
+    "errors": {
+      "changed": "Cette demande a changé. Vérifiez son statut actuel et réessayez.",
+      "forbidden": "Vous n’avez pas l’autorisation d’effectuer cette action.",
+      "generic": "La modification n’a pas pu être enregistrée. Réessayez."
+    }
+  },
+  "adminImport": {
+    "title": "Importer des fiches depuis un CSV",
+    "description": "Créez plusieurs fiches brouillon en une fois. Chaque fichier est d’abord vérifié ; seules les lignes valides sont importées, en brouillon et sans membre.",
+    "kindLabel": "Type de fiche",
+    "kinds": {
+      "professional": "Professionnels",
+      "company": "Entreprises"
+    },
+    "template": {
+      "title": "Modèle de colonnes",
+      "description": "Enregistrez votre tableur en CSV (UTF-8) avec ces colonnes en première ligne. L’ordre est libre ; les colonnes inconnues sont ignorées. Jusqu’à {limit} lignes par fichier.",
+      "download": "Télécharger le modèle",
+      "column": "Colonne",
+      "required": "Obligatoire",
+      "meaning": "Contenu attendu",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "columns": {
+      "slug": "Nom d’URL public : minuscules, chiffres et tirets, par exemple dr-amina-alaoui. Ne doit pas être déjà utilisé.",
+      "display_name": "Nom public, 160 caractères maximum.",
+      "first_name": "Prénom.",
+      "last_name": "Nom de famille.",
+      "profession": "Nom d’URL de la profession dans la taxonomie, par exemple medecin.",
+      "specialty": "Nom d’URL de la spécialité, rattachée à la profession, par exemple cardiologue.",
+      "category": "Nom d’URL de la catégorie d’entreprise, par exemple materiel-medical.",
+      "city": "Nom d’URL de la ville dans la géographie, par exemple casablanca. Devient la zone desservie.",
+      "phone": "Numéro de téléphone. Les numéros nationaux (06…, 05…) sont convertis en +212.",
+      "whatsapp": "Numéro WhatsApp, mêmes règles que le téléphone.",
+      "email": "E-mail de contact public.",
+      "website": "Site web commençant par http:// ou https://.",
+      "headline_fr": "Accroche courte en français, 240 caractères maximum.",
+      "bio_fr": "Biographie en français.",
+      "description_fr": "Description en français."
+    },
+    "wizard": {
+      "title": "Vérifier et importer un fichier",
+      "description": "Choisir un fichier lance une simulation : rien n’est enregistré avant votre confirmation.",
+      "choose": "Choisir un fichier CSV",
+      "checking": "Vérification du fichier…",
+      "summary": "{valid, plural, one {# ligne valide} other {# lignes valides}}, {errors, plural, one {# ligne en erreur} other {# lignes en erreur}}, {warnings, plural, one {# ligne avec avertissement} other {# lignes avec avertissement}}.",
+      "previewCaption": "Résultat de la simulation pour chaque ligne",
+      "commit": "{count, plural, one {Importer # ligne valide} other {Importer # lignes valides}}",
+      "commitHelp": "Les lignes en erreur sont ignorées et consignées dans l’historique. Les lignes avec avertissement sont importées ; vérifiez-les ensuite.",
+      "cancel": "Choisir un autre fichier",
+      "importing": "Import en cours… {done} lignes traitées sur {total}.",
+      "done": "Import terminé : {created, plural, one {# fiche créée} other {# fiches créées}}, {skipped, plural, one {# ligne ignorée} other {# lignes ignorées}}."
+    },
+    "table": {
+      "row": "Ligne",
+      "listing": "Fiche",
+      "result": "Résultat",
+      "issues": "Problèmes"
+    },
+    "results": {
+      "valid": "Valide",
+      "warning": "Avertissement",
+      "error": "Erreur",
+      "created": "Créée",
+      "skipped": "Ignorée"
+    },
+    "issueColumn": " ({column})",
+    "issues": {
+      "missing_value": "Valeur obligatoire manquante",
+      "value_too_long": "Valeur trop longue",
+      "invalid_slug": "Le nom d’URL doit utiliser minuscules, chiffres et tirets",
+      "invalid_phone": "Format de téléphone invalide",
+      "foreign_phone": "Le numéro doit être un numéro +212",
+      "invalid_email": "Adresse e-mail invalide",
+      "invalid_website": "Le site doit commencer par http:// ou https://",
+      "duplicate_slug_in_file": "Nom d’URL déjà présent plus haut dans le fichier",
+      "duplicate_name_in_file": "Même nom et même ville qu’une ligne précédente",
+      "slug_taken": "Nom d’URL déjà utilisé par une fiche",
+      "unknown_profession": "Profession inconnue ou inactive",
+      "unknown_specialty": "Spécialité inconnue ou inactive",
+      "specialty_mismatch": "La spécialité n’appartient pas à cette profession",
+      "unknown_category": "Catégorie d’entreprise inconnue ou inactive",
+      "unknown_city": "Ville inconnue ou inactive",
+      "likely_duplicate": "Une fiche portant ce nom existe déjà dans cette ville"
+    },
+    "errors": {
+      "generic": "L’import n’a pas pu aboutir. Réessayez.",
+      "fileTooLarge": "Le fichier dépasse 1 Mo.",
+      "empty_file": "Le fichier ne contient aucune ligne de données.",
+      "missing_columns": "Colonnes obligatoires manquantes : {columns}.",
+      "too_many_rows": "Le fichier dépasse {limit} lignes. Découpez-le en plusieurs fichiers.",
+      "FORBIDDEN": "Vous n’avez plus l’autorisation d’importer ces fiches.",
+      "INVALID_IMPORT_ROW_COUNT": "Le fichier contient trop de lignes ou des lignes en double.",
+      "IMPORT_COMPLETED": "Cet import est déjà terminé."
+    },
+    "history": {
+      "title": "Imports précédents",
+      "empty": "Aucun import pour l’instant.",
+      "meta": "{date} · {actor}",
+      "counts": "{total} lignes · {created} créées · {skipped} ignorées · {warnings} avec avertissement",
+      "running": "Inachevé",
+      "showRows": "Afficher le détail des lignes",
+      "hideRows": "Masquer le détail des lignes",
+      "moreRows": "Afficher plus de lignes",
+      "rowNumber": "Ligne {row}"
+    }
+  },
+  "adminQuality": {
+    "title": "Qualité des données",
+    "description": "Repérez les fiches aux informations manquantes ou douteuses et ouvrez-les dans l’éditeur.",
+    "kinds": {
+      "professional": "Professionnels",
+      "company": "Entreprises"
+    },
+    "filters": {
+      "view": "Problème",
+      "kind": "Type de fiche",
+      "days": "Non mises à jour depuis",
+      "daysOption": "{days} jours"
+    },
+    "viewWithCount": "{view} ({count, number}{capped, select, true {+} other {}})",
+    "views": {
+      "missing_primary_taxonomy": "Sans profession ou catégorie principale",
+      "missing_location": "Sans ville ni zone desservie",
+      "no_contact": "Sans moyen de contact",
+      "missing_description": "Sans description",
+      "possible_duplicate": "Doublons possibles",
+      "published_incomplete": "Publiées sans les champs obligatoires",
+      "stale": "Fiches publiées anciennes"
+    },
+    "help": {
+      "missing_primary_taxonomy": "La fiche n’a pas de profession principale (professionnels) ni de catégorie principale (entreprises).",
+      "missing_location": "La fiche n’a ni zone desservie, ni lieu d’exercice, ni établissement.",
+      "no_contact": "La fiche n’a aucun téléphone, WhatsApp, e-mail ou site web actif.",
+      "missing_description": "La fiche n’a ni biographie ni description, dans aucune langue.",
+      "possible_duplicate": "Une autre fiche du même type porte le même nom (sans tenir compte de la casse, des accents ni des titres comme « Dr ») dans la même ville. Fusionnez ou archivez les doublons depuis leur page d’administration.",
+      "published_incomplete": "Fiches publiées sans profession ou catégorie principale, sans lieu ou sans moyen de contact.",
+      "stale": "Fiches publiées dont le profil n’a pas été mis à jour depuis {days} jours, les plus anciennes d’abord."
+    },
+    "table": {
+      "listing": "Fiche",
+      "status": "Statut",
+      "updated": "Dernière mise à jour",
+      "actions": "Actions",
+      "edit": "Modifier"
+    },
+    "empty": "Aucune fiche ne présente ce problème.",
+    "emptyDescription": "Les fiches apparaissent ici dès qu’une modification crée le problème."
   }
 }

@@ -1,6 +1,11 @@
 import { v, type Infer } from "convex/values";
 
-import { leadProviderValidator, leadSourceValidator, leadStatusValidator, leadTargetTypeValidator } from "./validators";
+import {
+  leadProviderValidator,
+  leadSourceValidator,
+  leadStatusValidator,
+  leadTargetTypeValidator,
+} from "./validators";
 
 export const adminLeadFilterValidator = v.object({
   targetType: v.optional(leadTargetTypeValidator),
@@ -47,6 +52,13 @@ export type AdminLeadOversightRow = Infer<typeof adminLeadOversightRowValidator>
 export const adminLeadStatsValidator = v.object({
   total: v.number(),
   unattended: v.number(),
+  /** Spam counts only; `total` and `statuses` above exclude Leads hidden as spam. */
+  spam: v.object({
+    total: v.number(),
+    suspected: v.number(),
+    volumes: v.array(v.object({ month: v.number(), count: v.number() })),
+    capped: v.boolean(),
+  }),
   statuses: v.array(v.object({ status: leadStatusValidator, count: v.number() })),
   volumes: v.array(v.object({ month: v.number(), count: v.number() })),
   capped: v.boolean(),

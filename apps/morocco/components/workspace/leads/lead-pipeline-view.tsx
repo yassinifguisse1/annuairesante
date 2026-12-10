@@ -93,7 +93,7 @@ export function LeadPipelineView({
   counts: Readonly<Record<LeadStatus, StageCount>> | undefined;
   provider: LeadProviderRef;
   search: string | undefined;
-  statusFilter: LeadStatusFilter;
+  statusFilter: Exclude<LeadStatusFilter, "spam">;
 }) {
   const t = useTranslations("leadsInbox");
   const rtl = getLocaleDirection(useLocale()) === "rtl";

@@ -11,6 +11,7 @@ import { SelectField } from "@/components/ui/select";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
 import { LeadAssigneeName } from "@/components/workspace/leads/company-lead-assignment";
 import { LeadFollowUpSummary } from "@/components/workspace/leads/lead-follow-up-summary";
+import { LeadSpamBadge } from "@/components/workspace/leads/lead-spam-control";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
 import { useProviderLeadPage } from "@/components/workspace/leads/use-provider-lead-page";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
@@ -65,8 +66,9 @@ export function LeadInboxView({
   const locale = useLocale();
   const pageSizeId = useId();
   const [pageSize, setPageSize] = useState(10);
-  const selectedStatus = statusFilter === "all" ? undefined : statusFilter;
-  const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, selectedStatus, search, INBOX_FETCH_SIZE, assignmentScope);
+  const spamView = statusFilter === "spam";
+  const selectedStatus = statusFilter === "all" || spamView ? undefined : statusFilter;
+  const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, selectedStatus, search, INBOX_FETCH_SIZE, assignmentScope, spamView);
   const { rows, pagination } = useWorkspaceTablePages(
     { results: leads, status: paginationStatus, loadMore: onLoadMore },
     pageSize,
@@ -104,7 +106,12 @@ export function LeadInboxView({
     }),
     column.accessor("status", {
       header: t("statusLabel"),
-      cell: ({ getValue }) => <LeadStatusBadge status={getValue()} />,
+      cell: ({ row, getValue }) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+          <LeadStatusBadge status={getValue()} />
+          <LeadSpamBadge spam={row.original.spam} />
+        </span>
+      ),
     }),
     ...(isCompany ? [column.accessor("assignment", {
       header: t("assignment.assignee"),
@@ -155,8 +162,8 @@ export function LeadInboxView({
   if (loading) return <LeadInboxRowsSkeleton company={isCompany} />;
 
   const EmptyIcon = search ? Search : Inbox;
-  const emptyTitle = search ? "emptySearchTitle" : selectedStatus ? "emptyFilteredTitle" : "emptyTitle";
-  const emptyDescription = search ? "emptySearchDescription" : selectedStatus ? "emptyFilteredDescription" : "emptyDescription";
+  const emptyTitle = search ? "emptySearchTitle" : spamView ? "spam.emptyTitle" : selectedStatus ? "emptyFilteredTitle" : "emptyTitle";
+  const emptyDescription = search ? "emptySearchDescription" : spamView ? "spam.emptyDescription" : selectedStatus ? "emptyFilteredDescription" : "emptyDescription";
 
   return (
     <Card className="overflow-hidden">

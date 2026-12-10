@@ -9,6 +9,7 @@ import {
   buildConvexAuthSubject,
   findCountryUserForAuthenticatedUser,
 } from "../users/helpers";
+import { detectLeadSpamSignals, hidesLeadFromProvider } from "../../lib/lead-spam";
 import { sanitizeExplicitReturnTo } from "../workspace/postLoginDestination";
 import { leadError, requireProviderLead } from "./helpers";
 import {
@@ -17,7 +18,6 @@ import {
   LEAD_RATE_LIMIT_WINDOW_MS,
   LEAD_TARGET_RATE_LIMIT_WINDOW_MS,
   assertContactChannel,
-  assertHoneypotEmpty,
   normalizeContactName,
   normalizeMessage,
   normalizeOptionalEmail,
@@ -60,21 +60,21 @@ async function enforceRateLimit(
   limit: number,
   windowMs: number,
   now: number,
-) {
+): Promise<{ count: number; limit: number }> {
   const row = await ctx.db
     .query("leadRateLimits")
     .withIndex("by_key", (index) => index.eq("key", key))
     .unique();
   if (row === null) {
     await ctx.db.insert("leadRateLimits", { key, windowStart: now, count: 1 });
-    return;
+    return { count: 1, limit };
   }
   if (now - row.windowStart >= windowMs) {
     await ctx.db.patch("leadRateLimits", row._id, {
       windowStart: now,
       count: 1,
     });
-    return;
+    return { count: 1, limit };
   }
   if (row.count >= limit) {
     leadError(
@@ -83,6 +83,7 @@ async function enforceRateLimit(
     );
   }
   await ctx.db.patch("leadRateLimits", row._id, { count: row.count + 1 });
+  return { count: row.count + 1, limit };
 }
 
 function normalizeContextSlug(slug: string | undefined): string | undefined {
@@ -168,7 +169,6 @@ export const submitPublicLead = mutation({
   },
   returns: v.object({ status: v.literal("received") }),
   handler: async (ctx, args) => {
-    assertHoneypotEmpty(args.hpField);
     const token = normalizeSubmissionToken(args.submissionToken);
 
     // Idempotency: a repeat of the same token is a no-op that returns success.
@@ -202,15 +202,16 @@ export const submitPublicLead = mutation({
 
     const requesterCountryUserId = await resolveOptionalRequester(ctx);
     const now = Date.now();
+    const rates: { count: number; limit: number }[] = [];
 
     if (requesterCountryUserId !== undefined) {
-      await enforceRateLimit(
+      rates.push(await enforceRateLimit(
         ctx,
         `account:${requesterCountryUserId}`,
         LEAD_RATE_LIMIT_PER_ACCOUNT,
         LEAD_RATE_LIMIT_WINDOW_MS,
         now,
-      );
+      ));
     }
 
     const shared = {
@@ -234,6 +235,17 @@ export const submitPublicLead = mutation({
       updatedAt: now,
     };
 
+    // Signals never drop a Lead: they mark it for administrator review.
+    const spamFields = () => {
+      const signals = detectLeadSpamSignals({ honeypot: args.hpField, contactName, message, rates });
+      if (signals.length === 0) return {};
+      return {
+        spamState: "suspected" as const,
+        spamSignals: signals,
+        ...(hidesLeadFromProvider(signals) ? { spamHidden: true as const } : {}),
+      };
+    };
+
     let leadId: Id<"leads">;
     if (args.targetType === "professional") {
       const professional = await ctx.db
@@ -243,17 +255,18 @@ export const submitPublicLead = mutation({
       if (professional === null || professional.profileStatus !== "published") {
         leadError("LEAD_TARGET_UNAVAILABLE", "This listing is not available.");
       }
-      await enforceRateLimit(
+      rates.push(await enforceRateLimit(
         ctx,
         `target:professional:${professional._id}`,
         LEAD_RATE_LIMIT_PER_TARGET,
         LEAD_TARGET_RATE_LIMIT_WINDOW_MS,
         now,
-      );
+      ));
       leadId = await ctx.db.insert("leads", {
         targetType: "professional",
         professionalId: professional._id,
         ...shared,
+        ...spamFields(),
       });
     } else {
       const company = await ctx.db
@@ -263,17 +276,28 @@ export const submitPublicLead = mutation({
       if (company === null || company.profileStatus !== "published") {
         leadError("LEAD_TARGET_UNAVAILABLE", "This listing is not available.");
       }
-      await enforceRateLimit(
+      rates.push(await enforceRateLimit(
         ctx,
         `target:company:${company._id}`,
         LEAD_RATE_LIMIT_PER_TARGET,
         LEAD_TARGET_RATE_LIMIT_WINDOW_MS,
         now,
-      );
+      ));
       leadId = await ctx.db.insert("leads", {
         targetType: "company",
         companyId: company._id,
         ...shared,
+        ...spamFields(),
+      });
+    }
+
+    const inserted = await ctx.db.get("leads", leadId);
+    if (inserted?.spamState === "suspected") {
+      await ctx.db.insert("leadSpamEvents", {
+        leadId,
+        action: "flagged_suspected",
+        signals: inserted.spamSignals ?? [],
+        createdAt: now,
       });
     }
 

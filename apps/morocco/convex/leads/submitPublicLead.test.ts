@@ -116,7 +116,7 @@ async function professionalLeads(
   return await t.run((ctx) =>
     ctx.db
       .query("leads")
-      .withIndex("by_professional_and_created", (index) =>
+      .withIndex("by_professional_visibility_and_created", (index) =>
         index.eq("professionalId", professionalId),
       )
       .collect(),
@@ -127,7 +127,7 @@ async function companyLeads(t: TestBackend, companyId: Id<"companies">) {
   return await t.run((ctx) =>
     ctx.db
       .query("leads")
-      .withIndex("by_company_and_created", (index) =>
+      .withIndex("by_company_visibility_and_created", (index) =>
         index.eq("companyId", companyId),
       )
       .collect(),
@@ -410,7 +410,7 @@ describe("Public lead submission — anti-spam", () => {
     ).resolves.toEqual({ status: "received" });
   });
 
-  it("accepts an empty honeypot and rejects a populated honeypot generically", async () => {
+  it("accepts an empty honeypot and keeps a populated honeypot as hidden suspected spam", async () => {
     const t = createConvexTest(schema);
     const professionalId = await createProfessional(t, "hp-pro");
 
@@ -434,7 +434,7 @@ describe("Public lead submission — anti-spam", () => {
           hpField: "http://spam.example",
         }),
       ),
-    ).rejects.toThrow("could not be processed");
+    ).resolves.toEqual({ status: "received" });
 
     // Name/email-like values belong on contact fields, not the honeypot —
     // they must not be treated as honeypot signals when hpField stays empty.
@@ -449,7 +449,14 @@ describe("Public lead submission — anti-spam", () => {
       ),
     ).resolves.toEqual({ status: "received" });
 
-    expect(await professionalLeads(t, professionalId)).toHaveLength(3);
+    const leads = await professionalLeads(t, professionalId);
+    expect(leads).toHaveLength(4);
+    const flagged = leads.filter((lead) => lead.spamState !== undefined);
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]).toMatchObject({ spamState: "suspected", spamSignals: ["honeypot"], spamHidden: true });
+    const events = await t.run((ctx) => ctx.db.query("leadSpamEvents")
+      .withIndex("by_lead_and_created", (q) => q.eq("leadId", flagged[0]!._id)).collect());
+    expect(events).toMatchObject([{ action: "flagged_suspected", signals: ["honeypot"] }]);
   });
 
   it("dedups a repeated submission token", async () => {

@@ -76,15 +76,15 @@ export const getLeadOverview = query({
       const start = starts[index]!;
       const end = starts[index + 1]!;
       const rows = provider.kind === "professional"
-        ? ctx.db.query("leads").withIndex("by_professional_and_created", (q) =>
-            q.eq("professionalId", provider.id).gte("createdAt", start).lt("createdAt", end),
+        ? ctx.db.query("leads").withIndex("by_professional_visibility_and_created", (q) =>
+            q.eq("professionalId", provider.id).eq("spamHidden", undefined).gte("createdAt", start).lt("createdAt", end),
           ).take(readLimit)
         : assignee === undefined
-          ? ctx.db.query("leads").withIndex("by_company_and_created", (q) =>
-              q.eq("companyId", provider.id).gte("createdAt", start).lt("createdAt", end),
+          ? ctx.db.query("leads").withIndex("by_company_visibility_and_created", (q) =>
+              q.eq("companyId", provider.id).eq("spamHidden", undefined).gte("createdAt", start).lt("createdAt", end),
             ).take(readLimit)
-          : ctx.db.query("leads").withIndex("by_company_assignee_and_created", (q) =>
-              q.eq("companyId", provider.id).eq("assignment.memberId", assignee)
+          : ctx.db.query("leads").withIndex("by_company_visibility_assignee_and_created", (q) =>
+              q.eq("companyId", provider.id).eq("spamHidden", undefined).eq("assignment.memberId", assignee)
                 .gte("createdAt", start).lt("createdAt", end),
             ).take(readLimit);
       return rows.then((page) => ({ ...overviewCount(page), monthStart: key }));
@@ -116,43 +116,47 @@ function normalizeLeadSearch(search?: string) {
   return input.match(/[\p{Alphabetic}\p{Number}]+/gu)?.slice(0, 16).join(" ") ?? "";
 }
 
+/** `undefined` reads the Provider's default Leads; `true` reads Leads hidden as spam. */
+type LeadVisibility = true | undefined;
+
 function providerLeadRows(
   ctx: QueryCtx,
   provider: LeadProviderRef,
   status?: LeadStatus,
   search?: string,
   assignee?: Id<"companyMembers"> | null,
+  hidden: LeadVisibility = undefined,
 ) {
   const leads = ctx.db.query("leads");
   if (search !== undefined) {
-    return searchLeadRows(ctx, provider, search, status, assignee ?? undefined);
+    return searchLeadRows(ctx, provider, search, status, assignee ?? undefined, hidden);
   }
   if (provider.kind === "professional") {
     return status === undefined
-      ? leads.withIndex("by_professional_and_created", (q) =>
-          q.eq("professionalId", provider.id),
+      ? leads.withIndex("by_professional_visibility_and_created", (q) =>
+          q.eq("professionalId", provider.id).eq("spamHidden", hidden),
         ).order("desc")
-      : leads.withIndex("by_professional_status_and_created", (q) =>
-          q.eq("professionalId", provider.id).eq("status", status),
+      : leads.withIndex("by_professional_visibility_status_and_created", (q) =>
+          q.eq("professionalId", provider.id).eq("spamHidden", hidden).eq("status", status),
         ).order("desc");
   }
   if (assignee !== undefined) {
     return status === undefined
-      ? leads.withIndex("by_company_assignee_and_created", (q) => {
-          const scoped = q.eq("companyId", provider.id);
+      ? leads.withIndex("by_company_visibility_assignee_and_created", (q) => {
+          const scoped = q.eq("companyId", provider.id).eq("spamHidden", hidden);
           return assignee === null ? scoped.lte("assignment.memberId", null) : scoped.eq("assignment.memberId", assignee);
         }).order("desc")
-      : leads.withIndex("by_company_status_assignee_and_created", (q) => {
-          const scoped = q.eq("companyId", provider.id).eq("status", status);
+      : leads.withIndex("by_company_visibility_status_assignee_and_created", (q) => {
+          const scoped = q.eq("companyId", provider.id).eq("spamHidden", hidden).eq("status", status);
           return assignee === null ? scoped.lte("assignment.memberId", null) : scoped.eq("assignment.memberId", assignee);
         }).order("desc");
   }
   return status === undefined
-    ? leads.withIndex("by_company_and_created", (q) =>
-        q.eq("companyId", provider.id),
+    ? leads.withIndex("by_company_visibility_and_created", (q) =>
+        q.eq("companyId", provider.id).eq("spamHidden", hidden),
       ).order("desc")
-    : leads.withIndex("by_company_status_and_created", (q) =>
-        q.eq("companyId", provider.id).eq("status", status),
+    : leads.withIndex("by_company_visibility_status_and_created", (q) =>
+        q.eq("companyId", provider.id).eq("spamHidden", hidden).eq("status", status),
       ).order("desc");
 }
 
@@ -162,12 +166,13 @@ function searchLeadRows(
   search: string,
   status: LeadStatus | undefined,
   assignee: Id<"companyMembers"> | null | "missing" | undefined,
+  hidden: LeadVisibility = undefined,
 ) {
   return ctx.db.query("leads").withSearchIndex("search_contact_name", (q) => {
     const matches = q.search("contactName", search);
-    const scoped = provider.kind === "professional"
+    const scoped = (provider.kind === "professional"
       ? matches.eq("professionalId", provider.id)
-      : matches.eq("companyId", provider.id);
+      : matches.eq("companyId", provider.id)).eq("spamHidden", hidden);
     const stage = status === undefined ? scoped : scoped.eq("status", status);
     return assignee === undefined ? stage : stage.eq("assignment.memberId", assignee === "missing" ? undefined : assignee);
   });
@@ -181,14 +186,16 @@ async function listProviderLeadPage(
     locale: AppLocale;
     status?: LeadStatus;
     search?: string;
+    spam?: boolean;
     paginationOpts: PaginationOptions;
   },
   assignee?: Id<"companyMembers"> | null,
 ) {
+  const hidden: LeadVisibility = args.spam === true ? true : undefined;
   const search = normalizeLeadSearch(args.search);
   if (search === "") return { page: [], isDone: true, continueCursor: "" };
 
-  const rows = providerLeadRows(ctx, provider, args.status, search, assignee ?? undefined);
+  const rows = providerLeadRows(ctx, provider, args.status, search, assignee ?? undefined, hidden);
   // Keep the same chronological (or search relevance) order across Leads
   // created without an assignee and Leads with an explicit unassignment.
   const result = assignee === null
@@ -213,7 +220,7 @@ export const getLeadCounts = query({
     search: v.optional(v.string()),
     assignmentScope: v.optional(companyLeadAssignmentScopeValidator),
   },
-  returns: v.object({ counts: statusCountsValidator, total: leadCountValidator }),
+  returns: v.object({ counts: statusCountsValidator, total: leadCountValidator, spam: leadCountValidator }),
   handler: async (ctx, { provider, search, assignmentScope }) => {
     const access = await requireLeadProviderAccess(ctx, provider);
     const assignee = "company" in access ? companyLeadAssigneeFilter(access, assignmentScope) : undefined;
@@ -250,7 +257,22 @@ export const getLeadCounts = query({
       }),
       { count: 0, capped: false },
     );
-    return { counts, total };
+    // Leads hidden as spam stay out of `counts` and `total`; they have their own tally.
+    const spamLimit = statusCountLimit + 1;
+    let spamCount = 0;
+    if (term !== "") {
+      if (term !== undefined && assignee === null) {
+        const matches = await Promise.all([
+          searchLeadRows(ctx, provider, term, undefined, "missing", true).take(spamLimit),
+          searchLeadRows(ctx, provider, term, undefined, null, true).take(spamLimit),
+        ]);
+        spamCount = matches[0].length + matches[1].length;
+      } else {
+        spamCount = (await providerLeadRows(ctx, provider, undefined, term, assignee, true).take(spamLimit)).length;
+      }
+    }
+    const spam = { count: Math.min(spamCount, statusCountLimit), capped: spamCount > statusCountLimit };
+    return { counts, total, spam };
   },
 });
 
@@ -342,6 +364,8 @@ export const listProfessionalLeads = query({
     locale: appLocaleValidator,
     status: v.optional(leadStatusValidator),
     search: v.optional(v.string()),
+    /** List Leads hidden as spam instead of the default Leads. */
+    spam: v.optional(v.boolean()),
     paginationOpts: paginationOptsValidator,
   },
   returns: paginationResultValidator(leadDtoValidator),
@@ -389,6 +413,7 @@ export const listCompanyLeads = query({
     locale: appLocaleValidator,
     status: v.optional(leadStatusValidator),
     search: v.optional(v.string()),
+    spam: v.optional(v.boolean()),
     assignmentScope: v.optional(companyLeadAssignmentScopeValidator),
     paginationOpts: paginationOptsValidator,
   },

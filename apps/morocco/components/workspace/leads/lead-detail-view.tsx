@@ -10,6 +10,7 @@ import { CompanyLeadAssignment, LeadAssigneeName } from "@/components/workspace/
 import { LeadActivityTimeline } from "@/components/workspace/leads/lead-activity-timeline";
 import { LeadFollowUps } from "@/components/workspace/leads/lead-follow-ups";
 import { LeadNotes } from "@/components/workspace/leads/lead-notes";
+import { LeadSpamBadge, LeadSpamControl } from "@/components/workspace/leads/lead-spam-control";
 import { LeadStatusControl } from "@/components/workspace/leads/lead-status-control";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
 import { countryConfig } from "@/config/country";
@@ -87,6 +88,7 @@ export function LeadDetailView({
                 <Badge className="border-[#cde0d6] bg-white/85 px-2.5 py-1.5 text-[#365e55]">
                   {t(leadSourceLabelKey(lead.source) as never)}
                 </Badge>
+                <LeadSpamBadge spam={lead.spam} />
               </div>
             </div>
           </div>
@@ -105,6 +107,7 @@ export function LeadDetailView({
               </p>
             </div>
           </LeadDetailCard>
+          <LeadSpamControl key={`spam-${lead.id}`} lead={lead} provider={provider} />
           <LeadFollowUps key={lead.id} leadId={lead.id} nextFollowUpId={lead.nextFollowUp?.id} provider={provider} />
           <LeadNotes key={lead.id} leadId={lead.id} provider={provider} />
         </div>
