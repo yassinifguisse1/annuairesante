@@ -3,11 +3,16 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { PublicContactList } from "@/components/public-profile/public-contact-list";
+import { AdminProfessionalEditor } from "@/components/workspace/admin-listing-editor";
+import { AdminListingMembers } from "@/components/workspace/admin-listing-members";
+import { AdminListingStatusActions } from "@/components/workspace/admin-listing-status-actions";
 import { AdminListingFact, AdminListingSummary } from "@/components/workspace/admin-listing-summary";
+import { AdminListingTabs } from "@/components/workspace/admin-listing-tabs";
 import { AdminPageHeading, adminReviewPanelClass } from "@/components/workspace/admin-review-ui";
 import { ProviderAdminHistory } from "@/components/workspace/provider-admin-history";
 import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import type { api } from "@/convex/_generated/api";
+import type { AdminListingSection } from "@/domain/admin-listing";
 import type { AppLocale } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
 import { pathnames } from "@/routing/pathnames";
@@ -19,13 +24,13 @@ function FactNames({ label, items }: Readonly<{ label: string; items: { name: st
   return names.length > 0 && <AdminListingFact label={label}><bdi>{names.join(" · ")}</bdi></AdminListingFact>;
 }
 
-export async function ProfessionalAdminDetail({ professional, locale }: Readonly<{
+export async function ProfessionalAdminDetail({ professional, locale, section }: Readonly<{
   professional: Profile;
   locale: AppLocale;
+  section: AdminListingSection<"professional">;
 }>) {
-  const [t, profile, table, listing, admin] = await Promise.all([
+  const [t, table, listing, admin] = await Promise.all([
     getTranslations({ locale, namespace: "professionalAdminDetail" }),
-    getTranslations({ locale, namespace: "profile" }),
     getTranslations({ locale, namespace: "adminListingsTable" }),
     getTranslations({ locale, namespace: "professionals.admin" }),
     getTranslations({ locale, namespace: "workspace.admin.sections" }),
@@ -54,7 +59,44 @@ export async function ProfessionalAdminDetail({ professional, locale }: Readonly
         )}
       </div>
 
+      <AdminListingTabs
+        canEdit
+        canManageMembers={professional.canManageMembers}
+        section={section}
+        slug={professional.slug}
+        type="professional"
+      />
+
+      {section === "members" ? (
+        professional.canManageMembers && (
+          <AdminListingMembers name={professional.displayName} target={{ type: "professional", id: professional.professionalId }} />
+        )
+      ) : section !== "overview" ? (
+        <AdminProfessionalEditor section={section} slug={professional.slug} />
+      ) : (
+        <ProfessionalOverview locale={locale} professional={professional} />
+      )}
+    </div>
+  );
+}
+
+async function ProfessionalOverview({ professional, locale }: Readonly<{ professional: Profile; locale: AppLocale }>) {
+  const [t, profile] = await Promise.all([
+    getTranslations({ locale, namespace: "professionalAdminDetail" }),
+    getTranslations({ locale, namespace: "profile" }),
+  ]);
+
+  return (
+    <>
       <AdminListingSummary listing={professional} locale={locale} />
+
+      {professional.canBrowsePublished && (
+        <AdminListingStatusActions
+          name={professional.displayName}
+          status={professional.profileStatus}
+          target={{ type: "professional", id: professional.professionalId }}
+        />
+      )}
 
       <section aria-labelledby="professional-listing-profile" className={`${adminReviewPanelClass} grid gap-4 p-4 sm:p-6`}>
         <h2 className="text-lg font-semibold text-[#172e32]" id="professional-listing-profile">{t("profile")}</h2>
@@ -92,6 +134,6 @@ export async function ProfessionalAdminDetail({ professional, locale }: Readonly
       {professional.historyKinds.length > 0 && (
         <ProviderAdminHistory kinds={professional.historyKinds} target={{ professionalId: professional.professionalId }} />
       )}
-    </div>
+    </>
   );
 }

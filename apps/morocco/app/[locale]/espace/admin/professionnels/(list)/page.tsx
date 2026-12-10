@@ -7,12 +7,13 @@ import { Suspense } from "react";
 
 import { ProfessionalsPublishAdmin } from "@/components/workspace/professionals-publish-admin";
 import { api } from "@/convex/_generated/api";
+import { resolveAdminListingStatusFilter } from "@/domain/admin-listing";
 import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
 
 type ProfessionalsAdminPageProps = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{ view?: string | string[]; status?: string | string[] }>;
 };
 
 export async function generateMetadata({
@@ -45,10 +46,15 @@ export default async function ProfessionalsAdminPage({
   if (access === null) {
     redirect(`/${locale}${pathnames.workspace.admin}` as Route);
   }
-  const view = access.canBrowsePublished && (await searchParams).view === "published" ? "published" : "pending";
+  const query = await searchParams;
+  const view = access.canBrowsePublished && query.view === "published" ? "published" : "pending";
   return (
     <Suspense fallback={null}>
-      <ProfessionalsPublishAdmin canBrowsePublished={access.canBrowsePublished} view={view} />
+      <ProfessionalsPublishAdmin
+        canBrowsePublished={access.canBrowsePublished}
+        status={resolveAdminListingStatusFilter(query.status)}
+        view={view}
+      />
     </Suspense>
   );
 }

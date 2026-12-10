@@ -778,11 +778,11 @@
       },
       "intro": "Review professional listings and publish those ready for the public directory.",
       "viewsLabel": "Professional listings view",
-      "publishedTitle": "Published",
-      "browsePublished": "Browse published listings",
+      "publishedTitle": "All listings",
+      "browsePublished": "Browse all listings",
       "emptyDescription": "Profiles submitted for publication will appear here.",
-      "publishedEmpty": "No published professionals",
-      "publishedEmptyDescription": "Published profiles will appear here once they are visible in the directory.",
+      "publishedEmpty": "No professional listings",
+      "publishedEmptyDescription": "No listing matches this status. Create one or choose another status.",
       "loaded": "{count, plural, one {# listing loaded} other {# listings loaded}}",
       "updated": "Updated {date}",
       "listingDetails": "Listing details",
@@ -1240,11 +1240,12 @@
     "next": "Next",
     "loading": "Loading…",
     "page": "Page {page, number}",
-    "pageOf": "Page {page, number} of {total, number}"
+    "pageOf": "Page {page, number} of {total, number}",
+    "status": "Status"
   },
   "professionalAdminDetail": {
     "title": "Professional listing details",
-    "back": "Back to published professionals",
+    "back": "Back to all professional listings",
     "profile": "Profile information"
   },
   "adminListingDetail": {
@@ -1263,20 +1264,21 @@
       "verification": "Verification requests",
       "revocations": "Verification revocations",
       "affiliations": "Affiliations",
-      "members": "Members"
+      "members": "Members",
+      "status": "Status changes"
     }
   },
   "companyPublication": {
     "viewsLabel": "Company listing views",
-    "publishedTitle": "Published",
-    "publishedDescription": "Browse companies live in the public directory.",
-    "publishedEmptyTitle": "No published companies yet.",
-    "publishedEmptyDescription": "Published companies will appear here.",
-    "browsePublished": "Browse published listings",
-    "searchPublished": "Search published companies",
+    "publishedTitle": "All listings",
+    "publishedDescription": "Browse every company listing and filter by publication status.",
+    "publishedEmptyTitle": "No company listings",
+    "publishedEmptyDescription": "No listing matches this status. Create one or choose another status.",
+    "browsePublished": "Browse all listings",
+    "searchPublished": "Search company listings",
     "loaded": "{count, plural, one {# listing loaded} other {# listings loaded}}",
     "viewListing": "View listing",
-    "backToPublished": "Back to published companies",
+    "backToPublished": "Back to all company listings",
     "title": "Company Listings",
     "intro": "Review submitted company listings before publishing them in the public directory.",
     "queue": "Pending review",
@@ -3188,6 +3190,142 @@
       "content": "Content",
       "assets": "Assets",
       "organization": "Organization"
+    }
+  },
+  "adminListingManagement": {
+    "tabs": {
+      "label": "Listing administration",
+      "overview": "Overview",
+      "edit": "Edit listing",
+      "members": "Members"
+    },
+    "editor": {
+      "unavailable": "This listing cannot be edited right now. Refresh the page and try again.",
+      "archived": "This listing is archived. Its content is read-only.",
+      "verificationNote": "You are editing as an administrator. Verification Status is managed separately and does not change here."
+    },
+    "status": {
+      "title": "Publication status",
+      "current": "Current status: {status}.",
+      "help": "Every change except a first publication requires a reason, recorded in the listing activity.",
+      "archivedHelp": "Archived listings cannot be published or edited.",
+      "cancel": "Cancel",
+      "reason": "Reason",
+      "reasonError": "Enter a reason.",
+      "actions": {
+        "publish": "Publish",
+        "republish": "Republish",
+        "unpublish": "Unpublish",
+        "suspend": "Suspend",
+        "archive": "Archive"
+      },
+      "titles": {
+        "publish": "Publish this listing?",
+        "republish": "Republish this listing?",
+        "unpublish": "Unpublish this listing?",
+        "suspend": "Suspend this listing?",
+        "archive": "Archive this listing?"
+      },
+      "descriptions": {
+        "publish": "“{name}” will appear in the public directory, search and sitemap. Verification Status does not change.",
+        "republish": "“{name}” will be visible to the public again. Explain why the suspension is lifted.",
+        "unpublish": "“{name}” returns to draft and is removed from public pages, search and the sitemap.",
+        "suspend": "“{name}” is removed from public pages, search and the sitemap until it is republished.",
+        "archive": "“{name}” is removed from public pages for good and can no longer be edited or published."
+      },
+      "done": {
+        "publish": "“{name}” is published.",
+        "republish": "“{name}” is published again.",
+        "unpublish": "“{name}” is back in draft.",
+        "suspend": "“{name}” is suspended.",
+        "archive": "“{name}” is archived."
+      },
+      "errors": {
+        "forbidden": "You do not have permission to change this listing’s status.",
+        "reason": "Enter a reason of up to 1,000 characters.",
+        "archived": "Archived listings cannot change status.",
+        "transition": "This listing’s status changed in the meantime. Refresh the page and try again.",
+        "generic": "The status could not be changed. Try again."
+      }
+    },
+    "members": {
+      "title": "Members",
+      "description": "Accounts that manage “{name}”. Administrators cannot be members.",
+      "loading": "Loading members…",
+      "empty": "This listing has no members yet.",
+      "roster": "Listing members",
+      "columns": {
+        "member": "Member",
+        "role": "Role",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "add": "Add a member",
+      "accountReference": "Account reference",
+      "referenceHelp": "Ask the person for the account reference shown in their Personal Account Settings. Email addresses are not accepted.",
+      "find": "Find account",
+      "searching": "Looking up the account…",
+      "notFound": "No account matches this reference.",
+      "role": "Role",
+      "addSubmit": "Add member",
+      "added": "{name} is now a member.",
+      "roleChanged": "{name} is now {role}.",
+      "removed": "{name} was removed.",
+      "notRecorded": "Name not recorded",
+      "changeRole": "Change role for {name}",
+      "status": {
+        "active": "Active",
+        "archived": "Removed",
+        "suspended": "Suspended"
+      },
+      "cancel": "Cancel",
+      "remove": "Remove",
+      "removeMember": "Remove {name}",
+      "removeTitle": "Remove {name}?",
+      "removeDescription": "{name} will lose access to this listing.",
+      "removeLastOwner": "Remove last owner",
+      "removeLastOwnerDescription": "{name} is the last active owner. After removal, nobody can manage this listing until an administrator adds a new owner.",
+      "errors": {
+        "lastOwner": "This is the last active owner. Confirm the removal explicitly to continue.",
+        "adminAccount": "Accounts with administrative access cannot be listing members.",
+        "inactiveAccount": "This account is not active and cannot be added.",
+        "duplicate": "This account is already a member.",
+        "limit": "This listing has reached its member limit.",
+        "archived": "Archived listings cannot change members.",
+        "forbidden": "You do not have permission to manage members.",
+        "generic": "The change could not be saved. Try again."
+      }
+    },
+    "create": {
+      "openProfessional": "Create a professional listing",
+      "openCompany": "Create a company listing",
+      "titleProfessional": "New professional listing",
+      "titleCompany": "New company listing",
+      "description": "The listing starts as an unclaimed draft with no members. You can complete and publish it next.",
+      "name": "Public name",
+      "slug": "Public slug",
+      "slugHint": "Lowercase letters, numbers and hyphens.",
+      "profession": "Primary profession",
+      "specialty": "Primary specialty",
+      "category": "Primary category",
+      "none": "None for now",
+      "submit": "Create listing",
+      "creating": "Creating…",
+      "cancel": "Cancel"
+    },
+    "statusFilter": {
+      "label": "Status",
+      "all": "All statuses"
+    },
+    "history": {
+      "entry": "{action} from {previous} by {actor}",
+      "reason": "Reason: {reason}",
+      "actions": {
+        "published": "Published",
+        "unpublished": "Unpublished",
+        "suspended": "Suspended",
+        "archived": "Archived"
+      }
     }
   }
 }

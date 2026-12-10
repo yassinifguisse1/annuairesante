@@ -1,7 +1,11 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import type { Doc } from "../_generated/dataModel";
+import { mutation, type MutationCtx } from "../_generated/server";
 import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
+import { recordProfessionalStatusEvent, sanitizeStatusReason } from "../providers/listingStatus";
+import type { ListingProfileStatus, ListingStatusAction } from "../providers/validators";
+import { requireProfession } from "../taxonomies/helpers";
 import {
   MAXIMUM_BIO_LENGTH,
   MAXIMUM_HEADLINE_LENGTH,
@@ -10,6 +14,7 @@ import {
   ensureUniqueProfessionalSlug,
   findMembership,
   professionalError,
+  requireCompatibleProfessionSpecialty,
   requireProfessional,
   requireProfessionalAdmin,
   requireProfessionalMembersAdmin,
@@ -34,6 +39,8 @@ export const createProfessional = mutation({
     bioFr: v.optional(v.string()),
     bioAr: v.optional(v.string()),
     bioEn: v.optional(v.string()),
+    primaryProfessionId: v.optional(v.id("professions")),
+    primarySpecialtyId: v.optional(v.id("specialties")),
   },
   returns: v.id("professionals"),
   handler: async (ctx, args) => {
@@ -73,7 +80,27 @@ export const createProfessional = mutation({
       MAXIMUM_BIO_LENGTH,
     );
 
-    return await ctx.db.insert("professionals", {
+    if (args.primarySpecialtyId !== undefined && args.primaryProfessionId === undefined) {
+      professionalError(
+        "PROFESSION_NOT_ASSIGNED",
+        "A primary specialty requires a primary profession.",
+      );
+    }
+    if (args.primaryProfessionId !== undefined) {
+      const profession = await requireProfession(ctx, args.primaryProfessionId);
+      if (profession.status !== "active") {
+        professionalError(
+          "INACTIVE_PROFESSION",
+          "Only an active profession can be assigned to a Professional.",
+        );
+      }
+      if (args.primarySpecialtyId !== undefined) {
+        await requireCompatibleProfessionSpecialty(ctx, args.primaryProfessionId, args.primarySpecialtyId);
+      }
+    }
+
+    const now = Date.now();
+    const professionalId = await ctx.db.insert("professionals", {
       slug,
       displayName: sanitizeDisplayName(args.displayName),
       ...(firstName === undefined ? {} : { firstName }),
@@ -86,8 +113,28 @@ export const createProfessional = mutation({
       ...(bioEn === undefined ? {} : { bioEn }),
       profileStatus: "draft",
       verificationStatus: "unverified",
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
+    if (args.primaryProfessionId !== undefined) {
+      await ctx.db.insert("professionalProfessions", {
+        professionalId,
+        professionId: args.primaryProfessionId,
+        isPrimary: true,
+        status: "active",
+        updatedAt: now,
+      });
+      if (args.primarySpecialtyId !== undefined) {
+        await ctx.db.insert("professionalSpecialties", {
+          professionalId,
+          professionId: args.primaryProfessionId,
+          specialtyId: args.primarySpecialtyId,
+          isPrimary: true,
+          status: "active",
+          updatedAt: now,
+        });
+      }
+    }
+    return professionalId;
   },
 });
 
@@ -156,58 +203,107 @@ export const updateProfessionalProfile = mutation({
   },
 });
 
+type ProfessionalStatusChange = {
+  professional: Doc<"professionals">;
+  actor: Doc<"countryUsers">;
+  action: ListingStatusAction;
+  newStatus: ListingProfileStatus;
+  reason: string | undefined;
+};
+
+async function applyProfessionalStatusChange(
+  ctx: MutationCtx,
+  { professional, actor, action, newStatus, reason }: ProfessionalStatusChange,
+) {
+  const now = Math.max(Date.now(), professional.updatedAt + 1);
+  await ctx.db.patch("professionals", professional._id, {
+    profileStatus: newStatus,
+    ...(newStatus === "published" ? { publishedAt: professional.publishedAt ?? now } : {}),
+    updatedAt: now,
+  });
+  await recordProfessionalStatusEvent(ctx, professional._id, {
+    action,
+    previousStatus: professional.profileStatus,
+    newStatus,
+    reason,
+    actorCountryUserId: actor._id,
+    createdAt: now,
+  });
+}
+
+function assertProfessionalNotArchived(professional: Doc<"professionals">, message: string) {
+  if (professional.profileStatus === "archived") {
+    professionalError("ARCHIVED_PROFESSIONAL_IMMUTABLE", message);
+  }
+}
+
+/**
+ * Publishes a draft, pending, or suspended Professional. Republishing a
+ * suspended listing reverses a moderation decision, so it requires a reason.
+ */
 export const publishProfessional = mutation({
-  args: { professionalId: v.id("professionals") },
+  args: { professionalId: v.id("professionals"), reason: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalPublisher(ctx);
+    const actor = await requireProfessionalPublisher(ctx);
     const professional = await requireProfessional(ctx, args.professionalId);
-    if (professional.profileStatus === "archived") {
+    assertProfessionalNotArchived(professional, "Archived Professionals cannot be published.");
+    if (professional.profileStatus === "published") return null;
+    const reason = sanitizeStatusReason(args.reason, professional.profileStatus === "suspended");
+    await applyProfessionalStatusChange(ctx, {
+      professional, actor, action: "published", newStatus: "published", reason,
+    });
+    return null;
+  },
+});
+
+/** Returns a published Professional to draft so it leaves every public surface. */
+export const unpublishProfessional = mutation({
+  args: { professionalId: v.id("professionals"), reason: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const actor = await requireProfessionalPublisher(ctx);
+    const professional = await requireProfessional(ctx, args.professionalId);
+    if (professional.profileStatus !== "published") {
       professionalError(
-        "ARCHIVED_PROFESSIONAL_IMMUTABLE",
-        "Archived Professionals cannot be published.",
+        "INVALID_PROFESSIONAL_STATUS_TRANSITION",
+        "Only a published Professional can be unpublished.",
       );
     }
-    const now = Date.now();
-    await ctx.db.patch("professionals", professional._id, {
-      profileStatus: "published",
-      publishedAt: professional.publishedAt ?? now,
-      updatedAt: now,
+    const reason = sanitizeStatusReason(args.reason, true);
+    await applyProfessionalStatusChange(ctx, {
+      professional, actor, action: "unpublished", newStatus: "draft", reason,
     });
     return null;
   },
 });
 
 export const suspendProfessional = mutation({
-  args: { professionalId: v.id("professionals") },
+  args: { professionalId: v.id("professionals"), reason: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalPublisher(ctx);
+    const actor = await requireProfessionalPublisher(ctx);
     const professional = await requireProfessional(ctx, args.professionalId);
-    if (professional.profileStatus === "archived") {
-      professionalError(
-        "ARCHIVED_PROFESSIONAL_IMMUTABLE",
-        "Archived Professionals cannot be suspended.",
-      );
-    }
-    await ctx.db.patch("professionals", professional._id, {
-      profileStatus: "suspended",
-      updatedAt: Date.now(),
+    assertProfessionalNotArchived(professional, "Archived Professionals cannot be suspended.");
+    const reason = sanitizeStatusReason(args.reason, true);
+    if (professional.profileStatus === "suspended") return null;
+    await applyProfessionalStatusChange(ctx, {
+      professional, actor, action: "suspended", newStatus: "suspended", reason,
     });
     return null;
   },
 });
 
 export const archiveProfessional = mutation({
-  args: { professionalId: v.id("professionals") },
+  args: { professionalId: v.id("professionals"), reason: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalPublisher(ctx);
+    const actor = await requireProfessionalPublisher(ctx);
     const professional = await requireProfessional(ctx, args.professionalId);
+    const reason = sanitizeStatusReason(args.reason, true);
     if (professional.profileStatus === "archived") return null;
-    await ctx.db.patch("professionals", professional._id, {
-      profileStatus: "archived",
-      updatedAt: Date.now(),
+    await applyProfessionalStatusChange(ctx, {
+      professional, actor, action: "archived", newStatus: "archived", reason,
     });
     return null;
   },
@@ -305,7 +401,11 @@ export const updateProfessionalMemberRole = mutation({
 });
 
 export const archiveProfessionalMember = mutation({
-  args: { membershipId: v.id("professionalMembers") },
+  args: {
+    membershipId: v.id("professionalMembers"),
+    /** Set only when an administrator explicitly removes the final active owner. */
+    allowLastOwnerRemoval: v.optional(v.boolean()),
+  },
   returns: v.null(),
   handler: async (ctx, args) => {
     await requireProfessionalMembersAdmin(ctx);
@@ -317,13 +417,15 @@ export const archiveProfessionalMember = mutation({
       professionalError("MEMBERSHIP_NOT_FOUND", "Membership was not found.");
     }
     if (membership.status === "archived") return null;
-    await assertNotRemovingLastOwner(
-      ctx,
-      membership.professionalId,
-      membership,
-      membership.role,
-      "archived",
-    );
+    if (args.allowLastOwnerRemoval !== true) {
+      await assertNotRemovingLastOwner(
+        ctx,
+        membership.professionalId,
+        membership,
+        membership.role,
+        "archived",
+      );
+    }
     await ctx.db.patch("professionalMembers", membership._id, {
       status: "archived",
       updatedAt: Date.now(),

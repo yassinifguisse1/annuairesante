@@ -94,14 +94,14 @@ export async function AdminOverviewDashboard({ activity, locale, overview }: {
     stats.push({
       key: "published",
       count: overview.publishedProfessionals,
-      href: { pathname: pathnames.workspaceAdminProfessionals, query: { view: "published" } },
+      href: { pathname: pathnames.workspaceAdminProfessionals, query: { view: "published", status: "published" } },
     });
   }
   if (overview?.publishedCompanies) {
     stats.push({
       key: "publishedCompanies",
       count: overview.publishedCompanies,
-      href: { pathname: pathnames.workspaceAdminCompanies, query: { view: "published" } },
+      href: { pathname: pathnames.workspaceAdminCompanies, query: { view: "published", status: "published" } },
     });
   }
 

@@ -83,7 +83,7 @@ test("takes a company from owner onboarding through administrator publication", 
     await review.setViewportSize({ width: 1280, height: 720 });
 
     await metrics.getByRole("link", { name: /Published companies/ }).click();
-    await expect(review).toHaveURL(`${queue}?view=published`);
+    await expect(review).toHaveURL(`${queue}?view=published&status=published`);
     await review.goBack();
     // The preview shows only the newest events, whatever specs ran earlier.
     await activity.getByRole("listitem").first().getByRole("link").click();

@@ -778,11 +778,11 @@
       },
       "intro": "Examinez les fiches professionnelles avant de les publier dans l’annuaire public.",
       "viewsLabel": "Affichage des fiches professionnelles",
-      "publishedTitle": "Publiées",
-      "browsePublished": "Consulter les fiches publiées",
+      "publishedTitle": "Toutes les fiches",
+      "browsePublished": "Voir toutes les fiches",
       "emptyDescription": "Les fiches soumises pour publication apparaîtront ici.",
-      "publishedEmpty": "Aucune fiche professionnelle publiée",
-      "publishedEmptyDescription": "Les fiches apparaîtront ici dès qu’elles seront visibles dans l’annuaire.",
+      "publishedEmpty": "Aucune fiche professionnelle",
+      "publishedEmptyDescription": "Aucune fiche ne correspond à ce statut. Créez-en une ou choisissez un autre statut.",
       "loaded": "{count, plural, one {# fiche affichée} other {# fiches affichées}}",
       "updated": "Mise à jour le {date}",
       "listingDetails": "Détails de la fiche",
@@ -1240,11 +1240,12 @@
     "next": "Suivant",
     "loading": "Chargement…",
     "page": "Page {page, number}",
-    "pageOf": "Page {page, number} sur {total, number}"
+    "pageOf": "Page {page, number} sur {total, number}",
+    "status": "Statut"
   },
   "professionalAdminDetail": {
     "title": "Détails de la fiche professionnelle",
-    "back": "Retour aux professionnels publiés",
+    "back": "Retour à toutes les fiches professionnelles",
     "profile": "Informations du profil"
   },
   "adminListingDetail": {
@@ -1263,20 +1264,21 @@
       "verification": "Demandes de vérification",
       "revocations": "Retraits de vérification",
       "affiliations": "Affiliations",
-      "members": "Membres"
+      "members": "Membres",
+      "status": "Changements de statut"
     }
   },
   "companyPublication": {
     "viewsLabel": "Vues des fiches d’entreprise",
-    "publishedTitle": "Publiées",
-    "publishedDescription": "Consultez les entreprises visibles dans l’annuaire public.",
-    "publishedEmptyTitle": "Aucune entreprise publiée pour le moment.",
-    "publishedEmptyDescription": "Les entreprises publiées s’afficheront ici.",
-    "browsePublished": "Voir les fiches publiées",
-    "searchPublished": "Rechercher une entreprise publiée",
+    "publishedTitle": "Toutes les fiches",
+    "publishedDescription": "Consultez toutes les fiches entreprises et filtrez-les par statut de publication.",
+    "publishedEmptyTitle": "Aucune fiche entreprise",
+    "publishedEmptyDescription": "Aucune fiche ne correspond à ce statut. Créez-en une ou choisissez un autre statut.",
+    "browsePublished": "Voir toutes les fiches",
+    "searchPublished": "Rechercher une fiche entreprise",
     "loaded": "{count, plural, one {# fiche chargée} other {# fiches chargées}}",
     "viewListing": "Voir la fiche",
-    "backToPublished": "Retour aux entreprises publiées",
+    "backToPublished": "Retour à toutes les fiches entreprises",
     "title": "Fiches des entreprises",
     "intro": "Examinez les fiches soumises avant de les publier dans l’annuaire.",
     "queue": "En attente d’examen",
@@ -3188,6 +3190,142 @@
       "content": "Contenu",
       "assets": "Ressources",
       "organization": "Organisation"
+    }
+  },
+  "adminListingManagement": {
+    "tabs": {
+      "label": "Administration de la fiche",
+      "overview": "Vue d’ensemble",
+      "edit": "Modifier la fiche",
+      "members": "Membres"
+    },
+    "editor": {
+      "unavailable": "Cette fiche ne peut pas être modifiée pour le moment. Actualisez la page et réessayez.",
+      "archived": "Cette fiche est archivée. Son contenu est en lecture seule.",
+      "verificationNote": "Vous modifiez la fiche en tant qu’administrateur. Le statut de vérification est géré séparément et ne change pas ici."
+    },
+    "status": {
+      "title": "Statut de publication",
+      "current": "Statut actuel : {status}.",
+      "help": "Tout changement, sauf une première publication, exige un motif, enregistré dans l’activité de la fiche.",
+      "archivedHelp": "Une fiche archivée ne peut être ni publiée ni modifiée.",
+      "cancel": "Annuler",
+      "reason": "Motif",
+      "reasonError": "Indiquez un motif.",
+      "actions": {
+        "publish": "Publier",
+        "republish": "Republier",
+        "unpublish": "Dépublier",
+        "suspend": "Suspendre",
+        "archive": "Archiver"
+      },
+      "titles": {
+        "publish": "Publier cette fiche ?",
+        "republish": "Republier cette fiche ?",
+        "unpublish": "Dépublier cette fiche ?",
+        "suspend": "Suspendre cette fiche ?",
+        "archive": "Archiver cette fiche ?"
+      },
+      "descriptions": {
+        "publish": "« {name} » apparaîtra dans l’annuaire public, la recherche et le plan du site. Le statut de vérification ne change pas.",
+        "republish": "« {name} » redeviendra visible du public. Expliquez pourquoi la suspension est levée.",
+        "unpublish": "« {name} » repasse en brouillon et disparaît des pages publiques, de la recherche et du plan du site.",
+        "suspend": "« {name} » disparaît des pages publiques, de la recherche et du plan du site jusqu’à sa republication.",
+        "archive": "« {name} » disparaît définitivement des pages publiques et ne pourra plus être modifiée ni publiée."
+      },
+      "done": {
+        "publish": "« {name} » est publiée.",
+        "republish": "« {name} » est de nouveau publiée.",
+        "unpublish": "« {name} » est repassée en brouillon.",
+        "suspend": "« {name} » est suspendue.",
+        "archive": "« {name} » est archivée."
+      },
+      "errors": {
+        "forbidden": "Vous n’avez pas l’autorisation de changer le statut de cette fiche.",
+        "reason": "Indiquez un motif de 1 000 caractères au maximum.",
+        "archived": "Le statut d’une fiche archivée ne peut pas changer.",
+        "transition": "Le statut de cette fiche a changé entre-temps. Actualisez la page et réessayez.",
+        "generic": "Le statut n’a pas pu être modifié. Réessayez."
+      }
+    },
+    "members": {
+      "title": "Membres",
+      "description": "Comptes qui gèrent « {name} ». Les administrateurs ne peuvent pas être membres.",
+      "loading": "Chargement des membres…",
+      "empty": "Cette fiche n’a encore aucun membre.",
+      "roster": "Membres de la fiche",
+      "columns": {
+        "member": "Membre",
+        "role": "Rôle",
+        "status": "Statut",
+        "actions": "Actions"
+      },
+      "add": "Ajouter un membre",
+      "accountReference": "Référence du compte",
+      "referenceHelp": "Demandez à la personne la référence de compte affichée dans ses paramètres de compte personnel. Les adresses e-mail ne sont pas acceptées.",
+      "find": "Rechercher le compte",
+      "searching": "Recherche du compte…",
+      "notFound": "Aucun compte ne correspond à cette référence.",
+      "role": "Rôle",
+      "addSubmit": "Ajouter le membre",
+      "added": "{name} est désormais membre.",
+      "roleChanged": "{name} a maintenant le rôle {role}.",
+      "removed": "{name} a été retiré.",
+      "notRecorded": "Nom non renseigné",
+      "changeRole": "Changer le rôle de {name}",
+      "status": {
+        "active": "Actif",
+        "archived": "Retiré",
+        "suspended": "Suspendu"
+      },
+      "cancel": "Annuler",
+      "remove": "Retirer",
+      "removeMember": "Retirer {name}",
+      "removeTitle": "Retirer {name} ?",
+      "removeDescription": "{name} perdra l’accès à cette fiche.",
+      "removeLastOwner": "Retirer le dernier propriétaire",
+      "removeLastOwnerDescription": "{name} est le dernier propriétaire actif. Après ce retrait, personne ne pourra gérer cette fiche tant qu’un administrateur n’aura pas ajouté un nouveau propriétaire.",
+      "errors": {
+        "lastOwner": "Il s’agit du dernier propriétaire actif. Confirmez explicitement le retrait pour continuer.",
+        "adminAccount": "Les comptes disposant d’un accès administratif ne peuvent pas être membres d’une fiche.",
+        "inactiveAccount": "Ce compte n’est pas actif et ne peut pas être ajouté.",
+        "duplicate": "Ce compte est déjà membre.",
+        "limit": "Cette fiche a atteint sa limite de membres.",
+        "archived": "Les membres d’une fiche archivée ne peuvent pas changer.",
+        "forbidden": "Vous n’avez pas l’autorisation de gérer les membres.",
+        "generic": "La modification n’a pas pu être enregistrée. Réessayez."
+      }
+    },
+    "create": {
+      "openProfessional": "Créer une fiche professionnelle",
+      "openCompany": "Créer une fiche entreprise",
+      "titleProfessional": "Nouvelle fiche professionnelle",
+      "titleCompany": "Nouvelle fiche entreprise",
+      "description": "La fiche est créée en brouillon, non revendiquée et sans membre. Vous pourrez ensuite la compléter et la publier.",
+      "name": "Nom public",
+      "slug": "Adresse publique (slug)",
+      "slugHint": "Lettres minuscules, chiffres et tirets.",
+      "profession": "Profession principale",
+      "specialty": "Spécialité principale",
+      "category": "Catégorie principale",
+      "none": "Aucune pour l’instant",
+      "submit": "Créer la fiche",
+      "creating": "Création…",
+      "cancel": "Annuler"
+    },
+    "statusFilter": {
+      "label": "Statut",
+      "all": "Tous les statuts"
+    },
+    "history": {
+      "entry": "{action} (depuis : {previous}) par {actor}",
+      "reason": "Motif : {reason}",
+      "actions": {
+        "published": "Publiée",
+        "unpublished": "Dépubliée",
+        "suspended": "Suspendue",
+        "archived": "Archivée"
+      }
     }
   }
 }

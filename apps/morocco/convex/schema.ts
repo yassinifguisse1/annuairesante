@@ -72,6 +72,10 @@ import {
   professionalVerificationEventFieldsValidator,
   professionalVerificationRequestFieldsValidator,
 } from "./verification/validators";
+import {
+  companyStatusEventFieldsValidator,
+  professionalStatusEventFieldsValidator,
+} from "./providers/validators";
 
 import {
   editorialAuthorFieldsValidator,
@@ -568,6 +572,14 @@ export default defineSchema({
   )
     .index("by_company", ["companyId"])
     .index("by_company_and_eventType", ["companyId", "eventType"]),
+
+  professionalStatusEvents: defineTable(
+    professionalStatusEventFieldsValidator.fields,
+  ).index("by_professional", ["professionalId"]),
+
+  companyStatusEvents: defineTable(
+    companyStatusEventFieldsValidator.fields,
+  ).index("by_company", ["companyId"]),
 
   companyServiceAreas: defineTable(companyServiceAreaFieldsValidator.fields)
     .index("by_company", ["companyId"])

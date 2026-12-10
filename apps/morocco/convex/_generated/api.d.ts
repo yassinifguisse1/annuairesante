@@ -82,6 +82,8 @@ import type * as professionals_seed from "../professionals/seed.js";
 import type * as professionals_selfService from "../professionals/selfService.js";
 import type * as professionals_validators from "../professionals/validators.js";
 import type * as providers_contactValidation from "../providers/contactValidation.js";
+import type * as providers_listingStatus from "../providers/listingStatus.js";
+import type * as providers_memberCandidates from "../providers/memberCandidates.js";
 import type * as providers_slug from "../providers/slug.js";
 import type * as providers_validators from "../providers/validators.js";
 import type * as publicDirectory_present from "../publicDirectory/present.js";
@@ -197,6 +199,8 @@ declare const fullApi: ApiFromModules<{
   "professionals/selfService": typeof professionals_selfService;
   "professionals/validators": typeof professionals_validators;
   "providers/contactValidation": typeof providers_contactValidation;
+  "providers/listingStatus": typeof providers_listingStatus;
+  "providers/memberCandidates": typeof providers_memberCandidates;
   "providers/slug": typeof providers_slug;
   "providers/validators": typeof providers_validators;
   "publicDirectory/present": typeof publicDirectory_present;

@@ -22,7 +22,9 @@ import {
   publicCompanyCardValidator,
   publicCompanyProfileValidator,
 } from "../publicDirectory/validators";
+import { listingStatusActionValidator } from "../providers/validators";
 import { requireActiveCountryUser } from "../users/helpers";
+import { countryUserStatusValidator } from "../users/validators";
 import { companyVerificationLevelValidator, verificationRequestStatusValidator } from "../verification/validators";
 import {
   MAXIMUM_BRANCH_CONTACTS,
@@ -152,6 +154,7 @@ const historyKindValidator = v.union(
   v.literal("revocations"),
   v.literal("affiliations"),
   v.literal("members"),
+  v.literal("status"),
 );
 type HistoryKind = Infer<typeof historyKindValidator>;
 
@@ -161,6 +164,7 @@ const historyPermissions = {
   revocations: ADMIN_ACTIVITY_PERMISSIONS.verification,
   affiliations: "affiliations.manage",
   members: "companies.members.manage",
+  status: "companies.manage",
 } as const satisfies Record<HistoryKind, PermissionKey>;
 
 const companyPublicationReviewValidator = publicCompanyProfileValidator.extend({
@@ -172,6 +176,7 @@ const companyPublicationReviewValidator = publicCompanyProfileValidator.extend({
   updatedAt: v.number(),
   publishedAt: v.optional(v.number()),
   canBrowsePublished: v.boolean(),
+  canManageMembers: v.boolean(),
   historyKinds: v.array(historyKindValidator),
 });
 
@@ -200,6 +205,11 @@ const historyItemValidator = v.union(
   historyMetadata.extend({
     kind: v.literal("members"), _id: v.id("companyMembers"),
     status: companyMemberStatusValidator, name: v.union(v.string(), v.null()), role: companyMemberRoleValidator,
+  }),
+  historyMetadata.extend({
+    kind: v.literal("status"), _id: v.id("companyStatusEvents"),
+    status: companyProfileStatusValidator, previousStatus: companyProfileStatusValidator,
+    action: listingStatusActionValidator, reason: v.optional(v.string()), name: v.union(v.string(), v.null()),
   }),
 );
 
@@ -374,6 +384,7 @@ export const getCompanyPublicationReviewBySlug = query({
       updatedAt: company.updatedAt,
       ...(company.publishedAt === undefined ? {} : { publishedAt: company.publishedAt }),
       canBrowsePublished,
+      canManageMembers: canBrowsePublished && permissionKeys.has("companies.members.manage"),
       historyKinds: canBrowsePublished
         ? (Object.keys(historyPermissions) as HistoryKind[]).filter((kind) => permissionKeys.has(historyPermissions[kind]))
         : [],
@@ -438,6 +449,16 @@ export const listCompanyHistoryAdmin = query({
           .order("desc").paginate(options);
         return await mapHistoryPage(result, async ({ _id, countryUserId, role, status, updatedAt }) => ({
           _id, kind, status, role, updatedAt, name: (await ctx.db.get("countryUsers", countryUserId))?.displayName ?? null,
+        }));
+      }
+      case "status": {
+        const result = await ctx.db.query("companyStatusEvents")
+          .withIndex("by_company", (index) => index.eq("companyId", companyId))
+          .order("desc").paginate(options);
+        return await mapHistoryPage(result, async ({ _id, action, previousStatus, newStatus, reason, actorCountryUserId, createdAt }) => ({
+          _id, kind, action, previousStatus, status: newStatus, updatedAt: createdAt,
+          ...(reason === undefined ? {} : { reason }),
+          name: (await ctx.db.get("countryUsers", actorCountryUserId))?.displayName ?? null,
         }));
       }
     }
@@ -571,6 +592,8 @@ export const listCompanyMembers = query({
     v.object({
       membershipId: v.id("companyMembers"),
       countryUserId: v.id("countryUsers"),
+      displayName: v.union(v.string(), v.null()),
+      accountStatus: v.union(countryUserStatusValidator, v.null()),
       role: companyMemberRoleValidator,
       status: companyMemberStatusValidator,
     }),
@@ -582,11 +605,16 @@ export const listCompanyMembers = query({
       .query("companyMembers")
       .withIndex("by_company", (index) => index.eq("companyId", args.companyId))
       .take(MAXIMUM_COMPANY_MEMBERS);
-    return memberships.map((membership) => ({
-      membershipId: membership._id,
-      countryUserId: membership.countryUserId,
-      role: membership.role,
-      status: membership.status,
+    return await Promise.all(memberships.map(async (membership) => {
+      const account = await ctx.db.get("countryUsers", membership.countryUserId);
+      return {
+        membershipId: membership._id,
+        countryUserId: membership.countryUserId,
+        displayName: account?.displayName ?? null,
+        accountStatus: account?.status ?? null,
+        role: membership.role,
+        status: membership.status,
+      };
     }));
   },
 });
