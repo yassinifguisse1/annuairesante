@@ -6,6 +6,7 @@ import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { PermissionKey, RoleKey } from "../authorization/catalog";
 import schema from "../schema";
+import { loadProfessionalPublicationRevision } from "../professionals/present";
 import { createConvexTest } from "../test.setup";
 
 type TestBackend = ReturnType<typeof createConvexTest<typeof schema.tables>>;
@@ -14,6 +15,14 @@ type TestUser = Awaited<ReturnType<typeof createUser>>;
 const page = { numItems: 12, cursor: null };
 const sitemapPage = { numItems: 24, cursor: null };
 const noCapabilities = { sale: false, rental: false, delivery: false, installation: false, maintenance: false };
+
+async function professionalRevision(t: TestBackend, professionalId: Id<"professionals">) {
+  return await t.run(async (ctx) => {
+    const professional = await ctx.db.get("professionals", professionalId);
+    if (professional === null) throw new Error("Missing Professional");
+    return await loadProfessionalPublicationRevision(ctx, professional);
+  });
+}
 
 async function createUser(t: TestBackend, email: string) {
   const authUserId = await t.run((ctx) => ctx.db.insert("users", { email, name: email.split("@")[0] }));
@@ -236,15 +245,15 @@ describe("listing status changes", () => {
     const professionalId = await createProfessional(admin, "dr-status");
     const mutations = api.professionals.mutations;
 
-    await admin.authenticated.mutation(mutations.publishProfessional, { professionalId });
+    await admin.authenticated.mutation(mutations.publishProfessional, { professionalId, expectedRevision: await professionalRevision(t, professionalId) });
     expect(await publicProfessionalSurfaces(t, "dr-status")).toEqual(visible);
 
     await admin.authenticated.mutation(mutations.suspendProfessional, { professionalId, reason: "Signalement en cours" });
     expect(await publicProfessionalSurfaces(t, "dr-status")).toEqual(hidden);
 
-    await expect(admin.authenticated.mutation(mutations.publishProfessional, { professionalId }))
+    await expect(admin.authenticated.mutation(mutations.publishProfessional, { professionalId, expectedRevision: await professionalRevision(t, professionalId) }))
       .rejects.toThrow(/reason is required/);
-    await admin.authenticated.mutation(mutations.publishProfessional, { professionalId, reason: "Vérifié" });
+    await admin.authenticated.mutation(mutations.publishProfessional, { professionalId, expectedRevision: await professionalRevision(t, professionalId), reason: "Vérifié" });
     expect(await publicProfessionalSurfaces(t, "dr-status")).toEqual(visible);
 
     await admin.authenticated.mutation(mutations.unpublishProfessional, { professionalId, reason: "Mise à jour demandée" });
@@ -253,7 +262,7 @@ describe("listing status changes", () => {
 
     await admin.authenticated.mutation(mutations.archiveProfessional, { professionalId, reason: "Doublon" });
     expect(await publicProfessionalSurfaces(t, "dr-status")).toEqual(hidden);
-    await expect(admin.authenticated.mutation(mutations.publishProfessional, { professionalId, reason: "Retour" }))
+    await expect(admin.authenticated.mutation(mutations.publishProfessional, { professionalId, expectedRevision: await professionalRevision(t, professionalId), reason: "Retour" }))
       .rejects.toThrow(/Archived/);
 
     const history = await admin.authenticated.query(api.professionals.queries.listProfessionalHistoryAdmin, {
@@ -281,14 +290,14 @@ describe("listing status changes", () => {
     const editor = await createUser(t, "editor@example.ma");
     await grantPermissions(t, editor.countryUser._id, ["professionals.manage"]);
     for (const [name, args] of [
-      ["publishProfessional", { professionalId }],
+      ["publishProfessional", { professionalId, expectedRevision: "stale" }],
       ["suspendProfessional", { professionalId, reason: "x" }],
       ["archiveProfessional", { professionalId, reason: "x" }],
     ] as const) {
       await expect(editor.authenticated.mutation(mutations[name], args as never)).rejects.toThrow(/permission/);
       await expect(visitor.authenticated.mutation(mutations[name], args as never)).rejects.toThrow(/permission/);
     }
-    await admin.authenticated.mutation(mutations.publishProfessional, { professionalId });
+    await admin.authenticated.mutation(mutations.publishProfessional, { professionalId, expectedRevision: await professionalRevision(t, professionalId) });
     await expect(editor.authenticated.mutation(mutations.unpublishProfessional, { professionalId, reason: "x" }))
       .rejects.toThrow(/permission/);
     const events = await t.run((ctx) => ctx.db.query("professionalStatusEvents").collect());

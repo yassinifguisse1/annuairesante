@@ -3,6 +3,9 @@ import { v } from "convex/values";
 
 export default defineApp({
   env: {
+    // Browser tests only: store email in devEmailOutbox instead of sending it.
+    // Ignored whenever RESEND_API_KEY is set.
+    EMAIL_DEV_OUTBOX: v.optional(v.string()),
     EXPECTED_INITIAL_OWNER_AUTH_SUBJECT: v.optional(v.string()),
     QA_DEV_MUTATIONS_ENABLED: v.optional(v.string()),
     RESEND_API_KEY: v.optional(v.string()),

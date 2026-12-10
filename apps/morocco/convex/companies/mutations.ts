@@ -16,6 +16,7 @@ import {
   companyError,
   ensureUniqueCompanySlug,
   findCompanyMembership,
+  listCurrentCompanyMembers,
   requireActiveCompanyCategory,
   requireCompany,
   requireCompanyAdmin,
@@ -28,6 +29,7 @@ import {
   sanitizeOptionalCompanyNarrative,
 } from "./helpers";
 import { loadCompanyPublicationReview } from "./publicationReview";
+import { lowerCompanyVerificationForIdentityEdit } from "../verification/identityEdit";
 import { companyMemberRoleValidator } from "./validators";
 
 const companyNarrativeArgs = {
@@ -120,15 +122,22 @@ export const updateCompanyProfile = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
+    const { company, countryUser } = await requireCompanyManageAccess(ctx, args.companyId);
     assertCompanyMutable(company);
+    const displayName = args.displayName === undefined
+      ? undefined
+      : sanitizeCompanyDisplayName(args.displayName);
     await ctx.db.patch("companies", company._id, {
-      ...(args.displayName === undefined
-        ? {}
-        : { displayName: sanitizeCompanyDisplayName(args.displayName) }),
+      ...(displayName === undefined ? {} : { displayName }),
       ...narrativePatch(args),
       updatedAt: Math.max(Date.now(), company.updatedAt + 1),
     });
+    // A new public name is no longer covered by the reviewed verification (B4).
+    if (displayName !== undefined && displayName !== company.displayName) {
+      await lowerCompanyVerificationForIdentityEdit(
+        ctx, company._id, countryUser._id, "display_name",
+      );
+    }
     return null;
   },
 });
@@ -318,6 +327,15 @@ export const assignCompanyMember = mutation({
           "This Country User already has this Company membership.",
         );
       }
+      if (
+        existing.status === "archived" &&
+        (await listCurrentCompanyMembers(ctx, args.companyId)).length >= MAXIMUM_COMPANY_MEMBERS
+      ) {
+        companyError(
+          "COMPANY_MEMBER_LIMIT",
+          "This Company has too many memberships.",
+        );
+      }
       await assertNotRemovingLastCompanyOwner(
         ctx,
         args.companyId,
@@ -333,10 +351,7 @@ export const assignCompanyMember = mutation({
       return existing._id;
     }
 
-    const memberships = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company", (index) => index.eq("companyId", args.companyId))
-      .take(MAXIMUM_COMPANY_MEMBERS + 1);
+    const memberships = await listCurrentCompanyMembers(ctx, args.companyId);
     if (memberships.length >= MAXIMUM_COMPANY_MEMBERS) {
       companyError(
         "COMPANY_MEMBER_LIMIT",

@@ -180,6 +180,35 @@ export async function findActingCompanyMembership(
   return (await hasAdministrativeAccess(ctx, countryUserId)) ? null : membership;
 }
 
+/**
+ * Memberships that occupy a Company Team seat: active and suspended. A removed
+ * (archived) membership is kept so Lead assignment history stays resolvable,
+ * but it no longer counts toward the team limit or blocks a new invitation.
+ */
+export async function listCurrentCompanyMembers(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+) {
+  const [active, suspended] = await Promise.all(
+    (["active", "suspended"] as const).map((status) =>
+      ctx.db
+        .query("companyMembers")
+        .withIndex("by_company_and_status", (index) =>
+          index.eq("companyId", companyId).eq("status", status),
+        )
+        .take(MAXIMUM_COMPANY_MEMBERS + 1),
+    ),
+  );
+  const rows = [...(active ?? []), ...(suspended ?? [])];
+  if (rows.length > MAXIMUM_COMPANY_MEMBERS) {
+    companyError(
+      "COMPANY_MEMBER_LIMIT",
+      "This Company has too many memberships.",
+    );
+  }
+  return rows;
+}
+
 export function hasCompanyCrmRole(role: CompanyMemberRole): boolean {
   return role === "owner" || role === "manager" || role === "sales";
 }

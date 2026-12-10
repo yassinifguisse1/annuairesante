@@ -2,7 +2,7 @@ import { ConvexError } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import type { ListingProfileStatus, ListingStatusAction } from "./validators";
+import type { ListingProfileStatus, ListingStatusAction, ListingStatusActorKind } from "./validators";
 
 export const MAXIMUM_STATUS_REASON_LENGTH = 1_000;
 
@@ -31,12 +31,18 @@ type StatusEvent = {
   newStatus: ListingProfileStatus;
   reason: string | undefined;
   actorCountryUserId: Id<"countryUsers">;
+  /** Defaults to an administrator action. */
+  actorKind?: ListingStatusActorKind;
   createdAt: number;
 };
 
 function eventFields(event: StatusEvent) {
-  const { reason, ...rest } = event;
-  return { ...rest, ...(reason === undefined ? {} : { reason }) };
+  const { reason, actorKind, ...rest } = event;
+  return {
+    ...rest,
+    actorKind: actorKind ?? "administrator",
+    ...(reason === undefined ? {} : { reason }),
+  };
 }
 
 export async function recordProfessionalStatusEvent(

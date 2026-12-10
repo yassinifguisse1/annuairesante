@@ -76,7 +76,7 @@ const activityDetailValidator = v.union(
     reason: nullableString,
     level: v.optional(v.union(v.literal("identity"), v.literal("professional"), v.literal("company"))),
     previousVerification: v.optional(verifiableStatusValidator),
-    nextVerification: v.optional(v.literal("unverified")),
+    nextVerification: v.optional(v.union(v.literal("unverified"), v.literal("identity_verified"))),
   }),
   authorizationActivityValidator.extend({
     actorName: nullableString,

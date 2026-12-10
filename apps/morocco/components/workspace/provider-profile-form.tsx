@@ -23,7 +23,10 @@ const localeSuffix = { fr: "Fr", ar: "Ar", en: "En" } as const satisfies Record<
 type Narrative = "bio" | "description";
 type LocalizedField<Body extends Narrative> =
   `${"headline" | Body}${(typeof localeSuffix)[AppLocale]}`;
-type Profile<Body extends Narrative> = { displayName: string } & Partial<
+type Profile<Body extends Narrative> = {
+  displayName: string;
+  verificationStatus?: "unverified" | "identity_verified" | "professional_verified" | "company_verified";
+} & Partial<
   Record<LocalizedField<Body>, string>
 >;
 type ProfilePatch<Body extends Narrative> = { displayName?: string } & Partial<
@@ -45,6 +48,7 @@ export function ProviderProfileForm<Body extends Narrative>({
   const t = useTranslations("provider");
   const action = useSettingsAction();
   const [nameDraft, setNameDraft] = useState<string>();
+  const [renameAcknowledged, setRenameAcknowledged] = useState(false);
   const [textDraft, setTextDraft] = useState<
     Partial<Record<LocalizedField<Body>, string>>
   >({});
@@ -60,7 +64,15 @@ export function ProviderProfileForm<Body extends Narrative>({
   }
 
   const changed = nameChanged || Object.keys(textChanges).length > 0;
-  const canSave = changed && Boolean(displayName.trim());
+  // Renaming a verified listing drops its Verification Status (B4): warn and
+  // ask for an explicit acknowledgement before the change is sent.
+  const renameDropsVerification =
+    nameChanged &&
+    displayName.trim() !== profile.displayName &&
+    profile.verificationStatus !== undefined &&
+    profile.verificationStatus !== "unverified";
+  const canSave =
+    changed && Boolean(displayName.trim()) && (!renameDropsVerification || renameAcknowledged);
   const isProfessional = body === "bio";
   const narrativeLabelClass = isProfessional
     ? fieldLabelClass
@@ -69,6 +81,7 @@ export function ProviderProfileForm<Body extends Narrative>({
   function resetDraft() {
     setNameDraft(undefined);
     setTextDraft({});
+    setRenameAcknowledged(false);
   }
 
   return (
@@ -101,6 +114,23 @@ export function ProviderProfileForm<Body extends Narrative>({
               value={displayName}
             />
           </label>
+          {renameDropsVerification && (
+            <div
+              className="grid gap-2 rounded-xl border border-[#e7c98f] bg-[#fff8ea] p-3 text-sm text-[#5b3d0f]"
+              data-testid="rename-verification-warning"
+              role="alert"
+            >
+              <p>{t("listingControl.renameWarning")}</p>
+              <label className="flex min-h-10 items-center gap-2 font-semibold">
+                <input
+                  checked={renameAcknowledged}
+                  onChange={(event) => setRenameAcknowledged(event.target.checked)}
+                  type="checkbox"
+                />
+                {t("listingControl.renameAcknowledge")}
+              </label>
+            </div>
+          )}
           <LocalizedFieldsTabs>
             {(locale) => {
               const suffix = localeSuffix[locale];

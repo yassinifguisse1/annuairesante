@@ -78,6 +78,15 @@ const PROVIDER_ERROR_MESSAGE_KEYS = {
   BRANCH_AFFILIATION_ALREADY_EXISTS: "errors.affiliationExists",
   AFFILIATION_TARGET_UNCLAIMED: "errors.affiliationUnclaimed",
   AFFILIATION_TARGET_UNAVAILABLE: "errors.affiliationUnavailable",
+  PROFESSIONAL_OWNER_REQUIRED: "errors.ownerRequired",
+  COMPANY_OWNER_REQUIRED: "errors.ownerRequired",
+  LISTING_NOT_DELETABLE: "errors.listingNotDeletable",
+  LISTING_PREVIOUSLY_PUBLISHED: "errors.listingNotDeletable",
+  LISTING_HAS_EXTERNAL_RECORDS: "errors.listingNotDeletable",
+  INVALID_PROFESSIONAL_STATUS_TRANSITION: "errors.listingStatusChanged",
+  INVALID_COMPANY_STATUS_TRANSITION: "errors.listingStatusChanged",
+  ARCHIVED_PROFESSIONAL_IMMUTABLE: "errors.listingStatusChanged",
+  ARCHIVED_COMPANY_IMMUTABLE: "errors.listingStatusChanged",
 } as const;
 
 export type ProviderErrorMessageKey =

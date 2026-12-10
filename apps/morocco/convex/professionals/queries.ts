@@ -35,6 +35,7 @@ import {
 import {
   listActiveLanguages,
   loadProfessionalPublicationReview,
+  loadProfessionalPublicationRevision,
   loadPublicProfessional,
   presentManagedProfessional,
 } from "./present";
@@ -172,6 +173,8 @@ const publicationReviewItemValidator = v.object({
   profileStatus: professionalProfileStatusValidator,
   verified: v.boolean(),
   updatedAt: v.number(),
+  /** Pass back to `publishProfessional` as `expectedRevision`. */
+  revision: v.string(),
   professions: v.array(publicProfessionValidator),
   specialties: v.array(publicSpecialtyValidator),
   services: v.array(publicServiceValidator),
@@ -386,6 +389,8 @@ export const getProfessionalOverviewAdmin = query({
     canBrowsePublished: v.boolean(),
     canManageMembers: v.boolean(),
     historyKinds: v.array(historyKindValidator),
+    /** Pass back to `publishProfessional` as `expectedRevision`. */
+    publicationRevision: v.string(),
   }), v.null()),
   handler: async (ctx, { slug, locale }) => {
     const { permissionKeys } = await requireAnyPermission(ctx, ["professionals.manage"]);
@@ -405,6 +410,7 @@ export const getProfessionalOverviewAdmin = query({
       canBrowsePublished: permissionKeys.has("professionals.publish"),
       canManageMembers: permissionKeys.has("professionals.members.manage"),
       historyKinds: (Object.keys(historyPermissions) as HistoryKind[]).filter((kind) => permissionKeys.has(historyPermissions[kind])),
+      publicationRevision: await loadProfessionalPublicationRevision(ctx, professional),
     };
   },
 });
@@ -626,9 +632,10 @@ export const listProfessionalsPendingReviewAdmin = query({
     return {
       ...result,
       page: await Promise.all(
-        result.page.map((professional) =>
-          loadProfessionalPublicationReview(ctx, professional),
-        ),
+        result.page.map(async (professional) => ({
+          ...await loadProfessionalPublicationReview(ctx, professional),
+          revision: await loadProfessionalPublicationRevision(ctx, professional),
+        })),
       ),
     };
   },

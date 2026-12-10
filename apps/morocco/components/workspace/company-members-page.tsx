@@ -12,11 +12,14 @@ import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/c
 import { CompanyInvitations } from "@/components/workspace/company-invitations";
 import { DashboardHeading } from "@/components/workspace/dashboard-section";
 import { RequireAuth } from "@/components/workspace/require-auth";
+import { LeaveTeamButton, RemoveTeamMemberButton } from "@/components/workspace/team-membership-actions";
 import { fieldClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { useRouter } from "@/i18n/navigation";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 import { cn } from "@/lib/utils";
+import { pathnames } from "@/routing/pathnames";
 
 type Team = NonNullable<FunctionReturnType<typeof api.companies.team.getCompanyTeam>>;
 type Member = Team["members"][number];
@@ -51,6 +54,8 @@ function CompanyMembersPageContent({ slug }: { slug: string }) {
   const t = useTranslations("provider.companyTeam");
   const locale = useLocale();
   const team = useQuery(api.companies.team.getCompanyTeam, { slug });
+  const leave = useMutation(api.companies.team.leaveCompany);
+  const router = useRouter();
 
   if (team === undefined) return <CompanyMembersLoading />;
   if (team === null) {
@@ -71,6 +76,12 @@ function CompanyMembersPageContent({ slug }: { slug: string }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <CardDescription>{t("description")}</CardDescription>
         {!team.canManage && <span className="rounded-full bg-[#edf5f1] px-3 py-1 text-xs font-semibold text-[#35645b]">{t("readOnly")}</span>}
+        <div className="ms-auto">
+          <LeaveTeamButton listingName={team.displayName} onConfirm={async () => {
+            await leave({ companyId: team.companyId });
+            router.replace(pathnames.workspaceHome);
+          }} />
+        </div>
       </div>
       {team.canManage && <CompanyInvitations companyId={team.companyId} key={team.companyId} />}
       <Card className="overflow-hidden">
@@ -79,7 +90,7 @@ function CompanyMembersPageContent({ slug }: { slug: string }) {
         ) : (
           <ul aria-label={t("title")} className="divide-y divide-[#dce6e3]" role="list">
             {members.map((member) => (
-              <CompanyMemberRow canManage={team.canManage} companyId={team.companyId} key={member.membershipId} member={member} />
+              <CompanyMemberRow canManage={team.canManage} companyId={team.companyId} isViewer={member.membershipId === team.viewerMembershipId} key={member.membershipId} member={member} />
             ))}
           </ul>
         )}
@@ -88,11 +99,13 @@ function CompanyMembersPageContent({ slug }: { slug: string }) {
   );
 }
 
-function CompanyMemberRow({ canManage, companyId, member }: {
+function CompanyMemberRow({ canManage, companyId, isViewer, member }: {
   canManage: boolean;
   companyId: Id<"companies">;
+  isViewer: boolean;
   member: Member;
 }) {
+  const remove = useMutation(api.companies.team.removeCompanyTeamMember);
   const t = useTranslations("provider.companyTeam");
   const roleLabel = useTranslations("provider.role");
   const nameId = useId();
@@ -106,7 +119,15 @@ function CompanyMemberRow({ canManage, companyId, member }: {
           </span>
           <div className="grid min-w-0 gap-1">
             <CardTitle className="wrap-anywhere" id={nameId}><bdi>{member.displayName}</bdi></CardTitle>
+            {member.email && <p className="text-sm wrap-anywhere text-[#29464b]"><span className="sr-only">{t("email")}: </span><bdi dir="ltr">{member.email}</bdi></p>}
             <p className="text-sm text-[#50676b]">{t(`crmAccess.${crmAccessKey(member)}`)}</p>
+            {canManage && !isViewer && (
+              <div className="-ms-3">
+                <RemoveTeamMemberButton memberName={member.displayName} onConfirm={() => remove({
+                  companyId, membershipId: member.membershipId, expectedUpdatedAt: member.updatedAt,
+                })} />
+              </div>
+            )}
           </div>
         </div>
         {canManage && status !== "archived" ? (

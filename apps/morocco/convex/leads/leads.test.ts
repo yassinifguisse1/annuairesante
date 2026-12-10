@@ -1889,17 +1889,25 @@ describe("Company Team permissions", () => {
     const getRoster = (user: typeof owner) => user.authenticated.query(team.getCompanyTeam, { slug });
     const roster = await getRoster(owner);
     expect(roster).toMatchObject({ companyId, displayName: `Company ${slug}`, canManage: true });
-    expect(roster?.members).toHaveLength(5);
+    // Removed (archived) members are retained for Lead history but leave the roster.
+    expect(roster?.members).toHaveLength(4);
     expect(roster?.members).toEqual(expect.arrayContaining([
-      expect.objectContaining({ membershipId: salesMember, displayName: sales.countryUser.displayName, role: "sales", status: "active", hasCrmAccess: true }),
-      expect.objectContaining({ displayName: former.countryUser.displayName, role: "staff", status: "archived", hasCrmAccess: false }),
+      expect.objectContaining({ membershipId: salesMember, displayName: sales.countryUser.displayName, email: "roster-sales@example.ma", role: "sales", status: "active", hasCrmAccess: true }),
     ]));
+    expect(roster?.members.some((member) => member.displayName === former.countryUser.displayName)).toBe(false);
     for (const membership of roster?.members ?? []) {
       expect(Object.keys(membership).sort()).toEqual([
-        "displayName", "hasCrmAccess", "membershipId", "role", "status", "updatedAt",
+        "displayName", "email", "hasCrmAccess", "membershipId", "role", "status", "updatedAt",
       ]);
     }
-    expect(await getRoster(manager)).toEqual({ ...roster, canManage: false });
+    // Managers get the same roster read-only and without member emails.
+    const managerRoster = await getRoster(manager);
+    expect(managerRoster).toEqual({
+      ...roster,
+      canManage: false,
+      viewerMembershipId: expect.any(String),
+      members: roster?.members.map((member) => ({ ...member, email: undefined })),
+    });
     for (const caller of [sales, staff, former, admin]) {
       expect(await getRoster(caller)).toBeNull();
     }

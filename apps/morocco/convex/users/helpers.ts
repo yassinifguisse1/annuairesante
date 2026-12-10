@@ -148,6 +148,22 @@ export async function rejectSuspendedSession(ctx: DatabaseCtx): Promise<void> {
   if (countryUser !== null && countryUser.status !== "active") {
     assertCountryUserActive(countryUser);
   }
+  if (countryUser === null) {
+    const authUser = await ctx.db.get("users", authUserId);
+    if (authUser?.email !== undefined && authUser.emailVerificationTime !== undefined) {
+      const suspended = await findSuspendedCountryUserByEmail(ctx, authUser.email);
+      if (suspended !== null) assertCountryUserActive(suspended);
+    }
+  }
+}
+
+/** A suspended Country User holding this email, used across sign-in methods. */
+export async function findSuspendedCountryUserByEmail(ctx: DatabaseCtx, email: string) {
+  const sameEmail = await ctx.db
+    .query("countryUsers")
+    .withIndex("by_email", (q) => q.eq("email", email.trim().toLocaleLowerCase("en-US")))
+    .take(10);
+  return sameEmail.find((other) => other.status === "suspended") ?? null;
 }
 
 // Compatibility aliases for existing Morocco functions. New authorization

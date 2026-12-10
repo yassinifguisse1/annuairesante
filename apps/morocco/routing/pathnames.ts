@@ -23,6 +23,10 @@ export const pathnames = {
   guide: (slug: string) => `/guides/${slug}`,
   author: (slug: string) => `/auteurs/${slug}`,
   search: "/recherche",
+  legalNotice: "/mentions-legales",
+  privacyNotice: "/confidentialite",
+  termsOfUse: "/conditions-utilisation",
+  cookiePolicy: "/cookies",
   signIn: "/connexion",
   companyInvitation: "/invitation",
   workspaceHome: "/espace",
@@ -63,6 +67,7 @@ export const pathnames = {
   studioAuthors: "/studio/auteurs",
   studioCategories: "/studio/categories",
   workspaceProfessional: (slug: string) => `/espace/professionnel/${slug}`,
+  workspaceProfessionalMembers: (slug: string) => `/espace/professionnel/${slug}/members`,
   workspaceProfessionalLeads: (slug: string) =>
     `/espace/professionnel/${slug}/leads`,
   workspaceProfessionalLead: (slug: string, leadId: string) =>

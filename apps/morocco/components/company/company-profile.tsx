@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { CompanyVerifiedBadge } from "@/components/company/company-verified-badge";
 import { ListingRequestLink } from "@/components/listing-requests/listing-request-link";
+import { ClaimListingCta } from "@/components/public-profile/claim-listing-cta";
 import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
 import { PublicContactList } from "@/components/public-profile/public-contact-list";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
@@ -281,6 +282,7 @@ export async function CompanyProfile({
         ) : null}
       </div>
       <LeadContactForm slug={company.slug} targetType="company" />
+      <ClaimListingCta kind="company" slug={company.slug} />
       <ListingRequestLink kind="company" slug={company.slug} />
     </article>
   );

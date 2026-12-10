@@ -4,6 +4,7 @@ import { Ban } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
+import { DataRightsEmail, hasDataRightsEmailToShow } from "@/components/legal/legal-facts";
 import { cardClassName, secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 
 /**
@@ -30,6 +31,14 @@ export function AccountSuspendedNotice() {
       </h1>
       <p className="text-pretty text-sm leading-6 text-[#456267]">{t("description")}</p>
       <p className="text-pretty text-sm leading-6 text-[#456267]">{t("help")}</p>
+      {/* The address comes from config/legal.ts. While it is a placeholder the
+          notice shows a "to be completed" marker outside production and no
+          contact line (never a broken mailto) in production. */}
+      {hasDataRightsEmailToShow() ? (
+        <p className="text-pretty text-sm leading-6 text-[#456267]" data-testid="account-suspended-contact">
+          {t("contact")} <DataRightsEmail />
+        </p>
+      ) : null}
       <button
         className={`${secondaryButtonClassName} mt-2 w-fit`}
         disabled={isSigningOut}

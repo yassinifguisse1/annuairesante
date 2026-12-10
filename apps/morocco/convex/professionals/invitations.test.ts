@@ -1,0 +1,205 @@
+import { generateKeyPairSync } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { api, internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
+import schema from "../schema";
+import { createConvexTest } from "../test.setup";
+import { digestEmailSecret } from "../users/email";
+
+const siteUrl = "https://morocco.example.test";
+const issuer = "https://auth.morocco.example.test";
+const fakeKey = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey
+  .export({ format: "pem", type: "pkcs8" }).toString();
+const invitations = api.professionals.invitations;
+const team = api.professionals.team;
+type TestBackend = ReturnType<typeof createConvexTest<typeof schema.tables>>;
+
+async function account(t: TestBackend, email: string, provider = "email-code", verified = true) {
+  const ids = await t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", verified ? { email, emailVerificationTime: Date.now() } : { email });
+    const session = await ctx.db.insert("authSessions", { userId, expirationTime: Date.now() + 600_000 });
+    await ctx.db.insert("authAccounts", { userId, provider, providerAccountId: email, ...(verified ? { emailVerified: email } : {}) });
+    return { userId, session };
+  });
+  const client = t.withIdentity({ issuer, subject: `${ids.userId}|${ids.session}` });
+  const user = await client.mutation(api.users.mutations.ensureCurrentUser, {});
+  return { client, user };
+}
+
+function stubResend() {
+  const emails: Array<{ to: string[]; text: string }> = [];
+  const send = vi.fn(async (url: string, options: RequestInit) => {
+    expect(url).toBe("https://api.resend.com/emails");
+    expect(new Headers(options.headers).get("Idempotency-Key")).toMatch(/^professional-invitation\/[a-f0-9]{64}$/);
+    emails.push(JSON.parse(String(options.body)));
+    return new Response('{"id":"fake-delivery"}', { status: 200 });
+  });
+  vi.stubGlobal("fetch", send);
+  return { emails, send };
+}
+
+function tokenFromEmail(text: string | undefined) {
+  const token = text?.match(/\/invitation#professional-([a-f0-9]{64})/)?.[1];
+  if (!token) throw new Error("Missing invite link.");
+  return token;
+}
+
+async function setup() {
+  const t = createConvexTest(schema);
+  const stub = stubResend();
+  const owner = await account(t, "doctor@example.test", "password");
+  const { professionalId } = await owner.client.mutation(api.professionals.selfService.createMyProfessionalProfile, {
+    slug: "dr-team", displayName: "Dr Team",
+  });
+  return { t, ...stub, owner, professionalId };
+}
+
+async function membershipOf(t: TestBackend, professionalId: Id<"professionals">, countryUserId: Id<"countryUsers">) {
+  return await t.run(async (ctx) => await ctx.db.query("professionalMembers")
+    .withIndex("by_professional_and_user", (q) => q.eq("professionalId", professionalId).eq("countryUserId", countryUserId)).unique());
+}
+
+beforeEach(() => {
+  vi.stubEnv("RESEND_API_KEY", "test-resend-key");
+  vi.stubEnv("RESEND_FROM_EMAIL", "Invitations <team@morocco.example.test>");
+  vi.stubEnv("SITE_URL", siteUrl);
+  vi.stubEnv("CONVEX_SITE_URL", issuer);
+  vi.stubEnv("JWT_PRIVATE_KEY", fakeKey);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("Professional Invitations", () => {
+  it("invites a manager who accepts with a verified session for exactly the invited address", async () => {
+    const { t, emails, owner, professionalId } = await setup();
+    const email = "secretary@example.test";
+    const legacy = await account(t, email, "password", false);
+    const outsider = await account(t, "wrong@example.test");
+
+    await owner.client.action(invitations.send, { professionalId, email: " Secretary@Example.Test ", locale: "en" });
+    expect(emails[0]?.to).toEqual([email]);
+    const token = tokenFromEmail(emails[0]?.text);
+    const stored = await t.run((ctx) => ctx.db.query("professionalInvitations").first());
+    expect(stored).toMatchObject({ role: "manager", status: "pending", delivery: "sent", email });
+    expect(stored?.tokenDigest).toBe(await digestEmailSecret(token));
+    expect(JSON.stringify(stored)).not.toContain(token);
+    expect(stored!.expiresAt - stored!.sentAt).toBe(7 * 24 * 60 * 60_000);
+    // A Professional token is never a valid Company token.
+    await expect(outsider.client.mutation(api.companies.invitations.accept, { token })).rejects.toThrow("INVITATION_UNAVAILABLE");
+
+    await expect(legacy.client.mutation(invitations.accept, { token })).rejects.toThrow("INVITATION_EMAIL_REQUIRED");
+    expect(await legacy.client.query(invitations.getForRecipient, { token })).toEqual({ status: "email_required" });
+    await expect(outsider.client.mutation(invitations.accept, { token })).rejects.toThrow("INVITATION_UNAVAILABLE");
+
+    const secretary = await account(t, email);
+    expect(await secretary.client.query(invitations.getForRecipient, { token })).toEqual({
+      status: "ready", professionalName: "Dr Team", role: "manager",
+    });
+    expect(await secretary.client.mutation(invitations.accept, { token })).toEqual({ professionalSlug: "dr-team", role: "manager" });
+    await expect(secretary.client.mutation(invitations.accept, { token })).rejects.toThrow("INVITATION_UNAVAILABLE");
+    expect((await membershipOf(t, professionalId, secretary.user._id))).toMatchObject({ role: "manager", status: "active" });
+
+    // Owners see emails; the manager sees a read-only roster without emails.
+    const ownerView = await owner.client.query(team.getProfessionalTeam, { slug: "dr-team" });
+    expect(ownerView).toMatchObject({ canManage: true });
+    expect(ownerView?.members.map((member) => member.email).sort()).toEqual(["doctor@example.test", email]);
+    const managerView = await secretary.client.query(team.getProfessionalTeam, { slug: "dr-team" });
+    expect(managerView?.canManage).toBe(false);
+    expect(managerView?.members.every((member) => member.email === undefined)).toBe(true);
+    await expect(owner.client.action(invitations.send, { professionalId, email, locale: "en" })).rejects.toThrow("INVITATION_MEMBER_EXISTS");
+  });
+
+  it("enforces Owner-only access, reports failed delivery, rotates links on resend, expires and revokes", async () => {
+    const { t, emails, send, owner, professionalId } = await setup();
+    const recipient = await account(t, "assistant@example.test");
+    const args = { professionalId, email: "assistant@example.test", locale: "ar" } as const;
+
+    // A manager (non-owner) cannot invite, list or revoke.
+    const manager = await account(t, "manager@example.test");
+    await t.run((ctx) => ctx.db.insert("professionalMembers", {
+      professionalId, countryUserId: manager.user._id, role: "manager", status: "active", updatedAt: Date.now(),
+    }));
+    await expect(manager.client.action(invitations.send, args)).rejects.toThrow("PROFESSIONAL_OWNER_REQUIRED");
+    await expect(manager.client.query(invitations.listPending, { professionalId })).rejects.toThrow("PROFESSIONAL_OWNER_REQUIRED");
+    expect(send).not.toHaveBeenCalled();
+
+    send.mockImplementationOnce(async () => new Response(null, { status: 503 }));
+    await expect(owner.client.action(invitations.send, args)).rejects.toThrow("EMAIL_DELIVERY_FAILED");
+    const [invitation] = (await owner.client.query(invitations.listPending, { professionalId })).invitations;
+    if (!invitation) throw new Error("Missing invitation.");
+    expect(invitation.delivery).toBe("failed");
+    await expect(owner.client.action(invitations.send, args)).rejects.toThrow("INVITATION_ALREADY_PENDING");
+    await expect(owner.client.action(invitations.send, { ...args, expectedSentAt: invitation.sentAt })).rejects.toThrow("EMAIL_RATE_LIMITED");
+    await expect(manager.client.mutation(invitations.revoke, { professionalId, invitationId: invitation.id })).rejects.toThrow("PROFESSIONAL_OWNER_REQUIRED");
+
+    const resend = async () => {
+      const sentAt = Date.now() - 61_000;
+      await t.run((ctx) => ctx.db.patch("professionalInvitations", invitation.id, { sentAt }));
+      await owner.client.action(invitations.send, { ...args, expectedSentAt: sentAt });
+      return tokenFromEmail(emails.at(-1)?.text);
+    };
+    const firstLink = await resend();
+    expect(emails.at(-1)?.text).toContain("/ar/invitation#professional-");
+    await t.run((ctx) => ctx.db.patch("professionalInvitations", invitation.id, { expiresAt: Date.now() - 1 }));
+    await expect(recipient.client.mutation(invitations.accept, { token: firstLink })).rejects.toThrow("INVITATION_UNAVAILABLE");
+    expect((await owner.client.query(invitations.listPending, { professionalId })).invitations).toEqual([]);
+    // An expired invitation can be sent again as a fresh invitation.
+    await owner.client.action(invitations.send, args);
+    const replacement = tokenFromEmail(emails.at(-1)?.text);
+    expect(replacement).not.toBe(firstLink);
+    await expect(recipient.client.mutation(invitations.accept, { token: firstLink })).rejects.toThrow("INVITATION_UNAVAILABLE");
+    await owner.client.mutation(invitations.revoke, { professionalId, invitationId: invitation.id });
+    await expect(recipient.client.mutation(invitations.accept, { token: replacement })).rejects.toThrow("INVITATION_UNAVAILABLE");
+    await expect(owner.client.mutation(invitations.revoke, { professionalId, invitationId: invitation.id })).rejects.toThrow("INVITATION_UNAVAILABLE");
+  });
+
+  it("refuses administrative accounts", async () => {
+    const { t, emails, owner, professionalId } = await setup();
+    await t.mutation(internal.authorization.seed.seedAuthorization, {});
+    const admin = await account(t, "staff-admin@example.test");
+    await t.run(async (ctx) => {
+      const role = await ctx.db.query("roles").withIndex("by_key", (q) => q.eq("key", "country_admin")).unique();
+      if (role === null) throw new Error("country_admin role is not seeded");
+      await ctx.db.insert("roleAssignments", {
+        countryUserId: admin.user._id, roleId: role._id, grantedBy: owner.user._id, createdAt: Date.now(),
+      });
+    });
+    await owner.client.action(invitations.send, { professionalId, email: "staff-admin@example.test", locale: "fr" });
+    const token = tokenFromEmail(emails.at(-1)?.text);
+    await expect(admin.client.mutation(invitations.accept, { token })).rejects.toThrow("ADMIN_ACCOUNT_CANNOT_HOLD_MEMBERSHIP");
+    expect(await membershipOf(t, professionalId, admin.user._id)).toBeNull();
+  });
+
+  it("lets an Owner remove a member and re-invite them, and lets members leave but not the last Owner", async () => {
+    const { t, emails, owner, professionalId } = await setup();
+    const secretary = await account(t, "secretary@example.test");
+    await owner.client.action(invitations.send, { professionalId, email: "secretary@example.test", locale: "fr" });
+    await secretary.client.mutation(invitations.accept, { token: tokenFromEmail(emails.at(-1)?.text) });
+    const membership = await membershipOf(t, professionalId, secretary.user._id);
+    if (!membership) throw new Error("Missing membership.");
+
+    const remove = { professionalId, membershipId: membership._id, expectedUpdatedAt: membership.updatedAt };
+    await expect(secretary.client.mutation(team.removeProfessionalTeamMember, remove)).rejects.toThrow("PROFESSIONAL_OWNER_REQUIRED");
+    await owner.client.mutation(team.removeProfessionalTeamMember, remove);
+    expect((await membershipOf(t, professionalId, secretary.user._id))?.status).toBe("archived");
+    expect(await secretary.client.query(team.getProfessionalTeam, { slug: "dr-team" })).toBeNull();
+
+    // Re-inviting reactivates the retained row.
+    await owner.client.action(invitations.send, { professionalId, email: "secretary@example.test", locale: "fr" });
+    await secretary.client.mutation(invitations.accept, { token: tokenFromEmail(emails.at(-1)?.text) });
+    expect(await membershipOf(t, professionalId, secretary.user._id)).toMatchObject({ _id: membership._id, status: "active", role: "manager" });
+
+    await secretary.client.mutation(team.leaveProfessional, { professionalId });
+    expect((await membershipOf(t, professionalId, secretary.user._id))?.status).toBe("archived");
+    await expect(secretary.client.mutation(team.leaveProfessional, { professionalId })).rejects.toThrow("MEMBERSHIP_NOT_FOUND");
+    await expect(owner.client.mutation(team.leaveProfessional, { professionalId })).rejects.toThrow("LAST_PROFESSIONAL_OWNER");
+    const ownerMembership = await membershipOf(t, professionalId, owner.user._id);
+    await expect(owner.client.mutation(team.removeProfessionalTeamMember, {
+      professionalId, membershipId: ownerMembership!._id, expectedUpdatedAt: ownerMembership!.updatedAt,
+    })).rejects.toThrow("LAST_PROFESSIONAL_OWNER");
+  });
+});

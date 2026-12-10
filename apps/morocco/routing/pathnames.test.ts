@@ -37,6 +37,10 @@ describe("workspace pathnames", () => {
       "/espace/entreprise/atlas-medical/members",
     );
     assert.equal(
+      pathnames.workspaceProfessionalMembers("ahmed-benali"),
+      "/espace/professionnel/ahmed-benali/members",
+    );
+    assert.equal(
       pathnames.workspaceProfessionalLeads("ahmed-benali"),
       "/espace/professionnel/ahmed-benali/leads",
     );
@@ -96,5 +100,23 @@ describe("workspace pathnames", () => {
       shouldOmitPublicAlternateLinks("/fr/professionnels-de-sante"),
       false,
     );
+  });
+
+  it("keeps the legal pages public, shared across locales, and with alternates", () => {
+    assert.equal(pathnames.legalNotice, "/mentions-legales");
+    assert.equal(pathnames.privacyNotice, "/confidentialite");
+    assert.equal(pathnames.termsOfUse, "/conditions-utilisation");
+    assert.equal(pathnames.cookiePolicy, "/cookies");
+    for (const path of [
+      pathnames.legalNotice,
+      pathnames.privacyNotice,
+      pathnames.termsOfUse,
+      pathnames.cookiePolicy,
+    ]) {
+      assert.equal(isWorkspacePathname(path), false);
+      for (const locale of ["fr", "ar", "en"]) {
+        assert.equal(shouldOmitPublicAlternateLinks(`/${locale}${path}`), false);
+      }
+    }
   });
 });

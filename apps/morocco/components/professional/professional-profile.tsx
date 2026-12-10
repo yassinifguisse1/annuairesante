@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { ProfessionalVerifiedBadge } from "@/components/professional/professional-verified-badge";
 import { ListingRequestLink } from "@/components/listing-requests/listing-request-link";
+import { ClaimListingCta } from "@/components/public-profile/claim-listing-cta";
 import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
 import { PublicContactList } from "@/components/public-profile/public-contact-list";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
@@ -253,6 +254,7 @@ export async function ProfessionalProfile({
         ) : null}
       </div>
       <LeadContactForm slug={professional.slug} targetType="professional" />
+      <ClaimListingCta kind="professional" slug={professional.slug} />
       <ListingRequestLink kind="professional" slug={professional.slug} />
     </article>
   );

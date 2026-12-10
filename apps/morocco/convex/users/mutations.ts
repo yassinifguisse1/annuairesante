@@ -4,6 +4,7 @@ import { mutation } from "../_generated/server";
 import {
   assertCountryUserActive,
   findCountryUserForAuthenticatedUser,
+  findSuspendedCountryUserByEmail,
   requireAuthenticatedUser,
   requireCountryUser,
 } from "./helpers";
@@ -76,6 +77,11 @@ export const ensureCurrentUser = mutation({
     }
 
     const email = authUser.email.trim().toLocaleLowerCase("en-US");
+    // A suspended account stays suspended whichever way its owner signs in,
+    // even when the new identity could not be linked to it (for example an
+    // email code for the address of a password account never confirmed).
+    const suspended = await findSuspendedCountryUserByEmail(ctx, email);
+    if (suspended !== null) assertCountryUserActive(suspended);
     const now = Date.now();
     const displayName = normalizeDisplayName(
       authUser.name ?? email.split("@")[0] ?? email,

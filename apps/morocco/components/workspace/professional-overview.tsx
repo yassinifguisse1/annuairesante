@@ -1,11 +1,12 @@
 "use client";
 
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { BriefcaseMedical, MapPin, Route } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { catalogLabel } from "@/components/workspace/catalog-label";
+import { ListingOwnerControls, ListingStatusNotice } from "@/components/workspace/listing-control";
 import { ProviderFollowUpReminders } from "@/components/workspace/leads/provider-follow-up-reminders";
 import { ListingLeadActivity, NewLeadMetric, useListingLeadOverview } from "@/components/workspace/listing-lead-overview";
 import {
@@ -33,6 +34,13 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
   const leadsHref = pathnames.workspaceProfessionalLeads(managed.slug);
   const submit = useMutation(api.professionals.selfService.submitMyProfessionalForReview);
   const withdraw = useMutation(api.professionals.selfService.withdrawMyProfessionalFromReview);
+  const unpublish = useMutation(api.professionals.listingControl.unpublishMyProfessional);
+  const archive = useMutation(api.professionals.listingControl.archiveMyProfessional);
+  const deleteDraft = useMutation(api.professionals.listingControl.deleteMyDraftProfessional);
+  const statusNotice = useQuery(
+    api.professionals.listingControl.getMyProfessionalStatusNotice,
+    membershipRole === null ? "skip" : { professionalId: managed._id },
+  );
   const leads = useListingLeadOverview(canViewLeads ? { kind: "professional", id: managed._id } : null);
   const locationNames = [...new Set(locations.map(({ city }) => catalogLabel(city, locale)))];
   const areaNames = [...new Set(serviceAreas.map(({ neighborhood, city, provincePrefecture, region }) =>
@@ -53,6 +61,7 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
         onReviewChange={(action) => (action === "submit" ? submit : withdraw)({ professionalId: managed._id })}
         publicHref={pathnames.professional(managed.slug)}
       />
+      <ListingStatusNotice locale={locale} notice={membershipRole === null ? undefined : statusNotice} />
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3 sm:gap-4">
         {canViewLeads && <NewLeadMetric data={leads} href={leadsHref} />}
@@ -78,6 +87,16 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
         <div className="grid min-w-0 gap-4 sm:gap-5">
           <ProfileReadinessCard areaNames={areaNames} locale={locale} locationNames={locationNames} workspace={workspace} />
           <ListingVerificationCard href={providerWorkspaceSectionHref(pathnames.workspaceProfessional(managed.slug), "verification")} status={managed.verificationStatus} />
+          {membershipRole === "owner" && (
+            <ListingOwnerControls
+              everPublished={managed.publishedAt !== undefined}
+              name={managed.displayName}
+              onArchive={() => archive({ professionalId: managed._id })}
+              onDelete={() => deleteDraft({ professionalId: managed._id })}
+              onUnpublish={() => unpublish({ professionalId: managed._id })}
+              status={managed.profileStatus}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -100,7 +119,8 @@ function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
     hasProfession: professions.length > 0,
     hasSpecialty: specialties.length > 0,
     hasService: services.length > 0,
-    hasContact: activeContacts.length > 0,
+    // Only a public contact appears on the published profile (new contacts default to private).
+    hasContact: publicContacts > 0,
     hasPlace: locations.length > 0 || serviceAreas.length > 0,
   });
   const summarizeNames = useOverviewNameSummary(locale);

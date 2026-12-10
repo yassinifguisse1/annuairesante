@@ -55,7 +55,7 @@ type AdminRevocationEvent = {
     | "identity_verified"
     | "professional_verified"
     | "company_verified";
-  newStatus: "unverified";
+  newStatus: "unverified" | "identity_verified";
   reason: string;
   createdAt: number;
   actorDisplayName?: string;

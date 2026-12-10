@@ -18,7 +18,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 
 type ProfileStatus = "draft" | "pending_review" | "published" | "suspended" | "archived";
-type ReasonAction = "republish" | "unpublish" | "suspend" | "archive";
+type ReasonAction = "requestChanges" | "republish" | "unpublish" | "suspend" | "archive";
 type Target =
   | { type: "professional"; id: Id<"professionals"> }
   | { type: "company"; id: Id<"companies"> };
@@ -28,8 +28,9 @@ const MAXIMUM_REASON_LENGTH = 1_000;
 function availableActions(status: ProfileStatus) {
   switch (status) {
     case "draft":
-    case "pending_review":
       return { publish: true, reasons: ["suspend", "archive"] as ReasonAction[] };
+    case "pending_review":
+      return { publish: true, reasons: ["requestChanges", "suspend", "archive"] as ReasonAction[] };
     case "published":
       return { publish: false, reasons: ["unpublish", "suspend", "archive"] as ReasonAction[] };
     case "suspended":
@@ -44,12 +45,14 @@ function availableActions(status: ProfileStatus) {
  * first publication asks for a reason, which the server records in the listing
  * history together with the acting administrator.
  */
-export function AdminListingStatusActions({ target, name, status, allowPublish = true }: Readonly<{
+export function AdminListingStatusActions({ target, name, status, allowPublish = true, publicationRevision }: Readonly<{
   target: Target;
   name: string;
   status: ProfileStatus;
   /** False when another control already publishes this state, such as the Company review queue. */
   allowPublish?: boolean;
+  /** Professional review revision; publishing refuses content edited after it was read. */
+  publicationRevision?: string;
 }>) {
   const t = useTranslations("adminListingManagement.status");
   const provider = useTranslations("provider.status");
@@ -61,19 +64,21 @@ export function AdminListingStatusActions({ target, name, status, allowPublish =
     unpublish: useMutation(api.professionals.mutations.unpublishProfessional),
     suspend: useMutation(api.professionals.mutations.suspendProfessional),
     archive: useMutation(api.professionals.mutations.archiveProfessional),
+    requestChanges: useMutation(api.professionals.listingControl.requestProfessionalChanges),
   };
   const company = {
     publish: useMutation(api.companies.mutations.publishCompany),
     unpublish: useMutation(api.companies.mutations.unpublishCompany),
     suspend: useMutation(api.companies.mutations.suspendCompany),
     archive: useMutation(api.companies.mutations.archiveCompany),
+    requestChanges: useMutation(api.companies.listingControl.requestCompanyChanges),
   };
 
   async function run(action: "publish" | ReasonAction, reason?: string) {
     const mutation = action === "republish" ? "publish" : action;
     const reasonArgs = reason === undefined ? {} : { reason };
     if (target.type === "professional") {
-      const args = { professionalId: target.id, ...reasonArgs };
+      const args = { professionalId: target.id, expectedRevision: publicationRevision ?? "", ...reasonArgs };
       if (mutation === "publish") await professional.publish(args);
       else await professional[mutation]({ professionalId: target.id, reason: reason ?? "" });
     } else {
@@ -90,6 +95,7 @@ export function AdminListingStatusActions({ target, name, status, allowPublish =
     if (code === "FORBIDDEN") return t("errors.forbidden");
     if (code === "STATUS_REASON_REQUIRED" || code === "INVALID_STATUS_REASON") return t("errors.reason");
     if (code?.startsWith("ARCHIVED_")) return t("errors.archived");
+    if (code === "PROFESSIONAL_REVIEW_CHANGED") return t("errors.changed");
     if (code?.startsWith("INVALID_") && code.endsWith("_STATUS_TRANSITION")) return t("errors.transition");
     return t("errors.generic");
   }

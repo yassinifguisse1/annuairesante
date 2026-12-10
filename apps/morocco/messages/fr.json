@@ -436,7 +436,27 @@
     "creatingAccount": "Création de votre compte…",
     "preparingWorkspace": "Préparation de votre espace…",
     "signingOut": "Déconnexion en cours…",
-    "checkingAccess": "Vérification de votre accès…"
+    "checkingAccess": "Vérification de votre accès…",
+    "verifyHeading": "Confirmez votre adresse e-mail",
+    "verifyLead": "Nous avons envoyé un code de 10 caractères à {email}. Saisissez-le pour confirmer cette adresse et continuer.",
+    "confirmationCode": "Code de confirmation",
+    "confirm": "Confirmer",
+    "resendCode": "Envoyer un nouveau code",
+    "codeResent": "Un nouveau code est en route.",
+    "codeError": "Ce code est invalide ou expiré. Vérifiez-le ou demandez-en un nouveau.",
+    "useDifferentEmail": "Utiliser une autre adresse",
+    "forgotPassword": "Mot de passe oublié ?",
+    "resetHeading": "Réinitialiser votre mot de passe",
+    "resetLead": "Saisissez l’adresse e-mail de votre compte. Si un compte avec mot de passe existe pour cette adresse, nous vous enverrons un code.",
+    "sendResetCode": "Envoyer le code",
+    "resetCodeLead": "Si un compte avec mot de passe existe pour {email}, nous lui avons envoyé un code. Saisissez-le et choisissez un nouveau mot de passe.",
+    "resetCode": "Code de réinitialisation",
+    "newPassword": "Nouveau mot de passe",
+    "changePassword": "Changer le mot de passe",
+    "resetError": "Impossible de changer le mot de passe. Vérifiez le code, utilisez au moins 12 caractères ou demandez un nouveau code.",
+    "backToSignIn": "Retour à la connexion",
+    "emailUnavailable": "La confirmation par e-mail est momentanément indisponible : la création de compte n’est pas possible pour l’instant. Réessayez plus tard.",
+    "rateLimited": "Patientez un instant avant de demander un nouvel e-mail."
   },
   "workspace": {
     "loading": "Ouverture de votre espace…",
@@ -803,7 +823,9 @@
       "errors": {
         "forbidden": "Vous n’avez pas la permission de publier des professionnels.",
         "archived": "Les professionnels archivés ne peuvent pas être publiés.",
-        "generic": "La publication a échoué. Actualisez la file et réessayez."
+        "generic": "La publication a échoué. Actualisez la file et réessayez.",
+        "changed": "Cette fiche a été modifiée depuis l’ouverture de la file. Relisez-la puis réessayez.",
+        "reason": "Saisissez un motif de 1 000 caractères au maximum."
       },
       "intro": "Examinez les fiches professionnelles avant de les publier dans l’annuaire public.",
       "viewsLabel": "Affichage des fiches professionnelles",
@@ -815,7 +837,12 @@
       "loaded": "{count, plural, one {# fiche affichée} other {# fiches affichées}}",
       "updated": "Mise à jour le {date}",
       "listingDetails": "Détails de la fiche",
-      "viewPublicProfile": "Voir la fiche publique"
+      "viewPublicProfile": "Voir la fiche publique",
+      "requestChanges": "Demander des modifications",
+      "requestChangesTitle": "Demander des modifications ?",
+      "requestChangesDescription": "« {name} » revient en brouillon. Le motif est montré au prestataire.",
+      "requestChangesReason": "Modifications attendues",
+      "changesRequestedNotice": "« {name} » est revenue en brouillon avec votre demande de modifications."
     }
   },
   "publicDirectory": {
@@ -1599,7 +1626,7 @@
       "legalNotice": "Mentions légales",
       "privacy": "Politique de confidentialité",
       "terms": "Conditions d’utilisation",
-      "cookies": "Gestion des cookies"
+      "cookies": "Politique de cookies"
     },
     "groups": {
       "professionals": {
@@ -1760,7 +1787,29 @@
       "description": "Résultats de recherche sur Annuaire Santé Maroc.",
       "breadcrumb": "Recherche"
     },
-    "homeCrumb": "Accueil"
+    "homeCrumb": "Accueil",
+    "legal": {
+      "legalNotice": {
+        "title": "Mentions légales | Annuaire Santé",
+        "description": "Éditeur, hébergement et informations légales du site Annuaire Santé Maroc.",
+        "breadcrumb": "Mentions légales"
+      },
+      "privacyNotice": {
+        "title": "Politique de confidentialité | Annuaire Santé",
+        "description": "Données personnelles traitées par Annuaire Santé Maroc, finalités, destinataires et exercice de vos droits selon la loi 09-08.",
+        "breadcrumb": "Politique de confidentialité"
+      },
+      "termsOfUse": {
+        "title": "Conditions d’utilisation | Annuaire Santé",
+        "description": "Règles d’utilisation de l’annuaire, des comptes, des fiches de prestataires et des demandes de contact.",
+        "breadcrumb": "Conditions d’utilisation"
+      },
+      "cookiePolicy": {
+        "title": "Politique de cookies | Annuaire Santé",
+        "description": "Cookies et stockage local utilisés par le site Annuaire Santé Maroc.",
+        "breadcrumb": "Politique de cookies"
+      }
+    }
   },
   "claims": {
     "title": "Mes revendications",
@@ -2394,14 +2443,31 @@
       "saved": "Accès du membre mis à jour.",
       "changed": "L’accès de ce membre a changé. Vérifiez le rôle et le statut actuels, puis réessayez.",
       "unavailable": "Ce membre ou son compte n’est plus disponible.",
-      "lastOwner": "L’entreprise doit conserver au moins un propriétaire actif.",
+      "lastOwner": "L’équipe doit conserver au moins un propriétaire actif. Désignez d’abord un autre propriétaire.",
       "saveError": "Impossible d’enregistrer ces modifications. Réessayez.",
       "emptyTitle": "Aucun membre trouvé.",
       "loading": "Chargement de l’équipe…",
       "accessDeniedTitle": "Accès à l’équipe indisponible",
       "accessDeniedDescription": "Seuls les propriétaires et gestionnaires actifs de l’entreprise peuvent consulter cette équipe.",
       "errorTitle": "Impossible de charger l’équipe.",
-      "tryAgain": "Réessayer"
+      "tryAgain": "Réessayer",
+      "email": "E-mail",
+      "remove": "Retirer",
+      "removeMember": "Retirer {name} de l’équipe",
+      "removeTitle": "Retirer {name} ?",
+      "removeDescription": "{name} perdra immédiatement l’accès à cette fiche et à ses demandes. Les demandes qui lui sont attribuées resteront inactives jusqu’à leur réattribution. Vous pourrez l’inviter de nouveau plus tard.",
+      "removeConfirm": "Retirer le membre",
+      "removing": "Retrait…",
+      "leave": "Quitter l’équipe",
+      "leaveListing": "Quitter l’équipe de {listing}",
+      "leaveTitle": "Quitter {listing} ?",
+      "leaveDescription": "Vous perdrez immédiatement l’accès à {listing} et à ses demandes. Un propriétaire devra vous inviter de nouveau pour rétablir l’accès.",
+      "leaveConfirm": "Quitter",
+      "leaving": "Départ…",
+      "cancel": "Annuler",
+      "membershipActionError": "Impossible de mettre à jour cette adhésion. Réessayez.",
+      "myMemberships": "Vos équipes",
+      "myMembershipsDescription": "Les fiches que vous aidez à gérer. Vous pouvez quitter une équipe à tout moment, sauf si vous en êtes le dernier propriétaire."
     },
     "listingOverview": {
       "leadActivity": "Activité des demandes",
@@ -2618,7 +2684,51 @@
       "affiliationExists": "Cette relation existe déjà. Utilisez l’action disponible sur celle-ci.",
       "affiliationUnclaimed": "Cette fiche ne dispose actuellement d’aucun compte capable de répondre.",
       "affiliationUnavailable": "Ce profil ne peut pas recevoir de demande d’affiliation.",
-      "adminAccount": "Un compte d’administration ne peut pas gérer un professionnel ou une entreprise."
+      "adminAccount": "Un compte d’administration ne peut pas gérer un professionnel ou une entreprise.",
+      "ownerRequired": "Seul le propriétaire de la fiche peut effectuer cette action.",
+      "listingNotDeletable": "Seul un brouillon jamais publié peut être supprimé. Archivez plutôt cette fiche.",
+      "listingStatusChanged": "Le statut de la fiche a changé entre-temps. Actualisez la page et réessayez."
+    },
+    "professionalTeam": {
+      "description": "Consultez les personnes qui gèrent cette fiche. Les propriétaires peuvent inviter un gestionnaire, par exemple un secrétaire, et retirer des membres.",
+      "accessDeniedDescription": "Seuls les propriétaires et gestionnaires actifs de cette fiche peuvent consulter son équipe."
+    },
+    "listingControl": {
+      "title": "Gérer la fiche",
+      "help": "Seul le propriétaire peut retirer la fiche de l’annuaire, l’archiver ou supprimer un brouillon créé par erreur.",
+      "cancel": "Annuler",
+      "unpublish": {
+        "trigger": "Dépublier",
+        "title": "Dépublier cette fiche ?",
+        "description": "« {name} » quitte l’annuaire public et revient en brouillon. Vous pourrez la renvoyer en vérification plus tard.",
+        "confirm": "Dépublier",
+        "done": "La fiche est revenue en brouillon."
+      },
+      "archive": {
+        "trigger": "Archiver la fiche",
+        "title": "Archiver cette fiche ?",
+        "description": "« {name} » est retirée de l’annuaire pour de bon. Une fiche archivée ne peut plus être modifiée ni republiée.",
+        "confirm": "Archiver définitivement",
+        "done": "La fiche est archivée."
+      },
+      "delete": {
+        "trigger": "Supprimer le brouillon",
+        "title": "Supprimer ce brouillon ?",
+        "description": "« {name} » et tout son contenu (activités, adresses, contacts, demandes de vérification) seront supprimés. Cette action est irréversible.",
+        "confirm": "Supprimer définitivement"
+      },
+      "notice": {
+        "changes_requested": "Annuaire Santé demande des modifications avant publication",
+        "unpublished": "Votre fiche a été dépubliée par Annuaire Santé",
+        "suspended": "Votre fiche est suspendue par Annuaire Santé",
+        "archived": "Votre fiche a été archivée par Annuaire Santé",
+        "published": "Votre fiche est publiée",
+        "reasonLabel": "Motif :"
+      },
+      "renameWarning": "Cette fiche est vérifiée. Changer le nom public retire la vérification : le badge « Vérifié » disparaît et une nouvelle demande de vérification sera nécessaire.",
+      "renameAcknowledge": "J’ai compris, changer le nom quand même",
+      "primaryProfessionWarning": "Changer la profession principale ramène la vérification au niveau « Identité vérifiée » : le badge « Vérifié » disparaît.",
+      "primaryCategoryWarning": "Changer la catégorie principale ramène la vérification au niveau « Identité vérifiée » : le badge « Vérifié » disparaît."
     }
   },
   "leadForm": {
@@ -3282,35 +3392,40 @@
         "republish": "Republier",
         "unpublish": "Dépublier",
         "suspend": "Suspendre",
-        "archive": "Archiver"
+        "archive": "Archiver",
+        "requestChanges": "Demander des modifications"
       },
       "titles": {
         "publish": "Publier cette fiche ?",
         "republish": "Republier cette fiche ?",
         "unpublish": "Dépublier cette fiche ?",
         "suspend": "Suspendre cette fiche ?",
-        "archive": "Archiver cette fiche ?"
+        "archive": "Archiver cette fiche ?",
+        "requestChanges": "Demander des modifications ?"
       },
       "descriptions": {
         "publish": "« {name} » apparaîtra dans l’annuaire public, la recherche et le plan du site. Le statut de vérification ne change pas.",
         "republish": "« {name} » redeviendra visible du public. Expliquez pourquoi la suspension est levée.",
         "unpublish": "« {name} » repasse en brouillon et disparaît des pages publiques, de la recherche et du plan du site.",
         "suspend": "« {name} » disparaît des pages publiques, de la recherche et du plan du site jusqu’à sa republication.",
-        "archive": "« {name} » disparaît définitivement des pages publiques et ne pourra plus être modifiée ni publiée."
+        "archive": "« {name} » disparaît définitivement des pages publiques et ne pourra plus être modifiée ni publiée.",
+        "requestChanges": "« {name} » revient en brouillon. Le motif est montré au prestataire pour qu’il corrige sa fiche et la renvoie."
       },
       "done": {
         "publish": "« {name} » est publiée.",
         "republish": "« {name} » est de nouveau publiée.",
         "unpublish": "« {name} » est repassée en brouillon.",
         "suspend": "« {name} » est suspendue.",
-        "archive": "« {name} » est archivée."
+        "archive": "« {name} » est archivée.",
+        "requestChanges": "« {name} » est revenue en brouillon avec votre demande de modifications."
       },
       "errors": {
         "forbidden": "Vous n’avez pas l’autorisation de changer le statut de cette fiche.",
         "reason": "Indiquez un motif de 1 000 caractères au maximum.",
         "archived": "Le statut d’une fiche archivée ne peut pas changer.",
         "transition": "Le statut de cette fiche a changé entre-temps. Actualisez la page et réessayez.",
-        "generic": "Le statut n’a pas pu être modifié. Réessayez."
+        "generic": "Le statut n’a pas pu être modifié. Réessayez.",
+        "changed": "La fiche a été modifiée depuis l’ouverture de cette page. Actualisez-la pour revoir le contenu avant de publier."
       }
     },
     "members": {
@@ -3390,7 +3505,8 @@
         "published": "Publiée",
         "unpublished": "Dépubliée",
         "suspended": "Suspendue",
-        "archived": "Archivée"
+        "archived": "Archivée",
+        "changes_requested": "Modifications demandées"
       }
     }
   },
@@ -3704,7 +3820,8 @@
     "title": "Compte suspendu",
     "description": "Votre compte Annuaire Santé Maroc a été suspendu par l’équipe d’administration. Vous ne pouvez plus vous connecter à votre espace ni gérer vos fiches tant que la suspension est active.",
     "help": "Si vous pensez qu’il s’agit d’une erreur, contactez l’équipe Annuaire Santé Maroc. Vos fiches publiques restent visibles.",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "contact": "Écrivez-nous à cette adresse :"
   },
   "adminAccounts": {
     "title": "Comptes",
@@ -3807,5 +3924,234 @@
         "actions": "Actions"
       }
     }
+  },
+  "legal": {
+    "placeholder": "À compléter",
+    "placeholderHint": "Information à fournir par l’éditeur avant la mise en production.",
+    "tocLabel": "Sur cette page",
+    "relatedLabel": "Autres informations légales",
+    "facts": {
+      "listLabel": "Informations sur l’éditeur",
+      "pending": "Ces informations seront publiées prochainement.",
+      "publisherName": "Éditeur",
+      "legalForm": "Forme juridique",
+      "registeredAddress": "Siège social",
+      "commercialRegisterNumber": "Registre du commerce (RC)",
+      "ice": "Identifiant commun de l’entreprise (ICE)",
+      "publicationDirector": "Directeur de la publication",
+      "contactEmail": "Contact",
+      "dataRightsEmail": "Contact données personnelles",
+      "hostingProvider": "Hébergeur",
+      "cndpFiling": "Commission nationale de contrôle de la protection des données (CNDP)",
+      "cndpDeclaration": "Déclaration n° {reference}",
+      "cndpAuthorization": "Autorisation n° {reference}"
+    },
+    "dataRights": {
+      "label": "Adresse pour vos demandes relatives à vos données personnelles",
+      "fallback": "Si une fiche de l’annuaire vous concerne, utilisez le lien « Demander une correction ou une suppression » présent sur cette fiche."
+    },
+    "pages": {
+      "legalNotice": {
+        "eyebrow": "Informations légales",
+        "title": "Mentions légales",
+        "intro": "Informations sur l’éditeur et l’hébergement du site Annuaire Santé Maroc.",
+        "sections": {
+          "publisher": {
+            "title": "Éditeur du site",
+            "p1": "Le site Annuaire Santé Maroc est édité par :"
+          },
+          "hosting": {
+            "title": "Hébergement",
+            "p1": "Le site, sa base de données et l’envoi des e-mails reposent sur des prestataires techniques d’hébergement et d’envoi d’e-mails."
+          },
+          "purpose": {
+            "title": "Objet du site",
+            "p1": "Annuaire Santé Maroc est un annuaire en ligne de professionnels de santé et d’entreprises du secteur de la santé au Maroc : matériel médical, services à domicile et autres prestataires. Les visiteurs peuvent consulter les fiches et envoyer une demande de contact à un prestataire.",
+            "p2": "Le site ne fournit ni diagnostic ni avis médical et ne remplace pas les services d’urgence. En cas d’urgence, contactez immédiatement les services d’urgence."
+          },
+          "content": {
+            "title": "Contenu des fiches",
+            "p1": "Les informations des fiches proviennent des prestataires eux-mêmes, de sources publiques ou de l’équipe d’Annuaire Santé Maroc. Nous les modérons, sans pouvoir garantir qu’elles sont toujours exactes ou à jour. Chaque prestataire est responsable des informations qu’il publie sur sa fiche.",
+            "p2": "Si une information est inexacte ou vous concerne, utilisez le lien « Demander une correction ou une suppression » présent sur chaque fiche."
+          },
+          "intellectualProperty": {
+            "title": "Propriété intellectuelle",
+            "p1": "La structure du site, ses textes et ses éléments graphiques sont protégés. Leur reproduction ou leur extraction, totale ou partielle, sans autorisation préalable n’est pas permise."
+          }
+        }
+      },
+      "privacyNotice": {
+        "eyebrow": "Données personnelles",
+        "title": "Politique de confidentialité",
+        "intro": "Cette page explique quelles données personnelles Annuaire Santé Maroc traite, pourquoi, avec qui elles sont partagées et comment exercer vos droits.",
+        "sections": {
+          "controller": {
+            "title": "Responsable du traitement",
+            "p1": "Le responsable du traitement des données personnelles collectées sur ce site est l’éditeur d’Annuaire Santé Maroc :"
+          },
+          "law": {
+            "title": "Cadre légal",
+            "p1": "Les traitements décrits sur cette page sont soumis à la loi n° 09-08 relative à la protection des personnes physiques à l’égard du traitement des données à caractère personnel."
+          },
+          "data": {
+            "title": "Données que nous traitons",
+            "items": {
+              "account": "Compte : adresse e-mail, nom affiché, langue préférée et mot de passe, conservé uniquement sous forme d’empreinte chiffrée. Des codes de confirmation sont envoyés par e-mail.",
+              "listings": "Fiches de prestataires : informations professionnelles publiées dans l’annuaire, comme le nom, les spécialités, les services, l’adresse du cabinet ou de l’établissement, les moyens de contact professionnels et la présentation.",
+              "leads": "Demandes de contact : nom, adresse e-mail ou téléphone, message et contexte de la demande qu’un visiteur envoie à un prestataire.",
+              "claims": "Revendication et vérification : informations et justificatifs transmis pour prouver qu’une fiche vous appartient ou pour faire vérifier votre activité.",
+              "requests": "Demandes de correction ou de suppression : nom, adresse e-mail, lien avec la fiche, message et pièce justificative éventuelle.",
+              "technical": "Données techniques : informations de session et journaux techniques nécessaires au fonctionnement et à la sécurité du site."
+            }
+          },
+          "purposes": {
+            "title": "Pourquoi nous les utilisons",
+            "items": {
+              "directory": "Publier et tenir à jour l’annuaire.",
+              "accounts": "Gérer votre compte et votre accès à l’espace prestataire.",
+              "leads": "Transmettre chaque demande de contact au seul prestataire concerné.",
+              "review": "Examiner les revendications de fiches et les demandes de vérification.",
+              "requests": "Traiter les demandes de correction, de suppression et d’opposition.",
+              "security": "Protéger le service contre les abus, par exemple en limitant les envois répétés et en détectant les demandes indésirables."
+            }
+          },
+          "recipients": {
+            "title": "Qui y a accès",
+            "p1": "Une demande de contact n’est transmise qu’au prestataire concerné et aux membres de son espace. L’équipe d’administration d’Annuaire Santé Maroc peut y accéder pour la modération et la lutte contre les abus.",
+            "p2": "Nous faisons appel à des prestataires techniques d’hébergement, de base de données et d’envoi d’e-mails, qui traitent les données pour notre compte. Certains de ces prestataires peuvent être établis ou héberger des données hors du Maroc."
+          },
+          "retention": {
+            "title": "Durée de conservation",
+            "p1": "Nous conservons les données le temps nécessaire aux finalités ci-dessus : les données de compte tant que le compte existe, les fiches publiées tant qu’elles figurent dans l’annuaire et les demandes de contact tant que le prestataire les conserve dans son espace."
+          },
+          "rights": {
+            "title": "Vos droits",
+            "p1": "Conformément à la loi n° 09-08, vous pouvez demander l’accès à vos données, leur rectification et vous opposer, pour des motifs légitimes, à leur traitement.",
+            "p2": "Si une fiche de l’annuaire vous concerne, utilisez le lien « Demander une correction ou une suppression » présent sur cette fiche.",
+            "p3": "Pour toute autre demande, notamment la suppression de votre compte, écrivez-nous en indiquant l’adresse e-mail de votre compte :",
+            "p4": "Vous pouvez aussi adresser une réclamation à la Commission nationale de contrôle de la protection des données à caractère personnel (CNDP)."
+          },
+          "accountDeletion": {
+            "title": "Suppression de votre compte",
+            "p1": "Sur demande, nous supprimons votre compte, vos accès, les fiches en brouillon que vous êtes seul à gérer et les demandes de contact que vous avez envoyées ou reçues sur ces brouillons.",
+            "p2": "Les fiches publiées font partie de l’annuaire : elles ne sont pas supprimées avec votre compte, mais votre accès à ces fiches est retiré. Vous pouvez demander séparément la correction ou la suppression d’une fiche publiée."
+          },
+          "cookies": {
+            "title": "Cookies",
+            "p1": "Les cookies utilisés par le site sont décrits dans notre politique de cookies."
+          }
+        }
+      },
+      "termsOfUse": {
+        "eyebrow": "Informations légales",
+        "title": "Conditions d’utilisation",
+        "intro": "Ces conditions s’appliquent à toute utilisation du site Annuaire Santé Maroc, avec ou sans compte.",
+        "sections": {
+          "service": {
+            "title": "Le service",
+            "p1": "Annuaire Santé Maroc permet de rechercher des professionnels de santé et des entreprises du secteur de la santé, de consulter leurs fiches et de leur envoyer des demandes de contact.",
+            "p2": "Le site ne fournit ni soins, ni diagnostic, ni avis médical, et n’intervient pas dans la relation entre un visiteur et un prestataire."
+          },
+          "accounts": {
+            "title": "Compte",
+            "p1": "Un compte est créé avec une adresse e-mail confirmée. Vous êtes responsable de la confidentialité de votre mot de passe et de l’accès à votre messagerie.",
+            "p2": "L’équipe d’administration peut suspendre un compte en cas d’utilisation contraire aux présentes conditions."
+          },
+          "providers": {
+            "title": "Prestataires",
+            "p1": "Un prestataire peut revendiquer sa fiche et en gérer les informations. Il s’engage à publier des informations exactes et à disposer des droits nécessaires sur ce qu’il publie.",
+            "p2": "La vérification consiste à examiner les justificatifs transmis. Elle ne constitue pas une garantie de la qualité des services d’un prestataire."
+          },
+          "leads": {
+            "title": "Demandes de contact",
+            "p1": "Les informations d’une demande de contact sont transmises au prestataire choisi. N’indiquez que ce qui est utile à votre demande et évitez de partager des informations médicales détaillées.",
+            "p2": "Le prestataire utilise une demande de contact uniquement pour y répondre, et non pour de la prospection non sollicitée."
+          },
+          "conduct": {
+            "title": "Utilisation acceptable",
+            "items": {
+              "accuracy": "Ne pas publier d’informations fausses ou trompeuses.",
+              "spam": "Ne pas envoyer de demandes en masse, automatisées ou indésirables.",
+              "scraping": "Ne pas extraire de manière automatisée le contenu de l’annuaire.",
+              "security": "Ne pas tenter de contourner les mesures de sécurité du site."
+            }
+          },
+          "liability": {
+            "title": "Responsabilité",
+            "p1": "Les informations des fiches sont fournies à titre indicatif. Nous veillons à leur exactitude sans pouvoir la garantir. Chaque prestataire est seul responsable des services qu’il propose."
+          },
+          "changes": {
+            "title": "Modification des conditions",
+            "p1": "Ces conditions peuvent être mises à jour. La version publiée sur cette page est celle qui s’applique."
+          }
+        }
+      },
+      "cookiePolicy": {
+        "eyebrow": "Informations légales",
+        "title": "Politique de cookies",
+        "intro": "Cette page décrit les cookies et le stockage local utilisés par Annuaire Santé Maroc.",
+        "sections": {
+          "what": {
+            "title": "Qu’est-ce qu’un cookie ?",
+            "p1": "Un cookie est un petit fichier enregistré par votre navigateur lorsque vous consultez un site. Le stockage local est un mécanisme comparable qui conserve des informations dans votre navigateur."
+          },
+          "used": {
+            "title": "Ce que nous utilisons",
+            "items": {
+              "session": "Cookies de session et d’authentification : ils vous maintiennent connecté à votre espace et sécurisent la connexion. Ils sont déposés lorsque vous vous connectez.",
+              "preferences": "Préférences d’affichage : certains choix, comme l’affichage en liste ou en carte de l’annuaire, peuvent être mémorisés dans le stockage local de votre navigateur."
+            }
+          },
+          "notUsed": {
+            "title": "Ce que nous n’utilisons pas",
+            "p1": "Le site n’utilise pas de cookies publicitaires ni d’outils tiers de mesure d’audience. Si cela change, cette page sera mise à jour avant leur mise en place."
+          },
+          "control": {
+            "title": "Vos choix",
+            "p1": "Vous pouvez supprimer ou bloquer les cookies et le stockage local dans les réglages de votre navigateur. Sans cookies de session, vous ne pourrez pas vous connecter à votre espace."
+          }
+        }
+      }
+    }
+  },
+  "claimFlow": {
+    "profileCtaTitle": "C’est votre fiche ?",
+    "profileCtaProfessional": "Cette fiche n’est encore gérée par aucun compte. Si vous êtes ce professionnel, demandez-en la gestion pour la mettre à jour.",
+    "profileCtaCompany": "Cette fiche n’est encore gérée par aucun compte. Si vous représentez cette entreprise, demandez-en la gestion pour la mettre à jour.",
+    "profileCta": "Revendiquer cette fiche",
+    "existsTitle": "Cette fiche existe déjà",
+    "existsClaimable": "« {name} » est déjà publiée dans l’annuaire. Si c’est votre activité, revendiquez-la plutôt que de créer un doublon.",
+    "claimThis": "Revendiquer « {name} »",
+    "existsManaged": "« {name} » est déjà publiée et gérée par un autre compte.",
+    "existsManagedByYou": "Vous gérez déjà « {name} ».",
+    "openListing": "Ouvrir la fiche",
+    "draftExists": "Une fiche avec ce nom ou cette adresse existe déjà mais n’est pas publiée. Les fiches non publiées (brouillons, fiches importées) ne peuvent pas être revendiquées : choisissez une autre adresse, ou contactez l’équipe si cette fiche vous concerne.",
+    "managedContactHelp": "Vous pensez que cette fiche vous appartient ? Contactez l’équipe de l’annuaire.",
+    "contactTeam": "Contacter l’équipe",
+    "contactSubject": "Fiche déjà gérée : {slug}",
+    "slugChecking": "Vérification de la disponibilité…",
+    "slugAvailable": "Adresse disponible.",
+    "slugTaken": "Cette adresse est déjà utilisée.",
+    "useSuggestion": "Utiliser {slug}",
+    "slugFormatHint": "Lettres minuscules sans accents (a-z), chiffres et tirets. Les espaces et majuscules sont convertis automatiquement.",
+    "slugFromArabic": "Adresse proposée à partir du nom en arabe : vérifiez l’orthographe avant de créer.",
+    "disabledNeedName": "Saisissez un nom public pour continuer.",
+    "disabledNeedSlug": "Saisissez une adresse URL en lettres latines (a-z), chiffres et tirets pour activer la création.",
+    "disabledSlugTaken": "Choisissez une adresse disponible pour activer la création.",
+    "notFoundCreatePrompt": "Votre activité n’est pas encore dans l’annuaire ?",
+    "createListing": "Créer une fiche",
+    "draftsNotClaimable": "Seules les fiches publiées peuvent être revendiquées. Une fiche en brouillon ou importée n’apparaît pas ici tant qu’elle n’a pas été publiée."
+  },
+  "professionalInvitation": {
+    "invite": "Inviter un gestionnaire",
+    "inviteTitle": "Inviter un gestionnaire",
+    "managerAccess": "Un gestionnaire, par exemple un secrétaire, peut modifier la fiche et gérer ses demandes. Seuls les propriétaires peuvent inviter ou retirer des membres.",
+    "alreadyMember": "Cette adresse e-mail gère déjà cette fiche.",
+    "teamLimit": "Cette fiche a atteint sa limite de membres ou d’invitations.",
+    "adminAccount": "Vous êtes connecté avec un compte administratif, qui ne peut pas gérer une fiche. Connectez-vous avec un autre compte.",
+    "unavailable": "Cette invitation n’est plus disponible. Vérifiez que vous êtes connecté avec l’adresse invitée ou demandez un nouveau lien au propriétaire de la fiche.",
+    "acceptTitle": "Invitation à gérer une fiche",
+    "invitedAs": "{professional} vous invite à l’aider à gérer sa fiche en tant que {role}.",
+    "joined": "Vous aidez désormais à gérer cette fiche."
   }
 }

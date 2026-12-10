@@ -129,12 +129,23 @@ export default defineSchema({
   })
     .index("by_auth_subject", ["authSubject"])
     .index("by_auth_user", ["authUserId"])
+    .index("by_email", ["email"])
     .index("by_status_and_updated", ["status", "updatedAt"]),
 
   // Admin account suspension history. Every suspend / reinstate writes one row.
   countryUserStatusEvents: defineTable(
     countryUserStatusEventFieldsValidator.fields,
   ).index("by_country_user_and_created", ["countryUserId", "createdAt"]),
+
+  // Development-only mail sink, written only when EMAIL_DEV_OUTBOX=enabled and
+  // no Resend key is configured (browser tests). Always empty in production.
+  devEmailOutbox: defineTable({
+    to: v.string(),
+    subject: v.string(),
+    text: v.string(),
+    idempotencyKey: v.string(),
+    createdAt: v.number(),
+  }).index("by_idempotency_key", ["idempotencyKey"]),
 
   emailSendLimits: defineTable({
     key: v.string(),
@@ -342,6 +353,22 @@ export default defineSchema({
     .index("by_professional_and_role", ["professionalId", "role"])
     .index("by_professional_and_status", ["professionalId", "status"])
     .index("by_user_and_status", ["countryUserId", "status"]),
+
+  /** Professional Invitation: an Owner invites a manager (for example a secretary). */
+  professionalInvitations: defineTable({
+    professionalId: v.id("professionals"),
+    email: v.string(),
+    role: v.literal("manager"),
+    invitedBy: v.id("countryUsers"),
+    tokenDigest: v.string(),
+    sentAt: v.number(),
+    expiresAt: v.number(),
+    status: v.union(v.literal("pending"), v.literal("revoked"), v.literal("accepted")),
+    delivery: v.union(v.literal("sending"), v.literal("sent"), v.literal("failed")),
+  })
+    .index("by_professional_and_email", ["professionalId", "email"])
+    .index("by_professional_status_and_expiry", ["professionalId", "status", "expiresAt"])
+    .index("by_token_digest", ["tokenDigest"]),
 
   professionalProfessions: defineTable(
     professionalProfessionFieldsValidator.fields,

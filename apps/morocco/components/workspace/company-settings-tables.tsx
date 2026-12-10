@@ -92,6 +92,7 @@ export function CompanyCategoriesSettings({ workspace, locale }: ListingProps) {
             assigned={workspace.categories}
             initial={row}
             locale={locale}
+            typeVerified={workspace.managed.verificationStatus === "company_verified"}
             {...props}
           />
         )}
@@ -111,6 +112,7 @@ function CategorySelectionForm({
   onChange,
   onSubmit,
   pending,
+  typeVerified,
 }: {
   assigned: Category[];
   initial: Category | null;
@@ -119,6 +121,7 @@ function CategorySelectionForm({
   onChange: () => void;
   onSubmit: (draft: CategoryDraft) => Promise<boolean>;
   pending: boolean;
+  typeVerified: boolean;
 }) {
   const t = useTranslations("provider");
   const categories = useQuery(
@@ -142,6 +145,10 @@ function CategorySelectionForm({
     (categoryId !== initial?.companyCategoryId ||
       isPrimary !== initial.isPrimary),
   );
+  // A different primary Company Category lowers `company_verified` (B4).
+  const primaryChanges = initial
+    ? isPrimary !== initial.isPrimary || (isPrimary && categoryId !== initial.companyCategoryId)
+    : isPrimary;
 
   return (
     <form
@@ -185,6 +192,11 @@ function CategorySelectionForm({
         />
         {t("isPrimary")}
       </label>
+      {typeVerified && primaryChanges && (
+        <p className="rounded-lg border border-[#e7c98f] bg-[#fff8ea] p-2.5 text-sm text-[#5b3d0f]" role="alert">
+          {t("listingControl.primaryCategoryWarning")}
+        </p>
+      )}
       <div className="flex flex-wrap justify-end gap-2">
         <button
           className={secondaryButtonClassName}

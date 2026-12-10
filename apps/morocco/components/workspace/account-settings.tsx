@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAccountWorkspace } from "@/components/workspace/account-workspace-shell";
 import { CompanyProfileEditor } from "@/components/workspace/company-profile-editor";
+import { MyProviderMemberships } from "@/components/workspace/my-provider-memberships";
 import { ProfessionalProfileEditor } from "@/components/workspace/professional-profile-editor";
 import { SettingsFeedback } from "@/components/workspace/settings-controls";
 import {
@@ -239,7 +240,10 @@ export function AccountSettings() {
           options={options}
         />
       ) : (
-        <PersonalAccountSettings currentUser={currentUser} />
+        <>
+          <PersonalAccountSettings currentUser={currentUser} />
+          <MyProviderMemberships />
+        </>
       )}
     </div>
   );

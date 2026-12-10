@@ -22,6 +22,8 @@ import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-withou
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
 import { AuthFormSkeleton } from "@/components/loading/auth-skeleton";
 import { api } from "@/convex/_generated/api";
+import { emailCodeLength } from "@/lib/email-code";
+import { getConvexErrorCode } from "@/lib/provider-errors";
 import { authSubmitLabelKey } from "@/lib/auth-transition";
 import { useRouter } from "@/i18n/navigation";
 import { isSupportedLocale } from "@/i18n/locales";
@@ -88,6 +90,274 @@ function PasswordField({ id, flow }: { id: string; flow: AuthFlow }) {
   );
 }
 
+const linkButtonClassName =
+  "min-h-11 rounded-sm text-sm font-semibold text-[#08685e] underline decoration-[#08685e]/45 underline-offset-4 enabled:hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08685e] disabled:cursor-wait disabled:opacity-60";
+
+function AuthError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p
+      className="flex items-start gap-2.5 rounded-lg border border-[#ca8d7e] bg-[#fff2ed] px-3.5 py-3 text-sm leading-5 text-[#8d382b]"
+      role="alert"
+    >
+      <CircleAlert aria-hidden="true" className="mt-px shrink-0" size={17} />
+      <span>{message}</span>
+    </p>
+  );
+}
+
+function CodeField({ id, label }: { id: string; label: string }) {
+  return (
+    <AuthField id={id} label={label}>
+      <input
+        autoCapitalize="characters"
+        autoComplete="one-time-code"
+        className={fieldClassName}
+        dir="ltr"
+        id={id}
+        maxLength={emailCodeLength}
+        minLength={emailCodeLength}
+        name="code"
+        pattern={`[0-9a-fA-F]{${emailCodeLength}}`}
+        required
+        spellCheck={false}
+        type="text"
+      />
+    </AuthField>
+  );
+}
+
+function SubmitButton({ busy, label }: { busy: boolean; label: string }) {
+  return (
+    <button className={primaryButtonClassName} type="submit">
+      {busy && (
+        <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" size={18} strokeWidth={2} />
+      )}
+      {label}
+      {!busy && <ArrowRight aria-hidden="true" className="rtl:rotate-180" size={17} />}
+    </button>
+  );
+}
+
+function FocusedHeading({ children }: { children: ReactNode }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+  return (
+    <h1
+      className={`${headingClassName} focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#08685e]`}
+      ref={heading}
+      tabIndex={-1}
+    >
+      {children}
+    </h1>
+  );
+}
+
+/** Keeps an LTR address readable inside Arabic text. */
+function isolate(text: string) {
+  return `\u2068${text}\u2069`;
+}
+
+function readCode(formData: FormData) {
+  return String(formData.get("code") ?? "").trim().toUpperCase();
+}
+
+/**
+ * Second step of password sign-up, and of sign-in to a password account whose
+ * email was never confirmed: the server emailed a code instead of a session.
+ */
+function EmailConfirmationForm({
+  email,
+  onBack,
+  onResend,
+}: {
+  email: string;
+  onBack: () => void;
+  onResend: () => Promise<void>;
+}) {
+  const t = useTranslations("auth");
+  const { signIn } = useAuthActions();
+  const id = useId();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const code = readCode(new FormData(event.currentTarget));
+    try {
+      const result = await signIn("password", { email, code, flow: "email-verification" });
+      // The loading state stays active until Convex resolves the destination.
+      if (!result.signingIn) throw new Error("Code not accepted.");
+    } catch {
+      setError(t("codeError"));
+      setBusy(false);
+    }
+  }
+
+  async function resend() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onResend();
+      setNotice(t("codeResent"));
+    } catch (failure) {
+      setError(t(getConvexErrorCode(failure) === "EMAIL_RATE_LIMITED" ? "rateLimited" : "codeError"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-8">
+      <div className="grid gap-3">
+        <FocusedHeading>{t("verifyHeading")}</FocusedHeading>
+        <p className="max-w-[39ch] text-[0.975rem] leading-7 text-[#516763]">
+          {t("verifyLead", { email: isolate(email) })}
+        </p>
+      </div>
+      <form aria-busy={busy || undefined} onSubmit={submit}>
+        <fieldset className="m-0 grid min-w-0 gap-5 border-0 p-0" disabled={busy}>
+          <CodeField id={`${id}-code`} label={t("confirmationCode")} />
+          <AuthError message={error} />
+          {notice && <p className="text-sm text-[#38524f]" role="status">{notice}</p>}
+          <SubmitButton busy={busy} label={t(busy ? "submitting" : "confirm")} />
+        </fieldset>
+      </form>
+      <div className="-mt-1 flex flex-wrap items-center gap-x-5 border-t border-[#d5ded6] pt-4">
+        <button className={linkButtonClassName} disabled={busy} onClick={() => void resend()} type="button">
+          {t("resendCode")}
+        </button>
+        <button className={linkButtonClassName} disabled={busy} onClick={onBack} type="button">
+          {t("useDifferentEmail")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Forgotten password: email a reset code, then set a new password with it. */
+function PasswordResetForm({ onBack }: { onBack: () => void }) {
+  const t = useTranslations("auth");
+  const { signIn } = useAuthActions();
+  const id = useId();
+  const [email, setEmail] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function requestCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const address = String(new FormData(event.currentTarget).get("email") ?? "").trim().toLowerCase();
+    try {
+      await signIn("password", { email: address, flow: "reset" });
+    } catch (failure) {
+      const code = getConvexErrorCode(failure);
+      if (code === "EMAIL_RATE_LIMITED" || code === "EMAIL_UNAVAILABLE") {
+        setError(t(code === "EMAIL_RATE_LIMITED" ? "rateLimited" : "unavailable"));
+        setBusy(false);
+        return;
+      }
+      // Any other failure (such as no password account for this address) is
+      // not disclosed: the next step reads "if an account exists".
+    }
+    setEmail(address);
+    setBusy(false);
+  }
+
+  async function resetPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || email === null) return;
+    setBusy(true);
+    setError(null);
+    const formData = new FormData(event.currentTarget);
+    try {
+      const result = await signIn("password", {
+        email,
+        code: readCode(formData),
+        newPassword: String(formData.get("newPassword") ?? ""),
+        flow: "reset-verification",
+      });
+      if (!result.signingIn) throw new Error("Reset not accepted.");
+    } catch {
+      setError(t("resetError"));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-8">
+      <div className="grid gap-3">
+        <FocusedHeading>{t("resetHeading")}</FocusedHeading>
+        <p className="max-w-[39ch] text-[0.975rem] leading-7 text-[#516763]">
+          {email === null
+            ? t("resetLead")
+            : t("resetCodeLead", { email: isolate(email) })}
+        </p>
+      </div>
+      {email === null ? (
+        <form aria-busy={busy || undefined} key="request" onSubmit={requestCode}>
+          <fieldset className="m-0 grid min-w-0 gap-5 border-0 p-0" disabled={busy}>
+            <AuthField id={`${id}-email`} label={t("email")}>
+              <input
+                autoCapitalize="none"
+                autoComplete="username"
+                className={fieldClassName}
+                dir="ltr"
+                id={`${id}-email`}
+                maxLength={254}
+                name="email"
+                placeholder={t("emailPlaceholder")}
+                required
+                spellCheck={false}
+                type="email"
+              />
+            </AuthField>
+            <AuthError message={error} />
+            <SubmitButton busy={busy} label={t(busy ? "submitting" : "sendResetCode")} />
+          </fieldset>
+        </form>
+      ) : (
+        <form aria-busy={busy || undefined} key="reset" onSubmit={resetPassword}>
+          <fieldset className="m-0 grid min-w-0 gap-5 border-0 p-0" disabled={busy}>
+            <CodeField id={`${id}-code`} label={t("resetCode")} />
+            <AuthField id={`${id}-new-password`} label={t("newPassword")}>
+              <input
+                aria-describedby={`${id}-new-password-hint`}
+                autoComplete="new-password"
+                className={fieldClassName}
+                id={`${id}-new-password`}
+                maxLength={128}
+                minLength={12}
+                name="newPassword"
+                required
+                type="password"
+              />
+              <p className="text-sm leading-5 text-[#516763]" id={`${id}-new-password-hint`}>{t("passwordHint")}</p>
+            </AuthField>
+            <AuthError message={error} />
+            <SubmitButton busy={busy} label={t(busy ? "submitting" : "changePassword")} />
+          </fieldset>
+        </form>
+      )}
+      <div className="-mt-1 border-t border-[#d5ded6] pt-4">
+        <button className={linkButtonClassName} disabled={busy} onClick={onBack} type="button">
+          {t("backToSignIn")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function AuthLoadingState({ label }: { label: string }) {
   return (
     <output className="flex min-h-[24rem] items-center justify-center gap-3 text-sm font-semibold text-[#38524f]">
@@ -107,12 +377,14 @@ function PasswordAuthForm({
   error,
   submitting,
   onFlowChange,
+  onForgotPassword,
   onSubmit,
 }: {
   flow: AuthFlow;
   error: string | null;
   submitting: boolean;
   onFlowChange: (flow: AuthFlow) => void;
+  onForgotPassword: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }) {
   const t = useTranslations("auth");
@@ -168,6 +440,16 @@ function PasswordAuthForm({
           </AuthField>
 
           <PasswordField key={flow} id={passwordId} flow={flow} />
+
+          {isSignIn && (
+            <button
+              className={cn(linkButtonClassName, "-mt-2 justify-self-start")}
+              onClick={onForgotPassword}
+              type="button"
+            >
+              {t("forgotPassword")}
+            </button>
+          )}
 
           {error ? (
             <p
@@ -233,6 +515,9 @@ function ConfiguredAuthPanel() {
   const [error, setError] = useState<string | null>(null);
   const [useEmailCode, setUseEmailCode] = useState(searchParams.get("mode") === "email");
   const [submitting, setSubmitting] = useState(false);
+  const [view, setView] = useState<"credentials" | "confirm-email" | "reset-password">("credentials");
+  const [pendingEmail, setPendingEmail] = useState("");
+  const pendingCredentials = useRef<FormData | null>(null);
   const authRouteIntent = resolveAuthRouteIntent({
     requestedReturnTo,
     isSigningOut,
@@ -272,11 +557,33 @@ function ConfiguredAuthPanel() {
 
     try {
       // The loading state stays active until Convex resolves the signed-in destination.
-      await signIn("password", formData);
-    } catch {
-      setError(t(flow === "signIn" ? "authError" : "registrationError"));
+      const result = await signIn("password", formData);
+      if (!result.signingIn) {
+        // The server emailed a confirmation code instead of a session.
+        pendingCredentials.current = formData;
+        setPendingEmail(String(formData.get("email") ?? "").trim().toLowerCase());
+        setView("confirm-email");
+        setSubmitting(false);
+      }
+    } catch (failure) {
+      const code = getConvexErrorCode(failure);
+      setError(t(
+        code === "EMAIL_UNAVAILABLE" ? "emailUnavailable"
+          : code === "EMAIL_RATE_LIMITED" ? "rateLimited"
+            : flow === "signIn" ? "authError" : "registrationError",
+      ));
       setSubmitting(false);
     }
+  }
+
+  async function resendConfirmation() {
+    if (pendingCredentials.current) await signIn("password", pendingCredentials.current);
+  }
+
+  function backToCredentials() {
+    pendingCredentials.current = null;
+    setError(null);
+    setView("credentials");
   }
 
   function changeFlow(nextFlow: AuthFlow) {
@@ -301,16 +608,24 @@ function ConfiguredAuthPanel() {
   if (!isAuthenticated) {
     return (
       <div className="grid gap-5">
-        {useEmailCode && emailCodeAvailable ? <EmailCodeForm /> : (
+        {view === "confirm-email" ? (
+          <EmailConfirmationForm email={pendingEmail} onBack={backToCredentials} onResend={resendConfirmation} />
+        ) : view === "reset-password" ? (
+          <PasswordResetForm onBack={backToCredentials} />
+        ) : useEmailCode && emailCodeAvailable ? <EmailCodeForm /> : (
           <PasswordAuthForm
             error={error}
             flow={flow}
             onFlowChange={changeFlow}
+            onForgotPassword={() => {
+              setError(null);
+              setView("reset-password");
+            }}
             onSubmit={handleAuth}
             submitting={submitting}
           />
         )}
-        {emailCodeAvailable && (
+        {emailCodeAvailable && view === "credentials" && (
           <button
             className="justify-self-center text-sm font-bold text-[#09645f] underline-offset-4 hover:underline disabled:opacity-60"
             disabled={submitting}

@@ -30,6 +30,7 @@ import type { DataModel } from "./dataModel.js";
 type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
+  readonly EMAIL_DEV_OUTBOX: string | undefined;
   readonly EXPECTED_INITIAL_OWNER_AUTH_SUBJECT: string | undefined;
   readonly QA_DEV_MUTATIONS_ENABLED: string | undefined;
   readonly RESEND_API_KEY: string | undefined;

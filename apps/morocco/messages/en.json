@@ -436,7 +436,27 @@
     "creatingAccount": "Creating your account…",
     "preparingWorkspace": "Preparing your workspace…",
     "signingOut": "Signing out…",
-    "checkingAccess": "Checking your access…"
+    "checkingAccess": "Checking your access…",
+    "verifyHeading": "Confirm your email",
+    "verifyLead": "We sent a 10-character code to {email}. Enter it to confirm this address and continue.",
+    "confirmationCode": "Confirmation code",
+    "confirm": "Confirm",
+    "resendCode": "Send a new code",
+    "codeResent": "A new code is on its way.",
+    "codeError": "This code is invalid or has expired. Check it or request a new one.",
+    "useDifferentEmail": "Use a different email",
+    "forgotPassword": "Forgot your password?",
+    "resetHeading": "Reset your password",
+    "resetLead": "Enter your account email. If a password account exists for this address, we will email you a code.",
+    "sendResetCode": "Send reset code",
+    "resetCodeLead": "If a password account exists for {email}, we sent it a code. Enter the code and choose a new password.",
+    "resetCode": "Reset code",
+    "newPassword": "New password",
+    "changePassword": "Change password",
+    "resetError": "We couldn’t change your password. Check the code, use at least 12 characters, or request a new code.",
+    "backToSignIn": "Back to sign in",
+    "emailUnavailable": "Email confirmation is temporarily unavailable, so accounts can’t be created right now. Please try again later.",
+    "rateLimited": "Please wait a moment before requesting another email."
   },
   "workspace": {
     "loading": "Opening Your Workspace…",
@@ -803,7 +823,9 @@
       "errors": {
         "forbidden": "You do not have permission to publish professionals.",
         "archived": "Archived professionals cannot be published.",
-        "generic": "Publication failed. Refresh the queue and try again."
+        "generic": "Publication failed. Refresh the queue and try again.",
+        "changed": "This listing changed since the queue was opened. Review it again and retry.",
+        "reason": "Enter a reason of up to 1,000 characters."
       },
       "intro": "Review professional listings and publish those ready for the public directory.",
       "viewsLabel": "Professional listings view",
@@ -815,7 +837,12 @@
       "loaded": "{count, plural, one {# listing loaded} other {# listings loaded}}",
       "updated": "Updated {date}",
       "listingDetails": "Listing details",
-      "viewPublicProfile": "View public profile"
+      "viewPublicProfile": "View public profile",
+      "requestChanges": "Request changes",
+      "requestChangesTitle": "Request changes?",
+      "requestChangesDescription": "“{name}” returns to draft. The reason is shown to the provider.",
+      "requestChangesReason": "Changes needed",
+      "changesRequestedNotice": "“{name}” is back in draft with your change request."
     }
   },
   "publicDirectory": {
@@ -1599,7 +1626,7 @@
       "legalNotice": "Legal Notice",
       "privacy": "Privacy Policy",
       "terms": "Terms of Use",
-      "cookies": "Cookie Settings"
+      "cookies": "Cookie Policy"
     },
     "groups": {
       "professionals": {
@@ -1760,7 +1787,29 @@
       "description": "Search results on Annuaire Santé Morocco.",
       "breadcrumb": "Search"
     },
-    "homeCrumb": "Home"
+    "homeCrumb": "Home",
+    "legal": {
+      "legalNotice": {
+        "title": "Legal Notice | Annuaire Santé",
+        "description": "Publisher, hosting and legal information for the Annuaire Santé Maroc website.",
+        "breadcrumb": "Legal notice"
+      },
+      "privacyNotice": {
+        "title": "Privacy Notice | Annuaire Santé",
+        "description": "Personal data processed by Annuaire Santé Maroc, purposes, recipients and how to exercise your rights under Law 09-08.",
+        "breadcrumb": "Privacy notice"
+      },
+      "termsOfUse": {
+        "title": "Terms of Use | Annuaire Santé",
+        "description": "Rules for using the directory, accounts, provider listings and contact requests.",
+        "breadcrumb": "Terms of use"
+      },
+      "cookiePolicy": {
+        "title": "Cookie Policy | Annuaire Santé",
+        "description": "Cookies and local storage used by the Annuaire Santé Maroc website.",
+        "breadcrumb": "Cookie policy"
+      }
+    }
   },
   "claims": {
     "title": "My claims",
@@ -2394,14 +2443,31 @@
       "saved": "Membership updated.",
       "changed": "This membership changed. Review the current role and status, then try again.",
       "unavailable": "This membership or its account is unavailable.",
-      "lastOwner": "The Company must have at least one active Owner.",
+      "lastOwner": "This team must keep at least one active Owner. Make another member an Owner first.",
       "saveError": "We couldn’t save the membership changes. Try again.",
       "emptyTitle": "No team members found.",
       "loading": "Loading team…",
       "accessDeniedTitle": "Team access unavailable",
       "accessDeniedDescription": "Only active Company owners and managers can view this team.",
       "errorTitle": "The team could not be loaded.",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "email": "Email",
+      "remove": "Remove",
+      "removeMember": "Remove {name} from the team",
+      "removeTitle": "Remove {name}?",
+      "removeDescription": "{name} will immediately lose access to this listing and its leads. Leads assigned to them stay inactive until you reassign them. You can invite them again later.",
+      "removeConfirm": "Remove member",
+      "removing": "Removing…",
+      "leave": "Leave team",
+      "leaveListing": "Leave the {listing} team",
+      "leaveTitle": "Leave {listing}?",
+      "leaveDescription": "You will immediately lose access to {listing} and its leads. An Owner will have to invite you again to restore access.",
+      "leaveConfirm": "Leave",
+      "leaving": "Leaving…",
+      "cancel": "Cancel",
+      "membershipActionError": "We couldn’t update this membership. Try again.",
+      "myMemberships": "Your teams",
+      "myMembershipsDescription": "Listings you help manage. You can leave a team at any time, unless you are its last Owner."
     },
     "listingOverview": {
       "leadActivity": "Lead activity",
@@ -2618,7 +2684,51 @@
       "affiliationExists": "This relationship already exists. Use its available action instead.",
       "affiliationUnclaimed": "This listing currently has no account able to respond.",
       "affiliationUnavailable": "This profile cannot receive affiliation requests.",
-      "adminAccount": "An administrative account cannot manage a Professional or Company."
+      "adminAccount": "An administrative account cannot manage a Professional or Company.",
+      "ownerRequired": "Only the listing owner can do this.",
+      "listingNotDeletable": "Only a draft that was never published can be deleted. Archive this listing instead.",
+      "listingStatusChanged": "The listing status changed in the meantime. Refresh the page and try again."
+    },
+    "professionalTeam": {
+      "description": "View the people who manage this listing. Owners can invite a manager, such as a secretary, and remove members.",
+      "accessDeniedDescription": "Only active Owners and managers of this listing can view its team."
+    },
+    "listingControl": {
+      "title": "Manage listing",
+      "help": "Only the owner can take the listing off the directory, archive it, or delete a draft created by mistake.",
+      "cancel": "Cancel",
+      "unpublish": {
+        "trigger": "Unpublish",
+        "title": "Unpublish this listing?",
+        "description": "“{name}” leaves the public directory and returns to draft. You can send it for review again later.",
+        "confirm": "Unpublish",
+        "done": "The listing is back in draft."
+      },
+      "archive": {
+        "trigger": "Archive listing",
+        "title": "Archive this listing?",
+        "description": "“{name}” is removed from the directory for good. An archived listing can no longer be edited or published again.",
+        "confirm": "Archive for good",
+        "done": "The listing is archived."
+      },
+      "delete": {
+        "trigger": "Delete draft",
+        "title": "Delete this draft?",
+        "description": "“{name}” and everything in it (activities, addresses, contacts, verification requests) will be deleted. This cannot be undone.",
+        "confirm": "Delete for good"
+      },
+      "notice": {
+        "changes_requested": "Annuaire Santé requested changes before publication",
+        "unpublished": "Annuaire Santé unpublished your listing",
+        "suspended": "Annuaire Santé suspended your listing",
+        "archived": "Annuaire Santé archived your listing",
+        "published": "Your listing is published",
+        "reasonLabel": "Reason:"
+      },
+      "renameWarning": "This listing is verified. Changing the public name removes the verification: the “Verified” badge disappears and a new verification request will be needed.",
+      "renameAcknowledge": "I understand, change the name anyway",
+      "primaryProfessionWarning": "Changing the primary profession lowers verification to “Identity verified”: the “Verified” badge disappears.",
+      "primaryCategoryWarning": "Changing the primary category lowers verification to “Identity verified”: the “Verified” badge disappears."
     }
   },
   "leadForm": {
@@ -3282,35 +3392,40 @@
         "republish": "Republish",
         "unpublish": "Unpublish",
         "suspend": "Suspend",
-        "archive": "Archive"
+        "archive": "Archive",
+        "requestChanges": "Request changes"
       },
       "titles": {
         "publish": "Publish this listing?",
         "republish": "Republish this listing?",
         "unpublish": "Unpublish this listing?",
         "suspend": "Suspend this listing?",
-        "archive": "Archive this listing?"
+        "archive": "Archive this listing?",
+        "requestChanges": "Request changes?"
       },
       "descriptions": {
         "publish": "“{name}” will appear in the public directory, search and sitemap. Verification Status does not change.",
         "republish": "“{name}” will be visible to the public again. Explain why the suspension is lifted.",
         "unpublish": "“{name}” returns to draft and is removed from public pages, search and the sitemap.",
         "suspend": "“{name}” is removed from public pages, search and the sitemap until it is republished.",
-        "archive": "“{name}” is removed from public pages for good and can no longer be edited or published."
+        "archive": "“{name}” is removed from public pages for good and can no longer be edited or published.",
+        "requestChanges": "“{name}” returns to draft. The reason is shown to the provider so they can fix the listing and resubmit it."
       },
       "done": {
         "publish": "“{name}” is published.",
         "republish": "“{name}” is published again.",
         "unpublish": "“{name}” is back in draft.",
         "suspend": "“{name}” is suspended.",
-        "archive": "“{name}” is archived."
+        "archive": "“{name}” is archived.",
+        "requestChanges": "“{name}” is back in draft with your change request."
       },
       "errors": {
         "forbidden": "You do not have permission to change this listing’s status.",
         "reason": "Enter a reason of up to 1,000 characters.",
         "archived": "Archived listings cannot change status.",
         "transition": "This listing’s status changed in the meantime. Refresh the page and try again.",
-        "generic": "The status could not be changed. Try again."
+        "generic": "The status could not be changed. Try again.",
+        "changed": "The listing changed since this page was opened. Refresh it to review the content before publishing."
       }
     },
     "members": {
@@ -3390,7 +3505,8 @@
         "published": "Published",
         "unpublished": "Unpublished",
         "suspended": "Suspended",
-        "archived": "Archived"
+        "archived": "Archived",
+        "changes_requested": "Changes requested"
       }
     }
   },
@@ -3704,7 +3820,8 @@
     "title": "Account suspended",
     "description": "Your Annuaire Santé Maroc account has been suspended by the administration team. You cannot use your account space or manage your listings while the suspension is in place.",
     "help": "If you think this is a mistake, contact the Annuaire Santé Maroc team. Your public listings stay visible.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "contact": "Write to us at this address:"
   },
   "adminAccounts": {
     "title": "Accounts",
@@ -3807,5 +3924,234 @@
         "actions": "Actions"
       }
     }
+  },
+  "legal": {
+    "placeholder": "To be completed",
+    "placeholderHint": "Information the publisher must provide before going live.",
+    "tocLabel": "On this page",
+    "relatedLabel": "Other legal information",
+    "facts": {
+      "listLabel": "Publisher information",
+      "pending": "This information will be published soon.",
+      "publisherName": "Publisher",
+      "legalForm": "Legal form",
+      "registeredAddress": "Registered office",
+      "commercialRegisterNumber": "Trade register (RC)",
+      "ice": "Common company identifier (ICE)",
+      "publicationDirector": "Publication director",
+      "contactEmail": "Contact",
+      "dataRightsEmail": "Personal data contact",
+      "hostingProvider": "Hosting provider",
+      "cndpFiling": "National commission for the protection of personal data (CNDP)",
+      "cndpDeclaration": "Declaration no. {reference}",
+      "cndpAuthorization": "Authorization no. {reference}"
+    },
+    "dataRights": {
+      "label": "Address for requests about your personal data",
+      "fallback": "If a directory listing concerns you, use the “Request a correction or removal” link on that listing."
+    },
+    "pages": {
+      "legalNotice": {
+        "eyebrow": "Legal information",
+        "title": "Legal notice",
+        "intro": "Information about the publisher and hosting of the Annuaire Santé Maroc website.",
+        "sections": {
+          "publisher": {
+            "title": "Publisher",
+            "p1": "The Annuaire Santé Maroc website is published by:"
+          },
+          "hosting": {
+            "title": "Hosting",
+            "p1": "The website, its database and its emails run on technical hosting and email delivery providers."
+          },
+          "purpose": {
+            "title": "Purpose of the website",
+            "p1": "Annuaire Santé Maroc is an online directory of healthcare professionals and healthcare companies in Morocco, including medical equipment, home care and other providers. Visitors can browse listings and send a contact request to a provider.",
+            "p2": "The website does not provide diagnosis or medical advice and does not replace emergency services. In an emergency, contact emergency services immediately."
+          },
+          "content": {
+            "title": "Listing content",
+            "p1": "Listing information comes from the providers themselves, from public sources or from the Annuaire Santé Maroc team. We moderate it but cannot guarantee that it is always accurate or up to date. Each provider is responsible for the information published on its listing.",
+            "p2": "If information is inaccurate or concerns you, use the “Request a correction or removal” link on each listing."
+          },
+          "intellectualProperty": {
+            "title": "Intellectual property",
+            "p1": "The structure of the website, its text and its graphic elements are protected. Reproducing or extracting them, in whole or in part, without prior permission is not allowed."
+          }
+        }
+      },
+      "privacyNotice": {
+        "eyebrow": "Personal data",
+        "title": "Privacy notice",
+        "intro": "This page explains which personal data Annuaire Santé Maroc processes, why, who it is shared with and how to exercise your rights.",
+        "sections": {
+          "controller": {
+            "title": "Data controller",
+            "p1": "The controller of the personal data collected on this website is the publisher of Annuaire Santé Maroc:"
+          },
+          "law": {
+            "title": "Legal framework",
+            "p1": "The processing described on this page is subject to Moroccan Law No. 09-08 on the protection of individuals with regard to the processing of personal data."
+          },
+          "data": {
+            "title": "Data we process",
+            "items": {
+              "account": "Account: email address, display name, preferred language and password, stored only as an encrypted hash. Confirmation codes are sent by email.",
+              "listings": "Provider listings: professional information published in the directory, such as name, specialties, services, practice or facility address, professional contact details and description.",
+              "leads": "Contact requests: name, email address or phone number, message and context of the request a visitor sends to a provider.",
+              "claims": "Claims and verification: information and documents submitted to prove that a listing is yours or to have your activity verified.",
+              "requests": "Correction or removal requests: name, email address, relationship to the listing, message and any supporting document.",
+              "technical": "Technical data: session information and technical logs needed to run and secure the website."
+            }
+          },
+          "purposes": {
+            "title": "Why we use it",
+            "items": {
+              "directory": "Publishing and maintaining the directory.",
+              "accounts": "Managing your account and your access to the provider workspace.",
+              "leads": "Passing each contact request only to the provider concerned.",
+              "review": "Reviewing listing claims and verification requests.",
+              "requests": "Handling correction, removal and objection requests.",
+              "security": "Protecting the service from abuse, for example by limiting repeated submissions and detecting unwanted requests."
+            }
+          },
+          "recipients": {
+            "title": "Who can access it",
+            "p1": "A contact request is passed only to the provider concerned and the members of its workspace. The Annuaire Santé Maroc administration team may access it for moderation and abuse prevention.",
+            "p2": "We use technical hosting, database and email delivery providers that process data on our behalf. Some of these providers may be established, or store data, outside Morocco."
+          },
+          "retention": {
+            "title": "How long we keep it",
+            "p1": "We keep data for as long as the purposes above require: account data while the account exists, published listings while they appear in the directory, and contact requests while the provider keeps them in its workspace."
+          },
+          "rights": {
+            "title": "Your rights",
+            "p1": "Under Law No. 09-08, you can ask to access and rectify your data and, on legitimate grounds, object to its processing.",
+            "p2": "If a directory listing concerns you, use the “Request a correction or removal” link on that listing.",
+            "p3": "For any other request, including deleting your account, write to us and include the email address of your account:",
+            "p4": "You can also file a complaint with the National commission for the protection of personal data (CNDP)."
+          },
+          "accountDeletion": {
+            "title": "Deleting your account",
+            "p1": "On request, we delete your account, your access, the draft listings that only you manage, and the contact requests you sent or received on those drafts.",
+            "p2": "Published listings are part of the directory: they are not deleted with your account, but your access to them is removed. You can separately request the correction or removal of a published listing."
+          },
+          "cookies": {
+            "title": "Cookies",
+            "p1": "The cookies used by the website are described in our cookie policy."
+          }
+        }
+      },
+      "termsOfUse": {
+        "eyebrow": "Legal information",
+        "title": "Terms of use",
+        "intro": "These terms apply to any use of the Annuaire Santé Maroc website, with or without an account.",
+        "sections": {
+          "service": {
+            "title": "The service",
+            "p1": "Annuaire Santé Maroc lets you search for healthcare professionals and healthcare companies, view their listings and send them contact requests.",
+            "p2": "The website does not provide care, diagnosis or medical advice, and is not involved in the relationship between a visitor and a provider."
+          },
+          "accounts": {
+            "title": "Account",
+            "p1": "An account is created with a confirmed email address. You are responsible for keeping your password confidential and for access to your mailbox.",
+            "p2": "The administration team may suspend an account that is used against these terms."
+          },
+          "providers": {
+            "title": "Providers",
+            "p1": "A provider can claim its listing and manage its information. It agrees to publish accurate information and to hold the necessary rights to what it publishes.",
+            "p2": "Verification means reviewing the documents submitted. It is not a guarantee of the quality of a provider’s services."
+          },
+          "leads": {
+            "title": "Contact requests",
+            "p1": "The information in a contact request is passed to the provider you choose. Only include what your request needs and avoid sharing detailed medical information.",
+            "p2": "Providers use a contact request only to answer it, not for unsolicited marketing."
+          },
+          "conduct": {
+            "title": "Acceptable use",
+            "items": {
+              "accuracy": "Do not publish false or misleading information.",
+              "spam": "Do not send bulk, automated or unwanted requests.",
+              "scraping": "Do not extract directory content by automated means.",
+              "security": "Do not try to get around the website’s security measures."
+            }
+          },
+          "liability": {
+            "title": "Liability",
+            "p1": "Listing information is provided for guidance. We take care over its accuracy but cannot guarantee it. Each provider is solely responsible for the services it offers."
+          },
+          "changes": {
+            "title": "Changes to these terms",
+            "p1": "These terms may be updated. The version published on this page is the one that applies."
+          }
+        }
+      },
+      "cookiePolicy": {
+        "eyebrow": "Legal information",
+        "title": "Cookie policy",
+        "intro": "This page describes the cookies and local storage used by Annuaire Santé Maroc.",
+        "sections": {
+          "what": {
+            "title": "What is a cookie?",
+            "p1": "A cookie is a small file your browser saves when you visit a website. Local storage is a similar mechanism that keeps information in your browser."
+          },
+          "used": {
+            "title": "What we use",
+            "items": {
+              "session": "Session and authentication cookies: they keep you signed in to your workspace and secure the connection. They are set when you sign in.",
+              "preferences": "Display preferences: some choices, such as the list or map view of the directory, may be remembered in your browser’s local storage."
+            }
+          },
+          "notUsed": {
+            "title": "What we do not use",
+            "p1": "The website does not use advertising cookies or third-party audience measurement tools. If that changes, this page will be updated before they are introduced."
+          },
+          "control": {
+            "title": "Your choices",
+            "p1": "You can delete or block cookies and local storage in your browser settings. Without session cookies, you will not be able to sign in to your workspace."
+          }
+        }
+      }
+    }
+  },
+  "claimFlow": {
+    "profileCtaTitle": "Is this your listing?",
+    "profileCtaProfessional": "No account manages this listing yet. If you are this professional, request to manage it so you can keep it up to date.",
+    "profileCtaCompany": "No account manages this listing yet. If you represent this company, request to manage it so you can keep it up to date.",
+    "profileCta": "Claim this listing",
+    "existsTitle": "This listing already exists",
+    "existsClaimable": "“{name}” is already published in the directory. If it is your activity, claim it instead of creating a duplicate.",
+    "claimThis": "Claim “{name}”",
+    "existsManaged": "“{name}” is already published and managed by another account.",
+    "existsManagedByYou": "You already manage “{name}”.",
+    "openListing": "Open the listing",
+    "draftExists": "A listing with this name or URL already exists but is not published. Unpublished listings (drafts, imported listings) cannot be claimed: choose another URL, or contact the team if this listing is yours.",
+    "managedContactHelp": "Think this listing belongs to you? Contact the directory team.",
+    "contactTeam": "Contact the team",
+    "contactSubject": "Listing already managed: {slug}",
+    "slugChecking": "Checking availability…",
+    "slugAvailable": "URL available.",
+    "slugTaken": "This URL is already in use.",
+    "useSuggestion": "Use {slug}",
+    "slugFormatHint": "Lowercase letters without accents (a-z), digits and hyphens. Spaces and capitals are converted automatically.",
+    "slugFromArabic": "URL suggested from the Arabic name: check the spelling before creating.",
+    "disabledNeedName": "Enter a public name to continue.",
+    "disabledNeedSlug": "Enter a URL using Latin letters (a-z), digits and hyphens to enable Create.",
+    "disabledSlugTaken": "Choose an available URL to enable Create.",
+    "notFoundCreatePrompt": "Is your activity not in the directory yet?",
+    "createListing": "Create a listing",
+    "draftsNotClaimable": "Only published listings can be claimed. A draft or imported listing does not appear here until it has been published."
+  },
+  "professionalInvitation": {
+    "invite": "Invite a manager",
+    "inviteTitle": "Invite a manager",
+    "managerAccess": "A manager, such as a secretary, can edit the listing and manage its leads. Only Owners can invite or remove members.",
+    "alreadyMember": "This email address already manages this listing.",
+    "teamLimit": "This listing has reached its team or invitation limit.",
+    "adminAccount": "You are signed in with an administrative account, which cannot manage a listing. Sign in with another account.",
+    "unavailable": "This invitation is unavailable. Check that you signed in with the invited email address or ask the listing Owner for a new link.",
+    "acceptTitle": "Listing invitation",
+    "invitedAs": "{professional} invited you to help manage their listing as {role}.",
+    "joined": "You now help manage this listing."
   }
 }
