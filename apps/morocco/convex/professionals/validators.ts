@@ -1,9 +1,6 @@
 import { v } from "convex/values";
 
-import {
-  consultationFeeValidator,
-  openingHoursValidator,
-} from "../providers/practicalValidators";
+import { consultationFeeValidator } from "../providers/practicalValidators";
 import {
   providerContactTypeValidator,
   providerRelationshipStatusValidator,
@@ -12,6 +9,8 @@ import {
   type ProviderRelationshipStatus,
   type ProviderServiceAreaScopeLevel,
 } from "../providers/validators";
+import { storedProfileImageValidator } from "../listingMedia/validators";
+import { storedOpeningHoursValidator } from "../openingHours/validators";
 
 export const professionalProfileStatusValidator = v.union(
   v.literal("draft"),
@@ -51,14 +50,16 @@ export const professionalFieldsValidator = v.object({
   bioFr: v.optional(v.string()),
   bioAr: v.optional(v.string()),
   bioEn: v.optional(v.string()),
-  photoStorageId: v.optional(v.id("_storage")),
-  openingHours: v.optional(openingHoursValidator),
   consultationFee: v.optional(consultationFeeValidator),
   inpe: v.optional(v.string()),
   ordreNumber: v.optional(v.string()),
   profileStatus: professionalProfileStatusValidator,
   verificationStatus: professionalVerificationStatusValidator,
   publishedAt: v.optional(v.number()),
+  /** Professional photo. Not an identity field: changing it keeps the Verification Status. */
+  profileImage: v.optional(storedProfileImageValidator),
+  /** Default opening hours, used for locations without their own hours. */
+  openingHours: v.optional(storedOpeningHoursValidator),
   updatedAt: v.number(),
 });
 
@@ -116,6 +117,8 @@ export const professionalLocationFieldsValidator = v.object({
   professionalId: v.id("professionals"),
   locationId: v.id("locations"),
   isPrimary: v.boolean(),
+  /** Hours of this practice location; when absent the Professional's default hours apply. */
+  openingHours: v.optional(storedOpeningHoursValidator),
   status: professionalRelationshipStatusValidator,
   updatedAt: v.number(),
 });

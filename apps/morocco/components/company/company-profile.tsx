@@ -24,6 +24,7 @@ import { ListingRequestLink } from "@/components/listing-requests/listing-reques
 import { ClaimListingCta } from "@/components/public-profile/claim-listing-cta";
 import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
 import { OpeningHoursCard } from "@/components/public-profile/opening-hours-card";
+import { openingHoursPlaces } from "@/components/public-profile/opening-hours-places";
 import {
   DirectionsLink,
   formatAddress,
@@ -39,8 +40,6 @@ import {
 import { ProviderMonogram } from "@/components/public-profile/provider-monogram";
 import { PublicContactList } from "@/components/public-profile/public-contact-list";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
-import { countryConfig } from "@/config/country";
-import { WEEKDAYS } from "@/convex/providers/practicalValidators";
 import type { PublicCompanyProfile as PublicCompanyProfileModel } from "@/convex/publicDirectory/validators";
 import { Link } from "@/i18n/navigation";
 import { pathnames } from "@/routing/pathnames";
@@ -148,7 +147,7 @@ export async function CompanyProfile({
         }
         kicker={categories.map((category) => category.name).join(" · ") || null}
         meta={meta}
-        imageUrl={company.imageUrl}
+        image={company.profileImage}
         name={company.displayName}
         shape="organization"
         slug={company.slug}
@@ -512,18 +511,10 @@ export async function CompanyProfile({
             id="company-contact-details"
           />
           <OpeningHoursCard
-            copy={{
-              title: practical("openingHours"),
-              closed: practical("closed"),
-              notProvided: t("notProvided"),
-              openNow: practical("openNow"),
-              closedNow: practical("closedNow"),
-              dayNames: Object.fromEntries(
-                WEEKDAYS.map((day) => [day, practical(`days.${day}`)]),
-              ) as Record<(typeof WEEKDAYS)[number], string>,
-            }}
-            hours={company.openingHours}
-            timeZone={countryConfig.timeZone}
+            headingId="company-opening-hours"
+            notProvided={t("notProvided")}
+            places={openingHoursPlaces(company.branches.map((branch) => ({ label: branch.branchLabel, location: branch.location })), company.openingHours)}
+            title={practical("openingHours")}
           />
         </aside>
       </div>

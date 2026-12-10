@@ -1,2 +1,2 @@
-slug,display_name,category,city,phone,whatsapp,email,website,headline_fr,description_fr
-sample-medica-equipement,Medica Équipement,materiel-medical,casablanca,0522654321,,ventes@example.ma,https://example.ma,Matériel médical à Casablanca,"Vente et location de lits médicalisés, fauteuils roulants et matériel de rééducation."
+slug,display_name,category,city,phone,whatsapp,email,website,headline_fr,description_fr,opening_hours
+sample-medica-equipement,Medica Équipement,materiel-medical,casablanca,0522654321,,ventes@example.ma,https://example.ma,Matériel médical à Casablanca,"Vente et location de lits médicalisés, fauteuils roulants et matériel de rééducation.",mon-sat 09:00-19:00

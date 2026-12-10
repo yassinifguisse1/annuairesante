@@ -87,6 +87,14 @@ const PROVIDER_ERROR_MESSAGE_KEYS = {
   INVALID_COMPANY_STATUS_TRANSITION: "errors.listingStatusChanged",
   ARCHIVED_PROFESSIONAL_IMMUTABLE: "errors.listingStatusChanged",
   ARCHIVED_COMPANY_IMMUTABLE: "errors.listingStatusChanged",
+  LISTING_ARCHIVED: "errors.listingStatusChanged",
+  PROFILE_IMAGE_INVALID_TYPE: "errors.imageType",
+  PROFILE_IMAGE_TOO_LARGE: "errors.imageTooLarge",
+  PROFILE_IMAGE_INVALID_DIMENSIONS: "errors.imageDimensions",
+  PROFILE_IMAGE_RATE_LIMITED: "errors.imageRateLimited",
+  PROFILE_IMAGE_UPLOAD_NOT_FOUND: "errors.imageUploadFailed",
+  OPENING_HOURS_INVALID: "errors.openingHoursInvalid",
+  OPENING_HOURS_PLACE_NOT_FOUND: "errors.unavailableItem",
 } as const;
 
 export type ProviderErrorMessageKey =

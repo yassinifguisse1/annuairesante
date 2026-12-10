@@ -13,6 +13,8 @@ The overview dashboard shows capped counts (100+).
 | No description | No biography / description in any language |
 | Possible duplicates | Another listing of the same type with the same normalized name (case, accents, punctuation and titles ignored) in the same city |
 | Published but incomplete | Published and missing a primary taxonomy, a location or a contact method |
+| No photo or logo | No Profile Image. Recommended, never part of "Published but incomplete" |
+| No opening hours | Neither the listing default nor any active practice location / branch has an open day. Recommended, never part of "Published but incomplete" |
 | Stale | Published and `updatedAt` older than 30/90/180/365 days (read directly from `by_profile_status_and_updated`) |
 
 Archived listings carry no issues.

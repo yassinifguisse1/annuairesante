@@ -195,6 +195,17 @@ export function AffiliationsSkeleton() {
 }
 
 /** Practical details section: profile image, registration fields, weekly hours and fee. */
+/** One Practical details card (photo or opening hours) while its own query loads. */
+export function SettingsCardSkeleton({ name, rows = 3 }: { name: string; rows?: number }) {
+  return (
+    <LoadingRegion name={name}>
+      <DashboardSectionSkeleton title="w-44">
+        {Array.from({ length: rows }, (_, index) => <FieldSkeleton key={index} />)}
+      </DashboardSectionSkeleton>
+    </LoadingRegion>
+  );
+}
+
 export function PracticalDetailsSkeleton({ registration = true }: { registration?: boolean }) {
   return (
     <LoadingRegion name="provider-practical-details">

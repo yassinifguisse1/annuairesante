@@ -1,14 +1,16 @@
 import { v, type Infer } from "convex/values";
 
+import { publicProfileImageValidator } from "../listingMedia/validators";
 import { appLocaleValidator } from "../localization";
-import {
-  consultationFeeValidator,
-  openingHoursValidator,
-} from "../providers/practicalValidators";
+import { publicOpeningHoursValidator } from "../openingHours/validators";
+import { consultationFeeValidator } from "../providers/practicalValidators";
 import { professionalRegistrationKeyValidator } from "../providers/registrationValidators";
 import { providerContactTypeValidator } from "../providers/validators";
 
 export { appLocaleValidator };
+
+const nullableProfileImageValidator = v.union(publicProfileImageValidator, v.null());
+const nullableOpeningHoursValidator = v.union(publicOpeningHoursValidator, v.null());
 
 export const nullableLocalizedTextValidator = v.union(v.string(), v.null());
 
@@ -43,6 +45,8 @@ export const publicLocationValidator = v.object({
   provincePrefecture: publicGeographyItemValidator,
   city: publicGeographyItemValidator,
   neighborhood: v.optional(publicGeographyItemValidator),
+  /** The place's own hours, or the listing default when it has none. */
+  openingHours: nullableOpeningHoursValidator,
 });
 
 export const publicServiceAreaValidator = v.object({
@@ -80,8 +84,6 @@ export const publicProfessionalProfileValidator = v.object({
   displayName: v.string(),
   headline: nullableLocalizedTextValidator,
   bio: nullableLocalizedTextValidator,
-  imageUrl: v.union(v.string(), v.null()),
-  openingHours: v.union(openingHoursValidator, v.null()),
   consultationFee: v.union(consultationFeeValidator, v.null()),
   registration: v.object({
     applicable: v.array(professionalRegistrationKeyValidator),
@@ -97,6 +99,9 @@ export const publicProfessionalProfileValidator = v.object({
   serviceAreas: v.array(publicServiceAreaValidator),
   contactMethods: v.array(publicContactMethodValidator),
   affiliations: v.array(publicCompanyAffiliationValidator),
+  profileImage: nullableProfileImageValidator,
+  /** The listing default hours (shown when there is no practice location). */
+  openingHours: nullableOpeningHoursValidator,
 });
 
 export const publicEquipmentCapabilityValidator =
@@ -120,8 +125,6 @@ export const publicCompanyProfileValidator = v.object({
   displayName: v.string(),
   headline: nullableLocalizedTextValidator,
   description: nullableLocalizedTextValidator,
-  imageUrl: v.union(v.string(), v.null()),
-  openingHours: v.union(openingHoursValidator, v.null()),
   registration: v.object({
     ice: v.union(v.string(), v.null()),
     rcNumber: v.union(v.string(), v.null()),
@@ -134,32 +137,39 @@ export const publicCompanyProfileValidator = v.object({
   branches: v.array(publicBranchValidator),
   serviceAreas: v.array(publicServiceAreaValidator),
   affiliations: v.array(publicProfessionalAffiliationValidator),
+  profileImage: nullableProfileImageValidator,
+  /** The listing default hours (shown when there is no public branch). */
+  openingHours: nullableOpeningHoursValidator,
 });
 
 export const publicProfessionalCardValidator = v.object({
   slug: v.string(),
   displayName: v.string(),
   headline: nullableLocalizedTextValidator,
-  imageUrl: v.union(v.string(), v.null()),
   verified: v.boolean(),
   primaryProfession: v.union(publicCatalogItemValidator, v.null()),
   primarySpecialty: v.union(publicCatalogItemValidator, v.null()),
   primaryLocationCity: v.union(publicGeographyItemValidator, v.null()),
   serviceAreaCities: v.array(publicGeographyItemValidator),
   services: v.array(publicCatalogItemValidator),
+  profileImage: nullableProfileImageValidator,
+  /** Hours of the primary place, else the listing default. */
+  openingHours: nullableOpeningHoursValidator,
 });
 
 export const publicCompanyCardValidator = v.object({
   slug: v.string(),
   displayName: v.string(),
   headline: nullableLocalizedTextValidator,
-  imageUrl: v.union(v.string(), v.null()),
   verified: v.boolean(),
   primaryCategory: v.union(publicCatalogItemValidator, v.null()),
   primaryLocationCity: v.union(publicGeographyItemValidator, v.null()),
   serviceAreaCities: v.array(publicGeographyItemValidator),
   services: v.array(publicCatalogItemValidator),
   equipment: v.array(publicEquipmentCapabilityValidator),
+  profileImage: nullableProfileImageValidator,
+  /** Hours of the primary branch, else the listing default. */
+  openingHours: nullableOpeningHoursValidator,
 });
 
 export type PublicProfessionalProfile = Infer<

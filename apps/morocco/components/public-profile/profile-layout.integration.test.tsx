@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { NextIntlClientProvider } from "next-intl";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -9,6 +10,7 @@ import {
   formatConsultationFee,
   formatPhoneNumber,
 } from "@/components/public-profile/profile-links";
+import messages from "@/messages/en.json";
 
 const copy = {
   title: "Get in touch",
@@ -64,40 +66,44 @@ describe("public profile contact details", () => {
 
   it("lists every weekday with closed days marked and no live status on the server", () => {
     const html = renderToStaticMarkup(
-      createElement(OpeningHoursCard, {
-        timeZone: "Africa/Casablanca",
-        hours: {
-          days: [
-            {
-              day: "monday",
-              ranges: [
-                { opens: "08:30", closes: "12:30" },
-                { opens: "15:00", closes: "19:00" },
-              ],
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="Africa/Casablanca">
+        <OpeningHoursCard
+          notProvided="Not provided"
+          places={[{
+            key: "default",
+            label: null,
+            hours: {
+              weekly: {
+                mon: { kind: "intervals", intervals: [{ start: 510, end: 750 }, { start: 900, end: 1140 }] },
+                tue: { kind: "closed" },
+                wed: { kind: "closed" },
+                thu: { kind: "closed" },
+                fri: { kind: "closed" },
+                sat: { kind: "open24h" },
+                sun: { kind: "closed" },
+              },
+              note: "Closed on public holidays",
             },
-          ],
-        },
-        copy: {
-          title: "Opening hours",
-          closed: "Closed",
-          notProvided: "Not provided",
-          openNow: "Open now",
-          closedNow: "Closed now",
-          dayNames: {
-            monday: "Monday",
-            tuesday: "Tuesday",
-            wednesday: "Wednesday",
-            thursday: "Thursday",
-            friday: "Friday",
-            saturday: "Saturday",
-            sunday: "Sunday",
-          },
-        },
-      }),
+          }]}
+          title="Opening hours"
+        />
+      </NextIntlClientProvider>,
     );
-    expect(html).toContain("08:30–12:30, 15:00–19:00");
-    expect(html.match(/>Closed</g)).toHaveLength(6);
+    expect(html).toMatch(/08:30.12:30, 15:00.19:00/);
+    expect(html.match(/>Closed</g)).toHaveLength(5);
+    expect(html).toContain("Open 24 hours");
+    expect(html).toContain("Closed on public holidays");
     expect(html).not.toContain("Open now");
     expect(html).not.toContain("Closed now");
+  });
+
+  it("says when no opening hours are provided", () => {
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="Africa/Casablanca">
+        <OpeningHoursCard notProvided="Not provided" places={[]} title="Opening hours" />
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain("Not provided");
+    expect(html).not.toContain('data-testid="opening-hours"');
   });
 });

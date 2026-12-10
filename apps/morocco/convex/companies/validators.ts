@@ -1,6 +1,5 @@
 import { v } from "convex/values";
 
-import { openingHoursValidator } from "../providers/practicalValidators";
 import {
   providerContactTypeValidator,
   providerRelationshipStatusValidator,
@@ -9,6 +8,8 @@ import {
   type ProviderRelationshipStatus,
   type ProviderServiceAreaScopeLevel,
 } from "../providers/validators";
+import { storedProfileImageValidator } from "../listingMedia/validators";
+import { storedOpeningHoursValidator } from "../openingHours/validators";
 
 export const companyProfileStatusValidator = v.union(
   v.literal("draft"),
@@ -68,13 +69,15 @@ export const companyFieldsValidator = v.object({
   descriptionFr: v.optional(v.string()),
   descriptionAr: v.optional(v.string()),
   descriptionEn: v.optional(v.string()),
-  logoStorageId: v.optional(v.id("_storage")),
-  openingHours: v.optional(openingHoursValidator),
   ice: v.optional(v.string()),
   rcNumber: v.optional(v.string()),
   profileStatus: companyProfileStatusValidator,
   verificationStatus: companyVerificationStatusValidator,
   publishedAt: v.optional(v.number()),
+  /** Company logo. Not an identity field: changing it keeps the Verification Status. */
+  profileImage: v.optional(storedProfileImageValidator),
+  /** Company-level default hours, used for Branches without their own hours and Companies without Branches. */
+  openingHours: v.optional(storedOpeningHoursValidator),
   updatedAt: v.number(),
 });
 
@@ -119,6 +122,8 @@ export const companyBranchFieldsValidator = v.object({
   branchLabel: v.optional(v.string()),
   isPrimary: v.boolean(),
   isPublic: v.boolean(),
+  /** Hours of this Branch; when absent the Company's default hours apply. */
+  openingHours: v.optional(storedOpeningHoursValidator),
   status: companyBranchStatusValidator,
   updatedAt: v.number(),
 });

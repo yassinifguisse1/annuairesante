@@ -11,7 +11,9 @@ import {
   MAXIMUM_COMPANY_SERVICE_AREAS,
 } from "../companies/helpers";
 import { loadPublicCompany } from "../companies/present";
+import { presentProfileImage } from "../listingMedia/helpers";
 import { getLocalizedName, type AppLocale } from "../localization";
+import { presentOpeningHours } from "../openingHours/helpers";
 import {
   MAXIMUM_PROFESSIONAL_LOCATIONS,
   MAXIMUM_PROFESSIONAL_PROFESSIONS,
@@ -229,13 +231,6 @@ function publicProfessionalRegistration(
   };
 }
 
-async function storageUrl(
-  ctx: DatabaseCtx,
-  storageId: Id<"_storage"> | undefined,
-): Promise<string | null> {
-  return storageId === undefined ? null : await ctx.storage.getUrl(storageId);
-}
-
 export async function loadPublicProfessionalProfile(
   ctx: DatabaseCtx,
   professional: Doc<"professionals">,
@@ -258,8 +253,6 @@ export async function loadPublicProfessionalProfile(
       ar: "bioAr",
       en: "bioEn",
     }),
-    imageUrl: await storageUrl(ctx, professional.photoStorageId),
-    openingHours: professional.openingHours ?? null,
     consultationFee: professional.consultationFee ?? null,
     registration: publicProfessionalRegistration(
       professional,
@@ -276,7 +269,10 @@ export async function loadPublicProfessionalProfile(
     })),
     services: source.services.map((item) => catalogItem(item, locale)),
     languages: source.languages.map((item) => catalogItem(item, locale)),
-    locations: source.locations.map((item) => publicLocation(item, locale)),
+    locations: source.locations.map((item) => ({
+      ...publicLocation(item, locale),
+      openingHours: presentOpeningHours(item.openingHours ?? professional.openingHours, locale),
+    })),
     serviceAreas: source.serviceAreas.map((item) =>
       publicServiceArea(item, locale),
     ),
@@ -284,6 +280,8 @@ export async function loadPublicProfessionalProfile(
       .filter((item) => isSafeProviderContactValue(item.type, item.value))
       .map(contactMethod),
     affiliations,
+    profileImage: await presentProfileImage(ctx, professional.profileImage),
+    openingHours: presentOpeningHours(professional.openingHours, locale),
   };
 }
 
@@ -309,8 +307,6 @@ export async function loadPublicCompanyProfile(
       ar: "descriptionAr",
       en: "descriptionEn",
     }),
-    imageUrl: await storageUrl(ctx, company.logoStorageId),
-    openingHours: company.openingHours ?? null,
     registration: {
       ice: company.ice ?? null,
       rcNumber: company.rcNumber ?? null,
@@ -337,10 +333,10 @@ export async function loadPublicCompanyProfile(
         ? {}
         : { branchLabel: branch.branchLabel }),
       isPrimary: branch.isPrimary,
-      location: publicLocation(
-        { ...branch.location, isPrimary: branch.isPrimary },
-        locale,
-      ),
+      location: {
+        ...publicLocation({ ...branch.location, isPrimary: branch.isPrimary }, locale),
+        openingHours: presentOpeningHours(branch.openingHours ?? company.openingHours, locale),
+      },
       contactMethods: branch.contactMethods
         .filter((item) => isSafeProviderContactValue(item.type, item.value))
         .map(contactMethod),
@@ -349,6 +345,8 @@ export async function loadPublicCompanyProfile(
       publicServiceArea(item, locale),
     ),
     affiliations,
+    profileImage: await presentProfileImage(ctx, company.profileImage),
+    openingHours: presentOpeningHours(company.openingHours, locale),
   };
 }
 
@@ -457,7 +455,6 @@ export async function loadPublicProfessionalCard(
       ar: "headlineAr",
       en: "headlineEn",
     }),
-    imageUrl: await storageUrl(ctx, professional.photoStorageId),
     verified: professional.verificationStatus === "professional_verified",
     primaryProfession: profession ? catalogItem(profession, locale) : null,
     primarySpecialty: specialty ? catalogItem(specialty, locale) : null,
@@ -465,6 +462,11 @@ export async function loadPublicProfessionalCard(
     serviceAreaCities: areaCities,
     services: services.flatMap((service) =>
       service ? [catalogItem(service, locale)] : [],
+    ),
+    profileImage: await presentProfileImage(ctx, professional.profileImage),
+    openingHours: presentOpeningHours(
+      primaryLocationRow?.openingHours ?? professional.openingHours,
+      locale,
     ),
   };
 }
@@ -547,7 +549,6 @@ export async function loadPublicCompanyCard(
       ar: "headlineAr",
       en: "headlineEn",
     }),
-    imageUrl: await storageUrl(ctx, company.logoStorageId),
     verified: company.verificationStatus === "company_verified",
     primaryCategory: category ? catalogItem(category, locale) : null,
     primaryLocationCity: city,
@@ -568,6 +569,11 @@ export async function loadPublicCompanyCard(
             },
           ]
         : [],
+    ),
+    profileImage: await presentProfileImage(ctx, company.profileImage),
+    openingHours: presentOpeningHours(
+      primaryBranch?.openingHours ?? company.openingHours,
+      locale,
     ),
   };
 }

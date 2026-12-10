@@ -565,7 +565,9 @@
             "missing_description": "No description",
             "possible_duplicate": "Possible duplicates",
             "published_incomplete": "Published but incomplete",
-            "stale": "Published, not updated in 180 days"
+            "stale": "Published, not updated in 180 days",
+            "missing_profile_image": "No photo or logo",
+            "missing_opening_hours": "No opening hours"
           }
         }
       },
@@ -1379,7 +1381,18 @@
       "revocations": "Verification revocations",
       "affiliations": "Affiliations",
       "members": "Members",
-      "status": "Status changes"
+      "status": "Status changes",
+      "media": "Photo / logo"
+    },
+    "mediaEntry": "{action} by {actor}",
+    "mediaActions": {
+      "set": "Image added",
+      "replaced": "Image replaced",
+      "removed": "Image removed"
+    },
+    "mediaActors": {
+      "administrator": "Administrator",
+      "provider": "Provider"
     }
   },
   "companyPublication": {
@@ -1443,7 +1456,7 @@
     "interventionZones": "Service Areas",
     "deliveryZones": "Delivery Areas",
     "address": "Business Address",
-    "openingHours": "Opening Hours",
+    "openingHours": "Opening hours",
     "hoursUnavailable": "Opening Hours Not Provided",
     "mapPlaceholder": "Map Coming Soon",
     "mapUnavailable": "The interactive map is not available yet.",
@@ -2597,7 +2610,13 @@
       "incomplete": "Incomplete",
       "contactSummary": "{publicCount, number} public · {privateCount, number} private",
       "moreValues": "{values} +{count, number}",
-      "leadsMemberAccess": "Owners and managers can view leads for this profile."
+      "leadsMemberAccess": "Owners and managers can view leads for this profile.",
+      "recommended": "Recommended",
+      "imageAdded": "Image added",
+      "addPhoto": "Add a profile photo",
+      "addLogo": "Add your logo",
+      "hoursAdded": "Opening hours set",
+      "addHours": "Add your opening hours"
     },
     "professionalOverview": {
       "practiceDetails": "Practice details",
@@ -2789,7 +2808,13 @@
       "adminAccount": "An administrative account cannot manage a Professional or Company.",
       "ownerRequired": "Only the listing owner can do this.",
       "listingNotDeletable": "Only a draft that was never published can be deleted. Archive this listing instead.",
-      "listingStatusChanged": "The listing status changed in the meantime. Refresh the page and try again."
+      "listingStatusChanged": "The listing status changed in the meantime. Refresh the page and try again.",
+      "imageType": "Use a JPEG, PNG or WebP image.",
+      "imageTooLarge": "The image must be 5 MB or smaller.",
+      "imageDimensions": "The image must be between 64 and 6,000 pixels on each side.",
+      "imageRateLimited": "Too many uploads. Try again in an hour.",
+      "imageUploadFailed": "The upload did not complete. Try again.",
+      "openingHoursInvalid": "Some opening hours are not valid. Check the highlighted days."
     },
     "professionalTeam": {
       "description": "View the people who manage this listing. Owners can invite a manager, such as a secretary, and remove members.",
@@ -2831,6 +2856,50 @@
       "renameAcknowledge": "I understand, change the name anyway",
       "primaryProfessionWarning": "Changing the primary profession lowers verification to “Identity verified”: the “Verified” badge disappears.",
       "primaryCategoryWarning": "Changing the primary category lowers verification to “Identity verified”: the “Verified” badge disappears."
+    },
+    "media": {
+      "photoTitle": "Profile photo",
+      "logoTitle": "Logo",
+      "photoDescription": "Shown on your public profile, in search results and in your workspace.",
+      "logoDescription": "Shown on your public profile, in search results and in your workspace.",
+      "requirements": "JPEG, PNG or WebP, up to 5 MB, at least 64 × 64 pixels.",
+      "previewAlt": "Preview of the selected image",
+      "verificationNote": "Changing the image does not affect verification.",
+      "choose": "Choose an image",
+      "replace": "Replace image",
+      "upload": "Save image"
+    },
+    "hours": {
+      "title": "Opening hours",
+      "description": "Set your weekly hours. Changes are public as soon as you save them.",
+      "defaultPlace": "Default hours (all places)",
+      "unnamedPlace": "Place",
+      "placeLabel": "Hours for",
+      "usesDefault": "uses default hours",
+      "placeHint": "A place without its own hours shows the default hours.",
+      "kinds": {
+        "closed": "Closed",
+        "intervals": "Open",
+        "open24h": "24h"
+      },
+      "opens": "Opens",
+      "closes": "Closes",
+      "addInterval": "Add a time range",
+      "removeInterval": "Remove range {index} on {day}",
+      "copyMonday": "Copy Monday to Tue–Fri",
+      "noteTitle": "Note (optional)",
+      "noteHint": "For example: closed on public holidays. Up to {max} characters.",
+      "midnightHint": "Closing at midnight: use 00:00. Hours that run past midnight are not supported; end the day at 00:00 and open the next day from 00:00.",
+      "clear": "Remove hours",
+      "useDefault": "Use default hours",
+      "issues": {
+        "no_intervals": "Add at least one time range or mark the day closed.",
+        "too_many_intervals": "At most 4 time ranges per day.",
+        "invalid_time": "Enter a valid opening and closing time.",
+        "end_before_start": "Closing time must be after opening time. Hours past midnight are not supported.",
+        "overlap": "Time ranges overlap.",
+        "note_too_long": "The note is too long."
+      }
     }
   },
   "leadForm": {
@@ -3813,7 +3882,8 @@
       "website": "Website starting with http:// or https://.",
       "headline_fr": "Short French headline, up to 240 characters.",
       "bio_fr": "French biography.",
-      "description_fr": "French description."
+      "description_fr": "French description.",
+      "opening_hours": "Opening hours"
     },
     "wizard": {
       "title": "Check and import a file",
@@ -3858,7 +3928,8 @@
       "specialty_mismatch": "Specialty does not belong to this profession",
       "unknown_category": "Unknown or inactive company category",
       "unknown_city": "Unknown or inactive city",
-      "likely_duplicate": "A listing with this name already exists in this city"
+      "likely_duplicate": "A listing with this name already exists in this city",
+      "invalid_opening_hours": "Opening hours format is not valid (e.g. mon-fri 09:00-12:30,15:00-19:00; sat 09:00-13:00; sun closed)"
     },
     "errors": {
       "generic": "The import could not be completed. Try again.",
@@ -3903,7 +3974,9 @@
       "missing_description": "No description",
       "possible_duplicate": "Possible duplicates",
       "published_incomplete": "Published but missing required fields",
-      "stale": "Stale published listings"
+      "stale": "Stale published listings",
+      "missing_profile_image": "No photo or logo",
+      "missing_opening_hours": "No opening hours"
     },
     "help": {
       "missing_primary_taxonomy": "The listing has no primary profession (Professionals) or primary category (Companies).",
@@ -3912,7 +3985,9 @@
       "missing_description": "The listing has no biography or description in any language.",
       "possible_duplicate": "Another listing of the same type has the same name (ignoring case, accents and titles such as \"Dr\") in the same city. Merge or archive duplicates from their admin pages.",
       "published_incomplete": "Published listings that lack a primary profession or category, a location, or a contact method.",
-      "stale": "Published listings whose profile has not been updated in {days} days, oldest first."
+      "stale": "Published listings whose profile has not been updated in {days} days, oldest first.",
+      "missing_profile_image": "The listing has no photo (Professional) or logo (Company). Recommended, not required for publication.",
+      "missing_opening_hours": "Neither the listing nor any of its locations or branches has an open day. Recommended, not required for publication."
     },
     "table": {
       "listing": "Listing",
@@ -4272,46 +4347,16 @@
   },
   "practicalDetails": {
     "openingHours": "Opening hours",
-    "closed": "Closed",
-    "openNow": "Open now",
-    "closedNow": "Closed now",
     "consultationFee": "Consultation fee",
     "feeIndicative": "Indicative, may vary",
-    "days": {
-      "monday": "Monday",
-      "tuesday": "Tuesday",
-      "wednesday": "Wednesday",
-      "thursday": "Thursday",
-      "friday": "Friday",
-      "saturday": "Saturday",
-      "sunday": "Sunday"
-    },
     "editor": {
       "title": "Practical info",
       "companyTitle": "Practical info",
       "description": "These details appear on your public profile.",
-      "photo": "Profile photo",
-      "logo": "Company logo",
-      "imageHint": "JPEG, PNG or WebP, up to 3 MB. A square image works best.",
-      "upload": "Upload image",
-      "replace": "Replace",
-      "remove": "Remove",
-      "uploading": "Uploading…",
-      "imageTooLarge": "This image is larger than 3 MB.",
-      "imageWrongType": "Use a JPEG, PNG or WebP image.",
-      "imageFailed": "The image could not be uploaded. Try again.",
-      "hoursHint": "Times use the 24-hour format. Leave a day off to show it as closed.",
-      "open": "Open",
-      "addBreak": "Add a second range",
-      "removeBreak": "Remove second range",
-      "opens": "Opens",
-      "closes": "Closes",
-      "copyToWeekdays": "Copy Monday to all weekdays",
       "feeHint": "Whole amounts in {currency}. Leave the maximum empty for a single price.",
       "feeMinimum": "From",
       "feeMaximum": "Up to (optional)",
       "save": "Save hours and fees",
-      "saveCompany": "Save hours",
       "saving": "Saving…",
       "saved": "Saved",
       "saveFailed": "Could not save. Check the times and amounts, then try again."
@@ -4347,5 +4392,34 @@
     "companies": "Companies and equipment",
     "seeAllProfessionals": "See all professionals",
     "seeAllCompanies": "See all companies"
+  },
+  "openingHours": {
+    "days": {
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday",
+      "sun": "Sunday"
+    },
+    "today": "today",
+    "open": "Open",
+    "closed": "Closed",
+    "openNow": "Open now",
+    "closedNow": "Closed now",
+    "closedDay": "Closed",
+    "open24h": "Open 24 hours",
+    "localTime": "Times are in Morocco local time.",
+    "status": {
+      "open": "Open",
+      "open24h": "Open 24 hours",
+      "closed": "No opening hours this week",
+      "closesAt": "Closes at {time}",
+      "closesOnAt": "Closes {day} at {time}",
+      "opensAt": "Opens at {time}",
+      "opensTomorrowAt": "Opens tomorrow at {time}",
+      "opensOnAt": "Opens {day} at {time}"
+    }
   }
 }

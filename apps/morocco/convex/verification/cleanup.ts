@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
+import { isListingProfileImage } from "../listingMedia/helpers";
 import {
   UNATTACHED_UPLOAD_RETENTION_MS,
   UPLOAD_GRANT_CLOCK_SKEW_MS,
@@ -30,7 +31,12 @@ async function isAttached(ctx: MutationCtx, blob: StoredBlob) {
       .withIndex("by_attachment_storage", (index) => index.eq("attachmentStorageId", blob._id))
       .first(),
   ]);
-  return professional !== null || company !== null || listingRequest !== null;
+  return (
+    professional !== null ||
+    company !== null ||
+    listingRequest !== null ||
+    (await isListingProfileImage(ctx, blob._id))
+  );
 }
 
 // A blob is a verification or listing-request upload when a verification or
@@ -39,7 +45,7 @@ async function isAttached(ctx: MutationCtx, blob: StoredBlob) {
 async function hasMatchingGrant(ctx: MutationCtx, blob: StoredBlob) {
   const from = blob._creationTime - UPLOAD_GRANT_WINDOW_MS;
   const to = blob._creationTime + UPLOAD_GRANT_CLOCK_SKEW_MS;
-  const [verificationGrant, requestGrant] = await Promise.all([
+  const [verificationGrant, requestGrant, profileImageGrant] = await Promise.all([
     ctx.db
       .query("verificationUploadGrants")
       .withIndex("by_created", (index) => index.gte("createdAt", from).lte("createdAt", to))
@@ -48,8 +54,12 @@ async function hasMatchingGrant(ctx: MutationCtx, blob: StoredBlob) {
       .query("listingRequestUploadGrants")
       .withIndex("by_created", (index) => index.gte("createdAt", from).lte("createdAt", to))
       .first(),
+    ctx.db
+      .query("profileImageUploadGrants")
+      .withIndex("by_created", (index) => index.gte("createdAt", from).lte("createdAt", to))
+      .first(),
   ]);
-  return verificationGrant !== null || requestGrant !== null;
+  return verificationGrant !== null || requestGrant !== null || profileImageGrant !== null;
 }
 
 /**
@@ -109,6 +119,16 @@ export const sweepUnattachedVerificationUploads = internalMutation({
       await ctx.db.delete("listingRequestUploadGrants", grant._id);
     }
 
+    const expiredImageGrants = await ctx.db
+      .query("profileImageUploadGrants")
+      .withIndex("by_created", (index) =>
+        index.lt("createdAt", now - UPLOAD_GRANT_RETENTION_MS),
+      )
+      .take(UPLOAD_SWEEP_BATCH_SIZE);
+    for (const grant of expiredImageGrants) {
+      await ctx.db.delete("profileImageUploadGrants", grant._id);
+    }
+
     const nextWatermark = blobs.at(-1)?._creationTime ?? watermark;
     if (state === null) {
       await ctx.db.insert("verificationUploadSweepState", {
@@ -126,7 +146,8 @@ export const sweepUnattachedVerificationUploads = internalMutation({
     if (
       blobs.length === UPLOAD_SWEEP_BATCH_SIZE ||
       expiredGrants.length === UPLOAD_SWEEP_BATCH_SIZE ||
-      expiredRequestGrants.length === UPLOAD_SWEEP_BATCH_SIZE
+      expiredRequestGrants.length === UPLOAD_SWEEP_BATCH_SIZE ||
+      expiredImageGrants.length === UPLOAD_SWEEP_BATCH_SIZE
     ) {
       await ctx.scheduler.runAfter(
         0,
@@ -134,6 +155,9 @@ export const sweepUnattachedVerificationUploads = internalMutation({
         {},
       );
     }
-    return { deleted, prunedGrants: expiredGrants.length + expiredRequestGrants.length };
+    return {
+      deleted,
+      prunedGrants: expiredGrants.length + expiredRequestGrants.length + expiredImageGrants.length,
+    };;
   },
 });

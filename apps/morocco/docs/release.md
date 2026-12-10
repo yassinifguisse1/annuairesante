@@ -239,6 +239,39 @@ Account suspension needs no data migration: the new `countryUserStatusEvents`
 table starts empty, and the new `countryUsers.by_status_and_updated` index is
 built by `convex deploy`. Leads need no backfill.
 
+Pending since the listing photos and opening hours PR:
+
+11. Add the new "No photo or logo" and "No opening hours" data-quality issues
+    to existing listings (it rewrites every listing's issues and is safe to
+    re-run):
+
+    ```bash
+    pnpm exec convex run --prod listingQuality/refresh:backfillListingQuality '{}'
+    ```
+
+12. Nothing to set: listing images are served from this deployment's own
+    Convex storage, and `next.config.ts` allows exactly the host of
+    `NEXT_PUBLIC_CONVEX_URL` (path `/api/storage/**`) for `next/image`. That
+    variable already exists on the Vercel project; the build reads it, so a
+    Preview pointing at a different Convex deployment allows that one only.
+    The existing "sweep unattached verification uploads" cron also deletes
+    abandoned or refused photo uploads.
+
+This PR adds optional `profileImage` and `openingHours` fields on
+`professionals` and `companies`, optional `openingHours` on
+`professionalLocations` and `companyBranches`, the
+`by_profile_image_storage` indexes, and the `profileImageUploadGrants` and
+`listingMediaEvents` tables. All are additive.
+
+It also consolidates the photo/logo and hours that the public-site redesign
+(PR #21) added: its `photoStorageId`/`logoStorageId` fields, their
+`by_photo_storage_id`/`by_logo_storage_id` indexes and its own
+`openingHours` shape are removed, so each listing table has one
+`profileImage` and one `openingHours`. Nothing in production used them, so
+no data migration is needed. Consultation fees and the INPE/Ordre and
+ICE/RC registration numbers (with `by_inpe`/`by_ice`) are unchanged. The
+photo/logo and opening hours are edited in the Practical details section.
+
 ## Smoke check
 
 The Vercel deployment URLs are behind Vercel Authentication. Use

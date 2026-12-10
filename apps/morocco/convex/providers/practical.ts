@@ -10,7 +10,6 @@ import {
   requireProfessional,
   requireProfessionalManageAccess,
 } from "../professionals/helpers";
-import { assertStorageIdUnused } from "../verification/helpers";
 import { applicableProfessionalRegistrationKeys } from "./registration";
 import {
   professionalRegistrationKeyValidator,
@@ -18,17 +17,14 @@ import {
 } from "./registrationValidators";
 import {
   consultationFeeValidator,
-  isAllowedProfileImageType,
-  MAXIMUM_PROFILE_IMAGE_BYTES,
-  openingHoursValidator,
   sanitizeConsultationFee,
-  sanitizeOpeningHours,
 } from "./practicalValidators";
 
 /**
- * Practical details a provider manages for its public profile: a profile
- * image (professional photo or company logo), opening hours and, for
- * Professionals, an indicative consultation fee.
+ * Practical details a provider manages for its public profile: registration
+ * numbers and, for Professionals, an indicative consultation fee. The Profile
+ * Image lives in `listingMedia` and Opening Hours in `openingHours`; the
+ * Practical details editor section shows all of them together.
  */
 
 function practicalError(code: string, message: string): never {
@@ -64,137 +60,9 @@ async function requireEditableCompany(
   return company;
 }
 
-/**
- * Checks a fresh upload. Returns false after deleting a file that cannot be a
- * profile image: the caller must then return without throwing, because a
- * thrown error would roll the deletion back.
- */
-async function validateProfileImage(
-  ctx: MutationCtx,
-  storageId: Id<"_storage">,
-  declaredContentType: string,
-): Promise<boolean> {
-  const metadata = await ctx.db.system.get("_storage", storageId);
-  if (metadata === null) {
-    practicalError("INVALID_PROFILE_IMAGE", "Uploaded image was not found.");
-  }
-  // Never let a private verification document become a public image.
-  await assertStorageIdUnused(ctx, storageId);
-  const [professionalHit, companyHit] = await Promise.all([
-    ctx.db
-      .query("professionals")
-      .withIndex("by_photo_storage_id", (q) => q.eq("photoStorageId", storageId))
-      .first(),
-    ctx.db
-      .query("companies")
-      .withIndex("by_logo_storage_id", (q) => q.eq("logoStorageId", storageId))
-      .first(),
-  ]);
-  if (professionalHit !== null || companyHit !== null) {
-    practicalError(
-      "INVALID_PROFILE_IMAGE",
-      "This image is already used by another profile.",
-    );
-  }
-  const storedType = metadata.contentType ?? "";
-  const contentType = storedType.length > 0 ? storedType : declaredContentType;
-  if (
-    metadata.size > MAXIMUM_PROFILE_IMAGE_BYTES ||
-    !isAllowedProfileImageType(contentType) ||
-    contentType !== declaredContentType
-  ) {
-    await ctx.storage.delete(storageId);
-    return false;
-  }
-  return true;
-}
-
-export const generateProfileImageUploadUrl = mutation({
-  args: { target: profileTargetValidator },
-  returns: v.string(),
-  handler: async (ctx, args) => {
-    if (args.target.kind === "professional") {
-      await requireEditableProfessional(ctx, args.target.id);
-    } else {
-      await requireEditableCompany(ctx, args.target.id);
-    }
-    return await ctx.storage.generateUploadUrl();
-  },
-});
-
-/** Returns "rejected" when the file was not an allowed image (now deleted). */
-export const setProfileImage = mutation({
-  args: {
-    target: profileTargetValidator,
-    storageId: v.id("_storage"),
-    contentType: v.string(),
-  },
-  returns: v.union(v.literal("saved"), v.literal("rejected")),
-  handler: async (ctx, args) => {
-    const now = Date.now();
-    if (args.target.kind === "professional") {
-      const professional = await requireEditableProfessional(
-        ctx,
-        args.target.id,
-      );
-      if (!(await validateProfileImage(ctx, args.storageId, args.contentType))) {
-        return "rejected";
-      }
-      const previous = professional.photoStorageId;
-      await ctx.db.patch("professionals", professional._id, {
-        photoStorageId: args.storageId,
-        updatedAt: now,
-      });
-      if (previous !== undefined) await ctx.storage.delete(previous);
-    } else {
-      const company = await requireEditableCompany(ctx, args.target.id);
-      if (!(await validateProfileImage(ctx, args.storageId, args.contentType))) {
-        return "rejected";
-      }
-      const previous = company.logoStorageId;
-      await ctx.db.patch("companies", company._id, {
-        logoStorageId: args.storageId,
-        updatedAt: Math.max(now, company.updatedAt + 1),
-      });
-      if (previous !== undefined) await ctx.storage.delete(previous);
-    }
-    return "saved";
-  },
-});
-
-export const removeProfileImage = mutation({
-  args: { target: profileTargetValidator },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const now = Date.now();
-    if (args.target.kind === "professional") {
-      const professional = await requireEditableProfessional(
-        ctx,
-        args.target.id,
-      );
-      if (professional.photoStorageId === undefined) return null;
-      await ctx.db.patch("professionals", professional._id, {
-        photoStorageId: undefined,
-        updatedAt: now,
-      });
-      await ctx.storage.delete(professional.photoStorageId);
-    } else {
-      const company = await requireEditableCompany(ctx, args.target.id);
-      if (company.logoStorageId === undefined) return null;
-      await ctx.db.patch("companies", company._id, {
-        logoStorageId: undefined,
-        updatedAt: Math.max(now, company.updatedAt + 1),
-      });
-      await ctx.storage.delete(company.logoStorageId);
-    }
-    return null;
-  },
-});
-
 export const updateProfessionalPracticalDetails = mutation({
   args: {
     professionalId: v.id("professionals"),
-    openingHours: v.union(openingHoursValidator, v.null()),
     consultationFee: v.union(consultationFeeValidator, v.null()),
   },
   returns: v.null(),
@@ -204,34 +72,11 @@ export const updateProfessionalPracticalDetails = mutation({
       args.professionalId,
     );
     await ctx.db.patch("professionals", professional._id, {
-      openingHours:
-        args.openingHours === null
-          ? undefined
-          : sanitizeOpeningHours(args.openingHours, practicalError),
       consultationFee:
         args.consultationFee === null
           ? undefined
           : sanitizeConsultationFee(args.consultationFee, practicalError),
       updatedAt: Date.now(),
-    });
-    return null;
-  },
-});
-
-export const updateCompanyPracticalDetails = mutation({
-  args: {
-    companyId: v.id("companies"),
-    openingHours: v.union(openingHoursValidator, v.null()),
-  },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const company = await requireEditableCompany(ctx, args.companyId);
-    await ctx.db.patch("companies", company._id, {
-      openingHours:
-        args.openingHours === null
-          ? undefined
-          : sanitizeOpeningHours(args.openingHours, practicalError),
-      updatedAt: Math.max(Date.now(), company.updatedAt + 1),
     });
     return null;
   },
@@ -255,8 +100,6 @@ const practicalDetailsValidator = v.object({
       ),
     ),
   }),
-  imageUrl: v.union(v.string(), v.null()),
-  openingHours: v.union(openingHoursValidator, v.null()),
   consultationFee: v.union(consultationFeeValidator, v.null()),
 });
 
@@ -280,10 +123,6 @@ export const getPracticalDetails = query({
             professional._id,
           ),
         },
-        imageUrl: professional.photoStorageId
-          ? await ctx.storage.getUrl(professional.photoStorageId)
-          : null,
-        openingHours: professional.openingHours ?? null,
         consultationFee: professional.consultationFee ?? null,
       };
     }
@@ -297,10 +136,6 @@ export const getPracticalDetails = query({
         locked: company.verificationStatus === "company_verified",
         applicable: ["ice" as const, "rcNumber" as const],
       },
-      imageUrl: company.logoStorageId
-        ? await ctx.storage.getUrl(company.logoStorageId)
-        : null,
-      openingHours: company.openingHours ?? null,
       consultationFee: null,
     };
   },

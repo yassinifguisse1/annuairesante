@@ -61,9 +61,12 @@ async function settle(t: TestBackend) {
   await t.finishAllScheduledFunctions(vi.runAllTimers);
 }
 
+// The recommended photo and opening-hours issues are covered in listingMedia.test.ts.
+const RECOMMENDED = new Set(["missing_profile_image", "missing_opening_hours"]);
+
 async function issuesOf(t: TestBackend, professionalId: Id<"professionals">) {
   const rows = await t.run((ctx) => ctx.db.query("listingQualityIssues").withIndex("by_professional", (q) => q.eq("professionalId", professionalId)).collect());
-  return rows.map((row) => row.issue).sort();
+  return rows.map((row) => row.issue).filter((issue) => !RECOMMENDED.has(issue)).sort();
 }
 
 async function importProfessionals(t: TestBackend, admin: Awaited<ReturnType<typeof createUser>>, rows: Record<string, string>[]) {

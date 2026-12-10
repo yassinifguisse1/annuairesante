@@ -1,3 +1,5 @@
+import { listingMediaActionValidator } from "../listingMedia/validators";
+import { storedOpeningHoursValidator } from "../openingHours/validators";
 import { isValidSlug } from "@annuaire-sante/seo/slug";
 import {
   paginationOptsValidator,
@@ -90,6 +92,7 @@ const publicLocationValidator = v.object({
   provincePrefecture: catalogNameValidator,
   city: catalogNameValidator,
   neighborhood: v.optional(catalogNameValidator),
+  openingHours: v.optional(storedOpeningHoursValidator),
 });
 
 const publicServiceAreaValidator = v.object({
@@ -325,6 +328,7 @@ const historyKindValidator = v.union(
   v.literal("affiliations"),
   v.literal("members"),
   v.literal("status"),
+  v.literal("media"),
 );
 type HistoryKind = Infer<typeof historyKindValidator>;
 
@@ -335,6 +339,7 @@ const historyPermissions = {
   affiliations: "affiliations.manage",
   members: "professionals.members.manage",
   status: "professionals.manage",
+  media: "professionals.manage",
 } as const satisfies Record<HistoryKind, PermissionKey>;
 
 const historyMetadata = v.object({
@@ -367,6 +372,11 @@ const historyItemValidator = v.union(
     kind: v.literal("status"), _id: v.id("professionalStatusEvents"),
     status: professionalProfileStatusValidator, previousStatus: professionalProfileStatusValidator,
     action: listingStatusActionValidator, reason: v.optional(v.string()), name: v.union(v.string(), v.null()),
+  }),
+  historyMetadata.extend({
+    kind: v.literal("media"), _id: v.id("listingMediaEvents"),
+    action: listingMediaActionValidator, actorKind: v.union(v.literal("administrator"), v.literal("provider")),
+    name: v.union(v.string(), v.null()),
   }),
 );
 
@@ -481,6 +491,15 @@ export const listProfessionalHistoryAdmin = query({
         return await mapHistoryPage(result, async ({ _id, action, previousStatus, newStatus, reason, actorCountryUserId, createdAt }) => ({
           _id, kind, action, previousStatus, status: newStatus, updatedAt: createdAt,
           ...(reason === undefined ? {} : { reason }),
+          name: (await ctx.db.get("countryUsers", actorCountryUserId))?.displayName ?? null,
+        }));
+      }
+      case "media": {
+        const result = await ctx.db.query("listingMediaEvents")
+          .withIndex("by_professional_and_created", (index) => index.eq("professionalId", professionalId))
+          .order("desc").paginate(options);
+        return await mapHistoryPage(result, async ({ _id, action, actorKind, actorCountryUserId, createdAt }) => ({
+          _id, kind, action, actorKind, updatedAt: createdAt,
           name: (await ctx.db.get("countryUsers", actorCountryUserId))?.displayName ?? null,
         }));
       }

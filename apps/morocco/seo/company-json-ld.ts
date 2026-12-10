@@ -3,6 +3,7 @@ import type { BreadcrumbItem } from "@annuaire-sante/seo/contracts";
 import { buildCanonicalUrl } from "@annuaire-sante/seo/canonical";
 
 import type { PublicCompanyProfile } from "../convex/publicDirectory/validators.ts";
+import { buildOpeningHoursSpecification } from "../lib/opening-hours.ts";
 import { getSiteOrigin } from "../routing/site.ts";
 import {
   buildProfileBreadcrumbListItems,
@@ -38,6 +39,9 @@ export function buildCompanyJsonLd(options: {
   ];
   const phone = allContacts.find((item) => item.type === "phone")?.value;
   const website = allContacts.find((item) => item.type === "website")?.value;
+  const hours = primaryBranch?.location.openingHours ?? options.company.openingHours;
+  const hoursSpecification = hours ? buildOpeningHoursSpecification(hours.weekly) : [];
+  const logo = options.company.profileImage?.url;
   const areas = options.company.serviceAreas.flatMap((area) => {
     const name = areaName(area);
     return name ? [{ "@type": "Place", name }] : [];
@@ -49,7 +53,6 @@ export function buildCompanyJsonLd(options: {
       "@type": "Organization",
       name: options.company.displayName,
       url: canonical,
-      ...(options.company.imageUrl ? { logo: options.company.imageUrl } : {}),
       ...(options.company.registration.ice
         ? {
             identifier: {
@@ -62,11 +65,22 @@ export function buildCompanyJsonLd(options: {
       ...(options.company.description
         ? { description: options.company.description }
         : {}),
+      ...(logo ? { logo, image: logo } : {}),
       ...(phone ? { telephone: phone } : {}),
       ...(website ? { sameAs: [website] } : {}),
       ...(primaryBranch
         ? {
             address: buildPublicPostalAddress(primaryBranch.location),
+          }
+        : {}),
+      // Organization has no opening hours; they belong to the branch (a Place).
+      ...(hoursSpecification.length > 0
+        ? {
+            location: {
+              "@type": "Place",
+              ...(primaryBranch ? { address: buildPublicPostalAddress(primaryBranch.location) } : {}),
+              openingHoursSpecification: hoursSpecification,
+            },
           }
         : {}),
       ...(areas.length > 0 ? { areaServed: areas } : {}),

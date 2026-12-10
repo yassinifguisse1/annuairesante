@@ -18,6 +18,7 @@ import {
 } from "@/components/public-profile/profile-links";
 import { profileSurfaceClassName } from "@/components/public-profile/profile-surface";
 import { ProviderMonogram } from "@/components/public-profile/provider-monogram";
+import type { PublicProfileImage } from "@/convex/listingMedia/validators";
 import type { PublicProfessionalProfile } from "@/convex/publicDirectory/validators";
 import { cn } from "@/lib/utils";
 
@@ -112,9 +113,9 @@ export function ProfileHero({
   subtitle,
   meta,
   actions,
-  imageUrl,
+  image,
 }: {
-  imageUrl: string | null;
+  image: PublicProfileImage | null;
   name: string;
   slug: string;
   shape: "person" | "organization";
@@ -143,7 +144,8 @@ export function ProfileHero({
         )}
       >
         <ProviderMonogram
-          imageUrl={imageUrl}
+          image={image}
+          preload
           name={name}
           seed={slug}
           shape={shape}

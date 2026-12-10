@@ -74,3 +74,7 @@ convex/devQa.ts
 !convex/users/identity.test.ts
 !domain/provider-slug.test.ts
 !lib/claim-links.test.ts
+!lib/opening-hours.test.ts
+!lib/image-sniff.test.ts
+!lib/convex-image-host.test.ts
+!convex/listingMedia/listingMedia.test.ts

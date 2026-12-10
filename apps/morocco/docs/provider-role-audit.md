@@ -169,7 +169,7 @@ Owners and managers can edit (`requireProfessionalManageAccess` / `requireCompan
 | -- | -------- | ------- | ---------------- |
 | B4 | Blocker | The verified badge survives a rename. | See above. |
 | S4 | Should-have | **Phones must be typed in E.164.** `0661234567` and `06 12 34 56 78` are rejected with a request for +212, on the editor and on the public Lead form. Websites without a scheme (`www.x.ma`) are rejected too. Normalize using the phone prefix from Country Configuration. | `convex/providers/contactValidation.ts:5,44-48`; `contact-method-form.tsx:179`; `lead-contact-form.tsx:185-193` |
-| S5 | Should-have (product call) | **No photo/logo and no opening hours.** Directory visitors expect both. Fee, CNSS/AMO, qualifications and gallery are Later. | `convex/professionals/validators.ts:39-54`, `convex/companies/validators.ts:55-68` |
+| S5 | Should-have (product call) | **Addressed:** Profile Images (photo/logo) and weekly Opening Hours are in place (`convex/listingMedia`, `convex/openingHours`). ~~No photo/logo and no opening hours.~~ Directory visitors expect both. Fee, CNSS/AMO, qualifications and gallery are Later. | `convex/professionals/validators.ts:39-54`, `convex/companies/validators.ts:55-68` |
 | S6 | Should-have | **Providers are never told why a listing was suspended, archived or not published.** For `pending_review` an admin can only publish, suspend or archive; there is no "request changes" with a reason. Reasons are stored in `*StatusEvents`, but only admin screens read them. Archiving is effectively the reject path, and it leaves the listing permanently read-only. | `admin-listing-status-actions.tsx:28-40`; `provider-overview-cards.tsx:122`; `provider-admin-history.tsx` (admin only) |
 | S7 | Should-have | **Providers cannot unpublish or archive their own listing, or delete a draft created by mistake.** Self-service has only submit and withdraw-from-review. | `convex/professionals/selfService.ts:146-184`, `convex/companies/selfService.ts:146-184` |
 | S13 | Should-have | **The Professional checklist marks "contact" done when no contact is public.** New contacts default to private. The Company checklist correctly counts public ones. Result: a "complete" profile is published with no contact block. | `professional-overview.tsx:103` vs `company-overview.tsx:47`; `contact-method-form.tsx:104-109` |
@@ -308,7 +308,7 @@ Owners and managers can edit (`requireProfessionalManageAccess` / `requireCompan
 - S21: Lead retention and deletion.
 
 **Kept separate as product decisions before building:**
-- S5 (photo/logo, opening hours), S14 (locale fallback) and S15/S16 (Moroccan evidence fields, Claim attachments).
+- S14 (locale fallback) and S15/S16 (Moroccan evidence fields, Claim attachments). S5 (photo/logo, opening hours) has since been built.
 - S17–S19 are small hardening items that fit either PR.
 
 ## Validation record

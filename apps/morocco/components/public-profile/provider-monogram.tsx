@@ -1,5 +1,8 @@
 import { Check } from "lucide-react";
+import Image from "next/image";
 
+import type { PublicProfileImage } from "@/convex/listingMedia/validators";
+import { isLoopbackImageUrl } from "@/lib/convex-image-host";
 import { cn } from "@/lib/utils";
 
 /**
@@ -49,6 +52,14 @@ function tintFor(seed: string, soft = false): string {
   return palette[hash % palette.length] ?? palette[0];
 }
 
+/** Rendered width in CSS pixels, for `next/image` `sizes`. */
+const IMAGE_SIZES = {
+  md: "48px",
+  lg: "96px",
+  xl: "136px",
+  fill: "(min-width: 1024px) 232px, (min-width: 640px) 192px, 120px",
+} as const;
+
 const SIZES = {
   md: "size-12 text-[0.95rem]",
   lg: "size-20 text-[1.6rem] min-[768px]:size-24 min-[768px]:text-[1.9rem]",
@@ -77,10 +88,14 @@ export function ProviderMonogram({
   shape,
   size = "md",
   className,
-  imageUrl,
+  image,
+  preload = false,
   verified = false,
 }: {
-  imageUrl?: string | null;
+  /** The listing's Profile Image; the monogram is shown when there is none. */
+  image?: PublicProfileImage | null;
+  /** Preloads the image (the profile header); thumbnails stay lazy. */
+  preload?: boolean;
   name: string;
   seed: string;
   shape: "person" | "organization";
@@ -92,23 +107,26 @@ export function ProviderMonogram({
   const fill = size === "fill";
   const radius = fill ? RADII.fill : shape === "person" ? "rounded-full" : RADII[size];
 
-  const face = imageUrl ? (
-    // Convex storage URLs are signed per deployment, so a plain img keeps
-    // them out of the Next image optimizer allow-list.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
+  const face = image ? (
+    // Decorative: the listing name is always next to it.
+    <Image
       alt=""
       className={cn(
-        "size-full bg-white outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]",
+        "bg-white outline outline-1 -outline-offset-1 outline-[oklch(0_0_0/0.1)]",
         shape === "person" ? "object-cover" : "object-contain p-[12%]",
         radius,
       )}
-      decoding="async"
-      loading={size === "md" ? "lazy" : "eager"}
-      src={imageUrl}
+      data-testid="listing-avatar-image"
+      fill
+      loading={preload ? undefined : "lazy"}
+      preload={preload}
+      sizes={IMAGE_SIZES[size]}
+      src={image.url}
+      unoptimized={isLoopbackImageUrl(image.url)}
     />
   ) : (
     <span
+      data-testid="listing-avatar-placeholder"
       className={cn(
         "relative grid size-full place-items-center overflow-hidden font-['Figtree_Variable','Avenir_Next',sans-serif] font-[680] tracking-[-0.04em] select-none",
         fill

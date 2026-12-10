@@ -295,6 +295,7 @@ async function presentPublicLocation(
     provincePrefecture: geoCatalogName(provincePrefecture),
     city: geoCatalogName(city),
     ...(neighborhood === null ? {} : { neighborhood: geoCatalogName(neighborhood) }),
+    ...(row.openingHours === undefined ? {} : { openingHours: row.openingHours }),
   };
 }
 

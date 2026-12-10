@@ -296,6 +296,7 @@ export async function loadPublicCompany(
               ? {}
               : { branchLabel: row.branchLabel }),
             isPrimary: row.isPrimary,
+            ...(row.openingHours === undefined ? {} : { openingHours: row.openingHours }),
             location: publicLocation,
             contactMethods: branchContacts
               .filter((contact) => contact.isPublic)

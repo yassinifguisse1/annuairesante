@@ -17,6 +17,7 @@ import {
   OverviewRow,
   useOverviewNameSummary,
 } from "@/components/workspace/provider-overview-cards";
+import { RecommendedChecklist } from "@/components/workspace/listing-presentation";
 import { api } from "@/convex/_generated/api";
 import { providerEditorHref, providerWorkspaceSectionHref } from "@/domain/account-navigation";
 import { professionalCompleteness } from "@/domain/provider-completeness";
@@ -158,6 +159,7 @@ function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
         <li><OverviewRow href={providerEditorHref("professional", managed.slug, "coverage")} label={t("nav.coverage")} detail={summarizeNames(areaNames) ?? t("emptyServiceAreas")} /></li>
         <li><OverviewRow href={providerEditorHref("professional", managed.slug, "affiliations")} label={t("nav.affiliations")} /></li>
       </ul>
+      <RecommendedChecklist slug={managed.slug} target={{ kind: "professional", professionalId: managed._id }} />
     </ListingChecklistCard>
   );
 }

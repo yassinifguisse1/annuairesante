@@ -138,6 +138,13 @@ function ProviderHistoryTable({ target, kind }: Readonly<{ target: HistoryTarget
                   });
                   status = provider(`status.${row.status}`);
                   break;
+                case "media":
+                  record = t("mediaEntry", {
+                    action: t(`mediaActions.${row.action}`),
+                    actor: row.name ?? table("notRecorded"),
+                  });
+                  status = t(`mediaActors.${row.actorKind}`);
+                  break;
               }
               const reason = row.kind === "status" ? row.reason : undefined;
               return (

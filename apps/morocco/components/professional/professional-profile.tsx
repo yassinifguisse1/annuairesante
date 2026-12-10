@@ -22,6 +22,7 @@ import { ListingRequestLink } from "@/components/listing-requests/listing-reques
 import { ClaimListingCta } from "@/components/public-profile/claim-listing-cta";
 import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
 import { OpeningHoursCard } from "@/components/public-profile/opening-hours-card";
+import { openingHoursPlaces } from "@/components/public-profile/opening-hours-places";
 import {
   DirectionsLink,
   formatAddress,
@@ -38,7 +39,6 @@ import { formatConsultationFee } from "@/components/public-profile/profile-links
 import { ProviderMonogram } from "@/components/public-profile/provider-monogram";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
 import { countryConfig } from "@/config/country";
-import { WEEKDAYS } from "@/convex/providers/practicalValidators";
 import type { PublicProfessionalProfile as PublicProfessionalProfileModel } from "@/convex/publicDirectory/validators";
 import { Link } from "@/i18n/navigation";
 import { pathnames } from "@/routing/pathnames";
@@ -151,7 +151,7 @@ export async function ProfessionalProfile({
             .join(" · ") || null
         }
         meta={meta}
-        imageUrl={professional.imageUrl}
+        image={professional.profileImage}
         name={professional.displayName}
         shape="person"
         slug={professional.slug}
@@ -408,18 +408,10 @@ export async function ProfessionalProfile({
             id="professional-contact-details"
           />
           <OpeningHoursCard
-            copy={{
-              title: practical("openingHours"),
-              closed: practical("closed"),
-              notProvided: t("notProvided"),
-              openNow: practical("openNow"),
-              closedNow: practical("closedNow"),
-              dayNames: Object.fromEntries(
-                WEEKDAYS.map((day) => [day, practical(`days.${day}`)]),
-              ) as Record<(typeof WEEKDAYS)[number], string>,
-            }}
-            hours={professional.openingHours}
-            timeZone={countryConfig.timeZone}
+            headingId="professional-opening-hours"
+            notProvided={t("notProvided")}
+            places={openingHoursPlaces(professional.locations.map((location) => ({ location })), professional.openingHours)}
+            title={practical("openingHours")}
           />
         </aside>
       </div>

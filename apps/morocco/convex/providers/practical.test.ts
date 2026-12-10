@@ -6,10 +6,7 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
 import { createConvexTest } from "../test.setup";
-import {
-  sanitizeConsultationFee,
-  sanitizeOpeningHours,
-} from "./practicalValidators";
+import { sanitizeConsultationFee } from "./practicalValidators";
 import { sanitizeRegistrationNumber } from "./registrationValidators";
 
 type TestBackend = ReturnType<typeof createConvexTest<typeof schema.tables>>;
@@ -64,81 +61,7 @@ async function giveProfession(
   });
 }
 
-async function storeImage(t: TestBackend, type = "image/png", bytes = 64) {
-  return await t.run((ctx) =>
-    ctx.storage.store(new Blob([new Uint8Array(bytes)], { type })),
-  );
-}
-
-describe("practical detail validation", () => {
-  it("orders days and ranges and drops closed days", () => {
-    expect(
-      sanitizeOpeningHours(
-        {
-          days: [
-            { day: "saturday", ranges: [{ opens: "09:00", closes: "13:00" }] },
-            { day: "sunday", ranges: [] },
-            {
-              day: "monday",
-              ranges: [
-                { opens: "15:00", closes: "19:00" },
-                { opens: "08:30", closes: "12:30" },
-              ],
-            },
-          ],
-        },
-        fail,
-      ),
-    ).toEqual({
-      days: [
-        {
-          day: "monday",
-          ranges: [
-            { opens: "08:30", closes: "12:30" },
-            { opens: "15:00", closes: "19:00" },
-          ],
-        },
-        { day: "saturday", ranges: [{ opens: "09:00", closes: "13:00" }] },
-      ],
-    });
-  });
-
-  it("rejects malformed, reversed, overlapping and duplicate schedules", () => {
-    const one = (opens: string, closes: string) => ({
-      days: [{ day: "monday" as const, ranges: [{ opens, closes }] }],
-    });
-    expect(() => sanitizeOpeningHours(one("9:00", "12:00"), fail)).toThrow();
-    expect(() => sanitizeOpeningHours(one("24:00", "25:00"), fail)).toThrow();
-    expect(() => sanitizeOpeningHours(one("18:00", "09:00"), fail)).toThrow();
-    expect(() =>
-      sanitizeOpeningHours(
-        {
-          days: [
-            {
-              day: "monday",
-              ranges: [
-                { opens: "08:00", closes: "13:00" },
-                { opens: "12:00", closes: "18:00" },
-              ],
-            },
-          ],
-        },
-        fail,
-      ),
-    ).toThrow(/overlap/);
-    expect(() =>
-      sanitizeOpeningHours(
-        {
-          days: [
-            { day: "monday", ranges: [{ opens: "08:00", closes: "12:00" }] },
-            { day: "monday", ranges: [{ opens: "14:00", closes: "18:00" }] },
-          ],
-        },
-        fail,
-      ),
-    ).toThrow(/once/);
-  });
-
+describe("consultation fee validation", () => {
   it("accepts whole positive fees and collapses equal ranges", () => {
     expect(sanitizeConsultationFee({ minimum: 200, maximum: 200 }, fail)).toEqual(
       { minimum: 200 },
@@ -154,8 +77,9 @@ describe("practical detail validation", () => {
   });
 });
 
+// The Profile Image and Opening Hours are covered in convex/listingMedia/listingMedia.test.ts.
 describe("provider practical details", () => {
-  it("lets an owner set and remove a photo, hours and fee", async () => {
+  it("lets an owner set and clear the consultation fee", async () => {
     const t = createConvexTest(schema);
     const owner = await signIn(t, "owner@example.ma");
     const { professionalId } = await owner.mutation(
@@ -164,79 +88,22 @@ describe("provider practical details", () => {
     );
     const target = { kind: "professional" as const, id: professionalId };
 
-    const first = await storeImage(t);
-    await owner.mutation(api.providers.practical.setProfileImage, {
-      target,
-      storageId: first,
-      contentType: "image/png",
+    await owner.mutation(api.providers.practical.updateProfessionalPracticalDetails, {
+      professionalId,
+      consultationFee: { minimum: 250 },
     });
-    const second = await storeImage(t, "image/webp");
-    await owner.mutation(api.providers.practical.setProfileImage, {
-      target,
-      storageId: second,
-      contentType: "image/webp",
-    });
-    // Replacing the image deletes the previous file.
-    expect(await t.run((ctx) => ctx.storage.getUrl(first))).toBeNull();
-
-    await owner.mutation(
-      api.providers.practical.updateProfessionalPracticalDetails,
-      {
-        professionalId,
-        openingHours: {
-          days: [{ day: "monday", ranges: [{ opens: "09:00", closes: "17:00" }] }],
-        },
-        consultationFee: { minimum: 250 },
-      },
-    );
-
-    const details = await owner.query(api.providers.practical.getPracticalDetails, {
-      target,
-    });
-    expect(details.imageUrl).toEqual(expect.any(String));
-    expect(details.openingHours?.days).toHaveLength(1);
+    const details = await owner.query(api.providers.practical.getPracticalDetails, { target });
     expect(details.consultationFee).toEqual({ minimum: 250 });
 
-    await owner.mutation(api.providers.practical.removeProfileImage, { target });
-    await owner.mutation(
-      api.providers.practical.updateProfessionalPracticalDetails,
-      { professionalId, openingHours: null, consultationFee: null },
-    );
+    await owner.mutation(api.providers.practical.updateProfessionalPracticalDetails, {
+      professionalId,
+      consultationFee: null,
+    });
     const cleared = await t.run((ctx) => ctx.db.get("professionals", professionalId));
-    expect(cleared?.photoStorageId).toBeUndefined();
-    expect(cleared?.openingHours).toBeUndefined();
     expect(cleared?.consultationFee).toBeUndefined();
-    expect(await t.run((ctx) => ctx.storage.getUrl(second))).toBeNull();
   });
 
-  it("rejects non-image uploads and deletes them", async () => {
-    const t = createConvexTest(schema);
-    const owner = await signIn(t, "logo@example.ma");
-    const { companyId } = await owner.mutation(
-      api.companies.selfService.createMyCompanyProfile,
-      { displayName: "Atlas Médical", slug: "atlas-medical" },
-    );
-    const pdf = await storeImage(t, "application/pdf");
-    expect(
-      await owner.mutation(api.providers.practical.setProfileImage, {
-        target: { kind: "company", id: companyId },
-        storageId: pdf,
-        contentType: "application/pdf",
-      }),
-    ).toBe("rejected");
-    const big = await storeImage(t, "image/png", 3 * 1024 * 1024 + 1);
-    expect(
-      await owner.mutation(api.providers.practical.setProfileImage, {
-        target: { kind: "company", id: companyId },
-        storageId: big,
-        contentType: "image/png",
-      }),
-    ).toBe("rejected");
-    expect(await t.run((ctx) => ctx.storage.getUrl(big))).toBeNull();
-    expect(await t.run((ctx) => ctx.storage.getUrl(pdf))).toBeNull();
-  });
-
-  it("refuses other users and another profile's image", async () => {
+  it("refuses other users", async () => {
     const t = createConvexTest(schema);
     const owner = await signIn(t, "a@example.ma");
     const stranger = await signIn(t, "b@example.ma");
@@ -244,42 +111,17 @@ describe("provider practical details", () => {
       api.professionals.selfService.createMyProfessionalProfile,
       { displayName: "Dr Owner", slug: "dr-owner" },
     );
-    const { professionalId: otherId } = await stranger.mutation(
-      api.professionals.selfService.createMyProfessionalProfile,
-      { displayName: "Dr Stranger", slug: "dr-stranger" },
-    );
     const target = { kind: "professional" as const, id: professionalId };
 
     await expect(
-      stranger.mutation(api.providers.practical.generateProfileImageUploadUrl, {
-        target,
+      stranger.mutation(api.providers.practical.updateProfessionalPracticalDetails, {
+        professionalId,
+        consultationFee: { minimum: 1 },
       }),
-    ).rejects.toThrow();
-    await expect(
-      stranger.mutation(
-        api.providers.practical.updateProfessionalPracticalDetails,
-        { professionalId, openingHours: null, consultationFee: { minimum: 1 } },
-      ),
     ).rejects.toThrow();
     await expect(
       stranger.query(api.providers.practical.getPracticalDetails, { target }),
     ).rejects.toThrow();
-
-    const image = await storeImage(t);
-    await owner.mutation(api.providers.practical.setProfileImage, {
-      target,
-      storageId: image,
-      contentType: "image/png",
-    });
-    await expect(
-      stranger.mutation(api.providers.practical.setProfileImage, {
-        target: { kind: "professional", id: otherId },
-        storageId: image,
-        contentType: "image/png",
-      }),
-    ).rejects.toThrow(/another profile/);
-    // The owner's image survives the attempt.
-    expect(await t.run((ctx) => ctx.storage.getUrl(image))).not.toBeNull();
   });
 });
 

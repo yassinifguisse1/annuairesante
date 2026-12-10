@@ -3,6 +3,7 @@ import type { BreadcrumbItem } from "@annuaire-sante/seo/contracts";
 import { buildCanonicalUrl } from "@annuaire-sante/seo/canonical";
 
 import type { PublicProfessionalProfile } from "../convex/publicDirectory/validators.ts";
+import { buildOpeningHoursSpecification } from "../lib/opening-hours.ts";
 import { getSiteOrigin } from "../routing/site.ts";
 import {
   buildProfileBreadcrumbListItems,
@@ -43,6 +44,9 @@ export function buildProfessionalJsonLd(options: {
   const languages = options.professional.languages.flatMap((item) =>
     item.name ? [item.name] : [],
   );
+  const hours = primaryLocation?.openingHours ?? null;
+  const hoursSpecification = hours ? buildOpeningHoursSpecification(hours.weekly) : [];
+  const image = options.professional.profileImage?.url;
   const areas = options.professional.serviceAreas.flatMap((area) => {
     const name = areaName(area);
     return name ? [{ "@type": "Place", name }] : [];
@@ -54,9 +58,6 @@ export function buildProfessionalJsonLd(options: {
       "@type": "Person",
       name: options.professional.displayName,
       url: canonical,
-      ...(options.professional.imageUrl
-        ? { image: options.professional.imageUrl }
-        : {}),
       ...(options.professional.registration.inpe
         ? {
             identifier: {
@@ -67,11 +68,22 @@ export function buildProfessionalJsonLd(options: {
           }
         : {}),
       ...(primaryProfession ? { jobTitle: primaryProfession } : {}),
+      ...(image ? { image } : {}),
       ...(phone ? { telephone: phone } : {}),
       ...(website ? { sameAs: [website] } : {}),
       ...(primaryLocation
         ? {
             address: buildPublicPostalAddress(primaryLocation),
+          }
+        : {}),
+      // Person has no opening hours; they belong to the practice location.
+      ...(primaryLocation && hoursSpecification.length > 0
+        ? {
+            workLocation: {
+              "@type": "Place",
+              address: buildPublicPostalAddress(primaryLocation),
+              openingHoursSpecification: hoursSpecification,
+            },
           }
         : {}),
       ...(areas.length > 0 ? { areaServed: areas } : {}),

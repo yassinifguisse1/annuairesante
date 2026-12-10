@@ -28,8 +28,6 @@ function professional(addressLine1: string): PublicProfessionalProfile {
     displayName: "QA Nurse Step 9",
     headline: null,
     bio: null,
-    imageUrl: null,
-    openingHours: null,
     consultationFee: null,
     registration: { applicable: ["inpe"], inpe: null, ordreNumber: null },
     verified: false,
@@ -45,6 +43,7 @@ function professional(addressLine1: string): PublicProfessionalProfile {
         addressLine1,
         postalCode: "80000",
         ...geography,
+        openingHours: null,
       },
     ],
     serviceAreas: [
@@ -60,6 +59,8 @@ function professional(addressLine1: string): PublicProfessionalProfile {
     ],
     contactMethods: [],
     affiliations: [],
+    profileImage: null,
+    openingHours: null,
   };
 }
 
@@ -69,8 +70,6 @@ function company(addressLine1: string): PublicCompanyProfile {
     displayName: "QA Medical Public Step 9",
     headline: null,
     description: null,
-    imageUrl: null,
-    openingHours: null,
     registration: { ice: null, rcNumber: null },
     verified: false,
     categories: [
@@ -88,7 +87,7 @@ function company(addressLine1: string): PublicCompanyProfile {
       {
         branchLabel: "QA Step 9 — Agadir branch (company public)",
         isPrimary: true,
-        location: { isPrimary: true, addressLine1, ...geography },
+        location: { isPrimary: true, addressLine1, ...geography, openingHours: null },
         contactMethods: [],
       },
     ],
@@ -104,6 +103,8 @@ function company(addressLine1: string): PublicCompanyProfile {
       },
     ],
     affiliations: [],
+    profileImage: null,
+    openingHours: null,
   };
 }
 
@@ -261,6 +262,65 @@ describe("Company profile structured data", () => {
     ]) {
       assert.equal(field in entity, false);
     }
+  });
+});
+
+const weekdayHours = {
+  weekly: {
+    mon: { kind: "intervals" as const, intervals: [{ start: 540, end: 750 }, { start: 900, end: 1140 }] },
+    tue: { kind: "intervals" as const, intervals: [{ start: 540, end: 750 }, { start: 900, end: 1140 }] },
+    wed: { kind: "closed" as const },
+    thu: { kind: "closed" as const },
+    fri: { kind: "closed" as const },
+    sat: { kind: "open24h" as const },
+    sun: { kind: "closed" as const },
+  },
+  note: null,
+};
+
+describe("profile image and opening hours structured data", () => {
+  it("adds the photo and the practice location's opening hours to a Person", () => {
+    const fixture = professional("12 Avenue Hassan II");
+    fixture.profileImage = { url: "https://happy-otter-123.convex.cloud/api/storage/abc", width: 400, height: 400 };
+    fixture.locations[0]!.openingHours = weekdayHours;
+    const [entity] = buildProfessionalJsonLd({
+      professional: fixture,
+      canonicalPath: "/en/professionnel/qa-nurse-step-9",
+      breadcrumbs: professionalBreadcrumbs,
+    }) as [Record<string, unknown>];
+    assert.equal(entity.image, "https://happy-otter-123.convex.cloud/api/storage/abc");
+    assert.equal("openingHoursSpecification" in entity, false);
+    const workLocation = entity.workLocation as { "@type": string; openingHoursSpecification: unknown[] };
+    assert.equal(workLocation["@type"], "Place");
+    assert.deepEqual(workLocation.openingHoursSpecification, [
+      { "@type": "OpeningHoursSpecification", dayOfWeek: ["https://schema.org/Monday", "https://schema.org/Tuesday"], opens: "09:00", closes: "12:30" },
+      { "@type": "OpeningHoursSpecification", dayOfWeek: ["https://schema.org/Monday", "https://schema.org/Tuesday"], opens: "15:00", closes: "19:00" },
+      { "@type": "OpeningHoursSpecification", dayOfWeek: ["https://schema.org/Saturday"], opens: "00:00", closes: "23:59" },
+    ]);
+  });
+
+  it("adds the logo and branch hours to an Organization", () => {
+    const fixture = company("Rue Ibn Sina");
+    fixture.profileImage = { url: "https://happy-otter-123.convex.cloud/api/storage/logo", width: 512, height: 256 };
+    fixture.branches[0]!.location.openingHours = weekdayHours;
+    const [entity] = buildCompanyJsonLd({
+      company: fixture,
+      canonicalPath: "/en/entreprise/qa-medical-public-step-9",
+      breadcrumbs: companyBreadcrumbs,
+    }) as [Record<string, unknown>];
+    assert.equal(entity.logo, "https://happy-otter-123.convex.cloud/api/storage/logo");
+    const location = entity.location as { openingHoursSpecification: unknown[] };
+    assert.equal(location.openingHoursSpecification.length, 3);
+  });
+
+  it("omits image and hours when the listing has none", () => {
+    const [entity] = buildProfessionalJsonLd({
+      professional: professional("12 Avenue Hassan II"),
+      canonicalPath: "/en/professionnel/qa-nurse-step-9",
+      breadcrumbs: professionalBreadcrumbs,
+    }) as [Record<string, unknown>];
+    assert.equal("image" in entity, false);
+    assert.equal("workLocation" in entity, false);
   });
 });
 

@@ -9,7 +9,10 @@ import {
   Wrench,
 } from "lucide-react";
 
+import { OpeningStatusBadge } from "@/components/public-profile/opening-hours";
 import { ProviderMonogram } from "@/components/public-profile/provider-monogram";
+import type { PublicOpeningHours } from "@/convex/openingHours/validators";
+import type { PublicProfileImage } from "@/convex/listingMedia/validators";
 import type {
   PublicCompanyCard,
   PublicProfessionalCard,
@@ -50,7 +53,7 @@ function CardIdentity({
   name,
   slug,
   shape,
-  imageUrl,
+  image,
   verified,
   verifiedLabel,
   kicker,
@@ -61,7 +64,7 @@ function CardIdentity({
   name: string;
   slug: string;
   shape: "person" | "organization";
-  imageUrl: string | null;
+  image: PublicProfileImage | null;
   verified: boolean;
   verifiedLabel: string;
   kicker: string | null;
@@ -72,7 +75,7 @@ function CardIdentity({
     <div className="flex items-start gap-3.5">
       <ProviderMonogram
         className="size-14 text-[1.05rem]"
-        imageUrl={imageUrl}
+        image={image}
         name={name}
         seed={slug}
         shape={shape}
@@ -110,6 +113,16 @@ function CardIdentity({
           ) : null}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Compact open/closed status of the listing's primary place. */
+function CardOpeningStatus({ hours }: { hours: PublicOpeningHours | null }) {
+  if (!hours) return null;
+  return (
+    <div className="mt-3">
+      <OpeningStatusBadge hours={hours} />
     </div>
   );
 }
@@ -229,7 +242,7 @@ export function PublicProfessionalCardView({
             : null
         }
         cityLabel={copy.physicalLocation}
-        imageUrl={professional.imageUrl}
+        image={professional.profileImage}
         kicker={kicker || null}
         name={professional.displayName}
         shape="person"
@@ -238,6 +251,7 @@ export function PublicProfessionalCardView({
         verifiedLabel={copy.verified}
       />
       <Headline text={professional.headline} />
+      <CardOpeningStatus hours={professional.openingHours} />
       <ServiceAreas
         cities={professional.serviceAreaCities}
         label={copy.serviceAreas}
@@ -318,7 +332,7 @@ export function PublicCompanyCardView({
             : null
         }
         cityLabel={copy.physicalLocation}
-        imageUrl={company.imageUrl}
+        image={company.profileImage}
         kicker={
           company.primaryCategory ? visibleName(company.primaryCategory) : null
         }
@@ -329,6 +343,7 @@ export function PublicCompanyCardView({
         verifiedLabel={copy.verified}
       />
       <Headline text={company.headline} />
+      <CardOpeningStatus hours={company.openingHours} />
 
       {capabilities.length > 0 ? (
         <ul

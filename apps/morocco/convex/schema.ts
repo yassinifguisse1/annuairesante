@@ -88,6 +88,10 @@ import {
   listingImportRowDocumentValidator,
 } from "./listingImports/validators";
 import {
+  listingMediaEventDocumentValidator,
+  profileImageUploadGrantDocumentValidator,
+} from "./listingMedia/validators";
+import {
   listingRequestDocumentValidator,
   listingRequestEventDocumentValidator,
   listingRequestUploadGrantDocumentValidator,
@@ -340,10 +344,11 @@ export default defineSchema({
 
   professionals: defineTable(professionalFieldsValidator.fields)
     .index("by_slug", ["slug"])
-    .index("by_photo_storage_id", ["photoStorageId"])
     .index("by_inpe", ["inpe"])
     .index("by_profile_status", ["profileStatus"])
     .index("by_profile_status_and_updated", ["profileStatus", "updatedAt"])
+    // Lets the upload sweep recognise a blob that is a listing's profile image.
+    .index("by_profile_image_storage", ["profileImage.storageId"])
     .searchIndex("search_display_name", {
       searchField: "displayName",
       filterFields: ["profileStatus"],
@@ -451,10 +456,10 @@ export default defineSchema({
 
   companies: defineTable(companyFieldsValidator.fields)
     .index("by_slug", ["slug"])
-    .index("by_logo_storage_id", ["logoStorageId"])
     .index("by_ice", ["ice"])
     .index("by_profile_status", ["profileStatus"])
     .index("by_profile_status_and_updated", ["profileStatus", "updatedAt"])
+    .index("by_profile_image_storage", ["profileImage.storageId"])
     .searchIndex("search_display_name", {
       searchField: "displayName",
       filterFields: ["profileStatus"],
@@ -608,6 +613,17 @@ export default defineSchema({
   })
     .index("by_user_and_created", ["countryUserId", "createdAt"])
     .index("by_created", ["createdAt"]),
+
+  // One row per profile image (photo / logo) upload URL minted: rate limit,
+  // proof the caller uploaded the blob, and recognition by the upload sweep.
+  profileImageUploadGrants: defineTable(profileImageUploadGrantDocumentValidator)
+    .index("by_user_and_created", ["countryUserId", "createdAt"])
+    .index("by_created", ["createdAt"]),
+
+  // Profile image changes, shown in the listing history next to status events.
+  listingMediaEvents: defineTable(listingMediaEventDocumentValidator)
+    .index("by_professional_and_created", ["professionalId", "createdAt"])
+    .index("by_company_and_created", ["companyId", "createdAt"]),
 
   verificationUploadSweepState: defineTable({
     key: v.literal("unattachedUploads"),

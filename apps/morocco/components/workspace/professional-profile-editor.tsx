@@ -44,8 +44,6 @@ export function ProfessionalProfileEditor({
       {section === "profile" ? <ProfileForm workspace={workspace} /> : null}
       {section === "practical" ? (
         <PracticalDetailsSettings
-          name={workspace.managed.displayName}
-          slug={workspace.managed.slug}
           target={{ kind: "professional", id: workspace.managed._id }}
         />
       ) : null}

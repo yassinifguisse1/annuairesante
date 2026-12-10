@@ -3,6 +3,7 @@
  * Used by the browser (parsing and preview) and by Convex (authoritative re-validation).
  */
 
+import { parseOpeningHoursSpec, type OpeningHours } from "../lib/opening-hours.ts";
 import { isCountryPhoneNumber, normalizePhoneNumber, normalizeWebsiteUrl, type PhoneRules } from "../lib/phone.ts";
 
 export const listingImportKinds = ["professional", "company"] as const;
@@ -19,6 +20,7 @@ const PERSON_NAME_MAX = 120;
 const HEADLINE_MAX = 240;
 const LONG_TEXT_MAX = 8_000;
 const CONTACT_MAX = 320;
+const OPENING_HOURS_MAX = 400;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -43,6 +45,7 @@ export const listingImportColumns: Record<ListingImportKind, readonly ColumnSpec
     ...sharedContactColumns,
     { name: "headline_fr", required: false, max: HEADLINE_MAX },
     { name: "bio_fr", required: false, max: LONG_TEXT_MAX },
+    { name: "opening_hours", required: false, max: OPENING_HOURS_MAX },
   ],
   company: [
     { name: "slug", required: true, max: 120 },
@@ -52,6 +55,7 @@ export const listingImportColumns: Record<ListingImportKind, readonly ColumnSpec
     ...sharedContactColumns,
     { name: "headline_fr", required: false, max: HEADLINE_MAX },
     { name: "description_fr", required: false, max: LONG_TEXT_MAX },
+    { name: "opening_hours", required: false, max: OPENING_HOURS_MAX },
   ],
 };
 
@@ -63,6 +67,7 @@ export type ListingImportIssueCode =
   | "foreign_phone"
   | "invalid_email"
   | "invalid_website"
+  | "invalid_opening_hours"
   | "duplicate_slug_in_file"
   | "duplicate_name_in_file"
   | "slug_taken"
@@ -101,6 +106,8 @@ export type NormalizedListingImportRow = {
   website?: string;
   headlineFr?: string;
   longTextFr?: string;
+  /** Listing default hours, e.g. `mon-fri 09:00-12:30,15:00-19:00; sat 09:00-13:00; sun closed`. */
+  openingHours?: OpeningHours;
 };
 
 /** RFC 4180 parser: quoted fields, doubled quotes, CRLF/LF, a leading BOM, and `,` or `;` delimiters. */
@@ -243,6 +250,13 @@ export function validateListingImportRow(
     if (url !== null) contacts.website = url;
     else issues.push({ code: "invalid_website", severity: "error", column: "website" });
   }
+  const hoursValue = value("opening_hours");
+  let openingHours: OpeningHours | undefined;
+  if (hoursValue.length > 0) {
+    const parsed = parseOpeningHoursSpec(hoursValue);
+    if (parsed.ok) openingHours = parsed.hours;
+    else issues.push({ code: "invalid_opening_hours", severity: "error", column: "opening_hours" });
+  }
 
   if (issues.some((issue) => issue.severity === "error")) return { issues, normalized: null };
   const optional = (name: string) => value(name) || undefined;
@@ -263,6 +277,7 @@ export function validateListingImportRow(
       ...(optional(kind === "professional" ? "bio_fr" : "description_fr")
         ? { longTextFr: (row.values[kind === "professional" ? "bio_fr" : "description_fr"] ?? "").trim() }
         : {}),
+      ...(openingHours === undefined ? {} : { openingHours }),
     },
   };
 }

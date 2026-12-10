@@ -2,6 +2,7 @@ import { v } from "convex/values";
 
 import { listingNameKey } from "../../domain/listing-import.ts";
 import { evaluateListingQuality, hasAnyText, type ListingQualityIssueType } from "../../domain/listing-quality.ts";
+import { hasOpeningDays } from "../../lib/opening-hours.ts";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
@@ -17,6 +18,7 @@ type Facts = {
   hasPrimaryTaxonomy: boolean;
   hasLocation: boolean;
   hasContact: boolean;
+  placeHasOpeningHours: boolean;
   cityIds: Set<Id<"cities">>;
 };
 
@@ -62,6 +64,7 @@ async function loadFacts(ctx: MutationCtx, ref: ListingRef): Promise<Facts> {
       hasPrimaryTaxonomy: professions.some((link) => link.isPrimary),
       hasLocation: areas.length > 0 || locations.length > 0,
       hasContact: contact !== null,
+      placeHasOpeningHours: locations.some((link) => hasOpeningDays(link.openingHours)),
       cityIds,
     };
   }
@@ -88,6 +91,7 @@ async function loadFacts(ctx: MutationCtx, ref: ListingRef): Promise<Facts> {
     hasPrimaryTaxonomy: categories.some((link) => link.isPrimary),
     hasLocation: areas.length > 0 || branches.length > 0,
     hasContact: contact !== null,
+    placeHasOpeningHours: branches.some((branch) => hasOpeningDays(branch.openingHours)),
     cityIds,
   };
 }
@@ -216,6 +220,8 @@ export async function refreshListing(ctx: MutationCtx, ref: ListingRef, cascade:
       hasContact: facts!.hasContact,
       hasDescription: hasDescription(ref, listing),
       hasDuplicate: peers.size > 0,
+      hasProfileImage: listing.profileImage !== undefined,
+      hasOpeningHours: hasOpeningDays(listing.openingHours) || facts!.placeHasOpeningHours,
     })
     : [];
 

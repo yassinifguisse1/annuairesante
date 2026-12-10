@@ -47,7 +47,6 @@ describe("safe public provider cards", () => {
       slug: "dr-safe",
       displayName: "Dr </script><script>alert(1)</script>",
       headline: "Cardiology & care",
-      imageUrl: null,
       verified: true,
       primaryProfession: { key: "doctor", slug: "doctor", name: "Doctor" },
       primarySpecialty: null,
@@ -56,6 +55,8 @@ describe("safe public provider cards", () => {
       services: [
         { key: "consultation", slug: "consultation", name: "Consultation" },
       ],
+      profileImage: null,
+      openingHours: null,
     };
 
     const html = renderToStaticMarkup(
@@ -73,6 +74,8 @@ describe("safe public provider cards", () => {
     expect(html).not.toContain("verificationStatus");
     expect(html).not.toContain("price");
     expect(html).not.toContain("img");
+    // Without a photo the card shows the name's initials (titles ignored).
+    expect(html).toContain('data-testid="listing-avatar-placeholder"');
   });
 
   it("shows only explicit company equipment capabilities", () => {
@@ -80,7 +83,6 @@ describe("safe public provider cards", () => {
       slug: "medical-safe",
       displayName: "Medical Safe",
       headline: null,
-      imageUrl: null,
       verified: false,
       primaryCategory: { key: "supplier", slug: "supplier", name: "Supplier" },
       primaryLocationCity: null,
@@ -98,6 +100,8 @@ describe("safe public provider cards", () => {
           offersMaintenance: false,
         },
       ],
+      profileImage: null,
+      openingHours: null,
     };
 
     const html = renderToStaticMarkup(
