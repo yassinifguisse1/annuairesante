@@ -3,6 +3,8 @@ import { v, type Infer } from "convex/values";
 import { publicProfileImageValidator } from "../listingMedia/validators";
 import { appLocaleValidator } from "../localization";
 import { publicOpeningHoursValidator } from "../openingHours/validators";
+import { consultationFeeValidator } from "../providers/practicalValidators";
+import { professionalRegistrationKeyValidator } from "../providers/registrationValidators";
 import { providerContactTypeValidator } from "../providers/validators";
 
 export { appLocaleValidator };
@@ -82,6 +84,12 @@ export const publicProfessionalProfileValidator = v.object({
   displayName: v.string(),
   headline: nullableLocalizedTextValidator,
   bio: nullableLocalizedTextValidator,
+  consultationFee: v.union(consultationFeeValidator, v.null()),
+  registration: v.object({
+    applicable: v.array(professionalRegistrationKeyValidator),
+    inpe: v.union(v.string(), v.null()),
+    ordreNumber: v.union(v.string(), v.null()),
+  }),
   verified: v.boolean(),
   professions: v.array(publicAssignedCatalogItemValidator),
   specialties: v.array(publicAssignedCatalogItemValidator),
@@ -117,6 +125,10 @@ export const publicCompanyProfileValidator = v.object({
   displayName: v.string(),
   headline: nullableLocalizedTextValidator,
   description: nullableLocalizedTextValidator,
+  registration: v.object({
+    ice: v.union(v.string(), v.null()),
+    rcNumber: v.union(v.string(), v.null()),
+  }),
   verified: v.boolean(),
   categories: v.array(publicAssignedCatalogItemValidator),
   services: v.array(publicCatalogItemValidator),

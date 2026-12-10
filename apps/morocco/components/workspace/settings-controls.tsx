@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { useRef, useState, type ComponentProps } from "react";
 
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   fieldClassName,
   primaryButtonClassName,
@@ -134,31 +133,6 @@ export function SettingsRemoveButton({
       triggerAriaLabel={t("settings.removeTitle", { name })}
       triggerLabel={t("remove")}
     />
-  );
-}
-
-export function SettingsLoading() {
-  const t = useTranslations("provider");
-  return (
-    <Card>
-      <CardContent className="grid gap-4 py-5">
-        <output
-          className="flex items-center gap-2 text-sm font-medium text-[#50676b]"
-        >
-          <LoaderCircle
-            aria-hidden="true"
-            className="animate-spin motion-reduce:animate-none"
-            size={16}
-          />
-          {t("settings.loading")}
-        </output>
-        <div aria-hidden="true" className="grid gap-3">
-          <div className="h-3 w-28 rounded-full bg-[#e6efec]" />
-          <div className="h-11 rounded-xl bg-[#f0f5f3]" />
-          <div className="h-11 rounded-xl bg-[#f0f5f3]" />
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 

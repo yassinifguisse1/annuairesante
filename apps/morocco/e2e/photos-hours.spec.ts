@@ -74,7 +74,7 @@ async function publishCompany(browser: Browser, name: string) {
 }
 
 async function uploadImage(page: Page, workspace: string, png: Buffer) {
-  await page.goto(`${workspace}?section=media`);
+  await page.goto(`${workspace}?section=practical`);
   await page.getByTestId("profile-image-input").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png });
   await expect(page.getByTestId("profile-image-preview")).toBeVisible();
   await page.getByRole("button", { name: media.upload }).click();
@@ -97,7 +97,7 @@ test("a provider adds a logo and split opening hours, then removes the logo", as
   });
 
   await test.step("Set split weekday hours with copy-to-weekdays and close Sunday", async () => {
-    await page.goto(`${workspace}?section=hours`);
+    await page.goto(`${workspace}?section=practical`);
     const form = page.getByTestId("opening-hours-form");
     const monday = form.locator('li[data-day="mon"]');
     await monday.getByText(hours.kinds.intervals, { exact: true }).click();
@@ -147,14 +147,14 @@ test("a provider adds a logo and split opening hours, then removes the logo", as
     await test.step("The Arabic profile renders right to left", async () => {
       await listing.goto(`/ar/entreprise/${slug}`);
       await expect(listing.locator("html")).toHaveAttribute("dir", "rtl");
-      await expect(listing.getByRole("heading", { name: ar.companyProfile.openingHours })).toBeVisible();
+      await expect(listing.getByRole("heading", { name: ar.practicalDetails.openingHours })).toBeVisible();
     });
   } finally {
     await visitor.close();
   }
 
   await test.step("Removing the logo deletes it and the placeholder returns", async () => {
-    await page.goto(`${workspace}?section=media`);
+    await page.goto(`${workspace}?section=practical`);
     await page.getByRole("button", { name: en.provider.settings.removeTitle.replace("{name}", media.logoTitle) }).click();
     await page.getByRole("dialog").getByRole("button", { name: en.provider.remove }).click();
     await expect(page.locator("button", { hasText: media.choose })).toBeVisible();
@@ -187,7 +187,7 @@ test("an administrator removes a provider's logo and the history records it", as
   try {
     const admin = await administrator.newPage();
     await signInAdmin(admin);
-    await admin.goto(`/en/espace/admin/entreprises/${slug}?section=media`);
+    await admin.goto(`/en/espace/admin/entreprises/${slug}?section=practical`);
     await admin.getByRole("button", { name: en.provider.settings.removeTitle.replace("{name}", media.logoTitle) }).click();
     await admin.getByRole("dialog").getByRole("button", { name: en.provider.remove }).click();
     await expect(admin.locator("button", { hasText: media.choose })).toBeVisible();

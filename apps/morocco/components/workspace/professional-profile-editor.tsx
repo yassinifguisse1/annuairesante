@@ -3,7 +3,6 @@
 import { useMutation } from "convex/react";
 
 import { AffiliationsPanel } from "@/components/workspace/affiliations-panel";
-import { OpeningHoursSettings } from "@/components/workspace/opening-hours-settings";
 import { ProfessionSettings } from "@/components/workspace/profession-settings";
 import { ProfessionalLocationsSettings } from "@/components/workspace/professional-locations-settings";
 import type { ProfessionalWorkspace } from "@/components/workspace/professional-overview";
@@ -13,8 +12,8 @@ import {
   ProfessionalLanguagesSettings,
   ProfessionalServicesSettings,
 } from "@/components/workspace/professional-settings-tables";
+import { PracticalDetailsSettings } from "@/components/workspace/practical-details-settings";
 import { ProviderProfileNavigation, type ProviderSectionHref } from "@/components/workspace/provider-profile-navigation";
-import { ProfileImageSettings } from "@/components/workspace/profile-image-settings";
 import { ProviderProfileForm } from "@/components/workspace/provider-profile-form";
 import { api } from "@/convex/_generated/api";
 import type { ProviderEditorSection } from "@/domain/account-navigation";
@@ -43,11 +42,10 @@ export function ProfessionalProfileEditor({
         {...(getSectionHref ? { getSectionHref } : {})}
       />
       {section === "profile" ? <ProfileForm workspace={workspace} /> : null}
-      {section === "media" ? (
-        <ProfileImageSettings target={{ kind: "professional", professionalId: workspace.managed._id }} />
-      ) : null}
-      {section === "hours" ? (
-        <OpeningHoursSettings target={{ kind: "professional", professionalId: workspace.managed._id }} />
+      {section === "practical" ? (
+        <PracticalDetailsSettings
+          target={{ kind: "professional", id: workspace.managed._id }}
+        />
       ) : null}
       {section === "profession" ? (
         <ProfessionSettings locale={locale} workspace={workspace} />

@@ -6,7 +6,7 @@ import { useDeferredValue, useId, useRef, useState } from "react";
 
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
-import { LoadingRegion, TableSkeleton } from "@/components/loading/skeleton";
+import { LoadingRegion, Skeleton, TableSkeleton } from "@/components/loading/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CatalogDialog, CatalogFilters, CatalogStatusBadge, type CatalogField, type CatalogStatusFilter } from "@/components/workspace/admin-catalog-ui";
@@ -384,7 +384,13 @@ function GeographyUsage({ record, name }: { record: GeographyRow; name: string }
         <p className="mt-1 text-sm leading-6 text-[#456267]" id={`${id}-description`}>{t("usageDescription")}</p>
         {usage?.protectedPublicUrl && <p className="mt-3 rounded-lg bg-[#edf6f1] p-3 text-sm text-[#174940]">{t("protectedUrl")}</p>}
         {usage === undefined ? (
-          <p className="my-4 text-sm text-[#456267]" role="status">{t("loading")}</p>
+          <LoadingRegion className="my-4 grid divide-y divide-neutral-200 border-y border-neutral-200" label={t("loading")} name="admin-geography-usage">
+            {["w-32", "w-40", "w-28"].map((width) => (
+              <div className="flex items-center justify-between gap-4 py-2.5" key={width}>
+                <Skeleton className={`h-4 ${width}`} /><Skeleton className="h-4 w-10" />
+              </div>
+            ))}
+          </LoadingRegion>
         ) : usage === null ? (
           <p className="my-4 text-sm text-[#456267]">{t("recordMissing")}</p>
         ) : references.length === 0 ? (

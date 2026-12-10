@@ -9,13 +9,13 @@ import { profileImageTargetValidator, publicProfileImageValidator } from "./vali
 export const getManagedProfileImage = query({
   args: { target: profileImageTargetValidator },
   returns: v.union(
-    v.object({ displayName: v.string(), image: v.union(publicProfileImageValidator, v.null()) }),
+    v.object({ displayName: v.string(), slug: v.string(), image: v.union(publicProfileImageValidator, v.null()) }),
     v.null(),
   ),
   handler: async (ctx, args) => {
     try {
       const { listing } = await requireProfileImageAccess(ctx, args.target);
-      return { displayName: listing.displayName, image: await presentProfileImage(ctx, listing.profileImage) };
+      return { displayName: listing.displayName, slug: listing.slug, image: await presentProfileImage(ctx, listing.profileImage) };
     } catch {
       return null;
     }

@@ -263,6 +263,15 @@ This PR adds optional `profileImage` and `openingHours` fields on
 `by_profile_image_storage` indexes, and the `profileImageUploadGrants` and
 `listingMediaEvents` tables. All are additive.
 
+It also consolidates the photo/logo and hours that the public-site redesign
+(PR #21) added: its `photoStorageId`/`logoStorageId` fields, their
+`by_photo_storage_id`/`by_logo_storage_id` indexes and its own
+`openingHours` shape are removed, so each listing table has one
+`profileImage` and one `openingHours`. Nothing in production used them, so
+no data migration is needed. Consultation fees and the INPE/Ordre and
+ICE/RC registration numbers (with `by_inpe`/`by_ice`) are unchanged. The
+photo/logo and opening hours are edited in the Practical details section.
+
 ## Smoke check
 
 The Vercel deployment URLs are behind Vercel Authentication. Use

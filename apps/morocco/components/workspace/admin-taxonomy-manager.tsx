@@ -8,6 +8,7 @@ import { useDeferredValue, useState, type ReactNode } from "react";
 
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
+import { TaxonomyRowsSkeleton, TaxonomySectionSkeleton, TaxonomyUsageSkeleton } from "@/components/loading/admin-skeletons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -31,6 +32,24 @@ import { cn } from "@/lib/utils";
 import { pathnames } from "@/routing/pathnames";
 
 const taxonomy = api.taxonomies;
+const REGISTRATION_CHOICES = {
+  none: [],
+  inpe: ["inpe"],
+  ordreNumber: ["ordreNumber"],
+  both: ["inpe", "ordreNumber"],
+} as const satisfies Record<string, readonly ("inpe" | "ordreNumber")[]>;
+type RegistrationChoice = keyof typeof REGISTRATION_CHOICES;
+
+function registrationChoice(keys: readonly string[] | undefined): RegistrationChoice {
+  const inpe = keys?.includes("inpe") ?? false;
+  const ordre = keys?.includes("ordreNumber") ?? false;
+  return inpe && ordre ? "both" : inpe ? "inpe" : ordre ? "ordreNumber" : "none";
+}
+
+function registrationNumbers(value: string | undefined) {
+  const choice = (value ?? "none") as RegistrationChoice;
+  return [...(REGISTRATION_CHOICES[choice] ?? REGISTRATION_CHOICES.none)];
+}
 const PAGE_SIZE = 30;
 const STATUS_OPTIONS = ["active", "inactive"] as const;
 type CommonTranslations = ReturnType<typeof useTranslations<"adminConfiguration.common">>;
@@ -78,7 +97,6 @@ function useTaxonomyError() {
 
 export function AdminTaxonomyManager({ section }: { section: TaxonomySection }) {
   const t = useTranslations("adminConfiguration.taxonomies");
-  const common = useTranslations("adminConfiguration.common");
   const denied = useTranslations("workspace.admin");
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { isSigningOut } = useAuthTransition();
@@ -101,7 +119,7 @@ export function AdminTaxonomyManager({ section }: { section: TaxonomySection }) 
           </Link>
         ))}
       </nav>
-      {isLoading || isSigningOut ? <p role="status">{common("loading")}</p> : !isAuthenticated ? <p role="alert">{denied("deniedDescription")}</p> :
+      {isLoading || isSigningOut ? <TaxonomySectionSkeleton compatibility={section === "professionSpecialties"} /> : !isAuthenticated ? <p role="alert">{denied("deniedDescription")}</p> :
         section === "professionSpecialties" ? <CompatibilityList /> : <TaxonomyList key={section} section={section} />}
     </div>
   );
@@ -140,7 +158,7 @@ function useTaxonomyMutations(section: Section) {
       ...(values.sortOrder?.trim() ? { sortOrder: Number(values.sortOrder) } : {}),
     };
     switch (section) {
-      case "professions": return createProfession(record);
+      case "professions": return createProfession({ ...record, registrationNumbers: registrationNumbers(values.registrationNumbers) });
       case "specialties": return createSpecialty(record);
       case "companyCategories": return createCompanyCategory(record);
       case "serviceCategories": return createServiceCategory(record);
@@ -157,7 +175,7 @@ function useTaxonomyMutations(section: Section) {
       sortOrder: values.sortOrder?.trim() ? Number(values.sortOrder) : null,
     };
     switch (section) {
-      case "professions": return updateProfession({ ...record, professionId: id as Id<"professions"> });
+      case "professions": return updateProfession({ ...record, professionId: id as Id<"professions">, registrationNumbers: registrationNumbers(values.registrationNumbers) });
       case "specialties": return updateSpecialty({ ...record, specialtyId: id as Id<"specialties"> });
       case "companyCategories": return updateCompanyCategory({ ...record, companyCategoryId: id as Id<"companyCategories"> });
       case "serviceCategories": return updateServiceCategory({ ...record, serviceCategoryId: id as Id<"serviceCategories"> });
@@ -188,6 +206,18 @@ function TaxonomyList({ section }: { section: Section }) {
   const parentLabel = section === "services" ? t("serviceCategory") : section === "equipmentTypes" ? t("equipmentCategory") : null;
   const parentOptions = section === "services" ? serviceCategories : equipmentCategories;
   const baseFields = commonFields(common);
+  if (section === "professions") {
+    baseFields.push({
+      name: "registrationNumbers",
+      label: t("registrationNumbers"),
+      type: "select",
+      required: true,
+      options: (Object.keys(REGISTRATION_CHOICES) as RegistrationChoice[]).map((value) => ({
+        value,
+        label: t(`registrationChoices.${value}`),
+      })),
+    });
+  }
   const creationFields = [...identityFields(common), ...baseFields];
   if (parentLabel) {
     creationFields.unshift({
@@ -207,7 +237,7 @@ function TaxonomyList({ section }: { section: Section }) {
           title={t("createTitle")}
           submitLabel={common("create")}
           fields={creationFields}
-          initialValues={{ status: "active" }}
+          initialValues={{ status: "active", ...(section === "professions" ? { registrationNumbers: "none" } : {}) }}
           description={common("stableIdentity")}
           describeError={describeError}
           onSubmit={create}
@@ -246,6 +276,7 @@ function TaxonomyList({ section }: { section: Section }) {
                     sortOrder: row.sortOrder === undefined ? "" : String(row.sortOrder),
                     parent,
                     revision: String(row.updatedAt),
+                    registrationNumbers: registrationChoice(row.registrationNumbers),
                   }}
                   onSubmit={(values) => update(row.id, values)}
                 />
@@ -342,9 +373,9 @@ function CompatibilityList() {
           })}
         </CatalogResults>
       ) : (
-        <Card className="px-4 py-6 text-sm text-[#456267]" role="status">
-          {professions.status === "LoadingFirstPage" ? common("loading") : t("chooseProfession")}
-        </Card>
+        professions.status === "LoadingFirstPage" ? <TaxonomyRowsSkeleton /> : (
+          <Card className="px-4 py-6 text-sm text-[#456267]" role="status">{t("chooseProfession")}</Card>
+        )
       )}
     </>
   );
@@ -357,7 +388,7 @@ function CatalogResults({ count, status, onMore, children }: {
   children: ReactNode;
 }) {
   const common = useTranslations("adminConfiguration.common");
-  if (status === "LoadingFirstPage") return <Card className="p-4 text-sm text-[#456267]" role="status">{common("loading")}</Card>;
+  if (status === "LoadingFirstPage") return <TaxonomyRowsSkeleton />;
   if (count === 0 && status === "Exhausted") return <AdminQueueEmpty title={common("empty")} description={common("emptyDescription")} />;
   return (
     <Card>
@@ -407,7 +438,7 @@ function CatalogRow({ name, status, entry, meta, subtitle, edit }: {
           <ChevronDown aria-hidden="true" className="shrink-0 group-open:rotate-180" size={16} />
         </summary>
         {open && <div className="grid gap-1.5 px-2 py-2 text-sm text-[#456267]">
-          {usage === undefined ? <p role="status">{common("loading")}</p> : !usage.some(({ total }) => total > 0) ? <p>{common("noUsage")}</p> : (
+          {usage === undefined ? <TaxonomyUsageSkeleton /> : !usage.some(({ total }) => total > 0) ? <p>{common("noUsage")}</p> : (
             <dl className="grid max-w-md gap-1.5">
               {usage.filter(({ total }) => total > 0).map(({ more, total, type }) => (
                 <div className="flex flex-wrap justify-between gap-2" key={type}>

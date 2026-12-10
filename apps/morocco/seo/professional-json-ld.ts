@@ -58,6 +58,15 @@ export function buildProfessionalJsonLd(options: {
       "@type": "Person",
       name: options.professional.displayName,
       url: canonical,
+      ...(options.professional.registration.inpe
+        ? {
+            identifier: {
+              "@type": "PropertyValue",
+              propertyID: "INPE",
+              value: options.professional.registration.inpe,
+            },
+          }
+        : {}),
       ...(primaryProfession ? { jobTitle: primaryProfession } : {}),
       ...(image ? { image } : {}),
       ...(phone ? { telephone: phone } : {}),

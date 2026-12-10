@@ -22,6 +22,8 @@ import {
 } from "../professionals/helpers";
 import { loadPublicProfessional } from "../professionals/present";
 import { isSafeProviderContactValue } from "../providers/contactValidation";
+import { applicableProfessionalRegistrationKeys } from "../providers/registration";
+import type { ProfessionalRegistrationKey } from "../providers/registrationValidators";
 import type {
   PublicCompanyCard,
   PublicCompanyProfile,
@@ -215,6 +217,20 @@ async function professionalAffiliationsForCompany(
   return affiliations.filter((row) => row !== null);
 }
 
+/** Hides a stored number whose profession no longer uses it. */
+function publicProfessionalRegistration(
+  professional: Doc<"professionals">,
+  applicable: ProfessionalRegistrationKey[],
+) {
+  return {
+    applicable,
+    inpe: applicable.includes("inpe") ? (professional.inpe ?? null) : null,
+    ordreNumber: applicable.includes("ordreNumber")
+      ? (professional.ordreNumber ?? null)
+      : null,
+  };
+}
+
 export async function loadPublicProfessionalProfile(
   ctx: DatabaseCtx,
   professional: Doc<"professionals">,
@@ -237,6 +253,11 @@ export async function loadPublicProfessionalProfile(
       ar: "bioAr",
       en: "bioEn",
     }),
+    consultationFee: professional.consultationFee ?? null,
+    registration: publicProfessionalRegistration(
+      professional,
+      await applicableProfessionalRegistrationKeys(ctx, professional._id),
+    ),
     verified: professional.verificationStatus === "professional_verified",
     professions: source.professions.map((item) => ({
       ...catalogItem(item, locale),
@@ -286,6 +307,10 @@ export async function loadPublicCompanyProfile(
       ar: "descriptionAr",
       en: "descriptionEn",
     }),
+    registration: {
+      ice: company.ice ?? null,
+      rcNumber: company.rcNumber ?? null,
+    },
     verified: company.verificationStatus === "company_verified",
     categories: source.categories.map((item) => ({
       ...catalogItem(item, locale),

@@ -5,12 +5,12 @@ import { Copy, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
+import { SettingsCardSkeleton } from "@/components/loading/account-skeletons";
 import { DashboardSection } from "@/components/workspace/dashboard-section";
 import { LocalizedFieldsTabs } from "@/components/workspace/localized-fields-tabs";
 import {
   SettingsActionButton,
   SettingsFeedback,
-  SettingsLoading,
   useSettingsAction,
 } from "@/components/workspace/settings-controls";
 import { fieldClassName, secondaryButtonClassName } from "@/components/workspace/workspace-styles";
@@ -106,7 +106,7 @@ export function OpeningHoursSettings({ target }: Readonly<{ target: ProfileImage
   const [selected, setSelected] = useState<string>("listing");
   const selectId = useId();
 
-  if (data === undefined) return <SettingsLoading />;
+  if (data === undefined) return <SettingsCardSkeleton name="provider-opening-hours" rows={7} />;
   if (data === null) return null;
 
   const places: { ref: PlaceRef; label: string; hours: OpeningHours | null }[] = [

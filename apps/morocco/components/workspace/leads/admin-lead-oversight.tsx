@@ -8,7 +8,8 @@ import { useTranslations } from "next-intl";
 
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
-import { LoadingRegion, Skeleton, TableSkeleton } from "@/components/loading/skeleton";
+import { AdminLeadDetailSkeleton } from "@/components/loading/lead-skeletons";
+import { LoadingRegion, Skeleton, SkeletonCard, TableSkeleton } from "@/components/loading/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -374,7 +375,7 @@ function LeadStatistics({ locale, stats }: { locale: AppLocale; stats: LeadStats
     return (
       <LoadingRegion name="admin-lead-statistics" label={t("loading")} className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
-          <Card className="grid gap-2 p-4" key={index}><Skeleton className="h-3.5 w-32" /><Skeleton className="h-8 w-10" /></Card>
+          <SkeletonCard className="grid gap-2 p-4" key={index}><Skeleton className="h-3.5 w-32" /><Skeleton className="h-8 w-10" /></SkeletonCard>
         ))}
       </LoadingRegion>
     );
@@ -513,7 +514,7 @@ function LeadDetail({ leadId, locale }: { leadId: Id<"leads">; locale: AppLocale
   const t = useTranslations("adminLeads");
   const leadText = useTranslations("leadsInbox");
   const detail = useQuery(api.leads.adminQueries.getAdminLeadOversightDetail, { leadId, locale });
-  if (detail === undefined) return <p className="mt-3 text-sm text-[#50676b]" role="status">{t("loading")}</p>;
+  if (detail === undefined) return <AdminLeadDetailSkeleton label={t("loading")} />;
   if (detail === null) return <p className="mt-3 text-sm text-[#50676b]">{t("detailMissing")}</p>;
   const { lead, statusHistory } = detail;
   const facts = [

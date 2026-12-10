@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 
+import { consultationFeeValidator } from "../providers/practicalValidators";
 import {
   providerContactTypeValidator,
   providerRelationshipStatusValidator,
@@ -49,6 +50,9 @@ export const professionalFieldsValidator = v.object({
   bioFr: v.optional(v.string()),
   bioAr: v.optional(v.string()),
   bioEn: v.optional(v.string()),
+  consultationFee: v.optional(consultationFeeValidator),
+  inpe: v.optional(v.string()),
+  ordreNumber: v.optional(v.string()),
   profileStatus: professionalProfileStatusValidator,
   verificationStatus: professionalVerificationStatusValidator,
   publishedAt: v.optional(v.number()),

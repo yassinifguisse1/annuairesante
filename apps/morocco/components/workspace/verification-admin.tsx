@@ -76,6 +76,7 @@ type AdminRequest = {
   displayName: string;
   submitterDisplayName: string;
   submitterAccountEmail: string;
+  registrationNumbers: { key: "inpe" | "ordreNumber" | "ice" | "rcNumber"; value: string }[];
   listingVerificationStatus:
     | "unverified"
     | "identity_verified"
@@ -473,6 +474,7 @@ function RequestReviewCard({
   onRequestInformation: (message: string) => Promise<void>;
 }) {
   const t = useTranslations("verification.admin");
+  const registration = useTranslations("practicalDetails.registration");
   const pending = row.status === "pending_review";
   const open = pending || row.status === "needs_more_information";
   const approved = row.status === "approved";
@@ -515,6 +517,12 @@ function RequestReviewCard({
               <dt className="text-xs font-semibold text-[#50676b]">{t("accountEmail")}</dt>
               <dd className="mt-1 wrap-anywhere"><bdi>{row.submitterAccountEmail}</bdi></dd>
             </div>
+            {row.registrationNumbers.map(({ key, value }) => (
+              <div className="min-w-0" key={key}>
+                <dt className="text-xs font-semibold text-[#50676b]">{registration(key)}</dt>
+                <dd className="mt-1 font-semibold tabular-nums wrap-anywhere" dir="ltr">{value}</dd>
+              </div>
+            ))}
           </dl>
           {notes.filter(({ value }) => value).map(({ key, value }) => (
             <div key={key}>

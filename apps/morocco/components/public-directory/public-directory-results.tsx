@@ -94,10 +94,13 @@ export async function PublicProfessionalResults({
   path,
   filters,
   result,
+  emptyAction,
 }: {
   path: Parameters<typeof withSearchParams>[0];
   filters: PublicProfessionalDirectoryFilters;
   result: PublicProfessionalDirectoryPage;
+  /** Replaces "clear filters" when there is nothing to clear. */
+  emptyAction?: { href: string; label: string } | undefined;
 }) {
   const [t, copy] = await Promise.all([
     getTranslations("professionalDirectory"),
@@ -112,13 +115,13 @@ export async function PublicProfessionalResults({
   );
 
   return (
-    <div className="grid gap-5">
+    <div className="@container grid gap-5">
       <p className="text-sm font-bold text-[#142d32]" aria-live="polite">
         {t("results.count", { count: result.items.length })}
       </p>
       {result.items.length > 0 ? (
         <ul
-          className="grid list-none gap-4 p-0 min-[720px]:grid-cols-2 min-[1280px]:grid-cols-3"
+          className="grid list-none gap-4 p-0 @[36rem]:grid-cols-2 @[62rem]:grid-cols-3"
           role="list"
         >
           {result.items.map((professional) => (
@@ -133,8 +136,8 @@ export async function PublicProfessionalResults({
       ) : (
         <EmptyState
           description={t("results.emptyDescription")}
-          resetHref={path}
-          resetLabel={t("results.removeFilters")}
+          resetHref={emptyAction?.href ?? path}
+          resetLabel={emptyAction?.label ?? t("results.removeFilters")}
           title={t("results.emptyTitle")}
         />
       )}
@@ -167,13 +170,13 @@ export async function PublicCompanyResults({
   );
 
   return (
-    <div className="grid gap-5">
+    <div className="@container grid gap-5">
       <p className="text-sm font-bold text-[#142d32]" aria-live="polite">
         {t("results.count", { count: result.items.length })}
       </p>
       {result.items.length > 0 ? (
         <ul
-          className="grid list-none gap-4 p-0 min-[720px]:grid-cols-2 min-[1280px]:grid-cols-3"
+          className="grid list-none gap-4 p-0 @[36rem]:grid-cols-2 @[62rem]:grid-cols-3"
           role="list"
         >
           {result.items.map((company) => (

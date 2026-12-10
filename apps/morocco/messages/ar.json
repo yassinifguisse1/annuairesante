@@ -276,6 +276,13 @@
         "sort": "أدخل عددًا صحيحًا من 0 إلى 1,000,000 لترتيب العرض.",
         "parent": "اختر سجلًا أبًا نشطًا.",
         "stale": "تغيّر السجل أثناء التعديل. أعد فتح المحرر لعرض القيم الحالية."
+      },
+      "registrationNumbers": "أرقام التسجيل في الصفحات",
+      "registrationChoices": {
+        "none": "لا شيء",
+        "inpe": "INPE فقط",
+        "ordreNumber": "رقم الهيئة فقط",
+        "both": "INPE ورقم الهيئة"
       }
     }
   },
@@ -676,7 +683,7 @@
     "showGrid": "عرض كشبكة"
   },
   "hero": {
-    "badge": "الدليل الصحي المحلي الأول في المغرب",
+    "badge": "دليل الصحة القريب منك في المغرب",
     "title": "اعثر على <highlight>المهنيين</highlight> والخدمات والتجهيزات الصحية بالقرب منك",
     "journeyTitle": "كل مسارك الصحي",
     "journeySubtitle": "مجتمع في دليل واحد",
@@ -711,7 +718,8 @@
       "oxygenConcentrator": "مكثّف أكسجين",
       "ambulance": "سيارة إسعاف",
       "oxygen": "أكسجين"
-    }
+    },
+    "providerPrompt": "هل أنت مهني أو شركة في مجال الصحة؟"
   },
   "categories": {
     "eyebrow": "استكشف حسب الفئة",
@@ -773,7 +781,11 @@
       "delivery": "توصيل متاح",
       "home-visit": "تدخل منزلي",
       "rental": "تأجير متاح"
-    }
+    },
+    "emptyTitle": "الشركات الموثقة قادمة قريبًا",
+    "emptyDescription": "نقوم حاليًا بالتحقق من شركات الصحة في جميع أنحاء المغرب. في الأثناء، تصفّح الدليل الكامل أو أضف شركتك.",
+    "joinTitle": "هل شركتك مدرجة؟",
+    "joinDescription": "أضف شركتك للوصول إلى المرضى والعائلات الباحثين عن المعدات والرعاية."
   },
   "professionals": {
     "eyebrow": "مهنيون موثوقون",
@@ -845,7 +857,11 @@
       "requestChangesDescription": "تعود «{name}» مسودة. يُعرض السبب على مقدّم الخدمة.",
       "requestChangesReason": "التعديلات المطلوبة",
       "changesRequestedNotice": "عادت «{name}» مسودة مع طلب التعديلات."
-    }
+    },
+    "emptyTitle": "الملفات الموثقة قادمة قريبًا",
+    "emptyDescription": "نقوم حاليًا بالتحقق من مهنيي الصحة في جميع أنحاء المغرب. في الأثناء، تصفّح الدليل الكامل أو أضف عيادتك.",
+    "joinTitle": "هل أنت من مهنيي الصحة؟",
+    "joinDescription": "أنشئ ملفك ليجدك المرضى الذين يبحثون بالقرب منك."
   },
   "publicDirectory": {
     "filters": "عوامل تصفية البحث",
@@ -893,7 +909,22 @@
     "noCompanies": "لا توجد حاليًا مؤسسة منشورة تطابق هذه الصفحة.",
     "nextPage": "الصفحة التالية",
     "paginationProfessionals": "ترقيم صفحات المهنيين",
-    "paginationCompanies": "ترقيم صفحات المؤسسات"
+    "paginationCompanies": "ترقيم صفحات المؤسسات",
+    "filtersHeading": "عوامل التصفية",
+    "clearAll": "مسح الكل",
+    "groupCare": "نوع الرعاية",
+    "groupActivity": "النشاط",
+    "groupLocation": "الموقع",
+    "groupMore": "خيارات إضافية",
+    "removeFilter": "إزالة عامل التصفية: {label}",
+    "searchSubmit": "بحث",
+    "searchChip": "«{text}»",
+    "serviceAreaChip": "يخدم {city}",
+    "activeFilters": "عوامل التصفية النشطة",
+    "quickFilters": "وصول سريع",
+    "forSale": "للبيع",
+    "forRent": "للتأجير",
+    "verifiedOnly": "الموثقون فقط"
   },
   "professionalDirectory": {
     "eyebrow": "دليل المهنيين",
@@ -974,7 +1005,15 @@
       "label": "ترقيم صفحات المهنيين",
       "previous": "الصفحة السابقة",
       "next": "الصفحة التالية"
-    }
+    },
+    "specialtyEyebrow": "تخصص طبي",
+    "specialtyIntro": "قارن مهنيي {specialty} في جميع أنحاء المغرب: خدماتهم وطرق الاستشارة والمدن التي يغطونها.",
+    "specialtyCityIntro": "مهنيو {specialty} الذين يمارسون في {city}، ومن يتنقلون إليها من المدن القريبة.",
+    "serving": {
+      "title": "يخدمون أيضاً {city}",
+      "description": "مقرهم في مدينة أخرى، لكن هؤلاء المختصين يستقبلون أيضاً في {city} أو يتنقلون إليها."
+    },
+    "seeNationwide": "عرض {specialty} في كل المغرب"
   },
   "companyDirectory": {
     "eyebrow": "دليل المؤسسات",
@@ -1282,8 +1321,25 @@
     "primaryLocation": "الموقع الرئيسي",
     "fallbackProfession": "مهني صحي",
     "fallbackLocation": "المغرب",
-    "photoAlt": "صورة {name}",
-    "openingHours": "مواعيد العمل"
+    "sendRequest": "إرسال طلب",
+    "getDirections": "الاتجاهات",
+    "practicalInfo": "معلومات عملية",
+    "contactDetails": "معلومات الاتصال",
+    "notProvided": "غير متوفر",
+    "verification": "التحقق",
+    "verifiedByPlatform": "موثّق من طرف دليل الصحة",
+    "notVerified": "غير موثّق بعد",
+    "chat": "دردشة",
+    "write": "راسل",
+    "visit": "زيارة",
+    "addressLabel": "العنوان",
+    "otherLocations": "عناوين أخرى",
+    "factGroups": {
+      "location": "المكان والمناطق",
+      "consultation": "الاستشارة",
+      "identity": "التعريف المهني"
+    },
+    "contactMissing": "غير متوفر: {channels}"
   },
   "adminListingsTable": {
     "emptyPage": "لا توجد ملفات في هذه الصفحة.",
@@ -1422,7 +1478,7 @@
     "verified": "موثّق",
     "verifiedAria": "مؤسسة موثّقة",
     "categories": "الفئات",
-    "equipment": "التجهيزات والإمكانات",
+    "equipment": "معدات للبيع أو للتأجير",
     "branches": "الفروع العامة",
     "serviceAreas": "مناطق الخدمة المعلنة",
     "affiliatedProfessionals": "المهنيون المرتبطون",
@@ -1430,7 +1486,29 @@
     "primaryBranch": "الفرع الرئيسي",
     "fallbackCategory": "مؤسسة صحية",
     "fallbackLocation": "المغرب",
-    "logoAlt": "شعار {name}"
+    "sendRequest": "إرسال طلب",
+    "getDirections": "الاتجاهات",
+    "practicalInfo": "معلومات عملية",
+    "contactDetails": "معلومات الاتصال",
+    "notProvided": "غير متوفر",
+    "verification": "التحقق",
+    "verifiedByPlatform": "موثّق من طرف دليل الصحة",
+    "notVerified": "غير موثّق بعد",
+    "chat": "دردشة",
+    "write": "راسل",
+    "visit": "زيارة",
+    "addressLabel": "العنوان",
+    "otherLocations": "عناوين أخرى",
+    "factGroups": {
+      "location": "المكان والمناطق",
+      "activity": "النشاط",
+      "identity": "تعريف الشركة"
+    },
+    "contactMissing": "غير متوفر: {channels}",
+    "offerLabel": "بيع أو تأجير",
+    "servicesLabel": "خدمات مرافقة",
+    "saleCount": "{count, plural, one {معدّة واحدة للبيع} two {معدّتان للبيع} few {# معدات للبيع} many {# معدّة للبيع} other {# معدّة للبيع}}",
+    "rentalCount": "{count, plural, one {معدّة واحدة للتأجير} two {معدّتان للتأجير} few {# معدات للتأجير} many {# معدّة للتأجير} other {# معدّة للتأجير}}"
   },
   "cities": {
     "eyebrow": "استكشف المغرب",
@@ -1490,7 +1568,26 @@
     "related": {
       "title": "استكشفوا مدناً أخرى"
     },
-    "linkWithCity": "{label} في {city}"
+    "linkWithCity": "{label} في {city}",
+    "page": {
+      "eyebrow": "الصحة في {city}",
+      "title": "الصحة في {city}",
+      "intro": "اعثر على مهنيي الصحة والشركات والرعاية المنزلية والمعدات الطبية في {city}.",
+      "hubIntro": "اختر مدينتك لرؤية المهنيين والشركات وخدمات الرعاية المنزلية القريبة منك.",
+      "browseTitle": "اعثر على الرعاية في {city}",
+      "browseIntro": "افتح تخصصاً أو خدمة منزلية أو نوعاً من المعدات، مصفّى مسبقاً لـ{city}.",
+      "allSpecialties": "كل التخصصات",
+      "allHomeCare": "كل خدمات الرعاية المنزلية",
+      "allEquipment": "كل المعدات الطبية",
+      "seeAll": "عرض الكل",
+      "browseDirectory": "تصفح الدليل",
+      "noProfessionals": "لا يوجد بعد مهني يمارس في {city}.",
+      "noCompanies": "لا توجد بعد شركة مقرها في {city}.",
+      "servingTitle": "يخدمون أيضاً {city}",
+      "servingIntro": "مقرهم في مدينة أخرى، لكن هؤلاء المزودين يتنقلون أو يوصلون أيضاً إلى {city}.",
+      "servingStat": "يخدمون المدينة",
+      "allCities": "كل المدن"
+    }
   },
   "howItWorks": {
     "eyebrow": "بسيط وسريع",
@@ -2416,9 +2513,8 @@
       "affiliations": "المؤسسات والارتباطات المهنية",
       "verification": "التحقق",
       "leads": "الطلبات",
-      "media": "الصورة",
-      "companyMedia": "الشعار",
-      "hours": "مواعيد العمل"
+      "practical": "معلومات عملية",
+      "companyPractical": "معلومات عملية"
     },
     "status": {
       "draft": "مسودة",
@@ -2767,9 +2863,6 @@
       "photoDescription": "تظهر في ملفك العام وفي نتائج البحث وفي مساحة عملك.",
       "logoDescription": "يظهر في ملفك العام وفي نتائج البحث وفي مساحة عملك.",
       "requirements": "JPEG أو PNG أو WebP، بحد أقصى 5 ميغابايت، و64 × 64 بكسل على الأقل.",
-      "altLabel": "النص البديل:",
-      "photoAlt": "صورة {name}",
-      "logoAlt": "شعار {name}",
       "previewAlt": "معاينة الصورة المختارة",
       "verificationNote": "تغيير الصورة لا يؤثر على التحقق.",
       "choose": "اختر صورة",
@@ -4251,6 +4344,54 @@
     "claimInReview": "طلب المطالبة بـ {name} قيد المراجعة",
     "verificationNeedsInformation": "مطلوب معلومات إضافية للتحقق من {name}",
     "verificationInReview": "التحقق من {name} قيد المراجعة"
+  },
+  "practicalDetails": {
+    "openingHours": "أوقات العمل",
+    "consultationFee": "ثمن الاستشارة",
+    "feeIndicative": "تقريبي، قد يتغير",
+    "editor": {
+      "title": "معلومات عملية",
+      "companyTitle": "معلومات عملية",
+      "description": "تظهر هذه المعلومات في صفحتك العامة.",
+      "feeHint": "مبالغ صحيحة بـ {currency}. اترك الحد الأقصى فارغًا لسعر واحد.",
+      "feeMinimum": "ابتداءً من",
+      "feeMaximum": "إلى (اختياري)",
+      "save": "حفظ الأوقات والأسعار",
+      "saving": "جارٍ الحفظ…",
+      "saved": "تم الحفظ",
+      "saveFailed": "تعذّر الحفظ. تحقق من الأوقات والمبالغ ثم حاول مرة أخرى."
+    },
+    "registration": {
+      "title": "أرقام التسجيل",
+      "description": "تساعد الأرقام الرسمية المرضى وفريقنا على التأكد من هويتك.",
+      "companyDescription": "تساعد الأرقام الرسمية عملاءك وفريقنا على التأكد من شركتك.",
+      "inpe": "رقم INPE",
+      "ordreNumber": "رقم التسجيل في الهيئة",
+      "ice": "ICE",
+      "rcNumber": "السجل التجاري (RC)",
+      "inpeHint": "أرقام فقط، كما في شهادة INPE.",
+      "ordreHint": "رقم انخراطك في هيئتك المهنية.",
+      "iceHint": "15 رقمًا بالضبط.",
+      "rcHint": "رقم السجل التجاري متبوعًا بمدينة المحكمة، مثلًا 123456 الدار البيضاء.",
+      "verifiedNote": "تم التحقق من طرف دليل الصحة",
+      "declaredNote": "مُصرَّح به، لم يتم التحقق بعد",
+      "locked": "تم التحقق من هذه الأرقام. تواصل مع دليل الصحة لتغييرها.",
+      "save": "حفظ أرقام التسجيل",
+      "saved": "تم حفظ أرقام التسجيل.",
+      "invalid": "تحقق من صيغة الأرقام ثم حاول مرة أخرى.",
+      "taken": "هذا الرقم مُصرَّح به في صفحة أخرى. تواصل مع دليل الصحة إذا كان لك.",
+      "failed": "تعذّر حفظ أرقام التسجيل. حاول مرة أخرى."
+    }
+  },
+  "searchResults": {
+    "title": "نتائج البحث عن «{subject}»",
+    "titleWithCity": "نتائج البحث عن «{subject}» في {city}",
+    "everything": "كل الدليل",
+    "unknownCity": "لم نتعرف على المدينة «{city}». النتائج تشمل كل المغرب.",
+    "professionals": "مهنيو الصحة",
+    "companies": "الشركات والمعدات",
+    "seeAllProfessionals": "عرض كل المهنيين",
+    "seeAllCompanies": "عرض كل الشركات"
   },
   "openingHours": {
     "days": {

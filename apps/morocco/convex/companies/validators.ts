@@ -69,6 +69,8 @@ export const companyFieldsValidator = v.object({
   descriptionFr: v.optional(v.string()),
   descriptionAr: v.optional(v.string()),
   descriptionEn: v.optional(v.string()),
+  ice: v.optional(v.string()),
+  rcNumber: v.optional(v.string()),
   profileStatus: companyProfileStatusValidator,
   verificationStatus: companyVerificationStatusValidator,
   publishedAt: v.optional(v.number()),

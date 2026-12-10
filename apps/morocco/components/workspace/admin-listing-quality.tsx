@@ -36,8 +36,8 @@ const editSection: Record<ListingQualityKind, Record<ListingQualityView, string 
     missing_description: "profile",
     possible_duplicate: null,
     published_incomplete: null,
-    missing_profile_image: "media",
-    missing_opening_hours: "hours",
+    missing_profile_image: "practical",
+    missing_opening_hours: "practical",
     stale: "profile",
   },
   company: {
@@ -47,8 +47,8 @@ const editSection: Record<ListingQualityKind, Record<ListingQualityView, string 
     missing_description: "profile",
     possible_duplicate: null,
     published_incomplete: null,
-    missing_profile_image: "media",
-    missing_opening_hours: "hours",
+    missing_profile_image: "practical",
+    missing_opening_hours: "practical",
     stale: "profile",
   },
 };

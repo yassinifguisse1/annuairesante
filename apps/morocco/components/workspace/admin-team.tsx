@@ -6,6 +6,7 @@ import { UserRoundPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 
+import { AdminTeamMemberSkeleton, AdminTeamMembersSkeleton } from "@/components/loading/admin-skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,7 +86,7 @@ export function AdminTeam() {
           </CardHeader>
           <CardContent>
             {team === undefined ? (
-              <p className="text-sm text-[#50676b]" role="status">{t("loading")}</p>
+              <AdminTeamMembersSkeleton />
             ) : (
               <ul aria-label={t("members")} className="max-h-[30rem] divide-y divide-[#dce6e3] overflow-y-auto">
                 {members.map((entry) => {
@@ -115,11 +116,13 @@ export function AdminTeam() {
         </Card>
         {member ? (
           <TeamAccessEditor key={member.countryUserId} member={member} />
+        ) : selected && member === undefined ? (
+          <AdminTeamMemberSkeleton />
         ) : (
           <Card>
             <CardContent>
               <p className="text-sm text-[#50676b]" role="status">
-                {t(!selected ? "selectMember" : member === null ? "accountNotFound" : "loading")}
+                {t(selected ? "accountNotFound" : "selectMember")}
               </p>
             </CardContent>
           </Card>

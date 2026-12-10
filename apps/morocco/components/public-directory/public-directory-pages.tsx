@@ -1,9 +1,22 @@
 import type { BreadcrumbItem } from "@annuaire-sante/seo/contracts";
-import { Building2, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  Building2,
+  ChevronDown,
+  ShieldCheck,
+  SlidersHorizontal,
+  Stethoscope,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
+import { AppPageLink } from "@/components/routing/app-page-link";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
 import {
+  ActiveFilterChips,
+  CompanyQuickFilters,
+  companyFilterChips,
+  DirectoryNameSearch,
+  professionalFilterChips,
+  ProfessionalQuickFilters,
   PublicCompanyFiltersForm,
   PublicProfessionalFiltersForm,
 } from "@/components/public-directory/public-directory-filters";
@@ -18,6 +31,10 @@ import type {
   PublicProfessionalDirectoryFilters,
   PublicProfessionalDirectoryPage,
 } from "@/domain/public-directory";
+import {
+  serializePublicCompanyDirectoryParams,
+  serializePublicProfessionalDirectoryParams,
+} from "@/routing/filters";
 
 export function DirectoryHero({
   breadcrumbs,
@@ -26,6 +43,7 @@ export function DirectoryHero({
   intro,
   support,
   kind,
+  children,
 }: {
   breadcrumbs: readonly BreadcrumbItem[];
   eyebrow: string;
@@ -33,38 +51,35 @@ export function DirectoryHero({
   intro: string;
   support?: string | undefined;
   kind: "professional" | "company";
+  /** Optional slot under the intro, e.g. the directory name search. */
+  children?: React.ReactNode;
 }) {
-  const Icon = kind === "professional" ? Sparkles : Building2;
+  const Icon = kind === "professional" ? Stethoscope : Building2;
   return (
-    <section className="px-[clamp(0.75rem,2vw,1.8rem)] pt-[clamp(1.5rem,3vw,2.5rem)]">
-      <div className="relative mx-auto max-w-[1800px] overflow-hidden rounded-[clamp(1.4rem,3vw,2.25rem)] border border-[#f1d8cd] bg-[linear-gradient(120deg,#fff0df_0%,#faeeea_48%,#f8edf5_100%)] px-[clamp(1rem,4vw,4rem)] py-[clamp(1.5rem,4.5vw,4.5rem)] shadow-[0_18px_45px_rgba(73,65,60,0.08)]">
-        <div
-          className="pointer-events-none absolute -top-32 -right-20 size-[30rem] rounded-full border border-white/70 bg-white/20"
-          aria-hidden="true"
-        />
-        <div className="relative max-w-[64rem]">
-          <Breadcrumbs items={breadcrumbs} />
-          <p className="mt-7 flex items-center gap-2 text-xs font-bold tracking-[0.04em] text-[#09645f]">
-            <Icon aria-hidden="true" size={16} />
-            {eyebrow}
+    <section className="px-[clamp(0.75rem,2vw,1.8rem)] pt-[clamp(1rem,2.5vw,2rem)]">
+      <div className="mx-auto max-w-[1500px] rounded-[2rem] bg-[linear-gradient(150deg,#eef7f4_0%,#f6faf8_50%,#fdf6ee_100%)] px-[clamp(1.1rem,4vw,3rem)] py-[clamp(1.4rem,3.5vw,2.5rem)] shadow-[0_0_0_1px_rgba(20,45,50,0.06)]">
+        <Breadcrumbs items={breadcrumbs} />
+        <p className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[0.75rem] font-bold text-[#09645f] shadow-[0_0_0_1px_rgba(8,127,120,0.12)]">
+          <Icon aria-hidden="true" size={14} strokeWidth={2} />
+          {eyebrow}
+        </p>
+        <h1 className="mt-3 max-w-[26ch] font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(1.85rem,3.4vw,2.85rem)] leading-[1.06] font-semibold tracking-[-0.045em] text-[#11201f] [text-wrap:balance]">
+          {title}
+        </h1>
+        <p className="mt-3 max-w-[46rem] text-[0.98rem] leading-7 text-[#3b5a5f] [text-wrap:pretty]">
+          {intro}
+        </p>
+        {support ? (
+          <p className="mt-2 flex max-w-[46rem] items-start gap-2 text-sm leading-6 font-semibold text-[#567176]">
+            <ShieldCheck
+              aria-hidden="true"
+              className="mt-0.5 shrink-0 text-[#087f78]"
+              size={17}
+            />
+            {support}
           </p>
-          <h1 className="mt-3 max-w-[22ch] font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(2.15rem,5vw,4.35rem)] leading-[0.98] font-medium tracking-[-0.06em] text-[#171d1f] [text-wrap:balance]">
-            {title}
-          </h1>
-          <p className="mt-5 max-w-[48rem] text-[clamp(0.96rem,1.3vw,1.08rem)] leading-7 text-[#29464b] [text-wrap:pretty]">
-            {intro}
-          </p>
-          {support ? (
-            <p className="mt-3 flex max-w-[48rem] items-start gap-2 text-sm leading-6 font-semibold text-[#567176]">
-              <ShieldCheck
-                aria-hidden="true"
-                className="mt-0.5 shrink-0 text-[#087f78]"
-                size={18}
-              />
-              {support}
-            </p>
-          ) : null}
-        </div>
+        ) : null}
+        {children}
       </div>
     </section>
   );
@@ -72,18 +87,71 @@ export function DirectoryHero({
 
 function FiltersDisclosure({
   label,
+  count,
   children,
 }: {
   label: string;
+  count: number;
   children: React.ReactNode;
 }) {
   return (
-    <details className="rounded-[1.2rem] border border-[#142d3214] bg-white p-4 min-[1024px]:hidden">
-      <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-[#142d32]">
-        {label}
+    <details className="group/filters rounded-[1.5rem] bg-white shadow-[0_0_0_1px_rgba(20,45,50,0.07)] min-[1024px]:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-bold text-[#142d32] [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-2">
+          <SlidersHorizontal aria-hidden="true" size={17} strokeWidth={2} />
+          {label}
+          {count > 0 ? (
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#087f78] px-1.5 text-[0.7rem] leading-5 text-white tabular-nums">
+              {count}
+            </span>
+          ) : null}
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className="text-[#567176] transition-transform duration-150 group-open/filters:rotate-180"
+          size={17}
+        />
       </summary>
-      <div className="mt-4 border-t border-[#142d3212] pt-4">{children}</div>
+      <div className="border-t border-[#142d320f] p-4">{children}</div>
     </details>
+  );
+}
+
+function FiltersPanel({
+  title,
+  clearLabel,
+  clearHref,
+  hasActive,
+  children,
+}: {
+  title: string;
+  clearLabel: string;
+  clearHref: string;
+  hasActive: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <aside
+      aria-label={title}
+      className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[1.5rem] bg-white p-5 shadow-[0_0_0_1px_rgba(20,45,50,0.06),0_12px_32px_rgba(35,65,67,0.06)] [scrollbar-width:thin] min-[1024px]:block"
+    >
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-[0.95rem] font-bold text-[#11201f]">
+          <SlidersHorizontal aria-hidden="true" size={17} strokeWidth={2} />
+          {title}
+        </h2>
+        {hasActive ? (
+          <AppPageLink
+            className="text-[0.8rem] font-semibold text-[#087f78] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-[#087f7875]"
+            href={clearHref}
+            scroll={false}
+          >
+            {clearLabel}
+          </AppPageLink>
+        ) : null}
+      </div>
+      {children}
+    </aside>
   );
 }
 
@@ -98,6 +166,10 @@ export async function RealProfessionalsDirectoryPage({
   catalogs,
   lockedSpecialty = false,
   lockedPhysicalCity = false,
+  eyebrow,
+  heroLinks,
+  afterResults,
+  emptyAction,
 }: {
   title: string;
   intro: string;
@@ -109,6 +181,14 @@ export async function RealProfessionalsDirectoryPage({
   catalogs: PublicDirectoryCatalogs;
   lockedSpecialty?: boolean;
   lockedPhysicalCity?: boolean;
+  /** Overrides the generic directory eyebrow. */
+  eyebrow?: string | undefined;
+  /** Replaces the profession shortcuts under the name search. */
+  heroLinks?: React.ReactNode;
+  /** Extra sections under the results, e.g. related pages. */
+  afterResults?: React.ReactNode;
+  /** Where an empty page with no filters set should send visitors. */
+  emptyAction?: { href: string; label: string } | undefined;
 }) {
   const [t, common] = await Promise.all([
     getTranslations("professionalDirectory"),
@@ -121,42 +201,75 @@ export async function RealProfessionalsDirectoryPage({
     lockedSpecialty,
     lockedPhysicalCity,
   };
+  const chips = await professionalFilterChips({
+    path: canonicalPath,
+    filters,
+    catalogs,
+    lockedSpecialty,
+    lockedPhysicalCity,
+  });
   return (
     <main id="contenu-principal">
       <DirectoryHero
         breadcrumbs={breadcrumbs}
-        eyebrow={t("eyebrow")}
+        eyebrow={eyebrow ?? t("eyebrow")}
         intro={intro}
         kind="professional"
         support={support}
         title={title}
-      />
+      >
+        <DirectoryNameSearch
+          action={canonicalPath}
+          keep={serializePublicProfessionalDirectoryParams({ filters })}
+          placeholder={common("professionalSearchPlaceholder")}
+          value={filters.searchText}
+        />
+        {heroLinks ??
+          (lockedSpecialty ? null : (
+            <ProfessionalQuickFilters
+              catalogs={catalogs}
+              filters={filters}
+              path={canonicalPath}
+            />
+          ))}
+      </DirectoryHero>
       <section
         aria-label={common("filters")}
-        className="px-[clamp(0.75rem,2vw,1.8rem)] py-[clamp(2rem,5vw,4.5rem)]"
+        className="px-[clamp(0.75rem,2vw,1.8rem)] pt-[clamp(1.25rem,3vw,2rem)] pb-[clamp(2rem,5vw,4.5rem)]"
       >
-        <div className="mx-auto grid max-w-[1500px] gap-5">
-          <FiltersDisclosure label={common("filters")}>
+        <div className="mx-auto grid max-w-[1500px] gap-4">
+          <FiltersDisclosure
+            count={chips.length}
+            label={common("filtersHeading")}
+          >
             <PublicProfessionalFiltersForm
               {...formProps}
               idPrefix="professional-mobile"
             />
           </FiltersDisclosure>
-          <div className="grid items-start gap-5 min-[1024px]:grid-cols-[18rem_minmax(0,1fr)]">
-            <aside
-              aria-label={common("filters")}
-              className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[1.25rem] border border-[#142d3214] bg-white p-5 shadow-[0_12px_34px_rgba(35,65,67,0.07)] min-[1024px]:block"
+          <div className="grid items-start gap-6 min-[1024px]:grid-cols-[17.5rem_minmax(0,1fr)]">
+            <FiltersPanel
+              clearHref={canonicalPath}
+              clearLabel={common("clearAll")}
+              hasActive={chips.length > 0}
+              title={common("filtersHeading")}
             >
               <PublicProfessionalFiltersForm
                 {...formProps}
+                autoSubmit
                 idPrefix="professional-desktop"
               />
-            </aside>
-            <PublicProfessionalResults
-              filters={filters}
-              path={canonicalPath}
-              result={result}
-            />
+            </FiltersPanel>
+            <div className="grid min-w-0 gap-4">
+              <ActiveFilterChips chips={chips} clearHref={canonicalPath} />
+              <PublicProfessionalResults
+                emptyAction={chips.length === 0 ? emptyAction : undefined}
+                filters={filters}
+                path={canonicalPath}
+                result={result}
+              />
+              {afterResults}
+            </div>
           </div>
         </div>
       </section>
@@ -201,6 +314,14 @@ export async function RealCompaniesDirectoryPage({
     lockedPhysicalCity,
     lockedService,
   };
+  const chips = await companyFilterChips({
+    path: canonicalPath,
+    filters,
+    catalogs,
+    lockedEquipment,
+    lockedPhysicalCity,
+    lockedService,
+  });
   return (
     <main id="contenu-principal">
       <DirectoryHero
@@ -210,33 +331,54 @@ export async function RealCompaniesDirectoryPage({
         kind="company"
         support={support}
         title={title}
-      />
+      >
+        <DirectoryNameSearch
+          action={canonicalPath}
+          keep={serializePublicCompanyDirectoryParams({ filters })}
+          placeholder={common("companySearchPlaceholder")}
+          value={filters.searchText}
+        />
+        <CompanyQuickFilters
+          catalogs={catalogs}
+          filters={filters}
+          path={canonicalPath}
+        />
+      </DirectoryHero>
       <section
         aria-label={common("filters")}
-        className="px-[clamp(0.75rem,2vw,1.8rem)] py-[clamp(2rem,5vw,4.5rem)]"
+        className="px-[clamp(0.75rem,2vw,1.8rem)] pt-[clamp(1.25rem,3vw,2rem)] pb-[clamp(2rem,5vw,4.5rem)]"
       >
-        <div className="mx-auto grid max-w-[1500px] gap-5">
-          <FiltersDisclosure label={common("filters")}>
+        <div className="mx-auto grid max-w-[1500px] gap-4">
+          <FiltersDisclosure
+            count={chips.length}
+            label={common("filtersHeading")}
+          >
             <PublicCompanyFiltersForm
               {...formProps}
               idPrefix="company-mobile"
             />
           </FiltersDisclosure>
-          <div className="grid items-start gap-5 min-[1024px]:grid-cols-[18rem_minmax(0,1fr)]">
-            <aside
-              aria-label={common("filters")}
-              className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[1.25rem] border border-[#142d3214] bg-white p-5 shadow-[0_12px_34px_rgba(35,65,67,0.07)] min-[1024px]:block"
+          <div className="grid items-start gap-6 min-[1024px]:grid-cols-[17.5rem_minmax(0,1fr)]">
+            <FiltersPanel
+              clearHref={canonicalPath}
+              clearLabel={common("clearAll")}
+              hasActive={chips.length > 0}
+              title={common("filtersHeading")}
             >
               <PublicCompanyFiltersForm
                 {...formProps}
+                autoSubmit
                 idPrefix="company-desktop"
               />
-            </aside>
-            <PublicCompanyResults
-              filters={filters}
-              path={canonicalPath}
-              result={result}
-            />
+            </FiltersPanel>
+            <div className="grid min-w-0 gap-4">
+              <ActiveFilterChips chips={chips} clearHref={canonicalPath} />
+              <PublicCompanyResults
+                filters={filters}
+                path={canonicalPath}
+                result={result}
+              />
+            </div>
           </div>
         </div>
       </section>

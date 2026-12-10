@@ -11,13 +11,13 @@ import { LoaderCircle, Pencil, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { AffiliationsSkeleton } from "@/components/loading/account-skeletons";
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
 import { Badge } from "@/components/ui/badge";
 import { DashboardSection } from "@/components/workspace/dashboard-section";
 import {
   SettingsActionButton,
   SettingsFeedback,
-  SettingsLoading,
 } from "@/components/workspace/settings-controls";
 import {
   WorkspaceDataTable,
@@ -185,7 +185,7 @@ export function AffiliationsPanel(owner: Readonly<Owner>) {
     owner.side === "company" ? { companyId: owner.companyId } : "skip",
   );
   const workspace = owner.side === "professional" ? professional : company;
-  if (workspace === undefined) return <SettingsLoading />;
+  if (workspace === undefined) return <AffiliationsSkeleton />;
   const key =
     owner.side === "professional" ? owner.professionalId : owner.companyId;
   return <AffiliationTable key={key} owner={owner} workspace={workspace} />;

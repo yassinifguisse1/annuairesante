@@ -30,6 +30,7 @@ import {
 } from "./geography/validators";
 import {
   canonicalTaxonomyFieldsValidator,
+  professionFieldsValidator,
   equipmentTypeFieldsValidator,
   professionSpecialtyFieldsValidator,
   serviceFieldsValidator,
@@ -293,7 +294,7 @@ export default defineSchema({
       "status",
     ]),
 
-  professions: defineTable(canonicalTaxonomyFieldsValidator.fields)
+  professions: defineTable(professionFieldsValidator.fields)
     .index("by_key", ["key"])
     .index("by_slug", ["slug"])
     .index("by_status", ["status"]),
@@ -343,6 +344,7 @@ export default defineSchema({
 
   professionals: defineTable(professionalFieldsValidator.fields)
     .index("by_slug", ["slug"])
+    .index("by_inpe", ["inpe"])
     .index("by_profile_status", ["profileStatus"])
     .index("by_profile_status_and_updated", ["profileStatus", "updatedAt"])
     // Lets the upload sweep recognise a blob that is a listing's profile image.
@@ -454,6 +456,7 @@ export default defineSchema({
 
   companies: defineTable(companyFieldsValidator.fields)
     .index("by_slug", ["slug"])
+    .index("by_ice", ["ice"])
     .index("by_profile_status", ["profileStatus"])
     .index("by_profile_status_and_updated", ["profileStatus", "updatedAt"])
     .index("by_profile_image_storage", ["profileImage.storageId"])

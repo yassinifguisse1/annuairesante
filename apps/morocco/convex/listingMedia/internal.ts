@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
 import { internalMutation, internalQuery } from "../_generated/server";
+import { assertStorageIdUnused } from "../verification/helpers";
 import {
   PROFILE_IMAGE_GRANT_CLOCK_SKEW_MS,
   PROFILE_IMAGE_GRANT_WINDOW_MS,
@@ -59,6 +60,8 @@ export const attachProfileImage = internalMutation({
     if (await isListingProfileImage(ctx, args.storageId)) {
       listingMediaError("PROFILE_IMAGE_UPLOAD_NOT_FOUND", "This file is already a listing image.");
     }
+    // Never let a private verification document become a public image.
+    await assertStorageIdUnused(ctx, args.storageId);
     const grants = await ctx.db
       .query("profileImageUploadGrants")
       .withIndex("by_user_and_created", (q) =>

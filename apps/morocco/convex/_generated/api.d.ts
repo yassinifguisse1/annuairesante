@@ -127,6 +127,10 @@ import type * as providers_deleteDraftListing from "../providers/deleteDraftList
 import type * as providers_listingStatus from "../providers/listingStatus.js";
 import type * as providers_memberCandidates from "../providers/memberCandidates.js";
 import type * as providers_onboardingLookup from "../providers/onboardingLookup.js";
+import type * as providers_practical from "../providers/practical.js";
+import type * as providers_practicalValidators from "../providers/practicalValidators.js";
+import type * as providers_registration from "../providers/registration.js";
+import type * as providers_registrationValidators from "../providers/registrationValidators.js";
 import type * as providers_slug from "../providers/slug.js";
 import type * as providers_validators from "../providers/validators.js";
 import type * as publicDirectory_present from "../publicDirectory/present.js";
@@ -291,6 +295,10 @@ declare const fullApi: ApiFromModules<{
   "providers/listingStatus": typeof providers_listingStatus;
   "providers/memberCandidates": typeof providers_memberCandidates;
   "providers/onboardingLookup": typeof providers_onboardingLookup;
+  "providers/practical": typeof providers_practical;
+  "providers/practicalValidators": typeof providers_practicalValidators;
+  "providers/registration": typeof providers_registration;
+  "providers/registrationValidators": typeof providers_registrationValidators;
   "providers/slug": typeof providers_slug;
   "providers/validators": typeof providers_validators;
   "publicDirectory/present": typeof publicDirectory_present;

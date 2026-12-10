@@ -5,12 +5,12 @@ import { ImageUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { ListingAvatar } from "@/components/public-profile/listing-avatar";
+import { ProviderMonogram } from "@/components/public-profile/provider-monogram";
+import { SettingsCardSkeleton } from "@/components/loading/account-skeletons";
 import { DashboardSection } from "@/components/workspace/dashboard-section";
 import {
   SettingsActionButton,
   SettingsFeedback,
-  SettingsLoading,
   SettingsRemoveButton,
   useSettingsAction,
 } from "@/components/workspace/settings-controls";
@@ -52,11 +52,10 @@ export function ProfileImageSettings({ target }: Readonly<{ target: ProfileImage
     setSelection(next === null ? null : { file: next, preview: URL.createObjectURL(next) });
   }
 
-  if (data === undefined) return <SettingsLoading />;
+  if (data === undefined) return <SettingsCardSkeleton name="provider-profile-image" rows={2} />;
   if (data === null) return null;
 
   const title = t(isCompany ? "logoTitle" : "photoTitle");
-  const alt = t(isCompany ? "logoAlt" : "photoAlt", { name: data.displayName });
 
   function choose(next: File | null) {
     action.clear();
@@ -105,19 +104,16 @@ export function ProfileImageSettings({ target }: Readonly<{ target: ProfileImage
               src={preview}
             />
           ) : (
-            <ListingAvatar
-              alt={alt}
+            <ProviderMonogram
               image={data.image}
               name={data.displayName}
-              shape={isCompany ? "logo" : "photo"}
-              size="lg"
+              seed={data.slug}
+              shape={isCompany ? "organization" : "person"}
+              size="xl"
             />
           )}
           <div className="grid min-w-0 gap-1 text-sm text-[#567176]">
             <p>{t("requirements")}</p>
-            <p>
-              <span className="font-semibold text-[#29464b]">{t("altLabel")}</span> <bdi>{alt}</bdi>
-            </p>
             <p>{t("verificationNote")}</p>
           </div>
         </div>

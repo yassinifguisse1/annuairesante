@@ -276,6 +276,13 @@
         "sort": "Enter a whole number from 0 to 1,000,000 for the sort order.",
         "parent": "Select an active parent record.",
         "stale": "This record changed while you were editing. Reopen the editor to see the latest values."
+      },
+      "registrationNumbers": "Registration numbers on profiles",
+      "registrationChoices": {
+        "none": "None",
+        "inpe": "INPE only",
+        "ordreNumber": "Order number only",
+        "both": "INPE and Order number"
       }
     }
   },
@@ -676,7 +683,7 @@
     "showGrid": "Show as Grid"
   },
   "hero": {
-    "badge": "Morocco’s #1 Local Health Guide",
+    "badge": "Morocco’s local health directory",
     "title": "Find <highlight>healthcare professionals</highlight>, services, and equipment near you",
     "journeyTitle": "Your Entire Healthcare Journey",
     "journeySubtitle": "in One Directory",
@@ -711,7 +718,8 @@
       "oxygenConcentrator": "Oxygen Concentrator",
       "ambulance": "Ambulance",
       "oxygen": "Oxygen"
-    }
+    },
+    "providerPrompt": "Are you a health professional or company?"
   },
   "categories": {
     "eyebrow": "Explore by Category",
@@ -773,7 +781,11 @@
       "delivery": "Delivery Available",
       "home-visit": "Home Visits",
       "rental": "Rental Available"
-    }
+    },
+    "emptyTitle": "Verified companies are on their way",
+    "emptyDescription": "We are reviewing healthcare companies across Morocco. In the meantime, browse the full directory or add your company.",
+    "joinTitle": "Is your company listed?",
+    "joinDescription": "Add your company to reach patients and families looking for equipment and care."
   },
   "professionals": {
     "eyebrow": "Trusted Professionals",
@@ -845,7 +857,11 @@
       "requestChangesDescription": "“{name}” returns to draft. The reason is shown to the provider.",
       "requestChangesReason": "Changes needed",
       "changesRequestedNotice": "“{name}” is back in draft with your change request."
-    }
+    },
+    "emptyTitle": "Verified profiles are on their way",
+    "emptyDescription": "We are reviewing healthcare professionals across Morocco. In the meantime, browse the full directory or list your own practice.",
+    "joinTitle": "Are you a healthcare professional?",
+    "joinDescription": "Create your profile and get found by patients searching near you."
   },
   "publicDirectory": {
     "filters": "Search filters",
@@ -893,7 +909,22 @@
     "noCompanies": "No published company currently matches this page.",
     "nextPage": "Next page",
     "paginationProfessionals": "Professionals pagination",
-    "paginationCompanies": "Companies pagination"
+    "paginationCompanies": "Companies pagination",
+    "filtersHeading": "Filters",
+    "clearAll": "Clear all",
+    "groupCare": "Type of care",
+    "groupActivity": "Activity",
+    "groupLocation": "Location",
+    "groupMore": "More options",
+    "removeFilter": "Remove filter: {label}",
+    "searchSubmit": "Search",
+    "searchChip": "“{text}”",
+    "serviceAreaChip": "Serves {city}",
+    "activeFilters": "Active filters",
+    "quickFilters": "Quick filters",
+    "forSale": "For sale",
+    "forRent": "For rent",
+    "verifiedOnly": "Verified only"
   },
   "professionalDirectory": {
     "eyebrow": "Professional Directory",
@@ -974,7 +1005,15 @@
       "label": "Professional Pagination",
       "previous": "Previous Page",
       "next": "Next Page"
-    }
+    },
+    "specialtyEyebrow": "Medical specialty",
+    "specialtyIntro": "Compare {specialty} professionals across Morocco: their services, consultation options and the cities they cover.",
+    "specialtyCityIntro": "{specialty} professionals practising in {city}, plus those based nearby who travel there.",
+    "serving": {
+      "title": "Also serving {city}",
+      "description": "Based in another city, these specialists also see patients in {city} or travel there."
+    },
+    "seeNationwide": "See {specialty} across Morocco"
   },
   "companyDirectory": {
     "eyebrow": "Company Directory",
@@ -1282,8 +1321,25 @@
     "primaryLocation": "Primary Location",
     "fallbackProfession": "Healthcare Professional",
     "fallbackLocation": "Morocco",
-    "photoAlt": "Photo of {name}",
-    "openingHours": "Opening hours"
+    "sendRequest": "Send a request",
+    "getDirections": "Get directions",
+    "practicalInfo": "Practical information",
+    "contactDetails": "Contact details",
+    "notProvided": "Not provided",
+    "verification": "Verification",
+    "verifiedByPlatform": "Verified by Annuaire Santé",
+    "notVerified": "Not verified yet",
+    "chat": "Chat",
+    "write": "Write",
+    "visit": "Visit",
+    "addressLabel": "Address",
+    "otherLocations": "Other locations",
+    "factGroups": {
+      "location": "Location and areas",
+      "consultation": "Consultation",
+      "identity": "Professional identification"
+    },
+    "contactMissing": "Not provided: {channels}"
   },
   "adminListingsTable": {
     "emptyPage": "No listings on this page.",
@@ -1422,7 +1478,7 @@
     "verified": "Verified",
     "verifiedAria": "Verified Company",
     "categories": "Categories",
-    "equipment": "Equipment & Capabilities",
+    "equipment": "Equipment for sale or rent",
     "branches": "Public Branches",
     "serviceAreas": "Declared Service Areas",
     "affiliatedProfessionals": "Affiliated Professionals",
@@ -1430,7 +1486,29 @@
     "primaryBranch": "Primary Branch",
     "fallbackCategory": "Healthcare Company",
     "fallbackLocation": "Morocco",
-    "logoAlt": "Logo of {name}"
+    "sendRequest": "Send a request",
+    "getDirections": "Get directions",
+    "practicalInfo": "Practical information",
+    "contactDetails": "Contact details",
+    "notProvided": "Not provided",
+    "verification": "Verification",
+    "verifiedByPlatform": "Verified by Annuaire Santé",
+    "notVerified": "Not verified yet",
+    "chat": "Chat",
+    "write": "Write",
+    "visit": "Visit",
+    "addressLabel": "Address",
+    "otherLocations": "Other locations",
+    "factGroups": {
+      "location": "Location and areas",
+      "activity": "Activity",
+      "identity": "Company identification"
+    },
+    "contactMissing": "Not provided: {channels}",
+    "offerLabel": "Sale or rental",
+    "servicesLabel": "Related services",
+    "saleCount": "{count, plural, one {# item for sale} other {# items for sale}}",
+    "rentalCount": "{count, plural, one {# item for rent} other {# items for rent}}"
   },
   "cities": {
     "eyebrow": "Explore Morocco",
@@ -1490,7 +1568,26 @@
     "related": {
       "title": "Explore Other Cities"
     },
-    "linkWithCity": "{label} in {city}"
+    "linkWithCity": "{label} in {city}",
+    "page": {
+      "eyebrow": "Health in {city}",
+      "title": "Healthcare in {city}",
+      "intro": "Find health professionals, companies, home care and medical equipment in {city}.",
+      "hubIntro": "Choose your city to see the professionals, companies and home care services near you.",
+      "browseTitle": "Find care in {city}",
+      "browseIntro": "Open a specialty, a home care service or a type of equipment, already filtered for {city}.",
+      "allSpecialties": "All specialties",
+      "allHomeCare": "All home care services",
+      "allEquipment": "All medical equipment",
+      "seeAll": "See all",
+      "browseDirectory": "Browse the directory",
+      "noProfessionals": "No professional has a practice in {city} yet.",
+      "noCompanies": "No company is based in {city} yet.",
+      "servingTitle": "Also serving {city}",
+      "servingIntro": "Based in another city, these providers also travel to or deliver in {city}.",
+      "servingStat": "serving the city",
+      "allCities": "All cities"
+    }
   },
   "howItWorks": {
     "eyebrow": "Simple & Quick",
@@ -2416,9 +2513,8 @@
       "affiliations": "Organizations & affiliations",
       "verification": "Verification",
       "leads": "Leads",
-      "media": "Photo",
-      "companyMedia": "Logo",
-      "hours": "Opening hours"
+      "practical": "Practical info",
+      "companyPractical": "Practical info"
     },
     "status": {
       "draft": "Draft",
@@ -2767,9 +2863,6 @@
       "photoDescription": "Shown on your public profile, in search results and in your workspace.",
       "logoDescription": "Shown on your public profile, in search results and in your workspace.",
       "requirements": "JPEG, PNG or WebP, up to 5 MB, at least 64 × 64 pixels.",
-      "altLabel": "Alternative text:",
-      "photoAlt": "Photo of {name}",
-      "logoAlt": "Logo of {name}",
       "previewAlt": "Preview of the selected image",
       "verificationNote": "Changing the image does not affect verification.",
       "choose": "Choose an image",
@@ -4251,6 +4344,54 @@
     "claimInReview": "Claim of {name} under review",
     "verificationNeedsInformation": "Information requested for the verification of {name}",
     "verificationInReview": "Verification of {name} under review"
+  },
+  "practicalDetails": {
+    "openingHours": "Opening hours",
+    "consultationFee": "Consultation fee",
+    "feeIndicative": "Indicative, may vary",
+    "editor": {
+      "title": "Practical info",
+      "companyTitle": "Practical info",
+      "description": "These details appear on your public profile.",
+      "feeHint": "Whole amounts in {currency}. Leave the maximum empty for a single price.",
+      "feeMinimum": "From",
+      "feeMaximum": "Up to (optional)",
+      "save": "Save hours and fees",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "saveFailed": "Could not save. Check the times and amounts, then try again."
+    },
+    "registration": {
+      "title": "Registration numbers",
+      "description": "Official numbers help patients and our team confirm who you are.",
+      "companyDescription": "Official numbers help clients and our team confirm your company.",
+      "inpe": "INPE number",
+      "ordreNumber": "Order registration number",
+      "ice": "ICE",
+      "rcNumber": "Trade register (RC)",
+      "inpeHint": "Digits only, as shown on your INPE certificate.",
+      "ordreHint": "Your membership number with your professional order.",
+      "iceHint": "Exactly 15 digits.",
+      "rcHint": "RC number followed by the court city, for example 123456 Casablanca.",
+      "verifiedNote": "Checked by Annuaire Santé",
+      "declaredNote": "Declared, not yet checked",
+      "locked": "These numbers were checked during verification. Contact Annuaire Santé to change them.",
+      "save": "Save registration numbers",
+      "saved": "Registration numbers saved.",
+      "invalid": "Check the format of the numbers and try again.",
+      "taken": "This number is already declared on another listing. Contact Annuaire Santé if it is yours.",
+      "failed": "Could not save the registration numbers. Try again."
+    }
+  },
+  "searchResults": {
+    "title": "Results for “{subject}”",
+    "titleWithCity": "Results for “{subject}” in {city}",
+    "everything": "the whole directory",
+    "unknownCity": "We don’t recognise the city “{city}”. Results cover all of Morocco.",
+    "professionals": "Health professionals",
+    "companies": "Companies and equipment",
+    "seeAllProfessionals": "See all professionals",
+    "seeAllCompanies": "See all companies"
   },
   "openingHours": {
     "days": {

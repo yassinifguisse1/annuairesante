@@ -1,5 +1,11 @@
 import { v } from "convex/values";
 
+import {
+  PROFESSIONAL_REGISTRATION_KEYS,
+  professionalRegistrationKeyValidator,
+  type ProfessionalRegistrationKey,
+} from "../providers/registrationValidators";
+
 import type { Doc } from "../_generated/dataModel";
 import { mutation } from "../_generated/server";
 import { requirePermission } from "../authorization/helpers";
@@ -127,19 +133,42 @@ function disablesTaxonomy(status: TaxonomyStatus | undefined) {
   return status === "inactive" || status === "archived";
 }
 
+const professionRegistrationArgs = {
+  registrationNumbers: v.optional(v.array(professionalRegistrationKeyValidator)),
+};
+
+/** Keeps the canonical order and drops duplicates. */
+function professionRegistration(
+  value: readonly ProfessionalRegistrationKey[] | undefined,
+) {
+  if (value === undefined) return {};
+  return {
+    registrationNumbers: PROFESSIONAL_REGISTRATION_KEYS.filter((key) =>
+      value.includes(key),
+    ),
+  };
+}
+
 export const createProfession = mutation({
-  args: canonicalCreateArgs,
+  args: { ...canonicalCreateArgs, ...professionRegistrationArgs },
   returns: v.id("professions"),
-  handler: async (ctx, args) => {
+  handler: async (ctx, { registrationNumbers, ...args }) => {
     await requirePermission(ctx, "taxonomy.manage");
     const fields = canonicalCreateFields(args);
     await ensureUniqueProfessionIdentity(ctx, fields.key, fields.slug);
-    return await ctx.db.insert("professions", fields);
+    return await ctx.db.insert("professions", {
+      ...fields,
+      ...professionRegistration(registrationNumbers),
+    });
   },
 });
 
 export const updateProfession = mutation({
-  args: { professionId: v.id("professions"), ...canonicalUpdateArgs },
+  args: {
+    professionId: v.id("professions"),
+    ...canonicalUpdateArgs,
+    ...professionRegistrationArgs,
+  },
   returns: v.null(),
   handler: async (ctx, args) => {
     await requirePermission(ctx, "taxonomy.manage");
@@ -150,7 +179,10 @@ export const updateProfession = mutation({
       await assertProfessionCanBeArchived(ctx, profession._id);
       await assertTaxonomyHasNoPublicReferences(ctx, "profession", profession);
     }
-    await ctx.db.patch("professions", profession._id, canonicalPatch(args, profession.updatedAt));
+    await ctx.db.patch("professions", profession._id, {
+      ...canonicalPatch(args, profession.updatedAt),
+      ...professionRegistration(args.registrationNumbers),
+    });
     return null;
   },
 });

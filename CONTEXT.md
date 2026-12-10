@@ -226,7 +226,7 @@ It covers the identity facts that were reviewed, so a **verification-sensitive i
 _Avoid_: Premium equals verified, sponsored equals verified, public verification documents, self-verification, renaming a verified listing without losing the badge
 
 **Profile Image**:
-The one public photo of a Professional or logo of a Company, stored in the Country Application's own file storage (JPEG, PNG or WebP; size and pixel limits; SVG refused). Owners, managers and administrators may set, replace or remove it; replacing or removing deletes the old file, and administrator removals appear in the listing history. It is presentation, not an identity fact: changing it never changes the Verification Status. Listings without one show their initials.
+The one public photo of a Professional or logo of a Company, stored in the Country Application's own file storage (JPEG, PNG or WebP; size and pixel limits; SVG refused). Owners, managers and administrators may set, replace or remove it; replacing or removing deletes the old file, and administrator removals appear in the listing history. It is presentation, not an identity fact: changing it never changes the Verification Status. Listings without one show a monogram of their initials. It is edited in the Practical details section.
 _Avoid_: Avatar URL from another host, gallery, identity document, image change that drops verification
 
 **Opening Hours**:

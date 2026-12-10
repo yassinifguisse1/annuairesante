@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
+import { LeadActivityChartSkeleton } from "@/components/loading/lead-skeletons";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { ListingMetricCard, overviewIconClass } from "@/components/workspace/provider-overview-cards";
@@ -70,9 +71,7 @@ export function ListingLeadActivity({ canView, data, href, locale }: {
         {!canView ? (
           <CardDescription className="px-1 sm:px-0">{t("leadsMemberAccess")}</CardDescription>
         ) : data === undefined ? (
-          <output className="grid h-52 place-items-center rounded-xl bg-[#f4f8f7] text-sm text-[#50676b]">
-            {t("loadingLeadActivity")}
-          </output>
+          <LeadActivityChartSkeleton label={t("loadingLeadActivity")} />
         ) : (
           <>
             {total === 0 && <CardDescription className="px-1 sm:px-0">{t("emptyLeadActivity")}</CardDescription>}
