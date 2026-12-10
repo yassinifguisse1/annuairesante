@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
-import { mutation, type MutationCtx } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation } from "../listingQuality/trackedMutation";
 import type { CheckedListingImportRow } from "./helpers";
 import {
   COMMIT_ROW_LIMIT,

@@ -7,6 +7,7 @@ import {
   ADMIN_PORTAL_PERMISSION_KEYS,
 } from "../authorization/catalog";
 import { requireAnyPermission } from "../authorization/helpers";
+import { countListingQuality, listingQualityCountsValidator } from "../listingQuality/queries";
 import { authorizationAuditActionValidator, authorizationAuditSourceValidator } from "../authorization/validators";
 
 const COUNT_LIMIT = 100;
@@ -367,6 +368,7 @@ export const getOverview = query({
     publishedProfessionals: v.union(countValidator, v.null()),
     publishedCompanies: v.union(countValidator, v.null()),
     openListingRequests: v.union(countValidator, v.null()),
+    listingQuality: v.union(listingQualityCountsValidator, v.null()),
   }),
   handler: async (ctx) => {
     const { permissionKeys } = await requireAnyPermission(
@@ -382,7 +384,11 @@ export const getOverview = query({
     );
     const canReviewClaims = permissionKeys.has("claims.manage");
     const canReviewListingRequests = permissionKeys.has("privacy.requests.manage");
-    const [moderation, companyModeration, publishedProfessionals, publishedCompanies, verification, claims, openListingRequests] = await Promise.all([
+    const qualityAccess = {
+      professional: permissionKeys.has("professionals.manage"),
+      company: permissionKeys.has("companies.manage"),
+    };
+    const [moderation, companyModeration, publishedProfessionals, publishedCompanies, verification, claims, openListingRequests, listingQuality] = await Promise.all([
       canPublishProfessionals ? getPublicationQueue(ctx, "professional") : null,
       canPublishCompanies ? getPublicationQueue(ctx, "company") : null,
       canBrowsePublishedProfessionals ? getPublishedCount(ctx, "professional") : null,
@@ -390,6 +396,7 @@ export const getOverview = query({
       canReviewVerification ? getRequestQueue(ctx, verificationTables) : null,
       canReviewClaims ? getRequestQueue(ctx, claimTables) : null,
       canReviewListingRequests ? getOpenListingRequestCount(ctx) : null,
+      qualityAccess.professional || qualityAccess.company ? countListingQuality(ctx, qualityAccess) : null,
     ]);
 
     return {
@@ -400,6 +407,7 @@ export const getOverview = query({
       verification,
       claims,
       openListingRequests,
+      listingQuality,
     };
   },
 });

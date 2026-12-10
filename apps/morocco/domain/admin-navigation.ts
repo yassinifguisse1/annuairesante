@@ -32,6 +32,7 @@ const modules = [
   ...Object.values(ADMIN_REVIEW_MODULES),
   { key: "leads", href: pathnames.workspaceAdminLeads, permission: "admin.leads.review" },
   { key: "requests", href: pathnames.workspaceAdminRequests, permission: "privacy.requests.manage" },
+  { key: "quality", href: pathnames.workspaceAdminQuality, permission: ["professionals.manage", "companies.manage"] },
   { key: "geography", href: pathnames.workspaceAdminGeography, permission: "geography.manage" },
   { key: "taxonomies", href: pathnames.workspaceAdminTaxonomies, permission: "taxonomy.manage" },
 ] as const;
@@ -44,7 +45,8 @@ export function buildAdminNavigation(
 ): AdminNavigationItem[] {
   const items: AdminNavigationItem[] = [
     overview,
-    ...modules.filter(({ permission }) => permissionKeys.includes(permission)),
+    ...modules.filter(({ permission }) => (typeof permission === "string" ? [permission] : permission)
+      .some((key) => permissionKeys.includes(key))),
   ];
   if (Object.values(ADMIN_ACTIVITY_PERMISSIONS).some((permission) => permissionKeys.includes(permission))) {
     items.push(activity);

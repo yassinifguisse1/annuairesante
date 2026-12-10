@@ -254,6 +254,7 @@ export const resolveAuthorizedPostLoginDestination = query({
       leads: "admin.leads.review",
       requests: "privacy.requests.manage",
       imports: null,
+      quality: null,
       geography: "geography.manage",
       taxonomies: "taxonomy.manage",
       portal: null,

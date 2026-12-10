@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import { mutation } from "../listingQuality/trackedMutation";
 import { requirePermission } from "../authorization/helpers";
 import {
   MAXIMUM_PROFESSIONAL_LOCATIONS,

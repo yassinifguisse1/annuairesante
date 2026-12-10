@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
-import { mutation, type MutationCtx } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { mutation } from "../listingQuality/trackedMutation";
 import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import { recordProfessionalStatusEvent, sanitizeStatusReason } from "../providers/listingStatus";
 import type { ListingProfileStatus, ListingStatusAction } from "../providers/validators";

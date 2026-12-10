@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import { mutation } from "../listingQuality/trackedMutation";
 import {
   MAXIMUM_COMPANY_CATEGORIES,
   MAXIMUM_COMPANY_SERVICES,

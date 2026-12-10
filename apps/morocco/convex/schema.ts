@@ -77,6 +77,10 @@ import {
   professionalStatusEventFieldsValidator,
 } from "./providers/validators";
 import {
+  listingNameKeyDocumentValidator,
+  listingQualityIssueDocumentValidator,
+} from "./listingQuality/validators";
+import {
   listingImportBatchDocumentValidator,
   listingImportRowDocumentValidator,
 } from "./listingImports/validators";
@@ -621,6 +625,16 @@ export default defineSchema({
 
   listingImportRows: defineTable(listingImportRowDocumentValidator)
     .index("by_batch_and_row", ["batchId", "rowNumber"]),
+
+  listingQualityIssues: defineTable(listingQualityIssueDocumentValidator)
+    .index("by_issue_kind_and_updated", ["issue", "listingKind", "listingUpdatedAt"])
+    .index("by_professional", ["professionalId"])
+    .index("by_company", ["companyId"]),
+
+  listingNameKeys: defineTable(listingNameKeyDocumentValidator)
+    .index("by_kind_name_city", ["listingKind", "nameKey", "cityId"])
+    .index("by_professional", ["professionalId"])
+    .index("by_company", ["companyId"]),
 
   companyServiceAreas: defineTable(companyServiceAreaFieldsValidator.fields)
     .index("by_company", ["companyId"])

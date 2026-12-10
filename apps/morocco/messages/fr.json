@@ -516,7 +516,20 @@
         "openQueue": "Ouvrir la file",
         "updatedOn": "Mis à jour le {date}",
         "viewAllActivity": "Voir toute l’activité",
-        "activityUnavailable": "Impossible de charger l’activité récente. Actualisez la page pour réessayer."
+        "activityUnavailable": "Impossible de charger l’activité récente. Actualisez la page pour réessayer.",
+        "quality": {
+          "title": "Qualité des données",
+          "description": "Fiches aux informations manquantes ou douteuses. Les totaux portent sur les types de fiches que vous gérez.",
+          "views": {
+            "missing_primary_taxonomy": "Sans profession ou catégorie principale",
+            "missing_location": "Sans ville ni zone desservie",
+            "no_contact": "Sans moyen de contact",
+            "missing_description": "Sans description",
+            "possible_duplicate": "Doublons possibles",
+            "published_incomplete": "Publiées mais incomplètes",
+            "stale": "Publiées, non mises à jour depuis 180 jours"
+          }
+        }
       },
       "sections": {
         "overview": "Vue d’ensemble",
@@ -532,7 +545,8 @@
         "teamAccess": "Équipe et permissions",
         "audit": "Audit",
         "activity": "Activité",
-        "requests": "Demandes"
+        "requests": "Demandes",
+        "quality": "Qualité des données"
       },
       "activity": {
         "title": "Activité récente",
@@ -3594,5 +3608,47 @@
       "moreRows": "Afficher plus de lignes",
       "rowNumber": "Ligne {row}"
     }
+  },
+  "adminQuality": {
+    "title": "Qualité des données",
+    "description": "Repérez les fiches aux informations manquantes ou douteuses et ouvrez-les dans l’éditeur.",
+    "kinds": {
+      "professional": "Professionnels",
+      "company": "Entreprises"
+    },
+    "filters": {
+      "view": "Problème",
+      "kind": "Type de fiche",
+      "days": "Non mises à jour depuis",
+      "daysOption": "{days} jours"
+    },
+    "viewWithCount": "{view} ({count, number}{capped, select, true {+} other {}})",
+    "views": {
+      "missing_primary_taxonomy": "Sans profession ou catégorie principale",
+      "missing_location": "Sans ville ni zone desservie",
+      "no_contact": "Sans moyen de contact",
+      "missing_description": "Sans description",
+      "possible_duplicate": "Doublons possibles",
+      "published_incomplete": "Publiées sans les champs obligatoires",
+      "stale": "Fiches publiées anciennes"
+    },
+    "help": {
+      "missing_primary_taxonomy": "La fiche n’a pas de profession principale (professionnels) ni de catégorie principale (entreprises).",
+      "missing_location": "La fiche n’a ni zone desservie, ni lieu d’exercice, ni établissement.",
+      "no_contact": "La fiche n’a aucun téléphone, WhatsApp, e-mail ou site web actif.",
+      "missing_description": "La fiche n’a ni biographie ni description, dans aucune langue.",
+      "possible_duplicate": "Une autre fiche du même type porte le même nom (sans tenir compte de la casse, des accents ni des titres comme « Dr ») dans la même ville. Fusionnez ou archivez les doublons depuis leur page d’administration.",
+      "published_incomplete": "Fiches publiées sans profession ou catégorie principale, sans lieu ou sans moyen de contact.",
+      "stale": "Fiches publiées dont le profil n’a pas été mis à jour depuis {days} jours, les plus anciennes d’abord."
+    },
+    "table": {
+      "listing": "Fiche",
+      "status": "Statut",
+      "updated": "Dernière mise à jour",
+      "actions": "Actions",
+      "edit": "Modifier"
+    },
+    "empty": "Aucune fiche ne présente ce problème.",
+    "emptyDescription": "Les fiches apparaissent ici dès qu’une modification crée le problème."
   }
 }

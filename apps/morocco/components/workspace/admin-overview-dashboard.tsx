@@ -167,6 +167,33 @@ export async function AdminOverviewDashboard({ activity, locale, overview }: {
         </section>
       )}
 
+      {overview?.listingQuality && (
+        <section aria-labelledby="admin-quality-title">
+          <Card>
+            <CardHeader>
+              <CardTitle><h2 id="admin-quality-title">{t("quality.title")}</h2></CardTitle>
+              <CardDescription>{t("quality.description")}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="grid gap-2 @xl:grid-cols-2">
+                {overview.listingQuality.map(({ view, count, capped }) => (
+                  <li key={view}>
+                    <Link
+                      className={cn("flex items-center justify-between gap-3 rounded-lg border border-[#dbe7e5] px-3 py-2 text-sm hover:border-[#9ebfb7] hover:bg-[#f3f9f6]", focusClass)}
+                      href={{ pathname: pathnames.workspaceAdminQuality, query: { view } }}
+                      prefetch={false}
+                    >
+                      <span className="font-semibold text-[#345459]">{t(`quality.views.${view}`)}</span>
+                      <span className="font-semibold tabular-nums text-[#172e32]"><AdminCount locale={locale} t={t} value={{ count, capped }} /></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </section>
+      )}
+
       <div className={cn("grid min-w-0 items-start gap-4 sm:gap-5", activity !== null && "@3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]")}>
         {overview === null ? (
           <Card>

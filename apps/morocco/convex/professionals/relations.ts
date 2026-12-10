@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import { mutation } from "../listingQuality/trackedMutation";
 import { requireProfession } from "../taxonomies/helpers";
 import {
   MAXIMUM_PROFESSIONAL_LANGUAGES,

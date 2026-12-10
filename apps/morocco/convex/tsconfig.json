@@ -15,6 +15,7 @@
     "./leads/leads.test.ts",
     "./leads/submitPublicLead.test.ts",
     "./listingImports/listingImports.test.ts",
+    "./listingQuality/listingQuality.test.ts",
     "./listingRequests/listingRequests.test.ts",
     "./providers/selfService.test.ts",
     "./studio/studio.test.ts",

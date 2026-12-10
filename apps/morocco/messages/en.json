@@ -516,7 +516,20 @@
         "openQueue": "Open queue",
         "updatedOn": "Updated {date}",
         "viewAllActivity": "View all activity",
-        "activityUnavailable": "Recent activity could not be loaded. Reload to try again."
+        "activityUnavailable": "Recent activity could not be loaded. Reload to try again.",
+        "quality": {
+          "title": "Data quality",
+          "description": "Listings with missing or doubtful information. Counts include the listing types you manage.",
+          "views": {
+            "missing_primary_taxonomy": "No primary profession or category",
+            "missing_location": "No city or service area",
+            "no_contact": "No contact method",
+            "missing_description": "No description",
+            "possible_duplicate": "Possible duplicates",
+            "published_incomplete": "Published but incomplete",
+            "stale": "Published, not updated in 180 days"
+          }
+        }
       },
       "sections": {
         "overview": "Overview",
@@ -532,7 +545,8 @@
         "teamAccess": "Team & Permissions",
         "audit": "Audit",
         "activity": "Activity",
-        "requests": "Requests"
+        "requests": "Requests",
+        "quality": "Data quality"
       },
       "activity": {
         "title": "Recent Activity",
@@ -3594,5 +3608,47 @@
       "moreRows": "Show more rows",
       "rowNumber": "Row {row}"
     }
+  },
+  "adminQuality": {
+    "title": "Data quality",
+    "description": "Find listings with missing or doubtful information and open them in the editor.",
+    "kinds": {
+      "professional": "Professionals",
+      "company": "Companies"
+    },
+    "filters": {
+      "view": "Problem",
+      "kind": "Listing type",
+      "days": "Not updated in",
+      "daysOption": "{days} days"
+    },
+    "viewWithCount": "{view} ({count, number}{capped, select, true {+} other {}})",
+    "views": {
+      "missing_primary_taxonomy": "No primary profession or category",
+      "missing_location": "No city or service area",
+      "no_contact": "No contact method",
+      "missing_description": "No description",
+      "possible_duplicate": "Possible duplicates",
+      "published_incomplete": "Published but missing required fields",
+      "stale": "Stale published listings"
+    },
+    "help": {
+      "missing_primary_taxonomy": "The listing has no primary profession (Professionals) or primary category (Companies).",
+      "missing_location": "The listing has no service area, practice location or branch.",
+      "no_contact": "The listing has no active phone, WhatsApp, email or website.",
+      "missing_description": "The listing has no biography or description in any language.",
+      "possible_duplicate": "Another listing of the same type has the same name (ignoring case, accents and titles such as \"Dr\") in the same city. Merge or archive duplicates from their admin pages.",
+      "published_incomplete": "Published listings that lack a primary profession or category, a location, or a contact method.",
+      "stale": "Published listings whose profile has not been updated in {days} days, oldest first."
+    },
+    "table": {
+      "listing": "Listing",
+      "status": "Status",
+      "updated": "Last updated",
+      "actions": "Actions",
+      "edit": "Edit"
+    },
+    "empty": "No listings have this problem.",
+    "emptyDescription": "Listings appear here as soon as a change creates the problem."
   }
 }

@@ -52,6 +52,8 @@ convex/devQa.ts
 !convex/listingRequests/listingRequests.test.ts
 !convex/listingImports/listingImports.test.ts
 !domain/listing-import.test.ts
+!convex/listingQuality/listingQuality.test.ts
+!domain/listing-quality.test.ts
 !domain/listing-requests.test.ts
 !e2e/*.spec.ts
 !playwright.config.ts

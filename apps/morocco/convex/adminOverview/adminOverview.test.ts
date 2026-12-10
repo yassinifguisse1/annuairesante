@@ -258,6 +258,7 @@ describe("Admin Overview", () => {
       verification: null,
       claims: null,
       openListingRequests: null,
+      listingQuality: null,
     });
   });
 
@@ -412,6 +413,7 @@ describe("Admin Overview", () => {
       publishedProfessionals: { count: 1, capped: false },
       publishedCompanies: { count: 1, capped: false },
       openListingRequests: { count: 0, capped: false },
+      listingQuality: expect.arrayContaining([expect.objectContaining({ view: "published_incomplete" })]),
       claims: {
         pending: { count: 2, capped: false },
         tasks: [
