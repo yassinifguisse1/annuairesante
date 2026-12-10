@@ -2,6 +2,7 @@ import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { countryUserStatusEventFieldsValidator } from "./accounts/validators";
 import {
   leadActivityDocumentValidator,
   leadDocumentValidator,
@@ -127,7 +128,13 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_auth_subject", ["authSubject"])
-    .index("by_auth_user", ["authUserId"]),
+    .index("by_auth_user", ["authUserId"])
+    .index("by_status_and_updated", ["status", "updatedAt"]),
+
+  // Admin account suspension history. Every suspend / reinstate writes one row.
+  countryUserStatusEvents: defineTable(
+    countryUserStatusEventFieldsValidator.fields,
+  ).index("by_country_user_and_created", ["countryUserId", "createdAt"]),
 
   emailSendLimits: defineTable({
     key: v.string(),

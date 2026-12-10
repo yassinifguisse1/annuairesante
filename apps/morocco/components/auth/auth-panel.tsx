@@ -15,6 +15,7 @@ import {
   useState,
 } from "react";
 
+import { AccountSuspendedNotice } from "@/components/auth/account-suspended-notice";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { EmailCodeForm } from "@/components/auth/email-code-form";
 import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
@@ -238,7 +239,7 @@ function ConfiguredAuthPanel() {
   });
   const destinationResult = useQuery(
     api.workspace.queries.resolveAuthorizedPostLoginDestination,
-    isAuthenticated && currentUser && authRouteIntent.kind === "resolve"
+    isAuthenticated && currentUser && currentUser.status !== "suspended" && authRouteIntent.kind === "resolve"
       ? {
           locale,
           requestedReturnTo: authRouteIntent.requestedReturnTo,
@@ -321,6 +322,10 @@ function ConfiguredAuthPanel() {
         )}
       </div>
     );
+  }
+
+  if (currentUser?.status === "suspended") {
+    return <AccountSuspendedNotice />;
   }
 
   return (

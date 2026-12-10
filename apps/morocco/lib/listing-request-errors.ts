@@ -8,6 +8,7 @@ const ERROR_KEYS = {
   INVALID_EVIDENCE_FILE: "errors.file",
   LISTING_REQUEST_RATE_LIMITED: "errors.rateLimited",
   LISTING_REQUEST_TARGET_UNAVAILABLE: "errors.unavailable",
+  ACCOUNT_SUSPENDED: "errors.accountSuspended",
 } as const;
 
 export type ListingRequestErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS] | "errors.generic";

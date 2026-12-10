@@ -253,6 +253,7 @@ export const resolveAuthorizedPostLoginDestination = query({
       companies: "companies.publish",
       leads: "admin.leads.review",
       requests: "privacy.requests.manage",
+      users: "accounts.suspend",
       imports: null,
       quality: null,
       geography: "geography.manage",

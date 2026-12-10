@@ -333,7 +333,8 @@
       "manageCompanyMembers": "Manage Company memberships",
       "manageAffiliations": "Manage affiliations",
       "reviewClaims": "Review ownership claims",
-      "reviewPrivacyRequests": "Review correction & removal requests"
+      "reviewPrivacyRequests": "Review correction & removal requests",
+      "suspendAccounts": "Suspend and reinstate accounts"
     },
     "providerAccount": "This account manages a Professional or Company. Use a separate account for administration."
   },
@@ -556,7 +557,8 @@
         "audit": "Audit",
         "activity": "Activity",
         "requests": "Requests",
-        "quality": "Data quality"
+        "quality": "Data quality",
+        "users": "Accounts"
       },
       "activity": {
         "title": "Recent Activity",
@@ -2642,7 +2644,8 @@
       "invalidMessage": "Enter a message.",
       "rateLimited": "Too many requests right now. Please try again later.",
       "unavailable": "This listing is not available.",
-      "generic": "Your request could not be sent. Please try again."
+      "generic": "Your request could not be sent. Please try again.",
+      "accountSuspended": "Your account is suspended. You cannot send a request right now."
     }
   },
   "leadsInbox": {
@@ -3437,7 +3440,8 @@
       "file": "Attach a PDF, JPEG, PNG or WebP file of 5 MB or less.",
       "rateLimited": "Too many requests were sent. Try again in an hour.",
       "unavailable": "This listing is no longer available.",
-      "generic": "Your request could not be sent. Try again."
+      "generic": "Your request could not be sent. Try again.",
+      "accountSuspended": "Your account is suspended. Sign out to send this request."
     }
   },
   "adminRequests": {
@@ -3695,5 +3699,113 @@
     },
     "empty": "No listings have this problem.",
     "emptyDescription": "Listings appear here as soon as a change creates the problem."
+  },
+  "accountSuspended": {
+    "title": "Account suspended",
+    "description": "Your Annuaire Santé Maroc account has been suspended by the administration team. You cannot use your account space or manage your listings while the suspension is in place.",
+    "help": "If you think this is a mistake, contact the Annuaire Santé Maroc team. Your public listings stay visible.",
+    "signOut": "Sign out"
+  },
+  "adminAccounts": {
+    "title": "Accounts",
+    "description": "Find an account by its reference, review its memberships, and suspend or reinstate it. Public listings do not change.",
+    "find": {
+      "label": "Account reference",
+      "help": "Ask the person for the reference shown in their account settings. Search by email is not available.",
+      "submit": "Find"
+    },
+    "loading": "Loading account…",
+    "notFound": "No account matches this reference.",
+    "administrative": "Administrative access",
+    "fields": {
+      "email": "Account email",
+      "reference": "Account reference"
+    },
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "disabled": "Disabled"
+    },
+    "effects": {
+      "active": "Suspending blocks sign-in and every action right away: requests, claims, verification and listing edits. Memberships stay recorded but stop granting access.",
+      "suspended": "This account cannot sign in or take any action. Its memberships work again as soon as it is reinstated."
+    },
+    "blocked": {
+      "self": "You cannot suspend your own account.",
+      "adminAccount": "Only a platform owner can suspend or reinstate an administrative account.",
+      "status": "This account's status cannot be changed here."
+    },
+    "actions": {
+      "suspend": "Suspend account",
+      "reinstate": "Reinstate account"
+    },
+    "titles": {
+      "suspend": "Suspend this account?",
+      "reinstate": "Reinstate this account?"
+    },
+    "dialogs": {
+      "suspend": "{name} will no longer be able to sign in or act on the platform. Give a reason; it is kept in the history.",
+      "reinstate": "{name} will get access to their account and memberships again. You can add a reason."
+    },
+    "reason": "Reason",
+    "optionalReason": "Reason (optional)",
+    "reasonError": "Enter a reason of at most 1,000 characters.",
+    "cancel": "Cancel",
+    "done": {
+      "suspend": "{name}'s account is suspended.",
+      "reinstate": "{name}'s account is reinstated."
+    },
+    "errors": {
+      "self": "You cannot suspend your own account.",
+      "adminAccount": "Only a platform owner can change the status of an administrative account.",
+      "lastCountryAdmin": "This is the last active country administrator, so it cannot be suspended.",
+      "lastOwner": "This is the last active platform owner, so it cannot be suspended.",
+      "reason": "Enter a valid reason.",
+      "changed": "The account status changed in the meantime. Refresh the page.",
+      "forbidden": "You do not have permission to suspend accounts.",
+      "generic": "The action did not go through. Try again."
+    },
+    "memberships": {
+      "title": "Memberships",
+      "empty": "This account manages no listing.",
+      "suspendedNote": "These memberships are kept but grant no access while the account is suspended.",
+      "columns": {
+        "listing": "Listing",
+        "type": "Type",
+        "role": "Role",
+        "status": "Membership status"
+      },
+      "types": {
+        "professional": "Professional",
+        "company": "Company"
+      },
+      "status": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "archived": "Archived"
+      }
+    },
+    "history": {
+      "title": "Status history",
+      "loading": "Loading history…",
+      "empty": "No status change recorded.",
+      "actions": {
+        "suspended": "Suspended by {actor} (previously {previous})",
+        "reinstated": "Reinstated by {actor} (previously {previous})"
+      },
+      "reason": "Reason: {reason}",
+      "unknownActor": "an administrator"
+    },
+    "suspendedList": {
+      "title": "Suspended accounts",
+      "loading": "Loading…",
+      "empty": "No suspended accounts.",
+      "open": "Open",
+      "columns": {
+        "account": "Account",
+        "updated": "Last changed",
+        "actions": "Actions"
+      }
+    }
   }
 }

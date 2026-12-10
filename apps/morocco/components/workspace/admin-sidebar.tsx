@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Stethoscope,
   UserRound,
+  UserX,
   UsersRound,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -39,6 +40,7 @@ const icons = {
   leads: Inbox,
   requests: MessageSquareWarning,
   quality: ListChecks,
+  users: UserX,
   geography: Map,
   taxonomies: ListTree,
   activity: Activity,

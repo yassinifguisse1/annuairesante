@@ -333,7 +333,8 @@
       "manageCompanyMembers": "Gérer les membres des entreprises",
       "manageAffiliations": "Gérer les affiliations",
       "reviewClaims": "Examiner les revendications",
-      "reviewPrivacyRequests": "Traiter les demandes de correction et de suppression"
+      "reviewPrivacyRequests": "Traiter les demandes de correction et de suppression",
+      "suspendAccounts": "Suspendre et réactiver des comptes"
     },
     "providerAccount": "Ce compte gère un professionnel ou une entreprise. Utilisez un compte distinct pour l’administration."
   },
@@ -556,7 +557,8 @@
         "audit": "Audit",
         "activity": "Activité",
         "requests": "Demandes",
-        "quality": "Qualité des données"
+        "quality": "Qualité des données",
+        "users": "Comptes"
       },
       "activity": {
         "title": "Activité récente",
@@ -2642,7 +2644,8 @@
       "invalidMessage": "Saisissez un message.",
       "rateLimited": "Trop de demandes pour le moment. Veuillez réessayer plus tard.",
       "unavailable": "Cette fiche n’est pas disponible.",
-      "generic": "Votre demande n’a pas pu être envoyée. Veuillez réessayer."
+      "generic": "Votre demande n’a pas pu être envoyée. Veuillez réessayer.",
+      "accountSuspended": "Votre compte est suspendu. Vous ne pouvez pas envoyer de demande pour le moment."
     }
   },
   "leadsInbox": {
@@ -3437,7 +3440,8 @@
       "file": "Joignez un fichier PDF, JPEG, PNG ou WebP de 5 Mo maximum.",
       "rateLimited": "Trop de demandes ont été envoyées. Réessayez dans une heure.",
       "unavailable": "Cette fiche n’est plus disponible.",
-      "generic": "Votre demande n’a pas pu être envoyée. Réessayez."
+      "generic": "Votre demande n’a pas pu être envoyée. Réessayez.",
+      "accountSuspended": "Votre compte est suspendu. Déconnectez-vous pour envoyer cette demande."
     }
   },
   "adminRequests": {
@@ -3695,5 +3699,113 @@
     },
     "empty": "Aucune fiche ne présente ce problème.",
     "emptyDescription": "Les fiches apparaissent ici dès qu’une modification crée le problème."
+  },
+  "accountSuspended": {
+    "title": "Compte suspendu",
+    "description": "Votre compte Annuaire Santé Maroc a été suspendu par l’équipe d’administration. Vous ne pouvez plus vous connecter à votre espace ni gérer vos fiches tant que la suspension est active.",
+    "help": "Si vous pensez qu’il s’agit d’une erreur, contactez l’équipe Annuaire Santé Maroc. Vos fiches publiques restent visibles.",
+    "signOut": "Se déconnecter"
+  },
+  "adminAccounts": {
+    "title": "Comptes",
+    "description": "Retrouvez un compte par sa référence, consultez ses rattachements et suspendez ou réactivez-le. Les fiches publiques ne changent pas.",
+    "find": {
+      "label": "Référence du compte",
+      "help": "Demandez à la personne la référence affichée dans ses paramètres de compte. La recherche par e-mail n’est pas proposée.",
+      "submit": "Rechercher"
+    },
+    "loading": "Chargement du compte…",
+    "notFound": "Aucun compte ne correspond à cette référence.",
+    "administrative": "Accès administratif",
+    "fields": {
+      "email": "E-mail du compte",
+      "reference": "Référence du compte"
+    },
+    "status": {
+      "active": "Actif",
+      "suspended": "Suspendu",
+      "disabled": "Désactivé"
+    },
+    "effects": {
+      "active": "Une suspension bloque immédiatement la connexion et toute action : demandes, revendications, vérifications, modifications de fiches. Les rattachements restent enregistrés mais ne donnent plus accès.",
+      "suspended": "Ce compte ne peut ni se connecter ni agir. Ses rattachements redeviennent effectifs dès la réactivation."
+    },
+    "blocked": {
+      "self": "Vous ne pouvez pas suspendre votre propre compte.",
+      "adminAccount": "Seul un propriétaire de la plateforme peut suspendre ou réactiver un compte administratif.",
+      "status": "Le statut de ce compte ne peut pas être modifié ici."
+    },
+    "actions": {
+      "suspend": "Suspendre le compte",
+      "reinstate": "Réactiver le compte"
+    },
+    "titles": {
+      "suspend": "Suspendre ce compte ?",
+      "reinstate": "Réactiver ce compte ?"
+    },
+    "dialogs": {
+      "suspend": "{name} ne pourra plus se connecter ni agir sur la plateforme. Indiquez le motif : il est conservé dans l’historique.",
+      "reinstate": "{name} retrouvera l’accès à son compte et à ses rattachements. Vous pouvez ajouter un motif."
+    },
+    "reason": "Motif",
+    "optionalReason": "Motif (facultatif)",
+    "reasonError": "Indiquez un motif de 1 000 caractères au maximum.",
+    "cancel": "Annuler",
+    "done": {
+      "suspend": "Le compte de {name} est suspendu.",
+      "reinstate": "Le compte de {name} est réactivé."
+    },
+    "errors": {
+      "self": "Vous ne pouvez pas suspendre votre propre compte.",
+      "adminAccount": "Seul un propriétaire de la plateforme peut modifier le statut d’un compte administratif.",
+      "lastCountryAdmin": "C’est le dernier administrateur pays actif : il ne peut pas être suspendu.",
+      "lastOwner": "C’est le dernier propriétaire actif de la plateforme : il ne peut pas être suspendu.",
+      "reason": "Indiquez un motif valide.",
+      "changed": "Le statut du compte a changé entre-temps. Actualisez la page.",
+      "forbidden": "Vous n’avez pas l’autorisation de suspendre des comptes.",
+      "generic": "L’action n’a pas abouti. Réessayez."
+    },
+    "memberships": {
+      "title": "Rattachements",
+      "empty": "Ce compte ne gère aucune fiche.",
+      "suspendedNote": "Ces rattachements sont conservés mais ne donnent aucun accès tant que le compte est suspendu.",
+      "columns": {
+        "listing": "Fiche",
+        "type": "Type",
+        "role": "Rôle",
+        "status": "Statut du rattachement"
+      },
+      "types": {
+        "professional": "Professionnel",
+        "company": "Entreprise"
+      },
+      "status": {
+        "active": "Actif",
+        "suspended": "Suspendu",
+        "archived": "Archivé"
+      }
+    },
+    "history": {
+      "title": "Historique du statut",
+      "loading": "Chargement de l’historique…",
+      "empty": "Aucun changement de statut enregistré.",
+      "actions": {
+        "suspended": "Suspendu par {actor} (auparavant : {previous})",
+        "reinstated": "Réactivé par {actor} (auparavant : {previous})"
+      },
+      "reason": "Motif : {reason}",
+      "unknownActor": "un administrateur"
+    },
+    "suspendedList": {
+      "title": "Comptes suspendus",
+      "loading": "Chargement…",
+      "empty": "Aucun compte suspendu.",
+      "open": "Ouvrir",
+      "columns": {
+        "account": "Compte",
+        "updated": "Dernière modification",
+        "actions": "Actions"
+      }
+    }
   }
 }

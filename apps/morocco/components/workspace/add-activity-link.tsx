@@ -31,11 +31,14 @@ function ConfiguredAddActivityLink(props: AddActivityLinkProps) {
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { isSigningOut } = useAuthTransition();
   const hydrated = useHydrated();
+  const canQuery = shouldSubscribeToPrivateQuery({ isAuthenticated, isAuthLoading: isLoading, isSigningOut });
+  const currentUser = useQuery(api.users.queries.getCurrentUser, canQuery ? {} : "skip");
+  // A suspended account is refused by every private query, so it is not asked.
   const accountContext = useQuery(
     api.workspace.queries.getMyAccountContext,
-    shouldSubscribeToPrivateQuery({ isAuthenticated, isAuthLoading: isLoading, isSigningOut }) ? {} : "skip",
+    canQuery && currentUser?.status === "active" ? {} : "skip",
   );
-  if (hydrated && accountContext?.hasAdminAccess) return null;
+  if (hydrated && (accountContext?.hasAdminAccess || currentUser?.status === "suspended")) return null;
   return <ActivityLink {...props} isAuthenticated={hydrated && isAuthenticated} />;
 }
 

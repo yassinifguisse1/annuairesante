@@ -30,6 +30,7 @@ export default defineConfig({
   test: {
     environment: "edge-runtime",
     include: [
+      "convex/accounts/accountSuspension.test.ts",
       "convex/adminOverview/adminOverview.test.ts",
       "convex/authorization/accountSeparation.test.ts",
       "convex/authorization/adminTeam.test.ts",

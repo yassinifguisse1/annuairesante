@@ -3,6 +3,7 @@ import { v } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
+import { rejectSuspendedSession } from "../users/helpers";
 import {
   UPLOAD_GRANT_CLOCK_SKEW_MS,
   UPLOAD_GRANT_WINDOW_MS,
@@ -47,6 +48,7 @@ export const generateListingRequestUploadUrl = mutation({
   args: { submissionToken: v.string() },
   returns: v.string(),
   handler: async (ctx, args) => {
+    await rejectSuspendedSession(ctx);
     const submissionToken = normalizeRequestSubmissionToken(args.submissionToken);
     const now = Date.now();
     await enforcePublicRequestRateLimit(
@@ -146,6 +148,7 @@ export const submitListingRequest = mutation({
   },
   returns: v.object({ status: v.literal("received") }),
   handler: async (ctx, args) => {
+    await rejectSuspendedSession(ctx);
     assertRequestHoneypotEmpty(args.hpField);
     const submissionToken = normalizeRequestSubmissionToken(args.submissionToken);
     const existing = await ctx.db
