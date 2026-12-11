@@ -42,7 +42,7 @@ for (const kind of ["professional", "company"] as const) {
       await submit.click();
       await expect(form.getByRole("alert")).toHaveText("The action failed. Check the information and try again.");
       await expect(page.getByText(testFile.name, { exact: true })).toBeVisible();
-      await expect(page.getByText("Draft", { exact: true })).toBeVisible();
+      await expect(form.getByText("Draft", { exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     }
 
