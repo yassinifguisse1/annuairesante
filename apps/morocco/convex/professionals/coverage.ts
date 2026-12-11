@@ -5,6 +5,7 @@ import { requirePermission } from "../authorization/helpers";
 import {
   MAXIMUM_PROFESSIONAL_LOCATIONS,
   MAXIMUM_PROFESSIONAL_SERVICE_AREAS,
+  assertProfessionalMutable,
   clearOtherPrimaryLocations,
   findDuplicateServiceArea,
   insertPhysicalLocation,
@@ -24,7 +25,7 @@ export const linkProfessionalLocation = mutation({
   returns: v.id("professionalLocations"),
   handler: async (ctx, args) => {
     await requirePermission(ctx, "professionals.manage");
-    await requireProfessional(ctx, args.professionalId);
+    assertProfessionalMutable(await requireProfessional(ctx, args.professionalId));
     const location = await ctx.db.get("locations", args.locationId);
     if (location === null) {
       professionalError("LOCATION_NOT_FOUND", "Location was not found.");
@@ -107,7 +108,7 @@ export const addProfessionalLocation = mutation({
   returns: v.id("professionalLocations"),
   handler: async (ctx, args) => {
     await requirePermission(ctx, "professionals.manage");
-    await requireProfessional(ctx, args.professionalId);
+    assertProfessionalMutable(await requireProfessional(ctx, args.professionalId));
     const locationId = await insertPhysicalLocation(ctx, args);
     const current = await ctx.db
       .query("professionalLocations")
@@ -144,7 +145,7 @@ export const removeProfessionalLocation = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     await requirePermission(ctx, "professionals.manage");
-    await requireProfessional(ctx, args.professionalId);
+    assertProfessionalMutable(await requireProfessional(ctx, args.professionalId));
     const existing = await ctx.db
       .query("professionalLocations")
       .withIndex("by_professional_and_location", (index) =>
@@ -178,7 +179,8 @@ export const addServiceArea = mutation({
   },
   returns: v.id("professionalServiceAreas"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     await validateServiceAreaHierarchy(ctx, args);
     const duplicate = await findDuplicateServiceArea(
       ctx,
@@ -239,7 +241,8 @@ export const updateServiceArea = mutation({
   },
   returns: v.id("professionalServiceAreas"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     const area = await ctx.db.get("professionalServiceAreas", args.serviceAreaId);
     if (
       area?.professionalId !== args.professionalId ||
@@ -285,7 +288,8 @@ export const removeServiceArea = mutation({
     if (serviceArea === null) {
       professionalError("SERVICE_AREA_NOT_FOUND", "Service area was not found.");
     }
-    await requireProfessionalManageAccess(ctx, serviceArea.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, serviceArea.professionalId);
+    assertProfessionalMutable(professional);
     if (serviceArea.status === "archived") return null;
     await ctx.db.patch("professionalServiceAreas", serviceArea._id, {
       status: "archived",

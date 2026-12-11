@@ -2154,7 +2154,10 @@
       "withdrawTitle": "Withdraw this request?",
       "withdrawHelp": "This ends the request. You can start a new one if you still need verification.",
       "cancel": "Cancel",
-      "withdrawing": "Withdrawing…"
+      "withdrawing": "Withdrawing…",
+      "archivedTitle": "Archived listing (read-only)",
+      "archivedNotice": "This listing is archived. Verification requests can no longer be submitted or modified, while the history remains viewable.",
+      "ownerOnlyTitle": "Read-only — Owner only"
     },
     "ownerGuide": "Upload supporting documents and track your listing’s review here. Your files stay private.",
     "activeRequest": "Active request",
@@ -2818,7 +2821,8 @@
     },
     "professionalTeam": {
       "description": "View the people who manage this listing. Owners can invite a manager, such as a secretary, and remove members.",
-      "accessDeniedDescription": "Only active Owners and managers of this listing can view its team."
+      "accessDeniedDescription": "Only active Owners and managers of this listing can view its team.",
+      "soleOwnerCannotLeave": "You are the sole active Owner of this listing and cannot leave it."
     },
     "listingControl": {
       "title": "Manage listing",
@@ -4343,7 +4347,8 @@
     "claimNeedsInformation": "Information requested for your claim of {name}",
     "claimInReview": "Claim of {name} under review",
     "verificationNeedsInformation": "Information requested for the verification of {name}",
-    "verificationInReview": "Verification of {name} under review"
+    "verificationInReview": "Verification of {name} under review",
+    "affiliationRequest": "Affiliation request from {counterpart} for {name}"
   },
   "practicalDetails": {
     "openingHours": "Opening hours",

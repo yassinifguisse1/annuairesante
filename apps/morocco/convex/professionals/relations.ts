@@ -9,6 +9,7 @@ import {
   MAXIMUM_PROFESSIONAL_SERVICES,
   MAXIMUM_PROFESSIONAL_SPECIALTIES,
   assertProfessionHasNoActiveSpecialties,
+  assertProfessionalMutable,
   clearOtherPrimaryProfessions,
   findProfessionAssignment,
   findSpecialtyAssignment,
@@ -28,7 +29,8 @@ export const assignProfession = mutation({
   },
   returns: v.id("professionalProfessions"),
   handler: async (ctx, args) => {
-    const { countryUser } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional, countryUser } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     return await withPrimaryProfessionGuard(ctx, args.professionalId, countryUser._id, async () => {
       const profession = await requireProfession(ctx, args.professionId);
       if (profession.status !== "active") {
@@ -109,7 +111,8 @@ export const updateProfessionAssignment = mutation({
   },
   returns: v.id("professionalProfessions"),
   handler: async (ctx, args) => {
-    const { countryUser } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional, countryUser } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     return await withPrimaryProfessionGuard(ctx, args.professionalId, countryUser._id, async () => {
       const assignment = await ctx.db.get(
         "professionalProfessions",
@@ -191,7 +194,8 @@ export const removeProfession = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { countryUser } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional, countryUser } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     return await withPrimaryProfessionGuard(ctx, args.professionalId, countryUser._id, async () => {
       const assignment = await findProfessionAssignment(
         ctx,
@@ -223,7 +227,8 @@ export const assignSpecialty = mutation({
   },
   returns: v.id("professionalSpecialties"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     await requireActiveProfessionalProfession(
       ctx,
       args.professionalId,
@@ -291,7 +296,8 @@ export const updateSpecialtyAssignment = mutation({
   },
   returns: v.id("professionalSpecialties"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     const assignment = await ctx.db.get(
       "professionalSpecialties",
       args.assignmentId,
@@ -364,7 +370,8 @@ export const removeSpecialty = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     const existing = await findSpecialtyAssignment(
       ctx,
       args.professionalId,
@@ -386,7 +393,8 @@ export const assignService = mutation({
   },
   returns: v.id("professionalServices"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     await requireAssignableService(ctx, args.serviceId);
     const existing = await ctx.db
       .query("professionalServices")
@@ -442,7 +450,8 @@ export const updateServiceAssignment = mutation({
   },
   returns: v.id("professionalServices"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     const assignment = await ctx.db.get(
       "professionalServices",
       args.assignmentId,
@@ -502,7 +511,8 @@ export const removeService = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     const existing = await ctx.db
       .query("professionalServices")
       .withIndex("by_professional_and_service", (index) =>
@@ -527,7 +537,8 @@ export const assignLanguage = mutation({
   },
   returns: v.id("professionalLanguages"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     await requireActiveLanguage(ctx, args.languageId);
     const existing = await ctx.db
       .query("professionalLanguages")
@@ -583,7 +594,8 @@ export const updateLanguageAssignment = mutation({
   },
   returns: v.id("professionalLanguages"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     const assignment = await ctx.db.get(
       "professionalLanguages",
       args.assignmentId,
@@ -643,7 +655,8 @@ export const removeLanguage = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     const existing = await ctx.db
       .query("professionalLanguages")
       .withIndex("by_professional_and_language", (index) =>

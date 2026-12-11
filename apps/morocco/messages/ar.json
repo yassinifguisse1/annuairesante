@@ -2154,7 +2154,10 @@
       "withdrawTitle": "هل تريد سحب هذا الطلب؟",
       "withdrawHelp": "سيؤدي ذلك إلى إنهاء هذا الطلب. يمكنك تقديم طلب جديد إذا كنت لا تزال بحاجة إلى التحقق.",
       "cancel": "إلغاء",
-      "withdrawing": "جارٍ السحب…"
+      "withdrawing": "جارٍ السحب…",
+      "archivedTitle": "صفحة مؤرشفة (للقراءة فقط)",
+      "archivedNotice": "هذه الصفحة مؤرشفة. لم يعد بالإمكان إرسال طلبات التحقق أو تعديلها، بينما يبقى السجل متاحًا للاطلاع.",
+      "ownerOnlyTitle": "للقراءة فقط — خاص بالمالك"
     },
     "ownerGuide": "أرفق الوثائق الداعمة وتابع مراجعة ملفك هنا. تبقى وثائقك خاصة.",
     "activeRequest": "الطلب الجاري",
@@ -2818,7 +2821,8 @@
     },
     "professionalTeam": {
       "description": "اطّلع على الأشخاص الذين يديرون هذه الصفحة. يمكن للمالكين دعوة مسيّر، مثل سكرتير، وإزالة الأعضاء.",
-      "accessDeniedDescription": "لا يمكن الاطلاع على فريق هذه الصفحة إلا لمالكيها ومسيّريها النشطين."
+      "accessDeniedDescription": "لا يمكن الاطلاع على فريق هذه الصفحة إلا لمالكيها ومسيّريها النشطين.",
+      "soleOwnerCannotLeave": "أنت المالك النشط الوحيد لهذه الصفحة ولا يمكنك مغادرتها."
     },
     "listingControl": {
       "title": "إدارة البطاقة",
@@ -4343,7 +4347,8 @@
     "claimNeedsInformation": "مطلوب معلومات إضافية لطلب المطالبة بـ {name}",
     "claimInReview": "طلب المطالبة بـ {name} قيد المراجعة",
     "verificationNeedsInformation": "مطلوب معلومات إضافية للتحقق من {name}",
-    "verificationInReview": "التحقق من {name} قيد المراجعة"
+    "verificationInReview": "التحقق من {name} قيد المراجعة",
+    "affiliationRequest": "طلب ارتباط مهني من {counterpart} لـ {name}"
   },
   "practicalDetails": {
     "openingHours": "أوقات العمل",

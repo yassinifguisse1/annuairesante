@@ -2,7 +2,7 @@
 
 import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { useQuery } from "convex/react";
-import { ChevronDown, Clock3, History, ShieldCheck } from "lucide-react";
+import { Archive, ChevronDown, Clock3, History, LockKeyhole, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
@@ -99,9 +99,10 @@ function VerificationPanel({ data, fallbackStatus, loading, target }: {
     request.status === "draft" || request.status === "pending_review" || request.status === "needs_more_information"
   );
   const isOwner = data?.isOwner === true;
+  const isArchived = data?.isArchived === true;
   const verified = listingStatus === "professional_verified" || listingStatus === "company_verified";
   const pending = open?.status === "pending_review";
-  const canEdit = isOwner && !verified && !pending;
+  const canEdit = isOwner && !isArchived && !verified && !pending;
   const history = data?.requests.filter((request) => request !== open) ?? [];
 
   return (
@@ -139,12 +140,32 @@ function VerificationPanel({ data, fallbackStatus, loading, target }: {
         />
       ) : null}
 
+      {!loading && isArchived ? (
+        <Card>
+          <CardContent className="flex items-start gap-3">
+            <span className={overviewIconClass}><Archive aria-hidden="true" size={18} /></span>
+            <div className="grid gap-1">
+              <CardTitle>{t("workspace.archivedTitle")}</CardTitle>
+              <CardDescription>{t("workspace.archivedNotice")}</CardDescription>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
       {open && !canEdit ? (
-        <ActiveVerificationRequest isOwner={isOwner} kind={target.kind} request={open} />
+        <ActiveVerificationRequest canWithdraw={isOwner && !isArchived} kind={target.kind} request={open} />
       ) : null}
 
       {!loading && !isOwner ? (
-        <Card><CardContent><CardDescription>{t("ownerOnly")}</CardDescription></CardContent></Card>
+        <Card>
+          <CardContent className="flex items-start gap-3">
+            <span className={overviewIconClass}><LockKeyhole aria-hidden="true" size={18} /></span>
+            <div className="grid gap-1">
+              <CardTitle>{t("workspace.ownerOnlyTitle")}</CardTitle>
+              <CardDescription>{t("ownerOnly")}</CardDescription>
+            </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {data ? <VerificationHistory kind={target.kind} requests={history} /> : null}
@@ -152,8 +173,8 @@ function VerificationPanel({ data, fallbackStatus, loading, target }: {
   );
 }
 
-function ActiveVerificationRequest({ isOwner, kind, request }: Readonly<{
-  isOwner: boolean;
+function ActiveVerificationRequest({ canWithdraw, kind, request }: Readonly<{
+  canWithdraw: boolean;
   kind: VerificationTarget["kind"];
   request: VerificationRequest;
 }>) {
@@ -171,7 +192,7 @@ function ActiveVerificationRequest({ isOwner, kind, request }: Readonly<{
       </CardHeader>
       <CardContent className="grid gap-3">
         <RequestDetails kind={kind} request={request} />
-        {isOwner ? (
+        {canWithdraw ? (
           <div className="justify-self-start"><WithdrawVerificationRequest kind={kind} requestId={request.requestId} /></div>
         ) : null}
       </CardContent>
