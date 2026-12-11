@@ -2623,7 +2623,8 @@
       "specialty": "Spécialité",
       "services": "Services",
       "contact": "Contact",
-      "place": "Lieu ou zone desservie"
+      "place": "Lieu ou zone desservie",
+      "practical": "Informations pratiques"
     },
     "companyChecklist": {
       "profile": "Informations de l’entreprise",
@@ -2668,7 +2669,7 @@
       "done": "Terminé",
       "trustNote": "Une affiliation est une relation d’annuaire confirmée par les deux parties. Elle ne donne aucun accès au compte, ne prouve pas un emploi et ne modifie pas la vérification.",
       "addTitle": "Ajouter une affiliation",
-      "professionalAddHelp": "Associez votre profil à une entreprise que vous gérez ou saisissez le slug exact d’une entreprise publiée.",
+      "professionalAddHelp": "Associez votre profil à une entreprise que vous gérez ou recherchez une entreprise publiée par nom ou slug exact.",
       "companyAddHelp": "Ajoutez un professionnel que vous gérez ou saisissez le slug exact d’un professionnel publié.",
       "slugLabel": "Slug du profil public",
       "slugPlaceholder": "exemple-profil",
@@ -2707,7 +2708,14 @@
       "branches": "Établissements",
       "unnamedBranch": "Établissement",
       "addBranch": "Ajouter {name}",
-      "branchRequested": "Demande d’établissement enregistrée."
+      "branchRequested": "Demande d’établissement enregistrée.",
+      "searchCompanyLabel": "Rechercher une entreprise par nom ou slug",
+      "searchCompanyPlaceholder": "Nom de l’entreprise ou slug exact…",
+      "searching": "Recherche en cours…",
+      "noCompaniesFound": "Aucune entreprise publiée ne correspond à cette recherche.",
+      "cannotRespondYet": "Cette entreprise n’est pas encore gérée sur Annuaire Santé et ne peut pas encore répondre aux demandes d’affiliation.",
+      "alreadyInList": "Déjà dans votre liste",
+      "sendRequest": "Demander"
     },
     "locationSettings": {
       "editTitle": "Modifier l’adresse",
@@ -2751,7 +2759,14 @@
       "chooseCategoryFirst": "Choisissez d’abord une catégorie",
       "chooseProfessionFirst": "Choisissez d’abord une profession",
       "addProfessionFirst": "Ajoutez d’abord la profession sélectionnée",
-      "equipmentCapabilities": "Prestations liées au matériel"
+      "equipmentCapabilities": "Prestations liées au matériel",
+      "setPrimary": "Définir comme principal",
+      "settingPrimary": "Mise à jour…",
+      "primaryUpdated": "Élément principal mis à jour.",
+      "unsavedChanges": "Modifications non enregistrées",
+      "contactVisibilityPublic": "Visible sur la fiche publique",
+      "contactVisibilityPrivate": "Privé (usage interne uniquement)",
+      "contactPrivateWarning": "Les visiteurs ne verront pas ce contact sur votre fiche publique."
     },
     "errors": {
       "duplicateEquipment": "Ce type de matériel figure déjà sur votre fiche.",
@@ -2831,6 +2846,23 @@
       "renameAcknowledge": "J’ai compris, changer le nom quand même",
       "primaryProfessionWarning": "Changer la profession principale ramène la vérification au niveau « Identité vérifiée » : le badge « Vérifié » disparaît.",
       "primaryCategoryWarning": "Changer la catégorie principale ramène la vérification au niveau « Identité vérifiée » : le badge « Vérifié » disparaît."
+    },
+    "profilePreview": {
+      "openButton": "Aperçu du profil",
+      "title": "Aperçu privé de votre profil",
+      "badge": "Aperçu privé",
+      "noticeDraft": "Cet aperçu est privé. Votre profil ne devient visible aux visiteurs qu’après validation et publication.",
+      "noticePublished": "Cet aperçu privé reflète les informations actuellement enregistrées dans votre espace.",
+      "noticeArchived": "Ce profil est archivé et n’est plus visible dans l’annuaire public.",
+      "close": "Fermer l’aperçu",
+      "previewLanguage": "Langue de l’aperçu",
+      "noHeadlineInLocale": "Aucun titre renseigné dans cette langue pour le moment.",
+      "noBioInLocale": "Aucune biographie renseignée dans cette langue pour le moment.",
+      "noPublicContacts": "Aucun contact public pour le moment. Seuls les contacts marqués comme publics sont visibles aux visiteurs.",
+      "privateContactsHidden": "{count, plural, one {# contact privé masqué aux visiteurs} other {# contacts privés masqués aux visiteurs}}",
+      "loadingPractical": "Chargement de la photo, des horaires et des tarifs…",
+      "archivedBannerTitle": "Ce profil est archivé (lecture seule)",
+      "archivedBannerDescription": "Les profils archivés sont définitivement retirés de l’annuaire et ne peuvent plus être modifiés ni republiés."
     }
   },
   "leadForm": {
@@ -4248,7 +4280,9 @@
     "disabledSlugTaken": "Choisissez une adresse disponible pour activer la création.",
     "notFoundCreatePrompt": "Votre activité n’est pas encore dans l’annuaire ?",
     "createListing": "Créer une fiche",
-    "draftsNotClaimable": "Seules les fiches publiées peuvent être revendiquées. Une fiche en brouillon ou importée n’apparaît pas ici tant qu’elle n’a pas été publiée."
+    "draftsNotClaimable": "Seules les fiches publiées peuvent être revendiquées. Une fiche en brouillon ou importée n’apparaît pas ici tant qu’elle n’a pas été publiée.",
+    "customizePublicLink": "Personnaliser le lien public",
+    "hideLinkDetails": "Masquer les détails"
   },
   "professionalInvitation": {
     "invite": "Inviter un gestionnaire",
@@ -4335,7 +4369,10 @@
       "saved": "Numéros enregistrés.",
       "invalid": "Vérifiez le format des numéros, puis réessayez.",
       "taken": "Ce numéro est déjà déclaré sur une autre fiche. Contactez Annuaire Santé s’il vous appartient.",
-      "failed": "Impossible d’enregistrer les numéros. Réessayez."
+      "failed": "Impossible d’enregistrer les numéros. Réessayez.",
+      "requiresRegulatedProfessionTitle": "Numéros d’enregistrement (INPE / Ordre)",
+      "requiresRegulatedProfessionHint": "Les champs INPE et numéro d’Ordre apparaissent automatiquement après l’ajout d’une profession réglementée (médecin, dentiste, pharmacien…) à votre profil.",
+      "goToProfessionSection": "Gérer ma profession"
     }
   },
   "searchResults": {

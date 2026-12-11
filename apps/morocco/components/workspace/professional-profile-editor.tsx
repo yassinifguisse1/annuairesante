@@ -1,22 +1,36 @@
 "use client";
 
 import { useMutation } from "convex/react";
+import { Archive, Eye } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { AffiliationsPanel } from "@/components/workspace/affiliations-panel";
+import { PracticalDetailsSettings } from "@/components/workspace/practical-details-settings";
 import { ProfessionSettings } from "@/components/workspace/profession-settings";
 import { ProfessionalLocationsSettings } from "@/components/workspace/professional-locations-settings";
 import type { ProfessionalWorkspace } from "@/components/workspace/professional-overview";
+import {
+  ProfessionalProfilePreviewContent,
+  ProfessionalProfilePreviewDialog,
+} from "@/components/workspace/professional-profile-preview";
 import {
   ProfessionalContactsSettings,
   ProfessionalCoverageSettings,
   ProfessionalLanguagesSettings,
   ProfessionalServicesSettings,
 } from "@/components/workspace/professional-settings-tables";
-import { PracticalDetailsSettings } from "@/components/workspace/practical-details-settings";
-import { ProviderProfileNavigation, type ProviderSectionHref } from "@/components/workspace/provider-profile-navigation";
 import { ProviderProfileForm } from "@/components/workspace/provider-profile-form";
+import {
+  ProviderProfileNavigation,
+  type ProviderSectionHref,
+} from "@/components/workspace/provider-profile-navigation";
+import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
-import type { ProviderEditorSection } from "@/domain/account-navigation";
+import {
+  providerEditorHref,
+  type ProviderEditorSection,
+} from "@/domain/account-navigation";
 import type { AppLocale } from "@/i18n/locales";
 
 export function ProfessionalProfileEditor({
@@ -32,19 +46,77 @@ export function ProfessionalProfileEditor({
   sections?: readonly ProviderEditorSection<"professional">[];
   getSectionHref?: ProviderSectionHref;
 }) {
+  const previewT = useTranslations("provider.profilePreview");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const isArchived = workspace.managed.profileStatus === "archived";
+
+  if (isArchived) {
+    return (
+      <div className="grid min-w-0 gap-5">
+        <section
+          aria-labelledby="archived-professional-heading"
+          className="flex flex-wrap items-start gap-3 rounded-2xl border border-[#ead1ac] bg-[#fff8ec] p-4 text-[#5c3b0d] sm:p-5"
+          data-testid="archived-profile-banner"
+          role="status"
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f9e7c5] text-[#784910]">
+            <Archive aria-hidden="true" size={20} strokeWidth={2} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2
+              className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-base font-semibold text-[#3f2808] sm:text-lg"
+              id="archived-professional-heading"
+            >
+              {previewT("archivedBannerTitle")}
+            </h2>
+            <p className="mt-1 text-sm leading-6 text-[#5c3b0d]">
+              {previewT("archivedBannerDescription")}
+            </p>
+          </div>
+        </section>
+
+        <div className="rounded-2xl border border-[#dce6e3] bg-[#f4f7f6] p-4 sm:p-5">
+          <ProfessionalProfilePreviewContent
+            locale={locale}
+            workspace={workspace}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const professionSectionHref = getSectionHref
+    ? getSectionHref("profession")
+    : providerEditorHref("professional", workspace.managed.slug, "profession");
+
   return (
     <div className="grid min-w-0 gap-4">
-      <ProviderProfileNavigation
-        section={section}
-        slug={workspace.managed.slug}
-        type="professional"
-        {...(sections ? { sections } : {})}
-        {...(getSectionHref ? { getSectionHref } : {})}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <ProviderProfileNavigation
+            section={section}
+            slug={workspace.managed.slug}
+            type="professional"
+            {...(sections ? { sections } : {})}
+            {...(getSectionHref ? { getSectionHref } : {})}
+          />
+        </div>
+        <button
+          aria-haspopup="dialog"
+          className={`${secondaryButtonClassName} shrink-0`}
+          onClick={() => setPreviewOpen(true)}
+          type="button"
+        >
+          <Eye aria-hidden="true" size={16} strokeWidth={2} />
+          {previewT("openButton")}
+        </button>
+      </div>
+
       {section === "profile" ? <ProfileForm workspace={workspace} /> : null}
       {section === "practical" ? (
         <PracticalDetailsSettings
           name={workspace.managed.displayName}
+          professionSectionHref={professionSectionHref}
           slug={workspace.managed.slug}
           target={{ kind: "professional", id: workspace.managed._id }}
         />
@@ -69,10 +141,17 @@ export function ProfessionalProfileEditor({
       ) : null}
       {section === "affiliations" ? (
         <AffiliationsPanel
-          side="professional"
           professionalId={workspace.managed._id}
+          side="professional"
         />
       ) : null}
+
+      <ProfessionalProfilePreviewDialog
+        locale={locale}
+        onClose={() => setPreviewOpen(false)}
+        open={previewOpen}
+        workspace={workspace}
+      />
     </div>
   );
 }
