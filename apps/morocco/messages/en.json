@@ -2652,7 +2652,8 @@
       "specialty": "Specialty",
       "services": "Services",
       "contact": "Contact",
-      "place": "Location or service area"
+      "place": "Location or service area",
+      "practical": "Practical info"
     },
     "companyChecklist": {
       "profile": "Company information",
@@ -2697,7 +2698,7 @@
       "done": "Done",
       "trustNote": "An affiliation is a mutually confirmed directory relationship. It does not grant account access, prove employment, or change verification.",
       "addTitle": "Add an affiliation",
-      "professionalAddHelp": "Associate your profile with a Company you manage, or enter the exact slug of a published Company.",
+      "professionalAddHelp": "Associate your profile with a Company you manage, or search for a published Company by name or exact slug.",
       "companyAddHelp": "Add a Professional you manage, or enter the exact slug of a published Professional.",
       "slugLabel": "Public profile slug",
       "slugPlaceholder": "example-profile",
@@ -2736,7 +2737,14 @@
       "branches": "Branches",
       "unnamedBranch": "Branch",
       "addBranch": "Add {name}",
-      "branchRequested": "Branch request saved."
+      "branchRequested": "Branch request saved.",
+      "searchCompanyLabel": "Search for a company by name or slug",
+      "searchCompanyPlaceholder": "Company name or exact slug…",
+      "searching": "Searching…",
+      "noCompaniesFound": "No published companies match this search.",
+      "cannotRespondYet": "This company is not managed on Annuaire Santé yet and cannot respond to affiliation requests.",
+      "alreadyInList": "Already in your list",
+      "sendRequest": "Request"
     },
     "locationSettings": {
       "editTitle": "Edit address",
@@ -2780,7 +2788,14 @@
       "chooseCategoryFirst": "Choose a category first",
       "chooseProfessionFirst": "Choose a profession first",
       "addProfessionFirst": "Add the selected profession first",
-      "equipmentCapabilities": "Equipment capabilities"
+      "equipmentCapabilities": "Equipment capabilities",
+      "setPrimary": "Set as primary",
+      "settingPrimary": "Updating…",
+      "primaryUpdated": "Primary item updated.",
+      "unsavedChanges": "Unsaved changes",
+      "contactVisibilityPublic": "Visible on public profile",
+      "contactVisibilityPrivate": "Private (internal only)",
+      "contactPrivateWarning": "Visitors will not see this contact on your public profile."
     },
     "errors": {
       "duplicateEquipment": "This equipment type is already on your listing.",
@@ -2911,6 +2926,23 @@
         "overlap": "Time ranges overlap.",
         "note_too_long": "The note is too long."
       }
+    },
+    "profilePreview": {
+      "openButton": "Preview profile",
+      "title": "Private profile preview",
+      "badge": "Private preview",
+      "noticeDraft": "This preview is private. Your profile only becomes visible to visitors after review and publication.",
+      "noticePublished": "This private preview reflects the information currently saved in your workspace.",
+      "noticeArchived": "This profile is archived and is no longer visible in the public directory.",
+      "close": "Close preview",
+      "previewLanguage": "Preview language",
+      "noHeadlineInLocale": "No headline added in this language yet.",
+      "noBioInLocale": "No biography added in this language yet.",
+      "noPublicContacts": "No public contacts yet. Only contacts marked as public are shown to visitors.",
+      "privateContactsHidden": "{count, plural, one {# private contact hidden from visitors} other {# private contacts hidden from visitors}}",
+      "loadingPractical": "Loading photo, opening hours and fees…",
+      "archivedBannerTitle": "This profile is archived (read-only)",
+      "archivedBannerDescription": "Archived profiles are permanently removed from the directory and can no longer be edited or republished."
     }
   },
   "leadForm": {
@@ -4334,7 +4366,9 @@
     "disabledSlugTaken": "Choose an available URL to enable Create.",
     "notFoundCreatePrompt": "Is your activity not in the directory yet?",
     "createListing": "Create a listing",
-    "draftsNotClaimable": "Only published listings can be claimed. A draft or imported listing does not appear here until it has been published."
+    "draftsNotClaimable": "Only published listings can be claimed. A draft or imported listing does not appear here until it has been published.",
+    "customizePublicLink": "Customize public link",
+    "hideLinkDetails": "Hide details"
   },
   "professionalInvitation": {
     "invite": "Invite a manager",
@@ -4392,7 +4426,10 @@
       "saved": "Registration numbers saved.",
       "invalid": "Check the format of the numbers and try again.",
       "taken": "This number is already declared on another listing. Contact Annuaire Santé if it is yours.",
-      "failed": "Could not save the registration numbers. Try again."
+      "failed": "Could not save the registration numbers. Try again.",
+      "requiresRegulatedProfessionTitle": "Registration numbers (INPE / Order)",
+      "requiresRegulatedProfessionHint": "INPE and professional Order fields appear automatically after adding a regulated profession (such as doctor, dentist, or pharmacist) to your profile.",
+      "goToProfessionSection": "Manage profession"
     }
   },
   "searchResults": {

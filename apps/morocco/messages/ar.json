@@ -2652,7 +2652,8 @@
       "specialty": "التخصص",
       "services": "الخدمات",
       "contact": "جهة اتصال",
-      "place": "مكان أو منطقة مخدومة"
+      "place": "مكان أو منطقة مخدومة",
+      "practical": "المعلومات العملية"
     },
     "companyChecklist": {
       "profile": "معلومات المؤسسة",
@@ -2697,7 +2698,7 @@
       "done": "تم",
       "trustNote": "الارتباط علاقة دليل يؤكدها الطرفان. لا يمنح صلاحية إدارة الحساب، ولا يثبت علاقة عمل، ولا يغيّر حالة التحقق.",
       "addTitle": "إضافة ارتباط",
-      "professionalAddHelp": "اربط ملفك المهني بمؤسسة تديرها أو أدخل المعرّف الدقيق لمؤسسة منشورة.",
+      "professionalAddHelp": "اربط ملفك المهني بمؤسسة تديرها أو ابحث عن مؤسسة منشورة بالاسم أو المعرّف الدقيق.",
       "companyAddHelp": "أضف مهني صحة تدير ملفه أو أدخل المعرّف الدقيق لملف مهني منشور.",
       "slugLabel": "معرّف الملف العام",
       "slugPlaceholder": "example-profile",
@@ -2736,7 +2737,14 @@
       "branches": "الفروع",
       "unnamedBranch": "فرع",
       "addBranch": "إضافة {name}",
-      "branchRequested": "تم حفظ طلب الارتباط بالفرع."
+      "branchRequested": "تم حفظ طلب الارتباط بالفرع.",
+      "searchCompanyLabel": "البحث عن مؤسسة بالاسم أو المعرّف",
+      "searchCompanyPlaceholder": "اسم المؤسسة أو المعرّف الدقيق…",
+      "searching": "جارٍ البحث…",
+      "noCompaniesFound": "لم يُعثر على أي مؤسسة منشورة تطابق هذا البحث.",
+      "cannotRespondYet": "هذه المؤسسة غير مُدارة بعد على دليل الصحة ولا يمكنها الرد على طلبات الارتباط حالياً.",
+      "alreadyInList": "موجودة في قائمتك",
+      "sendRequest": "طلب"
     },
     "locationSettings": {
       "editTitle": "تعديل العنوان",
@@ -2780,7 +2788,14 @@
       "chooseCategoryFirst": "اختر فئة أولًا",
       "chooseProfessionFirst": "اختر مهنة أولًا",
       "addProfessionFirst": "أضف المهنة المحددة أولًا",
-      "equipmentCapabilities": "الخدمات المرتبطة بالمعدات"
+      "equipmentCapabilities": "الخدمات المرتبطة بالمعدات",
+      "setPrimary": "تعيين كأساسي",
+      "settingPrimary": "جارٍ التحديث…",
+      "primaryUpdated": "تم تحديث العنصر الأساسي.",
+      "unsavedChanges": "تعديلات غير محفوظة",
+      "contactVisibilityPublic": "مرئي على الصفحة العامة",
+      "contactVisibilityPrivate": "خاص (للاستخدام الداخلي فقط)",
+      "contactPrivateWarning": "لن يرى الزوار وسيلة التواصل هذه على صفحتك العامة."
     },
     "errors": {
       "duplicateEquipment": "هذا النوع من المعدات موجود في صفحتك بالفعل.",
@@ -2911,6 +2926,23 @@
         "overlap": "الفترات متداخلة.",
         "note_too_long": "الملاحظة طويلة جدًا."
       }
+    },
+    "profilePreview": {
+      "openButton": "معاينة الملف",
+      "title": "معاينة خاصة لملفك",
+      "badge": "معاينة خاصة",
+      "noticeDraft": "هذه المعاينة خاصة. لا يصبح ملفك مرئيًا للزوار إلا بعد المراجعة والنشر.",
+      "noticePublished": "تعكس هذه المعاينة الخاصة المعلومات المحفوظة حاليًا في مساحتك.",
+      "noticeArchived": "هذا الملف مؤرشف ولم يعد مرئيًا في الدليل العام.",
+      "close": "إغلاق المعاينة",
+      "previewLanguage": "لغة المعاينة",
+      "noHeadlineInLocale": "لم يُضف عنوان فرعي بهذه اللغة بعد.",
+      "noBioInLocale": "لم تُضف نبذة تعريفية بهذه اللغة بعد.",
+      "noPublicContacts": "لا توجد وسائل تواصل عامة حاليًا. فقط وسائل التواصل المحددة كعامة تظهر للزوار.",
+      "privateContactsHidden": "{count, plural, one {وسيلة تواصل خاصة واحدة مخفية عن الزوار} two {وسيلتا تواصل خاصتان مخفيتان عن الزوار} few {# وسائل تواصل خاصة مخفية عن الزوار} other {# وسيلة تواصل خاصة مخفية عن الزوار}}",
+      "loadingPractical": "جارٍ تحميل الصورة وأوقات العمل والتعريفة…",
+      "archivedBannerTitle": "هذا الملف مؤرشف (للقراءة فقط)",
+      "archivedBannerDescription": "تُزال الملفات المؤرشفة نهائيًا من الدليل ولا يمكن تعديلها أو إعادة نشرها."
     }
   },
   "leadForm": {
@@ -4334,7 +4366,9 @@
     "disabledSlugTaken": "اختر عنوانًا متاحًا لتفعيل الإنشاء.",
     "notFoundCreatePrompt": "نشاطك غير موجود بعد في الدليل؟",
     "createListing": "إنشاء ملف",
-    "draftsNotClaimable": "لا يمكن المطالبة إلا بالملفات المنشورة. لا يظهر الملف المسودة أو المستورد هنا إلا بعد نشره."
+    "draftsNotClaimable": "لا يمكن المطالبة إلا بالملفات المنشورة. لا يظهر الملف المسودة أو المستورد هنا إلا بعد نشره.",
+    "customizePublicLink": "تخصيص الرابط العام",
+    "hideLinkDetails": "إخفاء التفاصيل"
   },
   "professionalInvitation": {
     "invite": "دعوة مسيّر",
@@ -4392,7 +4426,10 @@
       "saved": "تم حفظ أرقام التسجيل.",
       "invalid": "تحقق من صيغة الأرقام ثم حاول مرة أخرى.",
       "taken": "هذا الرقم مُصرَّح به في صفحة أخرى. تواصل مع دليل الصحة إذا كان لك.",
-      "failed": "تعذّر حفظ أرقام التسجيل. حاول مرة أخرى."
+      "failed": "تعذّر حفظ أرقام التسجيل. حاول مرة أخرى.",
+      "requiresRegulatedProfessionTitle": "أرقام التسجيل (INPE / الهيئة)",
+      "requiresRegulatedProfessionHint": "تظهر حقول رقم INPE ورقم الهيئة تلقائيًا بعد إضافة مهنة مقننة (طبيب، طبيب أسنان، صيدلي…) إلى ملفك.",
+      "goToProfessionSection": "إدارة مهنتي"
     }
   },
   "searchResults": {

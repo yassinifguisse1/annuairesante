@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-table";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { LoaderCircle, Pencil, Plus } from "lucide-react";
+import { Building2, LoaderCircle, Pencil, Plus, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -394,6 +394,17 @@ function AffiliationTable({
   );
 }
 
+const COMPANY_SEARCH_DELAY_MS = 250;
+
+function useDebouncedSearch(value: string, delay: number): string {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), delay);
+    return () => window.clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
+
 function AffiliationRequestForm({
   busy,
   owner,
@@ -411,18 +422,26 @@ function AffiliationRequestForm({
 }>) {
   const t = useTranslations("provider.affiliations");
   const providerT = useTranslations("provider");
-  const [slug, setSlug] = useState("");
+  const [queryText, setQueryText] = useState("");
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     input.current?.focus();
   }, []);
 
-  const normalizedSlug = slug.trim().toLowerCase();
+  const isProfessionalSide = owner.side === "professional";
+  const trimmedQuery = queryText.trim();
+  const normalizedSlug = trimmedQuery.toLowerCase();
+  const debouncedQuery = useDebouncedSearch(
+    trimmedQuery,
+    COMPANY_SEARCH_DELAY_MS,
+  );
   const canLookup = normalizedSlug.length > 1;
-  const company = useQuery(
-    api.affiliations.queries.findPublishedCompanyCandidateBySlug,
-    owner.side === "professional" && canLookup
-      ? { professionalId: owner.professionalId, slug: normalizedSlug }
+  const canSearchCompanies = isProfessionalSide && debouncedQuery.length >= 2;
+
+  const companyResults = useQuery(
+    api.affiliations.search.searchPublishedCompaniesForAffiliation,
+    canSearchCompanies
+      ? { professionalId: owner.professionalId, search: debouncedQuery }
       : "skip",
   );
   const professional = useQuery(
@@ -431,15 +450,35 @@ function AffiliationRequestForm({
       ? { companyId: owner.companyId, slug: normalizedSlug }
       : "skip",
   );
-  const candidate = owner.side === "professional" ? company : professional;
-  const listed = new Set(
-    workspace.rows.map((row) => counterpartId(row, owner.side)),
+
+  const listed = useMemo(
+    () => new Set(workspace.rows.map((row) => counterpartId(row, owner.side))),
+    [owner.side, workspace.rows],
   );
   const managed = workspace.managedCandidates.filter(
     ({ id }) => !listed.has(id),
   );
-  const duplicate = candidate && listed.has(candidate.id);
-  const available = duplicate ? null : candidate;
+
+  // Company-side exact slug lookup (unchanged behavior).
+  const professionalDuplicate =
+    !isProfessionalSide && professional && listed.has(professional.id);
+  const availableProfessional =
+    !isProfessionalSide && !professionalDuplicate ? professional : null;
+
+  // Professional-side search results.
+  const searchPending =
+    isProfessionalSide &&
+    trimmedQuery.length >= 2 &&
+    (debouncedQuery !== trimmedQuery || companyResults === undefined);
+  const actionableCompanyMatch = useMemo(() => {
+    if (!isProfessionalSide || !companyResults) return null;
+    const eligible = companyResults.filter(
+      (item) => item.canRespond && !listed.has(item.id),
+    );
+    const exactSlug = eligible.find((item) => item.slug === normalizedSlug);
+    if (exactSlug) return exactSlug;
+    return eligible.length === 1 ? eligible[0] ?? null : null;
+  }, [companyResults, isProfessionalSide, listed, normalizedSlug]);
 
   return (
     <form
@@ -447,14 +486,17 @@ function AffiliationRequestForm({
       className="grid gap-3 rounded-xl border border-[#dce6e3] bg-[#f7faf9] p-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!busy && available) void onRequest(available.id);
+        if (busy) return;
+        if (isProfessionalSide && actionableCompanyMatch) {
+          void onRequest(actionableCompanyMatch.id);
+        } else if (!isProfessionalSide && availableProfessional) {
+          void onRequest(availableProfessional.id);
+        }
       }}
     >
       <p className="text-sm text-[#50676b]">
         {t(
-          owner.side === "professional"
-            ? "professionalAddHelp"
-            : "companyAddHelp",
+          isProfessionalSide ? "professionalAddHelp" : "companyAddHelp",
         )}
       </p>
       {managed.length > 0 && (
@@ -473,26 +515,114 @@ function AffiliationRequestForm({
         </div>
       )}
       <label className="grid max-w-md gap-1.5 text-sm font-semibold text-[#29464b]">
-        {t("slugLabel")}
-        <input
-          autoCapitalize="none"
-          className={fieldClassName}
-          dir="ltr"
-          disabled={busy}
-          onChange={(event) => {
-            setSlug(event.target.value);
-            onChange();
-          }}
-          placeholder={t("slugPlaceholder")}
-          ref={input}
-          value={slug}
-        />
+        {t(isProfessionalSide ? "searchCompanyLabel" : "slugLabel")}
+        <div className="relative">
+          {isProfessionalSide ? (
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[#6b8185]"
+              size={16}
+            />
+          ) : null}
+          <input
+            autoCapitalize="none"
+            className={
+              isProfessionalSide ? `${fieldClassName} ps-10` : fieldClassName
+            }
+            dir={isProfessionalSide ? "auto" : "ltr"}
+            disabled={busy}
+            onChange={(event) => {
+              setQueryText(event.target.value);
+              onChange();
+            }}
+            placeholder={t(
+              isProfessionalSide
+                ? "searchCompanyPlaceholder"
+                : "slugPlaceholder",
+            )}
+            ref={input}
+            value={queryText}
+          />
+        </div>
       </label>
-      {canLookup && !available && (
-        <output className="text-sm text-[#50676b]">
-          {t(lookupMessage(duplicate, candidate))}
-        </output>
+
+      {isProfessionalSide ? (
+        <>
+          {searchPending ? (
+            <output className="flex items-center gap-2 text-sm text-[#50676b]">
+              <LoaderCircle
+                aria-hidden="true"
+                className="animate-spin motion-reduce:animate-none"
+                size={15}
+              />
+              {t("searching")}
+            </output>
+          ) : canSearchCompanies && companyResults !== undefined ? (
+            companyResults.length === 0 ? (
+              <output className="text-sm text-[#50676b]">
+                {t("noCompaniesFound")}
+              </output>
+            ) : (
+              <ul className="m-0 grid list-none gap-2 p-0">
+                {companyResults.map((item) => {
+                  const alreadyListed = listed.has(item.id);
+                  return (
+                    <li
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce6e3] bg-white px-3.5 py-2.5"
+                      key={item.id}
+                    >
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-[#eaf4f1] text-[#09645f]">
+                          <Building2 aria-hidden="true" size={16} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold wrap-anywhere text-[#142d32]">
+                            <bdi>{item.displayName}</bdi>
+                          </p>
+                          <p
+                            className="text-xs text-[#6b8185] wrap-anywhere"
+                            dir="ltr"
+                          >
+                            {item.slug}
+                          </p>
+                          {!alreadyListed && !item.canRespond ? (
+                            <p className="mt-1 text-xs leading-5 text-[#784910]">
+                              {t("cannotRespondYet")}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                      {alreadyListed ? (
+                        <Badge className="border-[#dce6e3] bg-[#f4f8f7] text-[#345459]">
+                          {t("alreadyInList")}
+                        </Badge>
+                      ) : item.canRespond ? (
+                        <button
+                          aria-label={t("request", { name: item.displayName })}
+                          className={`${secondaryButtonClassName} min-h-9 shrink-0 px-3.5 text-xs`}
+                          disabled={busy}
+                          onClick={() => void onRequest(item.id)}
+                          type="button"
+                        >
+                          {t("sendRequest")}
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )
+          ) : null}
+        </>
+      ) : (
+        canLookup &&
+        !availableProfessional && (
+          <output className="text-sm text-[#50676b]">
+            {t(lookupMessage(professionalDuplicate, professional))}
+          </output>
+        )
       )}
+
       <div className="flex flex-wrap justify-end gap-2">
         <button
           className={secondaryButtonClassName}
@@ -502,9 +632,9 @@ function AffiliationRequestForm({
         >
           {providerT("settings.cancel")}
         </button>
-        {available && (
+        {!isProfessionalSide && availableProfessional && (
           <SettingsActionButton action="add" pending={busy} type="submit">
-            {t("request", { name: available.displayName })}
+            {t("request", { name: availableProfessional.displayName })}
           </SettingsActionButton>
         )}
       </div>

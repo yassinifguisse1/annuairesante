@@ -31,6 +31,16 @@ type EditorProps<Row, Draft> = {
   onSubmit: (draft: Draft) => Promise<boolean>;
 };
 
+type ExtraRowActionHelpers = {
+  disabled: boolean;
+  pendingKey: string | null;
+  runAction: (
+    operation: () => Promise<unknown>,
+    key: string,
+    successMessage?: string,
+  ) => Promise<boolean>;
+};
+
 export function SettingsDataTable<Row extends object, Draft>({
   rows,
   rowId,
@@ -45,6 +55,7 @@ export function SettingsDataTable<Row extends object, Draft>({
   onRemove,
   renderEditor,
   renderDetails,
+  renderExtraRowActions,
 }: {
   rows: Row[];
   rowId: (row: Row) => string;
@@ -59,6 +70,10 @@ export function SettingsDataTable<Row extends object, Draft>({
   onRemove: (row: Row) => Promise<unknown>;
   renderEditor: (props: EditorProps<Row, Draft>) => ReactNode;
   renderDetails?: (row: Row) => ReactNode;
+  renderExtraRowActions?: (
+    row: Row,
+    helpers: ExtraRowActionHelpers,
+  ) => ReactNode;
 }) {
   const t = useTranslations("provider");
   const action = useSettingsAction();
@@ -116,12 +131,19 @@ export function SettingsDataTable<Row extends object, Draft>({
   }
 
   function renderRowActions(row: Row) {
+    const rowDisabled = formOpen || action.busy;
     return (
       <div className="flex flex-wrap justify-end gap-x-1">
+        {renderExtraRowActions?.(row, {
+          disabled: rowDisabled,
+          pendingKey: action.pending,
+          runAction: (operation, key, successMessage) =>
+            action.run("save", operation, key, successMessage),
+        })}
         <button
           aria-label={t("settings.editItem", { name: rowName(row) })}
           className={`${workspaceTableActionClass} px-2 disabled:opacity-50`}
-          disabled={formOpen}
+          disabled={rowDisabled}
           onClick={(event) => openEditor(row, event.currentTarget)}
           type="button"
         >
@@ -129,7 +151,7 @@ export function SettingsDataTable<Row extends object, Draft>({
           {t("settings.edit")}
         </button>
         <SettingsRemoveButton
-          disabled={formOpen}
+          disabled={rowDisabled}
           name={rowName(row)}
           onRemove={() => onRemove(row)}
           onRemoved={action.removed}
@@ -150,7 +172,7 @@ export function SettingsDataTable<Row extends object, Draft>({
       <div className="flex justify-end">
         <button
           className={primaryButtonClassName}
-          disabled={formOpen}
+          disabled={formOpen || action.busy}
           onClick={(event) => openEditor("add", event.currentTarget)}
           ref={addButton}
           type="button"

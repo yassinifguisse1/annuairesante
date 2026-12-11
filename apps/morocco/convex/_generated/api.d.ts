@@ -17,6 +17,7 @@ import type * as adminOverview_queries from "../adminOverview/queries.js";
 import type * as affiliations_helpers from "../affiliations/helpers.js";
 import type * as affiliations_mutations from "../affiliations/mutations.js";
 import type * as affiliations_queries from "../affiliations/queries.js";
+import type * as affiliations_search from "../affiliations/search.js";
 import type * as affiliations_validators from "../affiliations/validators.js";
 import type * as auth from "../auth.js";
 import type * as authorization_accountSeparation from "../authorization/accountSeparation.js";
@@ -116,6 +117,7 @@ import type * as professionals_invitations from "../professionals/invitations.js
 import type * as professionals_listingControl from "../professionals/listingControl.js";
 import type * as professionals_mutations from "../professionals/mutations.js";
 import type * as professionals_present from "../professionals/present.js";
+import type * as professionals_primaryActions from "../professionals/primaryActions.js";
 import type * as professionals_queries from "../professionals/queries.js";
 import type * as professionals_relations from "../professionals/relations.js";
 import type * as professionals_seed from "../professionals/seed.js";
@@ -185,6 +187,7 @@ declare const fullApi: ApiFromModules<{
   "affiliations/helpers": typeof affiliations_helpers;
   "affiliations/mutations": typeof affiliations_mutations;
   "affiliations/queries": typeof affiliations_queries;
+  "affiliations/search": typeof affiliations_search;
   "affiliations/validators": typeof affiliations_validators;
   auth: typeof auth;
   "authorization/accountSeparation": typeof authorization_accountSeparation;
@@ -284,6 +287,7 @@ declare const fullApi: ApiFromModules<{
   "professionals/listingControl": typeof professionals_listingControl;
   "professionals/mutations": typeof professionals_mutations;
   "professionals/present": typeof professionals_present;
+  "professionals/primaryActions": typeof professionals_primaryActions;
   "professionals/queries": typeof professionals_queries;
   "professionals/relations": typeof professionals_relations;
   "professionals/seed": typeof professionals_seed;

@@ -3,9 +3,10 @@
 import { isValidSlug } from "@annuaire-sante/seo/slug";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation, useQuery } from "convex/react";
+import { Link2, Pencil } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { OnboardingSkeleton } from "@/components/loading/account-skeletons";
 import { ManagedListingContact } from "@/components/workspace/managed-listing-contact";
@@ -151,9 +152,12 @@ function CreateActivityForm({
   const [displayName, setDisplayName] = useState("");
   const [slugInput, setSlugInput] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
+  const [customizeRequested, setCustomizeRequested] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const slugInputRef = useRef<HTMLInputElement>(null);
+  const slugInputId = useId();
 
   const suggested = useMemo(
     () => suggestProviderSlug(displayName),
@@ -250,6 +254,16 @@ function CreateActivityForm({
 
   const disabledReasonId = "onboarding-create-disabled-reason";
   const slugStatusId = "onboarding-slug-status";
+  const publicLinkPrefix = `/${locale}/${kind === "professional" ? "professionnel" : "entreprise"}/`;
+  const arabicAutoTransliterated =
+    !slugTouched && Boolean(suggested) && containsArabicScript(displayName);
+  const autoExpandSlug =
+    slugTouched ||
+    availability?.available === false ||
+    (trimmedName.length > 0 && !slugValid) ||
+    arabicAutoTransliterated ||
+    error !== null;
+  const showSlugDetails = customizeRequested || autoExpandSlug;
 
   return (
     <div className="mx-auto grid w-full max-w-[34rem] gap-5">
@@ -291,17 +305,55 @@ function CreateActivityForm({
           {existing && settled ? (
             <ExistingListingNotice kind={kind} result={existing} />
           ) : null}
-          <div className="grid gap-1.5">
-            <label className="grid gap-1.5">
-              <span className="text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase">
+          <div className="grid gap-2 rounded-xl border border-[#dce6e3] bg-[#f7faf9] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                className="flex items-center gap-1.5 text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase"
+                htmlFor={slugInputId}
+              >
+                <Link2 aria-hidden="true" className="text-[#087f78]" size={14} />
                 {t("slug")}
+              </label>
+              {!autoExpandSlug ? (
+                <button
+                  aria-expanded={showSlugDetails}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold text-[#09645f] transition-colors hover:bg-[#e6f4ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78]"
+                  onClick={() => {
+                    const next = !customizeRequested;
+                    setCustomizeRequested(next);
+                    if (next) {
+                      requestAnimationFrame(() => {
+                        slugInputRef.current?.focus();
+                        slugInputRef.current?.select();
+                      });
+                    }
+                  }}
+                  type="button"
+                >
+                  <Pencil aria-hidden="true" size={12} />
+                  {showSlugDetails
+                    ? flow("hideLinkDetails")
+                    : flow("customizePublicLink")}
+                </button>
+              ) : null}
+            </div>
+            <div
+              className="flex min-h-12 w-full items-center overflow-hidden rounded-xl border border-[#142d3220] bg-white px-3 text-sm transition-[border-color,box-shadow] focus-within:border-[#087f78] focus-within:ring-3 focus-within:ring-[#087f7820]"
+              dir="ltr"
+            >
+              <span
+                aria-hidden="true"
+                className="shrink-0 select-none font-medium text-[#6b8185]"
+              >
+                {publicLinkPrefix}
               </span>
               <input
                 aria-describedby={slugStatusId}
                 autoCapitalize="none"
                 autoComplete="off"
-                className={fieldClassName}
+                className="min-h-11 min-w-0 flex-1 bg-transparent font-semibold text-[#142d32] outline-none placeholder:font-normal placeholder:text-[#98aaad]"
                 dir="ltr"
+                id={slugInputId}
                 onBlur={() => {
                   if (slugTouched) setSlugInput(finalizeSlugInput(slugInput));
                 }}
@@ -309,11 +361,15 @@ function CreateActivityForm({
                   setSlugTouched(true);
                   setSlugInput(normalizeSlugInput(event.target.value));
                 }}
+                placeholder={
+                  kind === "professional" ? "ahmed-benali" : "atlas-medical"
+                }
+                ref={slugInputRef}
                 required
                 spellCheck={false}
                 value={slugTouched ? slugInput : suggested}
               />
-            </label>
+            </div>
             <div
               aria-live="polite"
               className="grid gap-1 text-xs leading-5"
@@ -329,12 +385,14 @@ function CreateActivityForm({
                 <span className="flex flex-wrap items-center gap-2 font-semibold text-[#9b2c2c]">
                   {flow("slugTaken")}
                   <SlugSuggestionButton
-                    label={flow("useSuggestion", { slug: availability.suggestion })}
+                    label={flow("useSuggestion", {
+                      slug: availability.suggestion,
+                    })}
                     onClick={() => applySlug(availability.suggestion)}
                   />
                 </span>
               ) : null}
-              {!slugTouched && suggested && containsArabicScript(displayName) ? (
+              {arabicAutoTransliterated ? (
                 <span className="text-[#784910]">{flow("slugFromArabic")}</span>
               ) : null}
               {slugTouched && suggested && suggested !== slugValue ? (
@@ -345,10 +403,16 @@ function CreateActivityForm({
                   />
                 </span>
               ) : null}
-              <span className="text-[#6b8185]">{flow("slugFormatHint")}</span>
-              <span className="text-[#6b8185]">
-                {t("slugHint", { locale })}
-              </span>
+              {showSlugDetails ? (
+                <>
+                  <span className="text-[#6b8185]">
+                    {flow("slugFormatHint")}
+                  </span>
+                  <span className="text-[#6b8185]">
+                    {t("slugHint", { locale })}
+                  </span>
+                </>
+              ) : null}
             </div>
           </div>
           {error ? (

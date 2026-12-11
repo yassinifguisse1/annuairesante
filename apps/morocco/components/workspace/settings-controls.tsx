@@ -24,6 +24,7 @@ export function useSettingsAction() {
     action: Action,
     operation: () => Promise<unknown>,
     key: string = action,
+    successMessage?: string,
   ) {
     if (working.current) return false;
     working.current = true;
@@ -33,7 +34,8 @@ export function useSettingsAction() {
       await operation();
       setFeedback({
         kind: "success",
-        message: t(action === "add" ? "settings.added" : "saved"),
+        message:
+          successMessage ?? t(action === "add" ? "settings.added" : "saved"),
       });
       return true;
     } catch (error) {
