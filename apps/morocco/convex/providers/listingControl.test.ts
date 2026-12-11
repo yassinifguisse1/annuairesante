@@ -460,3 +460,580 @@ describe("Professional publication revision (S19)", () => {
     expect((await getProfessional(t, professionalId))?.profileStatus).toBe("published");
   });
 });
+
+describe("archived Professional immutability across relations, contacts, coverage, locations, and affiliations", () => {
+  async function seedCatalogAndGeography(t: TestBackend) {
+    const now = Date.now();
+    return await t.run(async (ctx) => {
+      const base = (slug: string) => ({
+        key: slug,
+        slug,
+        nameFr: slug,
+        nameAr: slug,
+        nameEn: slug,
+        status: "active" as const,
+        updatedAt: now,
+      });
+      const professionA = await ctx.db.insert("professions", base("arch-prof-a"));
+      const professionB = await ctx.db.insert("professions", base("arch-prof-b"));
+      const specialtyA = await ctx.db.insert("specialties", base("arch-spec-a"));
+      const specialtyB = await ctx.db.insert("specialties", base("arch-spec-b"));
+      await ctx.db.insert("professionSpecialties", {
+        professionId: professionA,
+        specialtyId: specialtyA,
+        status: "active",
+        updatedAt: now,
+      });
+      await ctx.db.insert("professionSpecialties", {
+        professionId: professionB,
+        specialtyId: specialtyB,
+        status: "active",
+        updatedAt: now,
+      });
+      const serviceCategoryId = await ctx.db.insert("serviceCategories", base("arch-cat"));
+      const serviceA = await ctx.db.insert("services", { ...base("arch-svc-a"), serviceCategoryId });
+      const serviceB = await ctx.db.insert("services", { ...base("arch-svc-b"), serviceCategoryId });
+      const languageA = await ctx.db.insert("languages", base("arch-lang-a"));
+      const languageB = await ctx.db.insert("languages", base("arch-lang-b"));
+
+      const regionId = await ctx.db.insert("regions", {
+        slug: "arch-region",
+        nameFr: "Région Archive",
+        nameAr: "جهة الأرشيف",
+        nameEn: "Archive Region",
+        status: "active",
+        updatedAt: now,
+      });
+      const provincePrefectureId = await ctx.db.insert("provincesPrefectures", {
+        regionId,
+        type: "prefecture",
+        slug: "arch-pref",
+        nameFr: "Préfecture Archive",
+        nameAr: "عمالة الأرشيف",
+        nameEn: "Archive Prefecture",
+        status: "active",
+        updatedAt: now,
+      });
+      const cityId = await ctx.db.insert("cities", {
+        regionId,
+        provincePrefectureId,
+        slug: "arch-city",
+        nameFr: "Ville Archive",
+        nameAr: "مدينة الأرشيف",
+        nameEn: "Archive City",
+        status: "active",
+        updatedAt: now,
+      });
+      const existingLocationId = await ctx.db.insert("locations", {
+        regionId,
+        provincePrefectureId,
+        cityId,
+        addressLine1: "10 Rue Existante",
+        status: "active",
+        updatedAt: now,
+      });
+
+      return {
+        professionA,
+        professionB,
+        specialtyA,
+        specialtyB,
+        serviceA,
+        serviceB,
+        languageA,
+        languageB,
+        regionId,
+        provincePrefectureId,
+        cityId,
+        existingLocationId,
+      };
+    });
+  }
+
+  it("blocks all relations, contacts, coverage, and self-service location writes on an archived Professional", async () => {
+    const { t, admin, owner } = await setup();
+    const fixture = await seedCatalogAndGeography(t);
+    const professionalId = await ownedProfessional(t, owner, null, "dr-archived-immutable");
+
+    const { relations, contacts, coverage, selfService } = api.professionals;
+
+    const profAssignmentId = await owner.authenticated.mutation(relations.assignProfession, {
+      professionalId,
+      professionId: fixture.professionA,
+      isPrimary: true,
+    });
+    const specAssignmentId = await owner.authenticated.mutation(relations.assignSpecialty, {
+      professionalId,
+      professionId: fixture.professionA,
+      specialtyId: fixture.specialtyA,
+    });
+    const svcAssignmentId = await owner.authenticated.mutation(relations.assignService, {
+      professionalId,
+      serviceId: fixture.serviceA,
+    });
+    const langAssignmentId = await owner.authenticated.mutation(relations.assignLanguage, {
+      professionalId,
+      languageId: fixture.languageA,
+    });
+    const contactMethodId = await owner.authenticated.mutation(contacts.addContactMethod, {
+      professionalId,
+      type: "phone",
+      value: "+212612345678",
+      isPublic: true,
+    });
+    const serviceAreaId = await owner.authenticated.mutation(coverage.addServiceArea, {
+      professionalId,
+      scopeLevel: "city",
+      regionId: fixture.regionId,
+      provincePrefectureId: fixture.provincePrefectureId,
+      cityId: fixture.cityId,
+    });
+    const professionalLocationId = await owner.authenticated.mutation(selfService.createMyProfessionalLocation, {
+      professionalId,
+      regionId: fixture.regionId,
+      provincePrefectureId: fixture.provincePrefectureId,
+      cityId: fixture.cityId,
+      addressLine1: "12 Rue du Cabinet",
+      isPrimary: true,
+    });
+
+    const workspaceBefore = await owner.authenticated.query(selfService.getProfessionalWorkspaceBySlug, {
+      slug: "dr-archived-immutable",
+    });
+    const profRow = workspaceBefore?.professions[0];
+    const specRow = workspaceBefore?.specialties[0];
+    const areaRow = workspaceBefore?.serviceAreas[0];
+    const locRow = workspaceBefore?.locations[0];
+    if (!profRow || !specRow || !areaRow || !locRow) {
+      throw new Error("Expected initial Professional relations before archiving.");
+    }
+
+    // Verification query reflects non-archived before archiving.
+    expect(
+      await owner.authenticated.query(api.verification.queries.getMyProfessionalVerification, {
+        professionalId,
+      }),
+    ).toMatchObject({ isOwner: true, isArchived: false });
+
+    await owner.authenticated.mutation(api.professionals.listingControl.archiveMyProfessional, {
+      professionalId,
+      reason: "Cabinet fermé",
+    });
+
+    // Verification query reflects archived state after archiving.
+    expect(
+      await owner.authenticated.query(api.verification.queries.getMyProfessionalVerification, {
+        professionalId,
+      }),
+    ).toMatchObject({ isOwner: true, isArchived: true });
+
+    // Relations (all 12)
+    await expect(
+      owner.authenticated.mutation(relations.assignProfession, {
+        professionalId,
+        professionId: fixture.professionB,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(relations.updateProfessionAssignment, {
+        professionalId,
+        assignmentId: profAssignmentId,
+        expectedUpdatedAt: profRow.updatedAt,
+        professionId: fixture.professionB,
+        isPrimary: true,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(relations.removeProfession, {
+        professionalId,
+        professionId: fixture.professionA,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(relations.assignSpecialty, {
+        professionalId,
+        professionId: fixture.professionA,
+        specialtyId: fixture.specialtyB,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(relations.updateSpecialtyAssignment, {
+        professionalId,
+        assignmentId: specAssignmentId,
+        expectedUpdatedAt: specRow.updatedAt,
+        professionId: fixture.professionB,
+        specialtyId: fixture.specialtyB,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(relations.removeSpecialty, {
+        professionalId,
+        specialtyId: fixture.specialtyA,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(relations.assignService, {
+        professionalId,
+        serviceId: fixture.serviceB,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(relations.updateServiceAssignment, {
+        professionalId,
+        assignmentId: svcAssignmentId,
+        expectedServiceId: fixture.serviceA,
+        serviceId: fixture.serviceB,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(relations.removeService, {
+        professionalId,
+        serviceId: fixture.serviceA,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(relations.assignLanguage, {
+        professionalId,
+        languageId: fixture.languageB,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(relations.updateLanguageAssignment, {
+        professionalId,
+        assignmentId: langAssignmentId,
+        expectedLanguageId: fixture.languageA,
+        languageId: fixture.languageB,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(relations.removeLanguage, {
+        professionalId,
+        languageId: fixture.languageA,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+
+    // Contacts (all 3)
+    await expect(
+      owner.authenticated.mutation(contacts.addContactMethod, {
+        professionalId,
+        type: "email",
+        value: "contact@example.ma",
+        isPublic: true,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(contacts.updateContactMethod, {
+        contactMethodId,
+        value: "+212612345679",
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(contacts.archiveContactMethod, {
+        contactMethodId,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+
+    // Coverage (all 6: admin locations + service areas)
+    await expect(
+      admin.authenticated.mutation(coverage.linkProfessionalLocation, {
+        professionalId,
+        locationId: fixture.existingLocationId,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      admin.authenticated.mutation(coverage.addProfessionalLocation, {
+        professionalId,
+        regionId: fixture.regionId,
+        provincePrefectureId: fixture.provincePrefectureId,
+        cityId: fixture.cityId,
+        addressLine1: "99 Rue Admin",
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      admin.authenticated.mutation(coverage.removeProfessionalLocation, {
+        professionalId,
+        locationId: locRow.locationId,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(coverage.addServiceArea, {
+        professionalId,
+        scopeLevel: "region",
+        regionId: fixture.regionId,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(coverage.updateServiceArea, {
+        professionalId,
+        serviceAreaId,
+        expectedUpdatedAt: areaRow.updatedAt,
+        scopeLevel: "region",
+        regionId: fixture.regionId,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(coverage.removeServiceArea, {
+        serviceAreaId,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+
+    // Self-service locations
+    await expect(
+      owner.authenticated.mutation(selfService.createMyProfessionalLocation, {
+        professionalId,
+        regionId: fixture.regionId,
+        provincePrefectureId: fixture.provincePrefectureId,
+        cityId: fixture.cityId,
+        addressLine1: "Nouvelle adresse",
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(selfService.updateMyProfessionalLocation, {
+        professionalId,
+        professionalLocationId,
+        expectedLocationId: locRow.locationId,
+        expectedUpdatedAt: locRow.addressUpdatedAt,
+        regionId: fixture.regionId,
+        provincePrefectureId: fixture.provincePrefectureId,
+        cityId: fixture.cityId,
+        addressLine1: "Adresse modifiée",
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(selfService.archiveMyProfessionalLocation, {
+        professionalId,
+        locationId: locRow.locationId,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+  });
+
+  it("blocks affiliation and branch link mutations when either Professional or Company is archived, and updates Company verification isArchived", async () => {
+    const { t, owner, stranger } = await setup();
+    const fixture = await seedCatalogAndGeography(t);
+    const profOwner = owner;
+    const compOwner = stranger;
+    const profA = await ownedProfessional(t, profOwner, null, "dr-aff-arch-a");
+    const profB = await ownedProfessional(t, profOwner, null, "dr-aff-arch-b");
+    const compA = await ownedCompany(t, compOwner, null, "clinic-aff-arch-a");
+    const compB = await ownedCompany(t, compOwner, null, "clinic-aff-arch-b");
+
+    const branchA = await compOwner.authenticated.mutation(api.companies.selfService.createMyCompanyBranch, {
+      companyId: compA,
+      regionId: fixture.regionId,
+      provincePrefectureId: fixture.provincePrefectureId,
+      cityId: fixture.cityId,
+      addressLine1: "1 Avenue Principale",
+      branchLabel: "Centre",
+      isPublic: true,
+    });
+    const now = Date.now();
+    await setProfessional(t, profA, { profileStatus: "published", publishedAt: now });
+    await setProfessional(t, profB, { profileStatus: "published", publishedAt: now });
+    await setCompany(t, compA, { profileStatus: "published", publishedAt: now });
+    await setCompany(t, compB, { profileStatus: "published", publishedAt: now });
+
+    const aff = api.affiliations.mutations;
+
+    // 1. Active affiliation + pending branch link between profA and compA, then archive profA.
+    const activeAffId = await profOwner.authenticated.mutation(aff.requestAffiliationFromProfessional, {
+      professionalId: profA,
+      companyId: compA,
+    });
+    await compOwner.authenticated.mutation(aff.acceptAffiliationAsCompany, { affiliationId: activeAffId });
+    const pendingBranchId = await profOwner.authenticated.mutation(aff.requestBranchFromProfessional, {
+      affiliationId: activeAffId,
+      branchId: branchA,
+    });
+    // Also a pending affiliation between profA and compB (initiated by compB -> pending_professional).
+    const pendingAffId = await compOwner.authenticated.mutation(aff.requestAffiliationFromCompany, {
+      professionalId: profA,
+      companyId: compB,
+    });
+
+    await profOwner.authenticated.mutation(api.professionals.listingControl.archiveMyProfessional, {
+      professionalId: profA,
+      reason: "Fin d'activité",
+    });
+
+    // Acting side archived (profA)
+    await expect(
+      profOwner.authenticated.mutation(aff.acceptAffiliationAsProfessional, { affiliationId: pendingAffId }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      profOwner.authenticated.mutation(aff.declineAffiliationAsProfessional, { affiliationId: pendingAffId }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      profOwner.authenticated.mutation(aff.endAffiliationAsProfessional, { affiliationId: activeAffId }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      profOwner.authenticated.mutation(aff.cancelBranchAsProfessional, { branchLinkId: pendingBranchId }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      profOwner.authenticated.mutation(aff.requestAffiliationFromProfessional, {
+        professionalId: profA,
+        companyId: compB,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+
+    // Target side archived (compOwner acting against archived profA)
+    await expect(
+      compOwner.authenticated.mutation(aff.cancelAffiliationAsCompany, { affiliationId: pendingAffId }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      compOwner.authenticated.mutation(aff.endAffiliationAsCompany, { affiliationId: activeAffId }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      compOwner.authenticated.mutation(aff.acceptBranchAsCompany, { branchLinkId: pendingBranchId }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      compOwner.authenticated.mutation(aff.declineBranchAsCompany, { branchLinkId: pendingBranchId }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+
+    // 2. Company side archived (compB): blocks Company verification & affiliation actions.
+    expect(
+      await compOwner.authenticated.query(api.verification.queries.getMyCompanyVerification, {
+        companyId: compB,
+      }),
+    ).toMatchObject({ isOwner: true, isArchived: false });
+
+    const profBCompBAff = await profOwner.authenticated.mutation(aff.requestAffiliationFromProfessional, {
+      professionalId: profB,
+      companyId: compB,
+    });
+    await compOwner.authenticated.mutation(api.companies.listingControl.archiveMyCompany, {
+      companyId: compB,
+      reason: "Fermeture",
+    });
+
+    expect(
+      await compOwner.authenticated.query(api.verification.queries.getMyCompanyVerification, {
+        companyId: compB,
+      }),
+    ).toMatchObject({ isOwner: true, isArchived: true });
+
+    await expect(
+      compOwner.authenticated.mutation(aff.acceptAffiliationAsCompany, { affiliationId: profBCompBAff }),
+    ).rejects.toThrow("ARCHIVED_COMPANY_IMMUTABLE");
+    await expect(
+      profOwner.authenticated.mutation(aff.cancelAffiliationAsProfessional, { affiliationId: profBCompBAff }),
+    ).rejects.toThrow("ARCHIVED_COMPANY_IMMUTABLE");
+    await expect(
+      compOwner.authenticated.mutation(aff.requestAffiliationFromCompany, {
+        professionalId: profB,
+        companyId: compB,
+      }),
+    ).rejects.toThrow("ARCHIVED_COMPANY_IMMUTABLE");
+    await expect(
+      profOwner.authenticated.mutation(aff.requestAffiliationFromProfessional, {
+        professionalId: profB,
+        companyId: compB,
+      }),
+    ).rejects.toThrow("AFFILIATION_TARGET_UNAVAILABLE");
+
+    // Shared owner managing both cannot create/re-request against an archived listing either.
+    const selfComp = await ownedCompany(t, profOwner, null, "clinic-self-arch");
+    await profOwner.authenticated.mutation(api.companies.listingControl.archiveMyCompany, {
+      companyId: selfComp,
+      reason: "Fermée",
+    });
+    await expect(
+      profOwner.authenticated.mutation(aff.requestAffiliationFromProfessional, {
+        professionalId: profB,
+        companyId: selfComp,
+      }),
+    ).rejects.toThrow("ARCHIVED_COMPANY_IMMUTABLE");
+  });
+});
+
+describe("PendingItemsNotice incoming affiliations", () => {
+  it("returns incoming affiliation requests for active Owners/Managers and excludes archived listings and non-managing roles", async () => {
+    const { t, owner, manager, stranger } = await setup();
+    const salesUser = await createUser(t, "pending-sales@example.ma");
+    const profId = await ownedProfessional(t, owner, manager, "dr-pending-aff");
+    const archivedProfId = await ownedProfessional(t, owner, null, "dr-pending-archived");
+    const compId = await ownedCompany(t, stranger, null, "clinic-pending-aff");
+    const archivedCompId = await ownedCompany(t, stranger, null, "clinic-pending-archived");
+
+    await t.run((ctx) =>
+      ctx.db.insert("companyMembers", {
+        companyId: compId,
+        countryUserId: salesUser.countryUser._id,
+        role: "sales",
+        status: "active",
+        updatedAt: Date.now(),
+      }),
+    );
+
+    const now = Date.now();
+    await setProfessional(t, profId, { profileStatus: "published", publishedAt: now });
+    await setProfessional(t, archivedProfId, { profileStatus: "published", publishedAt: now });
+    await setCompany(t, compId, { profileStatus: "published", publishedAt: now });
+    await setCompany(t, archivedCompId, { profileStatus: "published", publishedAt: now });
+
+    // Company requests affiliation with profId -> incoming for profId's owner & manager.
+    await stranger.authenticated.mutation(api.affiliations.mutations.requestAffiliationFromCompany, {
+      professionalId: profId,
+      companyId: compId,
+    });
+    // Company requests affiliation with archivedProfId -> should vanish once archivedProfId is archived.
+    await stranger.authenticated.mutation(api.affiliations.mutations.requestAffiliationFromCompany, {
+      professionalId: archivedProfId,
+      companyId: compId,
+    });
+    // Professional requests affiliation with archivedCompId -> incoming for archivedCompId until archived.
+    await owner.authenticated.mutation(api.affiliations.mutations.requestAffiliationFromProfessional, {
+      professionalId: profId,
+      companyId: archivedCompId,
+    });
+
+    // Archive archivedProfId and archivedCompId.
+    await owner.authenticated.mutation(api.professionals.listingControl.archiveMyProfessional, {
+      professionalId: archivedProfId,
+      reason: "Archivé",
+    });
+    await stranger.authenticated.mutation(api.companies.listingControl.archiveMyCompany, {
+      companyId: archivedCompId,
+      reason: "Archivée",
+    });
+
+    // Owner and Manager of profId both see the incoming pending_professional request (and NOT archivedProfId).
+    const ownerPending = await owner.authenticated.query(api.workspace.pending.getMyPendingItems, {});
+    expect(ownerPending.affiliations).toEqual([
+      {
+        kind: "professional",
+        name: "Dr dr-pending-aff",
+        slug: "dr-pending-aff",
+        counterpartName: "Clinic clinic-pending-aff",
+      },
+    ]);
+    const managerPending = await manager.authenticated.query(api.workspace.pending.getMyPendingItems, {});
+    expect(managerPending.affiliations).toEqual(ownerPending.affiliations);
+
+    // Company owner does NOT see outgoing request (pending_professional) nor incoming on archivedCompId.
+    expect(
+      (await stranger.authenticated.query(api.workspace.pending.getMyPendingItems, {})).affiliations,
+    ).toEqual([]);
+
+    // Now a fresh Professional requests affiliation with compId -> incoming for compId's owner, NOT for Sales.
+    const secondProf = await ownedProfessional(t, owner, null, "dr-pending-two");
+    await setProfessional(t, secondProf, { profileStatus: "published", publishedAt: now });
+    await owner.authenticated.mutation(api.affiliations.mutations.requestAffiliationFromProfessional, {
+      professionalId: secondProf,
+      companyId: compId,
+    });
+
+    expect(
+      (await stranger.authenticated.query(api.workspace.pending.getMyPendingItems, {})).affiliations,
+    ).toEqual([
+      {
+        kind: "company",
+        name: "Clinic clinic-pending-aff",
+        slug: "clinic-pending-aff",
+        counterpartName: "Dr dr-pending-two",
+      },
+    ]);
+    expect(
+      (await salesUser.authenticated.query(api.workspace.pending.getMyPendingItems, {})).affiliations,
+    ).toEqual([]);
+  });
+});

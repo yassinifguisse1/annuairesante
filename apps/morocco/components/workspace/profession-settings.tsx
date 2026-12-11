@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
+import { LoaderCircle, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
@@ -13,6 +14,7 @@ import {
   SettingsSelect,
 } from "@/components/workspace/settings-controls";
 import { SettingsDataTable } from "@/components/workspace/settings-data-table";
+import { workspaceTableActionClass } from "@/components/workspace/workspace-data-table";
 import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -48,6 +50,9 @@ export function ProfessionSettings({
   const addSpecialty = useMutation(relations.assignSpecialty);
   const editSpecialty = useMutation(relations.updateSpecialtyAssignment);
   const removeSpecialty = useMutation(relations.removeSpecialty);
+  const setPrimarySpecialty = useMutation(
+    api.professionals.primaryActions.setMyProfessionalSpecialtyPrimary,
+  );
   const professionalId = workspace.managed._id;
   const assignedProfessions = new Map(
     workspace.professions.map((row) => [row.professionId, row]),
@@ -129,6 +134,11 @@ export function ProfessionSettings({
                   <span className="text-xs text-[#50676b] sm:hidden">
                     {professionName(original.professionId)}
                   </span>
+                  {original.isPrimary && (
+                    <Badge className="w-fit border-[#bddfd5] bg-[#edf8f4] text-[#126044]">
+                      {t("isPrimary")}
+                    </Badge>
+                  )}
                 </div>
               ),
             },
@@ -159,6 +169,40 @@ export function ProfessionSettings({
           onRemove={({ specialtyId }) =>
             removeSpecialty({ professionalId, specialtyId })
           }
+          renderExtraRowActions={(specialty, { disabled, pendingKey, runAction }) => {
+            if (specialty.isPrimary) return null;
+            const actionKey = `primary-specialty:${specialty.assignmentId}`;
+            const isPending = pendingKey === actionKey;
+            return (
+              <button
+                className={`${workspaceTableActionClass} px-2 disabled:opacity-50`}
+                disabled={disabled}
+                onClick={() =>
+                  void runAction(
+                    () =>
+                      setPrimarySpecialty({
+                        professionalId,
+                        assignmentId: specialty.assignmentId,
+                      }),
+                    actionKey,
+                    t("settings.primaryUpdated"),
+                  )
+                }
+                type="button"
+              >
+                {isPending ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="shrink-0 animate-spin motion-reduce:animate-none"
+                    size={15}
+                  />
+                ) : (
+                  <Star aria-hidden="true" className="hidden sm:block" size={15} />
+                )}
+                {isPending ? t("settings.settingPrimary") : t("settings.setPrimary")}
+              </button>
+            );
+          }}
           renderEditor={({ row, ...props }) => (
             <SpecialtyEditor
               assigned={workspace.specialties}

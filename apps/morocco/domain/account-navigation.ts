@@ -1,4 +1,5 @@
 import { pathnames } from "../routing/pathnames.ts";
+import type { ProviderProfileStatus } from "./provider-completeness.ts";
 
 /**
  * Navigation model for the universal account dashboard sidebar.
@@ -19,11 +20,14 @@ export type AccountNavItem = {
 
 export type AccountNavActivityItem = {
   key: string;
+  entityId?: string;
   href: string;
   slug: string;
   /** Raw entity display name — not a translation key. */
   label: string;
   type: ProviderActivityType;
+  role: string;
+  profileStatus?: ProviderProfileStatus;
   canManageListing: boolean;
   canViewLeads: boolean;
 };
@@ -39,8 +43,12 @@ export type AccountNavModel = {
 type ActivityInput = {
   type: ProviderActivityType;
   membershipId: string;
+  professionalId?: string;
+  companyId?: string;
+  entityId?: string;
   slug: string;
   displayName: string;
+  profileStatus?: ProviderProfileStatus;
   role: string;
 };
 
@@ -62,25 +70,58 @@ export const providerEditorSections = {
   company: ["profile", "practical", "categories", "services", "equipment", "branches", "coverage", "contacts", "affiliations"],
 } as const;
 
+export const professionalSidebarDetailSections = [
+  "profession",
+  "services",
+  "languages",
+  "locations",
+  "coverage",
+  "contacts",
+  "affiliations",
+] as const;
+
 export type ProviderEditorSection<Type extends ProviderActivityType = ProviderActivityType> =
   (typeof providerEditorSections)[Type][number];
-type ProviderSection = ProviderEditorSection | "overview" | "verification";
+export type ProviderWorkspaceSection<Type extends ProviderActivityType = ProviderActivityType> =
+  | ProviderEditorSection<Type>
+  | "overview"
+  | "verification";
 
 export function resolveProviderEditorSection<Type extends ProviderActivityType>(type: Type, value: string | null | undefined) {
   const sections: readonly ProviderEditorSection<Type>[] = providerEditorSections[type];
   return sections.find((section) => section === value);
 }
 
-export function providerEditorHref<Type extends ProviderActivityType>(type: Type, slug: string, section?: ProviderEditorSection<Type>) {
-  return { pathname: pathnames.workspaceAccount, query: { [type]: slug, section: section ?? "profile" } };
+export function providerEditorHref<Type extends ProviderActivityType>(
+  type: Type,
+  slug: string,
+  section?: ProviderEditorSection<Type>,
+): { pathname: string; query: Record<string, string> } {
+  const targetSection = section ?? "profile";
+  if (type === "professional") {
+    return {
+      pathname: pathnames.workspaceProfessional(slug),
+      query: { section: targetSection },
+    };
+  }
+  return {
+    pathname: pathnames.workspaceAccount,
+    query: { [type]: slug, section: targetSection },
+  };
 }
 
-export function resolveProviderWorkspaceSection(type: ProviderActivityType, value: string | null): ProviderSection {
+export function resolveProviderWorkspaceSection<Type extends ProviderActivityType>(
+  type: Type,
+  value: string | null,
+): ProviderWorkspaceSection<Type> {
   if (value === "verification") return value;
   return resolveProviderEditorSection(type, value) ?? "overview";
 }
 
-export function providerWorkspaceSectionHref(href: string, section: Exclude<ProviderSection, "overview">) {
+export function providerWorkspaceSectionHref(
+  href: string,
+  section: Exclude<ProviderWorkspaceSection, "overview">,
+) {
   return { pathname: href, query: { section } };
 }
 
@@ -117,15 +158,23 @@ export function buildAccountNavigation(options: {
 }): AccountNavModel {
   const activities = options.activities
     .filter(({ role, type }) => canManageProviderActivity(role) || (type === "company" && role === "sales"))
-    .map((activity) => ({
-      key: activity.membershipId,
-      href: providerWorkspacePaths[activity.type](activity.slug),
-      label: activity.displayName,
-      slug: activity.slug,
-      type: activity.type,
-      canManageListing: canManageProviderActivity(activity.role),
-      canViewLeads: true,
-    }));
+    .map((activity) => {
+      const entityId =
+        activity.entityId ??
+        (activity.type === "professional" ? activity.professionalId : activity.companyId);
+      return {
+        key: activity.membershipId,
+        ...(entityId ? { entityId } : {}),
+        href: providerWorkspacePaths[activity.type](activity.slug),
+        label: activity.displayName,
+        slug: activity.slug,
+        type: activity.type,
+        role: activity.role,
+        ...(activity.profileStatus ? { profileStatus: activity.profileStatus } : {}),
+        canManageListing: canManageProviderActivity(activity.role),
+        canViewLeads: true,
+      };
+    });
   const landingActivity = activities.find((activity) => activity.canManageListing) ?? activities[0];
 
   return {

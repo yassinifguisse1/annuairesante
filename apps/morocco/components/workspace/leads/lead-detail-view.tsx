@@ -10,6 +10,7 @@ import { CompanyLeadAssignment, LeadAssigneeName } from "@/components/workspace/
 import { LeadActivityTimeline } from "@/components/workspace/leads/lead-activity-timeline";
 import { LeadFollowUps } from "@/components/workspace/leads/lead-follow-ups";
 import { LeadNotes } from "@/components/workspace/leads/lead-notes";
+import { LeadQuickReplies } from "@/components/workspace/leads/lead-quick-replies";
 import { LeadSpamBadge, LeadSpamControl } from "@/components/workspace/leads/lead-spam-control";
 import { LeadStatusControl } from "@/components/workspace/leads/lead-status-control";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
@@ -110,6 +111,7 @@ export function LeadDetailView({
               </p>
             </div>
           </LeadDetailCard>
+          <LeadQuickReplies key={`quick-replies-${lead.id}`} lead={lead} />
           <LeadSpamControl key={`spam-${lead.id}`} lead={lead} provider={provider} />
           <LeadFollowUps key={lead.id} leadId={lead.id} nextFollowUpId={lead.nextFollowUp?.id} provider={provider} />
           <LeadNotes key={lead.id} leadId={lead.id} provider={provider} />

@@ -64,6 +64,7 @@ const PROVIDER_ERROR_MESSAGE_KEYS = {
   INACTIVE_LANGUAGE: "errors.unavailableItem",
   CONTACT_METHOD_NOT_FOUND: "errors.unavailableItem",
   PROFESSIONAL_LOCATION_NOT_FOUND: "errors.unavailableItem",
+  PROFESSIONAL_SPECIALTY_NOT_FOUND: "errors.unavailableItem",
   COMPANY_BRANCH_LOCATION_UNAVAILABLE: "errors.unavailableItem",
   PROFESSIONAL_LOCATION_CHANGED: "errors.locationChanged",
   SETTINGS_ENTRY_CHANGED: "errors.settingsEntryChanged",

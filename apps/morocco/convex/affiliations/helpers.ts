@@ -3,8 +3,13 @@ import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { hasPermission } from "../authorization/helpers";
-import { findActingCompanyMembership, requireCompany } from "../companies/helpers";
 import {
+  assertCompanyMutable,
+  findActingCompanyMembership,
+  requireCompany,
+} from "../companies/helpers";
+import {
+  assertProfessionalMutable,
   findActingMembership,
   requireProfessional,
 } from "../professionals/helpers";
@@ -56,6 +61,26 @@ export async function requireCompanySideAccess(
     affiliationError("FORBIDDEN", "Company affiliation access is required.");
   }
   return { company, countryUser, via: "member" as const };
+}
+
+export async function requireMutableAffiliationParticipants(
+  ctx: DatabaseCtx,
+  professionalId: Id<"professionals">,
+  companyId: Id<"companies">,
+  actingSide: "professional" | "company",
+) {
+  if (actingSide === "professional") {
+    const access = await requireProfessionalSideAccess(ctx, professionalId);
+    assertProfessionalMutable(access.professional);
+    const company = await requireCompany(ctx, companyId);
+    assertCompanyMutable(company);
+    return { ...access, company };
+  }
+  const access = await requireCompanySideAccess(ctx, companyId);
+  assertCompanyMutable(access.company);
+  const professional = await requireProfessional(ctx, professionalId);
+  assertProfessionalMutable(professional);
+  return { ...access, professional };
 }
 
 export async function callerCanManageProfessional(

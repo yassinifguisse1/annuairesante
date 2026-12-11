@@ -2154,7 +2154,10 @@
       "withdrawTitle": "Retirer cette demande ?",
       "withdrawHelp": "Cette action met fin à la demande. Vous pouvez en déposer une nouvelle si vous souhaitez toujours faire vérifier votre fiche.",
       "cancel": "Annuler",
-      "withdrawing": "Retrait en cours…"
+      "withdrawing": "Retrait en cours…",
+      "archivedTitle": "Fiche archivée (lecture seule)",
+      "archivedNotice": "Cette fiche est archivée. Les demandes de vérification ne peuvent plus être envoyées ni modifiées ; l’historique reste consultable.",
+      "ownerOnlyTitle": "Lecture seule — réservé au propriétaire"
     },
     "ownerGuide": "Ajoutez vos pièces justificatives et suivez l’examen de votre fiche ici. Vos documents restent privés.",
     "activeRequest": "Demande en cours",
@@ -2514,7 +2517,8 @@
       "verification": "Vérification",
       "leads": "Demandes",
       "practical": "Infos pratiques",
-      "companyPractical": "Infos pratiques"
+      "companyPractical": "Infos pratiques",
+      "listingDetails": "Détails de la fiche"
     },
     "status": {
       "draft": "Brouillon",
@@ -2587,7 +2591,8 @@
     "listingOverview": {
       "leadActivity": "Activité des demandes",
       "leadActivityPeriod": "Demandes par mois au cours des 6 derniers mois",
-      "leadsReceived": "Demandes reçues",
+      "leadsReceived": "{count, plural, one {Demande reçue} other {Demandes reçues}}",
+      "leadsReceivedLabel": "Demandes reçues",
       "loadingLeadActivity": "Chargement de l’activité des demandes…",
       "emptyLeadActivity": "Aucune demande reçue sur cette période.",
       "newLeadMetric": "Nouvelles demandes",
@@ -2600,8 +2605,12 @@
       "publishedOn": "Publié le",
       "updatedOn": "Dernière mise à jour du profil",
       "viewVerification": "Voir la vérification",
+      "verificationManagerNote": "Lecture seule pour les gestionnaires. Seul le propriétaire de la fiche peut envoyer des pièces justificatives.",
       "openLeads": "Ouvrir les demandes",
       "reviewNewLeads": "Voir les nouvelles demandes",
+      "noNewLeads": "Aucune nouvelle demande pour le moment",
+      "leadsPendingPublicationTitle": "Demandes de patients",
+      "leadsPendingPublication": "Les demandes commenceront à arriver ici une fois votre profil publié dans l’annuaire.",
       "loadingLeads": "Recherche de nouvelles demandes…",
       "leadCount": "{count, number}",
       "leadCountCapped": "{count, number}+",
@@ -2620,6 +2629,7 @@
     },
     "professionalOverview": {
       "practiceDetails": "Informations sur l’activité",
+      "practicalSummary": "Photo de profil, horaires, tarif de consultation, INPE / Ordre",
       "introAdded": "Une accroche ou une biographie en français a été ajoutée",
       "addIntro": "Ajoutez une accroche ou une biographie en français",
       "addProfession": "Choisissez votre profession",
@@ -2642,7 +2652,8 @@
       "specialty": "Spécialité",
       "services": "Services",
       "contact": "Contact",
-      "place": "Lieu ou zone desservie"
+      "place": "Lieu ou zone desservie",
+      "practical": "Informations pratiques"
     },
     "companyChecklist": {
       "profile": "Informations de l’entreprise",
@@ -2687,7 +2698,7 @@
       "done": "Terminé",
       "trustNote": "Une affiliation est une relation d’annuaire confirmée par les deux parties. Elle ne donne aucun accès au compte, ne prouve pas un emploi et ne modifie pas la vérification.",
       "addTitle": "Ajouter une affiliation",
-      "professionalAddHelp": "Associez votre profil à une entreprise que vous gérez ou saisissez le slug exact d’une entreprise publiée.",
+      "professionalAddHelp": "Associez votre profil à une entreprise que vous gérez ou recherchez une entreprise publiée par nom ou slug exact.",
       "companyAddHelp": "Ajoutez un professionnel que vous gérez ou saisissez le slug exact d’un professionnel publié.",
       "slugLabel": "Slug du profil public",
       "slugPlaceholder": "exemple-profil",
@@ -2726,7 +2737,14 @@
       "branches": "Établissements",
       "unnamedBranch": "Établissement",
       "addBranch": "Ajouter {name}",
-      "branchRequested": "Demande d’établissement enregistrée."
+      "branchRequested": "Demande d’établissement enregistrée.",
+      "searchCompanyLabel": "Rechercher une entreprise par nom ou slug",
+      "searchCompanyPlaceholder": "Nom de l’entreprise ou slug exact…",
+      "searching": "Recherche en cours…",
+      "noCompaniesFound": "Aucune entreprise publiée ne correspond à cette recherche.",
+      "cannotRespondYet": "Cette entreprise n’est pas encore gérée sur Annuaire Santé et ne peut pas encore répondre aux demandes d’affiliation.",
+      "alreadyInList": "Déjà dans votre liste",
+      "sendRequest": "Demander"
     },
     "locationSettings": {
       "editTitle": "Modifier l’adresse",
@@ -2770,7 +2788,14 @@
       "chooseCategoryFirst": "Choisissez d’abord une catégorie",
       "chooseProfessionFirst": "Choisissez d’abord une profession",
       "addProfessionFirst": "Ajoutez d’abord la profession sélectionnée",
-      "equipmentCapabilities": "Prestations liées au matériel"
+      "equipmentCapabilities": "Prestations liées au matériel",
+      "setPrimary": "Définir comme principal",
+      "settingPrimary": "Mise à jour…",
+      "primaryUpdated": "Élément principal mis à jour.",
+      "unsavedChanges": "Modifications non enregistrées",
+      "contactVisibilityPublic": "Visible sur la fiche publique",
+      "contactVisibilityPrivate": "Privé (usage interne uniquement)",
+      "contactPrivateWarning": "Les visiteurs ne verront pas ce contact sur votre fiche publique."
     },
     "errors": {
       "duplicateEquipment": "Ce type de matériel figure déjà sur votre fiche.",
@@ -2818,7 +2843,8 @@
     },
     "professionalTeam": {
       "description": "Consultez les personnes qui gèrent cette fiche. Les propriétaires peuvent inviter un gestionnaire, par exemple un secrétaire, et retirer des membres.",
-      "accessDeniedDescription": "Seuls les propriétaires et gestionnaires actifs de cette fiche peuvent consulter son équipe."
+      "accessDeniedDescription": "Seuls les propriétaires et gestionnaires actifs de cette fiche peuvent consulter son équipe.",
+      "soleOwnerCannotLeave": "Vous êtes le seul propriétaire actif de cette fiche et ne pouvez pas la quitter."
     },
     "listingControl": {
       "title": "Gérer la fiche",
@@ -2900,6 +2926,23 @@
         "overlap": "Les plages se chevauchent.",
         "note_too_long": "La note est trop longue."
       }
+    },
+    "profilePreview": {
+      "openButton": "Aperçu du profil",
+      "title": "Aperçu privé de votre profil",
+      "badge": "Aperçu privé",
+      "noticeDraft": "Cet aperçu est privé. Votre profil ne devient visible aux visiteurs qu’après validation et publication.",
+      "noticePublished": "Cet aperçu privé reflète les informations actuellement enregistrées dans votre espace.",
+      "noticeArchived": "Ce profil est archivé et n’est plus visible dans l’annuaire public.",
+      "close": "Fermer l’aperçu",
+      "previewLanguage": "Langue de l’aperçu",
+      "noHeadlineInLocale": "Aucun titre renseigné dans cette langue pour le moment.",
+      "noBioInLocale": "Aucune biographie renseignée dans cette langue pour le moment.",
+      "noPublicContacts": "Aucun contact public pour le moment. Seuls les contacts marqués comme publics sont visibles aux visiteurs.",
+      "privateContactsHidden": "{count, plural, one {# contact privé masqué aux visiteurs} other {# contacts privés masqués aux visiteurs}}",
+      "loadingPractical": "Chargement de la photo, des horaires et des tarifs…",
+      "archivedBannerTitle": "Ce profil est archivé (lecture seule)",
+      "archivedBannerDescription": "Les profils archivés sont définitivement retirés de l’annuaire et ne peuvent plus être modifiés ni republiés."
     }
   },
   "leadForm": {
@@ -3102,6 +3145,8 @@
       "home_care_service": "Service à domicile",
       "medical_equipment": "Matériel médical",
       "city": "Page ville",
+      "manual_phone": "Appel téléphonique",
+      "manual_walk_in": "Visite sur place",
       "other": "Autre"
     },
     "received": "Reçue le",
@@ -3167,7 +3212,92 @@
       "emptyTitle": "Aucun spam",
       "emptyDescription": "Les demandes que vous marquez comme spam apparaissent ici."
     },
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "manual": {
+      "addButton": "Ajouter une demande",
+      "title": "Ajouter une demande manuelle",
+      "description": "Enregistrez une demande reçue par téléphone ou sur place dans votre suivi.",
+      "contactName": "Nom du contact",
+      "contactNamePlaceholder": "ex. Karima Benali",
+      "contactPhone": "Téléphone",
+      "contactPhonePlaceholder": "ex. 06 12 34 56 78",
+      "contactEmail": "E-mail",
+      "contactEmailPlaceholder": "ex. contact@exemple.ma",
+      "contactHint": "Indiquez au moins un numéro de téléphone ou une adresse e-mail.",
+      "source": "Source",
+      "status": "Statut initial",
+      "message": "Message ou résumé de la demande",
+      "messagePlaceholder": "Décrivez brièvement le motif de l’appel ou de la visite…",
+      "cancel": "Annuler",
+      "submit": "Enregistrer la demande",
+      "saving": "Enregistrement…",
+      "created": "Demande ajoutée.",
+      "errors": {
+        "invalidName": "Saisissez un nom de contact valide.",
+        "invalidMessage": "Saisissez un message.",
+        "invalidEmail": "Saisissez une adresse e-mail valide.",
+        "invalidPhone": "Saisissez un numéro de téléphone valide (ex. 06 12 34 56 78).",
+        "contactRequired": "Indiquez au moins un numéro de téléphone ou une adresse e-mail.",
+        "archived": "Cette fiche est archivée : vous ne pouvez plus y ajouter de demandes.",
+        "forbidden": "Vous n’avez pas l’autorisation d’ajouter une demande pour cette fiche.",
+        "generic": "Impossible d’enregistrer la demande. Veuillez réessayer."
+      }
+    },
+    "quickReplies": {
+      "title": "Réponses rapides",
+      "description": "Choisissez un modèle, adaptez le texte si besoin, puis copiez ou envoyez par WhatsApp ou e-mail.",
+      "templatesLabel": "Modèles de réponse",
+      "templates": {
+        "confirm_receipt": "Confirmer la réception",
+        "ask_availability": "Demander les disponibilités",
+        "invite_callback": "Proposer un rappel"
+      },
+      "subjectLabel": "Objet (e-mail)",
+      "bodyLabel": "Message",
+      "copy": "Copier le message",
+      "copied": "Message copié dans le presse-papiers.",
+      "copyError": "Impossible de copier automatiquement. Sélectionnez le texte manuellement.",
+      "openWhatsApp": "Ouvrir dans WhatsApp",
+      "openEmail": "Ouvrir par e-mail"
+    },
+    "bulk": {
+      "selectAll": "Tout sélectionner sur cette page",
+      "selectLead": "Sélectionner la demande de {name}",
+      "toolbarLabel": "Actions groupées sur les demandes sélectionnées",
+      "selectedCount": "{count} sélectionnée(s)",
+      "statusLabel": "Nouveau statut pour la sélection",
+      "applyStatus": "Appliquer",
+      "applying": "Application…",
+      "markSpam": "Marquer comme spam",
+      "markNotSpam": "Pas du spam",
+      "clearSelection": "Effacer la sélection",
+      "statusUpdated": "{count} demande(s) mise(s) à jour.",
+      "noChanges": "Aucune demande n’avait besoin d’être modifiée.",
+      "markedSpam": "{count} demande(s) marquée(s) comme spam.",
+      "markedNotSpam": "{count} demande(s) marquée(s) comme n’étant pas du spam.",
+      "limitExceeded": "Vous pouvez modifier au maximum {max, number} demandes à la fois.",
+      "error": "L’action groupée a échoué. Vérifiez votre sélection et réessayez."
+    },
+    "export": {
+      "button": "Exporter en CSV",
+      "exporting": "Exportation…",
+      "exported": "Export CSV téléchargé ({count} demande(s)).",
+      "exportedTruncated": "Export CSV téléchargé ({count} demandes les plus récentes — limite d’export atteinte).",
+      "empty": "Aucune demande ne correspond aux filtres actuels pour l’export.",
+      "error": "Impossible d’exporter les demandes. Veuillez réessayer.",
+      "columns": {
+        "contactName": "Nom du contact",
+        "contactEmail": "E-mail",
+        "contactPhone": "Téléphone",
+        "status": "Statut",
+        "source": "Source",
+        "message": "Message",
+        "serviceName": "Service",
+        "cityName": "Ville",
+        "createdAt": "Reçue le",
+        "updatedAt": "Mise à jour le"
+      }
+    }
   },
   "studio": {
     "fixtureNotice": "Données de présentation pour la fondation UI de l’étape 11.3 uniquement — non connectées au backend éditorial.",
@@ -4323,7 +4453,9 @@
     "disabledSlugTaken": "Choisissez une adresse disponible pour activer la création.",
     "notFoundCreatePrompt": "Votre activité n’est pas encore dans l’annuaire ?",
     "createListing": "Créer une fiche",
-    "draftsNotClaimable": "Seules les fiches publiées peuvent être revendiquées. Une fiche en brouillon ou importée n’apparaît pas ici tant qu’elle n’a pas été publiée."
+    "draftsNotClaimable": "Seules les fiches publiées peuvent être revendiquées. Une fiche en brouillon ou importée n’apparaît pas ici tant qu’elle n’a pas été publiée.",
+    "customizePublicLink": "Personnaliser le lien public",
+    "hideLinkDetails": "Masquer les détails"
   },
   "professionalInvitation": {
     "invite": "Inviter un gestionnaire",
@@ -4343,7 +4475,8 @@
     "claimNeedsInformation": "Informations demandées pour votre revendication de {name}",
     "claimInReview": "Revendication de {name} en cours d’examen",
     "verificationNeedsInformation": "Informations demandées pour la vérification de {name}",
-    "verificationInReview": "Vérification de {name} en cours d’examen"
+    "verificationInReview": "Vérification de {name} en cours d’examen",
+    "affiliationRequest": "Demande d’affiliation de {counterpart} pour {name}"
   },
   "practicalDetails": {
     "openingHours": "Horaires d’ouverture",
@@ -4380,7 +4513,10 @@
       "saved": "Numéros enregistrés.",
       "invalid": "Vérifiez le format des numéros, puis réessayez.",
       "taken": "Ce numéro est déjà déclaré sur une autre fiche. Contactez Annuaire Santé s’il vous appartient.",
-      "failed": "Impossible d’enregistrer les numéros. Réessayez."
+      "failed": "Impossible d’enregistrer les numéros. Réessayez.",
+      "requiresRegulatedProfessionTitle": "Numéros d’enregistrement (INPE / Ordre)",
+      "requiresRegulatedProfessionHint": "Les champs INPE et numéro d’Ordre apparaissent automatiquement après l’ajout d’une profession réglementée (médecin, dentiste, pharmacien…) à votre profil.",
+      "goToProfessionSection": "Gérer ma profession"
     }
   },
   "searchResults": {

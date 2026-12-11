@@ -1479,3 +1479,438 @@ describe("Safe provider locations and branches", () => {
     expect(workspace?.membershipRole ?? null).toBeNull();
   });
 });
+
+describe("Professional primary actions and affiliation company search", () => {
+  it("switches primary location, rejects unauthorized callers, and blocks archived listings", async () => {
+    const t = createConvexTest(schema);
+    const admin = await createCountryAdmin(t, "primary-loc");
+    const geo = await createHierarchy(admin.authenticated, "primary-loc");
+    const owner = await createAuthenticatedCountryUser(
+      t,
+      "primary-loc-owner@example.ma",
+    );
+    const other = await createAuthenticatedCountryUser(
+      t,
+      "primary-loc-other@example.ma",
+    );
+
+    const mine = await owner.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Dr Primary Loc", slug: "dr-primary-loc" },
+    );
+    const theirs = await other.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Dr Other Loc", slug: "dr-other-loc" },
+    );
+
+    const firstLocId = await owner.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalLocation,
+      {
+        professionalId: mine.professionalId,
+        ...geo,
+        addressLine1: "10 Rue Alpha",
+        isPrimary: true,
+      },
+    );
+    const secondLocId = await owner.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalLocation,
+      {
+        professionalId: mine.professionalId,
+        ...geo,
+        addressLine1: "20 Rue Beta",
+        isPrimary: false,
+      },
+    );
+    const otherLocId = await other.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalLocation,
+      {
+        professionalId: theirs.professionalId,
+        ...geo,
+        addressLine1: "30 Rue Gamma",
+        isPrimary: true,
+      },
+    );
+
+    const setPrimaryLocation =
+      api.professionals.primaryActions.setMyProfessionalLocationPrimary;
+
+    await owner.authenticated.mutation(setPrimaryLocation, {
+      professionalId: mine.professionalId,
+      professionalLocationId: secondLocId,
+    });
+
+    const [firstAfter, secondAfter] = await t.run((ctx) =>
+      Promise.all([
+        ctx.db.get("professionalLocations", firstLocId),
+        ctx.db.get("professionalLocations", secondLocId),
+      ]),
+    );
+    expect(firstAfter?.isPrimary).toBe(false);
+    expect(secondAfter?.isPrimary).toBe(true);
+
+    // Cross-user forbidden
+    await expect(
+      other.authenticated.mutation(setPrimaryLocation, {
+        professionalId: mine.professionalId,
+        professionalLocationId: firstLocId,
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+
+    // Cross-professional location ID rejected
+    await expect(
+      owner.authenticated.mutation(setPrimaryLocation, {
+        professionalId: mine.professionalId,
+        professionalLocationId: otherLocId,
+      }),
+    ).rejects.toThrow("PROFESSIONAL_LOCATION_NOT_FOUND");
+
+    // Archived location rejected
+    await owner.authenticated.mutation(
+      api.professionals.selfService.archiveMyProfessionalLocation,
+      {
+        professionalId: mine.professionalId,
+        locationId: firstAfter!.locationId,
+      },
+    );
+    await expect(
+      owner.authenticated.mutation(setPrimaryLocation, {
+        professionalId: mine.professionalId,
+        professionalLocationId: firstLocId,
+      }),
+    ).rejects.toThrow("PROFESSIONAL_LOCATION_NOT_FOUND");
+
+    // Archived professional rejected
+    await t.run(async (ctx) => {
+      await ctx.db.patch("professionals", mine.professionalId, {
+        profileStatus: "archived",
+      });
+    });
+    await expect(
+      owner.authenticated.mutation(setPrimaryLocation, {
+        professionalId: mine.professionalId,
+        professionalLocationId: secondLocId,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+  });
+
+  it("switches primary specialty, rejects unauthorized callers, and blocks archived listings", async () => {
+    const t = createConvexTest(schema);
+    const owner = await createAuthenticatedCountryUser(
+      t,
+      "primary-spec-owner@example.ma",
+    );
+    const other = await createAuthenticatedCountryUser(
+      t,
+      "primary-spec-other@example.ma",
+    );
+
+    const now = Date.now();
+    const { professionId, specAId, specBId } = await t.run(async (ctx) => {
+      const professionId = await ctx.db.insert("professions", {
+        key: "doctor-test",
+        nameFr: "Médecin",
+        nameAr: "طبيب",
+        nameEn: "Doctor",
+        slug: "medecin-test",
+        status: "active",
+        updatedAt: now,
+      });
+      const specAId = await ctx.db.insert("specialties", {
+        key: "cardiology-test",
+        nameFr: "Cardiologie",
+        nameAr: "أمراض القلب",
+        nameEn: "Cardiology",
+        slug: "cardiologie-test",
+        status: "active",
+        updatedAt: now,
+      });
+      const specBId = await ctx.db.insert("specialties", {
+        key: "pediatrics-test",
+        nameFr: "Pédiatrie",
+        nameAr: "طب الأطفال",
+        nameEn: "Pediatrics",
+        slug: "pediatrie-test",
+        status: "active",
+        updatedAt: now,
+      });
+      await ctx.db.insert("professionSpecialties", {
+        professionId,
+        specialtyId: specAId,
+        status: "active",
+        updatedAt: now,
+      });
+      await ctx.db.insert("professionSpecialties", {
+        professionId,
+        specialtyId: specBId,
+        status: "active",
+        updatedAt: now,
+      });
+      return { professionId, specAId, specBId };
+    });
+
+    const mine = await owner.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Dr Primary Spec", slug: "dr-primary-spec" },
+    );
+    const theirs = await other.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Dr Other Spec", slug: "dr-other-spec" },
+    );
+
+    await owner.authenticated.mutation(api.professionals.relations.assignProfession, {
+      professionalId: mine.professionalId,
+      professionId,
+      isPrimary: true,
+    });
+    const assignA = await owner.authenticated.mutation(
+      api.professionals.relations.assignSpecialty,
+      {
+        professionalId: mine.professionalId,
+        professionId,
+        specialtyId: specAId,
+        isPrimary: true,
+      },
+    );
+    const assignB = await owner.authenticated.mutation(
+      api.professionals.relations.assignSpecialty,
+      {
+        professionalId: mine.professionalId,
+        professionId,
+        specialtyId: specBId,
+        isPrimary: false,
+      },
+    );
+
+    await other.authenticated.mutation(api.professionals.relations.assignProfession, {
+      professionalId: theirs.professionalId,
+      professionId,
+      isPrimary: true,
+    });
+    const otherAssign = await other.authenticated.mutation(
+      api.professionals.relations.assignSpecialty,
+      {
+        professionalId: theirs.professionalId,
+        professionId,
+        specialtyId: specAId,
+        isPrimary: true,
+      },
+    );
+
+    const setPrimarySpecialty =
+      api.professionals.primaryActions.setMyProfessionalSpecialtyPrimary;
+
+    await owner.authenticated.mutation(setPrimarySpecialty, {
+      professionalId: mine.professionalId,
+      assignmentId: assignB,
+    });
+
+    const [afterA, afterB] = await t.run((ctx) =>
+      Promise.all([
+        ctx.db.get("professionalSpecialties", assignA),
+        ctx.db.get("professionalSpecialties", assignB),
+      ]),
+    );
+    expect(afterA?.isPrimary).toBe(false);
+    expect(afterB?.isPrimary).toBe(true);
+
+    // Cross-user forbidden
+    await expect(
+      other.authenticated.mutation(setPrimarySpecialty, {
+        professionalId: mine.professionalId,
+        assignmentId: assignA,
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+
+    // Cross-professional assignment rejected
+    await expect(
+      owner.authenticated.mutation(setPrimarySpecialty, {
+        professionalId: mine.professionalId,
+        assignmentId: otherAssign,
+      }),
+    ).rejects.toThrow("PROFESSIONAL_SPECIALTY_NOT_FOUND");
+
+    // Archived specialty rejected
+    await owner.authenticated.mutation(
+      api.professionals.relations.removeSpecialty,
+      {
+        professionalId: mine.professionalId,
+        specialtyId: specAId,
+      },
+    );
+    await expect(
+      owner.authenticated.mutation(setPrimarySpecialty, {
+        professionalId: mine.professionalId,
+        assignmentId: assignA,
+      }),
+    ).rejects.toThrow("PROFESSIONAL_SPECIALTY_NOT_FOUND");
+
+    // Archived professional rejected
+    await t.run(async (ctx) => {
+      await ctx.db.patch("professionals", mine.professionalId, {
+        profileStatus: "archived",
+      });
+    });
+    await expect(
+      owner.authenticated.mutation(setPrimarySpecialty, {
+        professionalId: mine.professionalId,
+        assignmentId: assignB,
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+  });
+
+  it("searches published companies for affiliation by name or exact slug with canRespond", async () => {
+    const t = createConvexTest(schema);
+    const proOwner = await createAuthenticatedCountryUser(
+      t,
+      "affil-pro@example.ma",
+    );
+    const companyOwner = await createAuthenticatedCountryUser(
+      t,
+      "affil-co@example.ma",
+    );
+    const outsider = await createAuthenticatedCountryUser(
+      t,
+      "affil-outsider@example.ma",
+    );
+
+    const pro = await proOwner.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Dr Search Affil", slug: "dr-search-affil" },
+    );
+
+    const now = Date.now();
+    const { managedId, unmanagedId, slugOnlyId } = await t.run(async (ctx) => {
+      const published = {
+        profileStatus: "published" as const,
+        verificationStatus: "unverified" as const,
+        publishedAt: now,
+        updatedAt: now,
+      };
+      const managedId = await ctx.db.insert("companies", {
+        ...published,
+        slug: "clinique-atlas-rabat",
+        displayName: "Clinique Atlas Rabat",
+      });
+      await ctx.db.insert("companyMembers", {
+        companyId: managedId,
+        countryUserId: companyOwner.countryUser._id,
+        role: "owner",
+        status: "active",
+        updatedAt: now,
+      });
+
+      const unmanagedId = await ctx.db.insert("companies", {
+        ...published,
+        slug: "laboratoire-atlas-casa",
+        displayName: "Laboratoire Atlas Casa",
+      });
+
+      const slugOnlyId = await ctx.db.insert("companies", {
+        ...published,
+        slug: "exact-slug-clinic",
+        displayName: "Centre Santé Nour",
+      });
+      await ctx.db.insert("companyMembers", {
+        companyId: slugOnlyId,
+        countryUserId: proOwner.countryUser._id,
+        role: "manager",
+        status: "active",
+        updatedAt: now,
+      });
+
+      // Unpublished companies must never appear
+      await ctx.db.insert("companies", {
+        slug: "clinique-atlas-draft",
+        displayName: "Clinique Atlas Draft",
+        profileStatus: "draft",
+        verificationStatus: "unverified",
+        updatedAt: now,
+      });
+      await ctx.db.insert("companies", {
+        slug: "secret-draft-clinic",
+        displayName: "Secret Draft Clinic",
+        profileStatus: "draft",
+        verificationStatus: "unverified",
+        updatedAt: now,
+      });
+      await ctx.db.insert("companies", {
+        slug: "clinique-atlas-archived",
+        displayName: "Clinique Atlas Archived",
+        profileStatus: "archived",
+        verificationStatus: "unverified",
+        updatedAt: now,
+      });
+
+      return { managedId, unmanagedId, slugOnlyId };
+    });
+
+    const searchCompanies =
+      api.affiliations.search.searchPublishedCompaniesForAffiliation;
+
+    // Unauthorized caller rejected
+    await expect(
+      outsider.authenticated.query(searchCompanies, {
+        professionalId: pro.professionalId,
+        search: "Atlas",
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+
+    // Too short query returns empty
+    await expect(
+      proOwner.authenticated.query(searchCompanies, {
+        professionalId: pro.professionalId,
+        search: "A",
+      }),
+    ).resolves.toEqual([]);
+
+    // Name search returns only published companies with accurate canRespond
+    const byName = await proOwner.authenticated.query(searchCompanies, {
+      professionalId: pro.professionalId,
+      search: "Atlas",
+    });
+    expect(byName).toHaveLength(2);
+    expect(byName).toEqual(
+      expect.arrayContaining([
+        {
+          id: managedId,
+          slug: "clinique-atlas-rabat",
+          displayName: "Clinique Atlas Rabat",
+          canRespond: true,
+        },
+        {
+          id: unmanagedId,
+          slug: "laboratoire-atlas-casa",
+          displayName: "Laboratoire Atlas Casa",
+          canRespond: false,
+        },
+      ]),
+    );
+
+    // Exact slug search finds company even when slug doesn't match displayName words
+    const bySlug = await proOwner.authenticated.query(searchCompanies, {
+      professionalId: pro.professionalId,
+      search: "exact-slug-clinic",
+    });
+    expect(bySlug).toEqual([
+      {
+        id: slugOnlyId,
+        slug: "exact-slug-clinic",
+        displayName: "Centre Santé Nour",
+        canRespond: true,
+      },
+    ]);
+
+    // Draft slug does not resolve
+    await expect(
+      proOwner.authenticated.query(searchCompanies, {
+        professionalId: pro.professionalId,
+        search: "secret-draft-clinic",
+      }),
+    ).resolves.toEqual([]);
+    const draftSlugSearch = await proOwner.authenticated.query(searchCompanies, {
+      professionalId: pro.professionalId,
+      search: "clinique-atlas-draft",
+    });
+    expect(draftSlugSearch.some((item) => item.slug === "clinique-atlas-draft")).toBe(false);
+  });
+});

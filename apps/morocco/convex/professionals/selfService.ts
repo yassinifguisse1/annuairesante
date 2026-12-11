@@ -19,9 +19,9 @@ import {
   MAXIMUM_PROFESSIONAL_SERVICE_AREAS,
   MAXIMUM_PROFESSIONAL_SERVICES,
   MAXIMUM_PROFESSIONAL_SPECIALTIES,
+  assertProfessionalMutable,
   clearOtherPrimaryLocations,
   professionalError,
-  requireProfessional,
   requireProfessionalManageAccess,
   sanitizeDisplayName,
 } from "./helpers";
@@ -147,8 +147,8 @@ export const submitMyProfessionalForReview = mutation({
   args: { professionalId: v.id("professionals") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
-    const professional = await requireProfessional(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     if (professional.profileStatus !== "draft") {
       professionalError(
         "INVALID_PROFESSIONAL_STATUS_TRANSITION",
@@ -167,8 +167,8 @@ export const withdrawMyProfessionalFromReview = mutation({
   args: { professionalId: v.id("professionals") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
-    const professional = await requireProfessional(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     if (professional.profileStatus !== "pending_review") {
       professionalError(
         "INVALID_PROFESSIONAL_STATUS_TRANSITION",
@@ -203,8 +203,8 @@ export const createMyProfessionalLocation = mutation({
   },
   returns: v.id("professionalLocations"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
-    await requireProfessional(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     const current = await ctx.db
       .query("professionalLocations")
       .withIndex("by_professional", (index) =>
@@ -244,14 +244,8 @@ export const updateMyProfessionalLocation = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
-    const professional = await requireProfessional(ctx, args.professionalId);
-    if (professional.profileStatus === "archived") {
-      professionalError(
-        "FORBIDDEN",
-        "Archived Professional listings cannot be edited.",
-      );
-    }
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
 
     const assignment = await ctx.db.get(
       "professionalLocations",
@@ -298,7 +292,8 @@ export const archiveMyProfessionalLocation = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     const existing = await ctx.db
       .query("professionalLocations")
       .withIndex("by_professional_and_location", (index) =>

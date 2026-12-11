@@ -36,12 +36,9 @@ test("a Professional Owner invites a manager who accepts, then removes them", as
       await expect(page.getByText(en.companyInvitation.sent)).toBeVisible();
       await expect(page.getByText(secretaryEmail)).toBeVisible();
 
-      // The last Owner cannot leave.
-      await page.getByRole("button", { name: fill(team.leaveListing, { listing }) }).click();
-      const leave = page.getByRole("dialog", { name: fill(team.leaveTitle, { listing }) });
-      await leave.getByRole("button", { name: team.leaveConfirm, exact: true }).click();
-      await expect(leave.getByRole("alert")).toHaveText(team.lastOwner);
-      await leave.getByRole("button", { name: team.cancel, exact: true }).click();
+      // The sole Owner cannot leave and sees an explicit note instead of a dead-end Leave action.
+      await expect(page.getByRole("button", { name: fill(team.leaveListing, { listing }) })).toHaveCount(0);
+      await expect(page.getByText(en.provider.professionalTeam.soleOwnerCannotLeave)).toBeVisible();
     });
 
     await test.step("The invited manager signs in with the invited address and accepts", async () => {

@@ -134,6 +134,15 @@ export async function requireProfessional(
   return professional;
 }
 
+export function assertProfessionalMutable(professional: Doc<"professionals">) {
+  if (professional.profileStatus === "archived") {
+    professionalError(
+      "ARCHIVED_PROFESSIONAL_IMMUTABLE",
+      "Archived Professionals cannot be modified.",
+    );
+  }
+}
+
 export async function requireLanguage(
   ctx: DatabaseCtx,
   languageId: Id<"languages">,
@@ -275,7 +284,7 @@ export async function requireProfessionalManageAccess(
   ctx: DatabaseCtx,
   professionalId: Id<"professionals">,
 ) {
-  await requireProfessional(ctx, professionalId);
+  const professional = await requireProfessional(ctx, professionalId);
   const countryUser = await requireActiveCountryUser(ctx);
   const membership = await findActingMembership(ctx, professionalId, countryUser._id);
   if (
@@ -283,11 +292,11 @@ export async function requireProfessionalManageAccess(
     membership.status === "active" &&
     (membership.role === "owner" || membership.role === "manager")
   ) {
-    return { countryUser, via: "member" as const, membership };
+    return { professional, countryUser, via: "member" as const, membership };
   }
 
   if (await hasPermission(ctx, countryUser._id, "professionals.manage")) {
-    return { countryUser, via: "admin" as const, membership: null };
+    return { professional, countryUser, via: "admin" as const, membership: null };
   }
 
   professionalError(

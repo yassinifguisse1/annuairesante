@@ -71,9 +71,21 @@ export const leadStatusEventDtoValidator = v.object({
 
 /**
  * Where a Lead originated. Bounded enum aligned with the Step 9 public route
- * surface; `other` is the safe catch-all. This is attribution only and never
- * implies a Provider capability.
+ * surface plus manual CRM entries (`manual_phone`, `manual_walk_in`); `other`
+ * is the safe catch-all. This is attribution only and never implies a Provider
+ * capability.
  */
+export const manualLeadSourceValidator = v.union(
+  v.literal("manual_phone"),
+  v.literal("manual_walk_in"),
+);
+export type ManualLeadSource = Infer<typeof manualLeadSourceValidator>;
+
+export const MANUAL_LEAD_SOURCES: readonly ManualLeadSource[] = [
+  "manual_phone",
+  "manual_walk_in",
+] as const;
+
 export const leadSourceValidator = v.union(
   v.literal("professional_profile"),
   v.literal("company_profile"),
@@ -82,6 +94,8 @@ export const leadSourceValidator = v.union(
   v.literal("home_care_service"),
   v.literal("medical_equipment"),
   v.literal("city"),
+  v.literal("manual_phone"),
+  v.literal("manual_walk_in"),
   v.literal("other"),
 );
 export type LeadSource = Infer<typeof leadSourceValidator>;
@@ -94,6 +108,8 @@ export const LEAD_SOURCES: readonly LeadSource[] = [
   "home_care_service",
   "medical_equipment",
   "city",
+  "manual_phone",
+  "manual_walk_in",
   "other",
 ] as const;
 

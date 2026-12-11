@@ -17,6 +17,7 @@ export function ApprovalDialog({
   confirmLabel,
   pendingLabel,
   destructive = false,
+  triggerVariant = "primary",
   triggerAriaLabel,
   disabled = false,
   getErrorMessage,
@@ -29,6 +30,7 @@ export function ApprovalDialog({
   confirmLabel: string;
   pendingLabel?: string;
   destructive?: boolean;
+  triggerVariant?: "primary" | "secondary";
   triggerAriaLabel?: string;
   disabled?: boolean;
   getErrorMessage?: (error: unknown) => string;
@@ -53,7 +55,9 @@ export function ApprovalDialog({
         className={
           destructive
             ? "min-h-11 rounded-lg px-3 text-sm font-semibold text-[#9b2c2c] hover:bg-[#fff1f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b2c2c] disabled:opacity-50"
-            : primaryButtonClassName
+            : triggerVariant === "secondary"
+              ? secondaryButtonClassName
+              : primaryButtonClassName
         }
         disabled={disabled}
         onClick={() => {

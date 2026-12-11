@@ -314,3 +314,49 @@ describe("localized administration discovery", () => {
     }
   });
 });
+
+describe("professional overview copy and pluralization", () => {
+  const providerMessages = (locale: "fr" | "ar" | "en") =>
+    (
+      JSON.parse(
+        readFileSync(
+          new URL(`../messages/${locale}.json`, import.meta.url),
+          "utf8",
+        ),
+      ) as {
+        provider: {
+          listingOverview: Record<string, string>;
+          professionalOverview: Record<string, string>;
+        };
+      }
+    ).provider;
+
+  it("provides ICU pluralized leadsReceived and overview helper copy in FR, AR, and EN", () => {
+    const fr = providerMessages("fr");
+    const ar = providerMessages("ar");
+    const en = providerMessages("en");
+
+    for (const [locale, copy] of [
+      ["fr", fr],
+      ["ar", ar],
+      ["en", en],
+    ] as const) {
+      assert.match(copy.listingOverview.leadsReceived ?? "", /\{count, plural,/, `${locale} leadsReceived`);
+      for (const key of [
+        "leadsReceivedLabel",
+        "noNewLeads",
+        "verificationManagerNote",
+        "leadsPendingPublicationTitle",
+        "leadsPendingPublication",
+      ]) {
+        assert.ok(copy.listingOverview[key]?.trim(), `${locale}.provider.listingOverview.${key}`);
+      }
+      assert.ok(copy.professionalOverview.practicalSummary?.trim(), `${locale}.provider.professionalOverview.practicalSummary`);
+    }
+
+    assert.notEqual(en.listingOverview.noNewLeads, fr.listingOverview.noNewLeads);
+    assert.notEqual(ar.listingOverview.noNewLeads, fr.listingOverview.noNewLeads);
+    assert.notEqual(en.listingOverview.verificationManagerNote, fr.listingOverview.verificationManagerNote);
+    assert.notEqual(en.professionalOverview.practicalSummary, fr.professionalOverview.practicalSummary);
+  });
+});

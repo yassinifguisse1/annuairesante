@@ -1,5 +1,6 @@
 "use client";
 
+import { Eye, EyeOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -10,6 +11,7 @@ import {
   fieldClassName,
   secondaryButtonClassName,
 } from "@/components/workspace/workspace-styles";
+import { cn } from "@/lib/utils";
 
 const CONTACT_TYPES = ["phone", "whatsapp", "email", "website"] as const;
 
@@ -76,8 +78,17 @@ export function ContactSettings<Id extends string>({
         {
           id: "visibility",
           header: t("settings.visibility"),
-          cell: ({ row }) =>
-            t(row.original.isPublic ? "isPublic" : "isPrivate"),
+          cell: ({ row: { original } }) => (
+            <Badge
+              className={
+                original.isPublic
+                  ? "border-[#bddfd5] bg-[#edf8f4] text-[#126044]"
+                  : "border-[#e7c98f] bg-[#fff8ea] text-[#6d4510]"
+              }
+            >
+              {t(original.isPublic ? "isPublic" : "isPrivate")}
+            </Badge>
+          ),
         },
       ]}
       empty={t("emptyContacts")}
@@ -105,7 +116,7 @@ export function ContactSettings<Id extends string>({
 const EMPTY_CONTACT: ContactDraft = {
   type: "phone",
   value: "",
-  isPublic: false,
+  isPublic: true,
   isPrimary: false,
 };
 
@@ -193,20 +204,56 @@ function ContactMethodForm({
             }
           />
         </label>
+        <div
+          className={cn(
+            "grid gap-2 rounded-xl border p-3 sm:col-span-2",
+            draft.isPublic
+              ? "border-[#bddfd5] bg-[#edf8f4]"
+              : "border-[#e7c98f] bg-[#fff8ea]",
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex min-h-10 items-center gap-2 text-sm font-semibold text-[#142d32]">
+              <input
+                checked={draft.isPublic}
+                className="size-4 accent-[#087f78]"
+                onChange={(event) =>
+                  setDraft({ ...draft, isPublic: event.target.checked })
+                }
+                type="checkbox"
+              />
+              {t("settings.showPublic")}
+            </label>
+            <Badge
+              className={
+                draft.isPublic
+                  ? "border-[#bddfd5] bg-white text-[#126044]"
+                  : "border-[#e7c98f] bg-[#fff3d6] text-[#6d4510]"
+              }
+            >
+              {draft.isPublic ? (
+                <Eye aria-hidden="true" size={13} />
+              ) : (
+                <EyeOff aria-hidden="true" size={13} />
+              )}
+              {t(
+                draft.isPublic
+                  ? "settings.contactVisibilityPublic"
+                  : "settings.contactVisibilityPrivate",
+              )}
+            </Badge>
+          </div>
+          {!draft.isPublic && (
+            <p className="text-xs leading-5 font-medium text-[#6d4510]">
+              {t("settings.contactPrivateWarning")}
+            </p>
+          )}
+        </div>
         <div className="flex flex-wrap gap-x-4 sm:col-span-2">
           <label className="flex min-h-10 items-center gap-2 text-sm text-[#29464b]">
             <input
-              checked={draft.isPublic}
-              onChange={(event) =>
-                setDraft({ ...draft, isPublic: event.target.checked })
-              }
-              type="checkbox"
-            />
-            {t("settings.showPublic")}
-          </label>
-          <label className="flex min-h-10 items-center gap-2 text-sm text-[#29464b]">
-            <input
               checked={draft.isPrimary}
+              className="size-4 accent-[#087f78]"
               onChange={(event) =>
                 setDraft({ ...draft, isPrimary: event.target.checked })
               }

@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { mutation } from "../listingQuality/trackedMutation";
 import {
   MAXIMUM_PROFESSIONAL_CONTACTS,
+  assertProfessionalMutable,
   clearOtherPrimaryContacts,
   professionalError,
   requireProfessionalManageAccess,
@@ -21,7 +22,8 @@ export const addContactMethod = mutation({
   },
   returns: v.id("professionalContactMethods"),
   handler: async (ctx, args) => {
-    await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    assertProfessionalMutable(professional);
     const value = sanitizeContactValue(args.type, args.value);
     const current = await ctx.db
       .query("professionalContactMethods")
@@ -78,7 +80,8 @@ export const updateContactMethod = mutation({
         "Contact method was not found.",
       );
     }
-    await requireProfessionalManageAccess(ctx, contact.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, contact.professionalId);
+    assertProfessionalMutable(professional);
     if (contact.status === "archived") {
       professionalError(
         "ARCHIVED_CONTACT_IMMUTABLE",
@@ -127,7 +130,8 @@ export const archiveContactMethod = mutation({
         "Contact method was not found.",
       );
     }
-    await requireProfessionalManageAccess(ctx, contact.professionalId);
+    const { professional } = await requireProfessionalManageAccess(ctx, contact.professionalId);
+    assertProfessionalMutable(professional);
     if (contact.status === "archived") return null;
     await ctx.db.patch("professionalContactMethods", contact._id, {
       status: "archived",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { DashboardSection } from "@/components/workspace/dashboard-section";
 import { LocalizedFieldsTabs } from "@/components/workspace/localized-fields-tabs";
@@ -83,6 +83,16 @@ export function ProviderProfileForm<Body extends Narrative>({
     setTextDraft({});
     setRenameAcknowledged(false);
   }
+
+  useEffect(() => {
+    if (!changed) return;
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [changed]);
 
   return (
     <DashboardSection
@@ -179,7 +189,16 @@ export function ProviderProfileForm<Body extends Narrative>({
           </LocalizedFieldsTabs>
         </fieldset>
         <SettingsFeedback feedback={action.feedback} />
-        <div className="flex flex-wrap justify-end gap-2 border-t border-[#dce6e3] pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#dce6e3] pt-4">
+          {changed && (
+            <span
+              className="me-auto inline-flex items-center gap-1.5 rounded-full border border-[#e7c98f] bg-[#fff8ea] px-3 py-1 text-xs font-semibold text-[#6d4510]"
+              role="status"
+            >
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-[#b07a1c]" />
+              {t("settings.unsavedChanges")}
+            </span>
+          )}
           {changed && (
             <button
               className={secondaryButtonClassName}

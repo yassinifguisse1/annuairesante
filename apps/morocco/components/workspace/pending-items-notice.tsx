@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { useAuthTransition } from "@/components/auth/auth-transition";
 import { api } from "@/convex/_generated/api";
-import { providerWorkspacePaths } from "@/domain/account-navigation";
+import { providerEditorHref, providerWorkspacePaths } from "@/domain/account-navigation";
 import { Link } from "@/i18n/navigation";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 import { pathnames } from "@/routing/pathnames";
@@ -24,8 +24,8 @@ export function PendingItemsNotice() {
   const subscribe = shouldSubscribeToPrivateQuery({ isAuthenticated, isAuthLoading: isLoading, isSigningOut });
   const pending = useQuery(api.workspace.pending.getMyPendingItems, subscribe ? {} : "skip");
   if (!pending) return null;
-  const { claims, verifications, changesRequested } = pending;
-  if (claims.length + verifications.length + changesRequested.length === 0) return null;
+  const { claims, verifications, changesRequested, affiliations } = pending;
+  if (claims.length + verifications.length + changesRequested.length + affiliations.length === 0) return null;
 
   return (
     <section
@@ -42,6 +42,16 @@ export function PendingItemsNotice() {
           <li key={`changes-${item.kind}-${item.slug}`}>
             <Link className="font-semibold underline underline-offset-2" href={providerWorkspacePaths[item.kind](item.slug)}>
               {t("changesRequested", { name: item.name })}
+            </Link>
+          </li>
+        ))}
+        {affiliations.map((item, index) => (
+          <li key={`affiliation-${item.kind}-${item.slug}-${item.counterpartName}-${index}`}>
+            <Link
+              className="font-semibold underline underline-offset-2"
+              href={providerEditorHref(item.kind, item.slug, "affiliations")}
+            >
+              {t("affiliationRequest", { name: item.name, counterpart: item.counterpartName })}
             </Link>
           </li>
         ))}

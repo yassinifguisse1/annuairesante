@@ -126,6 +126,7 @@ export const getMyProfessionalVerification = query({
       v.literal("professional_verified"),
     ),
     isOwner: v.boolean(),
+    isArchived: v.boolean(),
     requests: v.array(professionalWorkspaceRequestValidator),
   }),
   handler: async (ctx, args) => {
@@ -147,6 +148,7 @@ export const getMyProfessionalVerification = query({
     return {
       verificationStatus: professional.verificationStatus,
       isOwner,
+      isArchived: professional.profileStatus === "archived",
       requests: await Promise.all(
         requests
           .sort((left, right) => right.updatedAt - left.updatedAt)
@@ -176,6 +178,7 @@ export const getMyCompanyVerification = query({
       v.literal("company_verified"),
     ),
     isOwner: v.boolean(),
+    isArchived: v.boolean(),
     requests: v.array(companyWorkspaceRequestValidator),
   }),
   handler: async (ctx, args) => {
@@ -188,6 +191,7 @@ export const getMyCompanyVerification = query({
     return {
       verificationStatus: company.verificationStatus,
       isOwner,
+      isArchived: company.profileStatus === "archived",
       requests: await Promise.all(
         requests
           .sort((left, right) => right.updatedAt - left.updatedAt)

@@ -4,11 +4,23 @@ import { Menu, X } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { attachNavigationDisclosure } from "@/lib/navigation-disclosure";
+import { cn } from "@/lib/utils";
 
-export function MobileSiteMenu({ label, children }: { label: string; children: ReactNode }) {
+export function MobileSiteMenu({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <details
-      className="group/menu col-start-3 justify-self-end min-[1440px]:hidden"
+      className={cn(
+        "group/menu col-start-3 justify-self-end",
+        className ?? "min-[1440px]:hidden",
+      )}
       ref={attachNavigationDisclosure}
     >
       <summary

@@ -25,6 +25,7 @@ export const getProfessionalTeam = query({
     professionalId: v.id("professionals"),
     displayName: v.string(),
     canManage: v.boolean(),
+    canLeave: v.boolean(),
     viewerMembershipId: v.id("professionalMembers"),
     members: v.array(v.object({
       membershipId: v.id("professionalMembers"),
@@ -46,6 +47,7 @@ export const getProfessionalTeam = query({
     const isOwner = membership.role === "owner";
 
     const rows = await listActiveMemberships(ctx, professional._id);
+    const activeOwnerCount = rows.filter((row) => row.role === "owner").length;
     const members = await Promise.all(rows.map(async (row) => {
       const account = await ctx.db.get("countryUsers", row.countryUserId);
       if (account === null) {
@@ -64,6 +66,7 @@ export const getProfessionalTeam = query({
       professionalId: professional._id,
       displayName: professional.displayName,
       canManage: isOwner && professional.profileStatus !== "archived",
+      canLeave: !(isOwner && activeOwnerCount <= 1),
       viewerMembershipId: membership._id,
       members,
     };

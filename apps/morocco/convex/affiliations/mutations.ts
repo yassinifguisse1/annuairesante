@@ -2,8 +2,8 @@ import { v } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
-import { requireCompany, requireCompanyBranchForCompany } from "../companies/helpers";
-import { requireProfessional } from "../professionals/helpers";
+import { assertCompanyMutable, requireCompany, requireCompanyBranchForCompany } from "../companies/helpers";
+import { assertProfessionalMutable, requireProfessional } from "../professionals/helpers";
 import {
   affiliationError,
   callerCanManageCompany,
@@ -16,6 +16,7 @@ import {
   requireAffiliation,
   requireBranchLink,
   requireCompanySideAccess,
+  requireMutableAffiliationParticipants,
   requirePendingStatus,
   requireProfessionalSideAccess,
   requireTerminalStatus,
@@ -28,9 +29,11 @@ async function requestFromProfessionalSide(
   rerequest: boolean,
 ) {
   const access = await requireProfessionalSideAccess(ctx, professionalId);
+  assertProfessionalMutable(access.professional);
   const company = await requireCompany(ctx, companyId);
   const both = await callerCanManageCompany(ctx, companyId, access.countryUser._id);
   if (!both && company.profileStatus !== "published") affiliationError("AFFILIATION_TARGET_UNAVAILABLE", "Only a published Company can receive this request.");
+  assertCompanyMutable(company);
   if (!both && !(await hasCompanyResponder(ctx, companyId))) affiliationError("AFFILIATION_TARGET_UNCLAIMED", "This listing currently has no account able to respond.");
   const existing = await findAffiliation(ctx, professionalId, companyId);
   const now = Date.now();
@@ -47,9 +50,11 @@ async function requestFromProfessionalSide(
 
 async function requestFromCompanySide(ctx: MutationCtx, professionalId: Id<"professionals">, companyId: Id<"companies">, rerequest: boolean) {
   const access = await requireCompanySideAccess(ctx, companyId);
+  assertCompanyMutable(access.company);
   const professional = await requireProfessional(ctx, professionalId);
   const both = await callerCanManageProfessional(ctx, professionalId, access.countryUser._id);
   if (!both && professional.profileStatus !== "published") affiliationError("AFFILIATION_TARGET_UNAVAILABLE", "Only a published Professional can receive this request.");
+  assertProfessionalMutable(professional);
   if (!both && !(await hasProfessionalResponder(ctx, professionalId))) affiliationError("AFFILIATION_TARGET_UNCLAIMED", "This listing currently has no account able to respond.");
   const existing = await findAffiliation(ctx, professionalId, companyId);
   const now = Date.now();
@@ -71,21 +76,21 @@ export const rerequestAffiliationFromCompany = mutation({ args: { professionalId
 
 async function respond(ctx: MutationCtx, affiliationId: Id<"professionalCompanyAffiliations">, side: "professional" | "company", accept: boolean) {
   const row = await requireAffiliation(ctx, affiliationId);
-  const access = side === "professional" ? await requireProfessionalSideAccess(ctx, row.professionalId) : await requireCompanySideAccess(ctx, row.companyId);
+  const access = await requireMutableAffiliationParticipants(ctx, row.professionalId, row.companyId, side);
   requirePendingStatus(row.status, side === "professional" ? "pending_professional" : "pending_company");
   const now = Date.now();
   await ctx.db.patch("professionalCompanyAffiliations", row._id, { status: accept ? "active" : "declined", respondedByCountryUserId: access.countryUser._id, respondedAt: now, updatedAt: now });
 }
 async function cancel(ctx: MutationCtx, affiliationId: Id<"professionalCompanyAffiliations">, side: "professional" | "company") {
   const row = await requireAffiliation(ctx, affiliationId);
-  const access = side === "professional" ? await requireProfessionalSideAccess(ctx, row.professionalId) : await requireCompanySideAccess(ctx, row.companyId);
+  const access = await requireMutableAffiliationParticipants(ctx, row.professionalId, row.companyId, side);
   requirePendingStatus(row.status, side === "professional" ? "pending_company" : "pending_professional");
   if (access.via !== "admin" && row.initiatedBySide !== side) affiliationError("FORBIDDEN", "Only the initiating side can cancel this request.");
   const now = Date.now(); await ctx.db.patch("professionalCompanyAffiliations", row._id, { status: "cancelled", respondedByCountryUserId: access.countryUser._id, respondedAt: now, updatedAt: now });
 }
 async function end(ctx: MutationCtx, affiliationId: Id<"professionalCompanyAffiliations">, side: "professional" | "company") {
   const row = await requireAffiliation(ctx, affiliationId);
-  const access = side === "professional" ? await requireProfessionalSideAccess(ctx, row.professionalId) : await requireCompanySideAccess(ctx, row.companyId);
+  const access = await requireMutableAffiliationParticipants(ctx, row.professionalId, row.companyId, side);
   if (row.status !== "active") affiliationError("INVALID_AFFILIATION_TRANSITION", "Only an active affiliation can be ended.");
   const now = Date.now(); await ctx.db.patch("professionalCompanyAffiliations", row._id, { status: "ended", endedByCountryUserId: access.countryUser._id, endedAt: now, updatedAt: now });
 }
@@ -103,7 +108,7 @@ export const endAffiliationAsCompany = mutation({ args: affiliationArg, returns:
 async function requestBranch(ctx: MutationCtx, affiliationId: Id<"professionalCompanyAffiliations">, branchId: Id<"companyBranches">, side: "professional" | "company", rerequest: boolean) {
   const affiliation = await requireAffiliation(ctx, affiliationId);
   if (affiliation.status !== "active") affiliationError("AFFILIATION_NOT_ACTIVE", "The Company affiliation must be active first.");
-  const access = side === "professional" ? await requireProfessionalSideAccess(ctx, affiliation.professionalId) : await requireCompanySideAccess(ctx, affiliation.companyId);
+  const access = await requireMutableAffiliationParticipants(ctx, affiliation.professionalId, affiliation.companyId, side);
   const branch = await requireCompanyBranchForCompany(ctx, affiliation.companyId, branchId);
   if (branch.status === "archived") affiliationError("BRANCH_UNAVAILABLE", "An archived Branch cannot be affiliated.");
   const both = side === "professional" ? await callerCanManageCompany(ctx, affiliation.companyId, access.countryUser._id) : await callerCanManageProfessional(ctx, affiliation.professionalId, access.countryUser._id);
@@ -128,20 +133,20 @@ export const rerequestBranchFromCompany = mutation({ args: { affiliationId: v.id
 async function respondBranch(ctx: MutationCtx, branchLinkId: Id<"professionalAffiliationBranches">, side: "professional" | "company", accept: boolean) {
   const link = await requireBranchLink(ctx, branchLinkId); const affiliation = await requireAffiliation(ctx, link.affiliationId);
   if (affiliation.status !== "active") affiliationError("AFFILIATION_NOT_ACTIVE", "The parent affiliation is no longer active.");
-  const access = side === "professional" ? await requireProfessionalSideAccess(ctx, affiliation.professionalId) : await requireCompanySideAccess(ctx, affiliation.companyId);
+  const access = await requireMutableAffiliationParticipants(ctx, affiliation.professionalId, affiliation.companyId, side);
   requirePendingStatus(link.status, side === "professional" ? "pending_professional" : "pending_company");
   const now = Date.now(); await ctx.db.patch("professionalAffiliationBranches", link._id, { status: accept ? "active" : "declined", respondedByCountryUserId: access.countryUser._id, respondedAt: now, updatedAt: now });
 }
 async function cancelBranch(ctx: MutationCtx, branchLinkId: Id<"professionalAffiliationBranches">, side: "professional" | "company") {
   const link = await requireBranchLink(ctx, branchLinkId); const affiliation = await requireAffiliation(ctx, link.affiliationId);
-  const access = side === "professional" ? await requireProfessionalSideAccess(ctx, affiliation.professionalId) : await requireCompanySideAccess(ctx, affiliation.companyId);
+  const access = await requireMutableAffiliationParticipants(ctx, affiliation.professionalId, affiliation.companyId, side);
   requirePendingStatus(link.status, side === "professional" ? "pending_company" : "pending_professional");
   if (access.via !== "admin" && link.initiatedBySide !== side) affiliationError("FORBIDDEN", "Only the initiating side can cancel this request.");
   const now = Date.now(); await ctx.db.patch("professionalAffiliationBranches", link._id, { status: "cancelled", respondedByCountryUserId: access.countryUser._id, respondedAt: now, updatedAt: now });
 }
 async function endBranch(ctx: MutationCtx, branchLinkId: Id<"professionalAffiliationBranches">, side: "professional" | "company") {
   const link = await requireBranchLink(ctx, branchLinkId); const affiliation = await requireAffiliation(ctx, link.affiliationId);
-  const access = side === "professional" ? await requireProfessionalSideAccess(ctx, affiliation.professionalId) : await requireCompanySideAccess(ctx, affiliation.companyId);
+  const access = await requireMutableAffiliationParticipants(ctx, affiliation.professionalId, affiliation.companyId, side);
   if (link.status !== "active") affiliationError("INVALID_AFFILIATION_TRANSITION", "Only an active Branch affiliation can be ended.");
   const now = Date.now(); await ctx.db.patch("professionalAffiliationBranches", link._id, { status: "ended", endedByCountryUserId: access.countryUser._id, endedAt: now, updatedAt: now });
 }

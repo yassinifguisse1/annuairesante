@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Circle, Globe, ListChecks, ShieldCheck, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Circle, Globe, ListChecks, Pencil, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ComponentProps, type ReactNode } from "react";
 
@@ -40,12 +40,26 @@ export function useOverviewNameSummary(locale: AppLocale) {
   };
 }
 
-export function ListingPublicationCard({ listing, membershipRole, publicHref, locale, onReviewChange }: Readonly<{
+type PublicationSecondaryAction = {
+  href: OverviewHref;
+  label: string;
+  variant?: "primary" | "secondary";
+};
+
+export function ListingPublicationCard({
+  listing,
+  membershipRole,
+  publicHref,
+  locale,
+  onReviewChange,
+  secondaryAction,
+}: Readonly<{
   listing: { profileStatus: ProviderProfileStatus; publishedAt?: number; updatedAt: number };
   membershipRole: "owner" | "manager" | "sales" | "staff" | null;
   publicHref: string;
   locale: AppLocale;
   onReviewChange: (action: ReviewAction) => Promise<null>;
+  secondaryAction?: PublicationSecondaryAction | undefined;
 }>) {
   const t = useTranslations("provider");
   const [busy, setBusy] = useState(false);
@@ -81,7 +95,29 @@ export function ListingPublicationCard({ listing, membershipRole, publicHref, lo
           </div>
         </div>
 
-        <PublicationAction busy={busy} onReviewChange={changeReviewStatus} publicHref={publicHref} status={status} />
+        <div className="flex flex-wrap items-center gap-2.5">
+          {secondaryAction ? (
+            <Link
+              className={cn(
+                secondaryAction.variant === "primary"
+                  ? primaryButtonClassName
+                  : secondaryButtonClassName,
+                "rounded-lg px-3.5 no-underline",
+              )}
+              href={secondaryAction.href}
+            >
+              <Pencil aria-hidden="true" className="shrink-0" size={15} />
+              {secondaryAction.label}
+            </Link>
+          ) : null}
+          <PublicationAction
+            busy={busy}
+            demotePrimary={secondaryAction?.variant === "primary"}
+            onReviewChange={changeReviewStatus}
+            publicHref={publicHref}
+            status={status}
+          />
+        </div>
       </div>
 
       <dl className="flex flex-wrap gap-x-8 gap-y-2.5 border-t border-[#dce9e3] px-4 py-3 text-sm sm:px-6">
@@ -104,8 +140,9 @@ export function ListingPublicationCard({ listing, membershipRole, publicHref, lo
   );
 }
 
-function PublicationAction({ busy, onReviewChange, publicHref, status }: Readonly<{
+function PublicationAction({ busy, demotePrimary = false, onReviewChange, publicHref, status }: Readonly<{
   busy: boolean;
+  demotePrimary?: boolean;
   onReviewChange: (action: ReviewAction) => Promise<void>;
   publicHref: string;
   status: ProviderProfileStatus;
@@ -113,7 +150,7 @@ function PublicationAction({ busy, onReviewChange, publicHref, status }: Readonl
   const t = useTranslations("provider");
   if (status === "published") {
     return (
-      <Link className={cn(secondaryButtonClassName, "rounded-lg px-3.5 text-[#09645f]")} href={publicHref}>
+      <Link className={cn(secondaryButtonClassName, "rounded-lg px-3.5 text-[#09645f] no-underline")} href={publicHref}>
         {t("listingOverview.viewPublicProfile")}
         <ArrowUpRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={16} />
       </Link>
@@ -128,7 +165,7 @@ function PublicationAction({ busy, onReviewChange, publicHref, status }: Readonl
   return (
     <button
       aria-busy={busy || undefined}
-      className={cn(isDraft ? primaryButtonClassName : secondaryButtonClassName, "rounded-lg px-3.5")}
+      className={cn(isDraft && !demotePrimary ? primaryButtonClassName : secondaryButtonClassName, "rounded-lg px-3.5")}
       disabled={busy}
       onClick={() => void onReviewChange(action)}
       type="button"
@@ -147,9 +184,10 @@ function PublicationFact({ label, children }: { label: string; children: ReactNo
   );
 }
 
-export function ListingChecklistCard({ items, locale, children }: {
+export function ListingChecklistCard({ items, locale, defaultOpen = false, children }: {
   items: readonly (OverviewRowProps & { id: string; detail: string; done: boolean })[];
   locale: AppLocale;
+  defaultOpen?: boolean;
   children?: ReactNode;
 }) {
   const t = useTranslations("provider");
@@ -180,7 +218,7 @@ export function ListingChecklistCard({ items, locale, children }: {
           <p className="mt-2 text-sm leading-5 text-[#50676b]">{t("listingOverview.checklistComplete")}</p>
         )}
       </CardContent>
-      <details className="group border-t border-[#e6edeb]">
+      <details className="group border-t border-[#e6edeb]" open={defaultOpen || undefined}>
         <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-b-2xl px-5 text-sm font-semibold text-[#09645f] hover:bg-[#f4f8f7] group-open:rounded-none [&::-webkit-details-marker]:hidden", focusClass)}>
           <span>{t("listingOverview.profileChecklist")}</span>
           <ChevronDown aria-hidden="true" className="shrink-0 group-open:rotate-180" size={17} />
@@ -218,9 +256,10 @@ export function OverviewRow({ href, label, detail, done }: OverviewRowProps) {
   );
 }
 
-export function ListingVerificationCard({ status, href }: {
+export function ListingVerificationCard({ status, href, roleNote }: {
   status: "unverified" | "identity_verified" | "professional_verified" | "company_verified";
   href: OverviewHref;
+  roleNote?: string | undefined;
 }) {
   const t = useTranslations("provider");
   const verification = useTranslations("verification");
@@ -234,6 +273,11 @@ export function ListingVerificationCard({ status, href }: {
       <CardContent className="pt-3 pb-2">
         <p className="text-sm font-semibold">{verification(`listingStatus.${status}`)}</p>
         <p className="mt-1 text-sm leading-relaxed text-[#50676b]">{verification(`listingStatusHelp.${status}`)}</p>
+        {roleNote ? (
+          <p className="mt-2 rounded-lg bg-[#f4f8f7] px-3 py-2 text-xs leading-relaxed text-[#435f60]">
+            {roleNote}
+          </p>
+        ) : null}
         <Link className={cardLinkClass} href={href}>
           {t("listingOverview.viewVerification")}
           <ArrowRight aria-hidden="true" className="shrink-0 rtl:-scale-x-100" size={15} />

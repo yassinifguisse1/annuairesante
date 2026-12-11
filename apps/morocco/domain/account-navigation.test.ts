@@ -7,6 +7,7 @@ import {
   getAccountEditorActivity,
   getProviderWorkspaceRoute,
   isAccountNavItemActive,
+  professionalSidebarDetailSections,
   providerActivityEntryHref,
   providerEditorHref,
   providerWorkspaceSectionHref,
@@ -18,15 +19,19 @@ import {
 const professional = {
   type: "professional" as const,
   membershipId: "m1",
+  professionalId: "prof-1",
   slug: "dr-example",
   displayName: "Dr Example",
+  profileStatus: "draft" as const,
   role: "owner",
 };
 const company = {
   type: "company" as const,
   membershipId: "m2",
+  companyId: "comp-1",
   slug: "company-example",
   displayName: "Company Example",
+  profileStatus: "published" as const,
   role: "manager",
 };
 
@@ -70,6 +75,17 @@ describe("buildAccountNavigation", () => {
       model.activities.length,
     );
     assert.equal(model.landingHref, "/espace/professionnel/dr-example");
+    assert.deepEqual(
+      model.activities.map((item) => ({
+        entityId: item.entityId,
+        profileStatus: item.profileStatus,
+        role: item.role,
+      })),
+      [
+        { entityId: "prof-1", profileStatus: "draft", role: "owner" },
+        { entityId: "comp-1", profileStatus: "published", role: "manager" },
+      ],
+    );
   });
 
   it("maps every account route to the Administrative Workspace for administrators", () => {
@@ -137,13 +153,36 @@ describe("activity navigation", () => {
     assert.equal(resolveProviderWorkspaceSection("company", "verification"), "verification");
   });
 
-  it("opens professional editing on the account page and keeps verification on its own view", () => {
+  it("keeps professional editing inside the professional workspace and preserves legacy account links", () => {
     const section = resolveProviderEditorSection("professional", "profession");
     assert.equal(section, "profession");
     assert.deepEqual(providerEditorHref("professional", "dr-example", section), {
-      pathname: "/espace/compte",
-      query: { professional: "dr-example", section: "profession" },
+      pathname: "/espace/professionnel/dr-example",
+      query: { section: "profession" },
     });
+    assert.deepEqual(providerEditorHref("professional", "dr-example"), {
+      pathname: "/espace/professionnel/dr-example",
+      query: { section: "profile" },
+    });
+    assert.deepEqual(
+      getAccountEditorActivity(
+        new URLSearchParams({ professional: "dr-example", section: "profile" }),
+      ),
+      {
+        type: "professional",
+        slug: "dr-example",
+        href: "/espace/professionnel/dr-example",
+      },
+    );
+    assert.deepEqual(professionalSidebarDetailSections, [
+      "profession",
+      "services",
+      "languages",
+      "locations",
+      "coverage",
+      "contacts",
+      "affiliations",
+    ]);
     assert.equal(resolveProviderEditorSection("professional", "verification"), undefined);
     assert.equal(resolveProviderEditorSection("professional", "branches"), undefined);
   });
@@ -209,7 +248,9 @@ describe("sidebar copy", () => {
         "utf8",
       ),
     ) as {
-      provider: Record<string, string>;
+      provider: Record<string, string> & {
+        nav: Record<string, string>;
+      };
       workspace: {
         admin: {
           sections: Record<string, string>;
@@ -239,6 +280,7 @@ describe("sidebar copy", () => {
         assert.equal(typeof copy[key], "string", `${locale}.provider.${key}`);
         assert.ok((copy[key] ?? "").trim().length > 0);
       }
+      assert.ok(copy.nav.listingDetails?.trim());
     }
   });
 
@@ -251,6 +293,8 @@ describe("sidebar copy", () => {
     assert.notEqual(en.myClaims, fr.myClaims);
     assert.notEqual(en.myActivities, fr.myActivities);
     assert.notEqual(ar.myActivities, fr.myActivities);
+    assert.notEqual(en.nav.listingDetails, fr.nav.listingDetails);
+    assert.notEqual(ar.nav.listingDetails, fr.nav.listingDetails);
   });
 
   it("provides labels for active Administration modules in EN, FR and AR", () => {

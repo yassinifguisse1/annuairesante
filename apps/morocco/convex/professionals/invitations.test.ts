@@ -202,4 +202,42 @@ describe("Professional Invitations", () => {
       professionalId, membershipId: ownerMembership!._id, expectedUpdatedAt: ownerMembership!.updatedAt,
     })).rejects.toThrow("LAST_PROFESSIONAL_OWNER");
   });
+
+  it("reports canLeave accurately for sole Owner, Manager, and multi-Owner teams", async () => {
+    const { t, emails, owner, professionalId } = await setup();
+    const secretary = await account(t, "can-leave-manager@example.test");
+    const coOwner = await account(t, "can-leave-coowner@example.test");
+
+    // Sole active Owner cannot leave.
+    expect(await owner.client.query(team.getProfessionalTeam, { slug: "dr-team" }))
+      .toMatchObject({ canManage: true, canLeave: false });
+
+    // Adding a Manager still leaves only one active Owner: Owner cannot leave, Manager can.
+    await owner.client.action(invitations.send, {
+      professionalId, email: "can-leave-manager@example.test", locale: "fr",
+    });
+    await secretary.client.mutation(invitations.accept, { token: tokenFromEmail(emails.at(-1)?.text) });
+    expect(await owner.client.query(team.getProfessionalTeam, { slug: "dr-team" }))
+      .toMatchObject({ canManage: true, canLeave: false });
+    expect(await secretary.client.query(team.getProfessionalTeam, { slug: "dr-team" }))
+      .toMatchObject({ canManage: false, canLeave: true });
+
+    // Adding a second active Owner lets either Owner leave.
+    await t.run((ctx) => ctx.db.insert("professionalMembers", {
+      professionalId,
+      countryUserId: coOwner.user._id,
+      role: "owner",
+      status: "active",
+      updatedAt: Date.now(),
+    }));
+    expect(await owner.client.query(team.getProfessionalTeam, { slug: "dr-team" }))
+      .toMatchObject({ canManage: true, canLeave: true });
+    expect(await coOwner.client.query(team.getProfessionalTeam, { slug: "dr-team" }))
+      .toMatchObject({ canManage: true, canLeave: true });
+
+    // Once the second Owner leaves, the remaining Owner can no longer leave.
+    await coOwner.client.mutation(team.leaveProfessional, { professionalId });
+    expect(await owner.client.query(team.getProfessionalTeam, { slug: "dr-team" }))
+      .toMatchObject({ canManage: true, canLeave: false });
+  });
 });

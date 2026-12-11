@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMutation } from "convex/react";
-import { MapPin } from "lucide-react";
+import { LoaderCircle, MapPin, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,7 @@ import {
 } from "@/components/workspace/location-address-form";
 import type { ProfessionalWorkspace } from "@/components/workspace/professional-overview";
 import { SettingsDataTable } from "@/components/workspace/settings-data-table";
+import { workspaceTableActionClass } from "@/components/workspace/workspace-data-table";
 import { api } from "@/convex/_generated/api";
 import type { AppLocale } from "@/i18n/locales";
 
@@ -34,6 +35,9 @@ export function ProfessionalLocationsSettings({
   );
   const archive = useMutation(
     api.professionals.selfService.archiveMyProfessionalLocation,
+  );
+  const setPrimary = useMutation(
+    api.professionals.primaryActions.setMyProfessionalLocationPrimary,
   );
   const professionalId = workspace.managed._id;
 
@@ -122,6 +126,40 @@ export function ProfessionalLocationsSettings({
           })
         }
         onRemove={({ locationId }) => archive({ professionalId, locationId })}
+        renderExtraRowActions={(location, { disabled, pendingKey, runAction }) => {
+          if (location.isPrimary) return null;
+          const actionKey = `primary:${location.professionalLocationId}`;
+          const isPending = pendingKey === actionKey;
+          return (
+            <button
+              className={`${workspaceTableActionClass} px-2 disabled:opacity-50`}
+              disabled={disabled}
+              onClick={() =>
+                void runAction(
+                  () =>
+                    setPrimary({
+                      professionalId,
+                      professionalLocationId: location.professionalLocationId,
+                    }),
+                  actionKey,
+                  t("settings.primaryUpdated"),
+                )
+              }
+              type="button"
+            >
+              {isPending ? (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="shrink-0 animate-spin motion-reduce:animate-none"
+                  size={15}
+                />
+              ) : (
+                <Star aria-hidden="true" className="hidden sm:block" size={15} />
+              )}
+              {isPending ? t("settings.settingPrimary") : t("settings.setPrimary")}
+            </button>
+          );
+        }}
         renderEditor={({ row, ...editorProps }) => (
           <LocationAddressForm
             embedded
