@@ -3145,6 +3145,8 @@
       "home_care_service": "Home care service",
       "medical_equipment": "Medical equipment",
       "city": "City page",
+      "manual_phone": "Phone call",
+      "manual_walk_in": "Walk-in",
       "other": "Other"
     },
     "received": "Received",
@@ -3210,7 +3212,92 @@
       "emptyTitle": "No spam",
       "emptyDescription": "Requests you mark as spam appear here."
     },
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "manual": {
+      "addButton": "Add lead",
+      "title": "Add a manual lead",
+      "description": "Record a phone call or walk-in request directly in your CRM.",
+      "contactName": "Contact name",
+      "contactNamePlaceholder": "e.g. Karima Benali",
+      "contactPhone": "Phone",
+      "contactPhonePlaceholder": "e.g. 06 12 34 56 78",
+      "contactEmail": "Email",
+      "contactEmailPlaceholder": "e.g. contact@example.ma",
+      "contactHint": "Provide at least a phone number or an email address.",
+      "source": "Source",
+      "status": "Initial status",
+      "message": "Message or request notes",
+      "messagePlaceholder": "Briefly describe the reason for the call or visit…",
+      "cancel": "Cancel",
+      "submit": "Save lead",
+      "saving": "Saving…",
+      "created": "Lead added.",
+      "errors": {
+        "invalidName": "Enter a valid contact name.",
+        "invalidMessage": "Enter a message.",
+        "invalidEmail": "Enter a valid email address.",
+        "invalidPhone": "Enter a valid phone number (e.g. 06 12 34 56 78).",
+        "contactRequired": "Provide at least a phone number or an email address.",
+        "archived": "This listing is archived and can no longer accept new leads.",
+        "forbidden": "You do not have permission to add a lead for this listing.",
+        "generic": "The lead could not be saved. Please try again."
+      }
+    },
+    "quickReplies": {
+      "title": "Quick replies",
+      "description": "Pick a template, edit it if needed, then copy or send via WhatsApp or email.",
+      "templatesLabel": "Reply templates",
+      "templates": {
+        "confirm_receipt": "Confirm receipt",
+        "ask_availability": "Ask availability",
+        "invite_callback": "Invite callback"
+      },
+      "subjectLabel": "Subject (email)",
+      "bodyLabel": "Message",
+      "copy": "Copy message",
+      "copied": "Message copied to clipboard.",
+      "copyError": "Could not copy automatically. Select the text manually.",
+      "openWhatsApp": "Open in WhatsApp",
+      "openEmail": "Open in Email"
+    },
+    "bulk": {
+      "selectAll": "Select all on this page",
+      "selectLead": "Select lead from {name}",
+      "toolbarLabel": "Bulk actions for selected leads",
+      "selectedCount": "{count} selected",
+      "statusLabel": "New status for selected leads",
+      "applyStatus": "Apply",
+      "applying": "Applying…",
+      "markSpam": "Mark spam",
+      "markNotSpam": "Not spam",
+      "clearSelection": "Clear selection",
+      "statusUpdated": "{count} lead(s) updated.",
+      "noChanges": "No leads needed to be updated.",
+      "markedSpam": "{count} lead(s) marked as spam.",
+      "markedNotSpam": "{count} lead(s) marked as not spam.",
+      "limitExceeded": "You can update up to {max, number} leads at a time.",
+      "error": "The bulk action could not be completed. Check your selection and try again."
+    },
+    "export": {
+      "button": "Export CSV",
+      "exporting": "Exporting…",
+      "exported": "CSV exported ({count} lead(s)).",
+      "exportedTruncated": "CSV exported ({count} most recent leads — export cap reached).",
+      "empty": "No leads match the current filters to export.",
+      "error": "Could not export leads. Please try again.",
+      "columns": {
+        "contactName": "Contact name",
+        "contactEmail": "Email",
+        "contactPhone": "Phone",
+        "status": "Status",
+        "source": "Source",
+        "message": "Message",
+        "serviceName": "Service",
+        "cityName": "City",
+        "createdAt": "Received at",
+        "updatedAt": "Updated at"
+      }
+    }
   },
   "studio": {
     "fixtureNotice": "Presentation data for the Step 11.3 UI foundation only — not connected to the editorial backend.",

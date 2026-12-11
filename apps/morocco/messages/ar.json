@@ -3145,6 +3145,8 @@
       "home_care_service": "خدمة منزلية",
       "medical_equipment": "المعدات الطبية",
       "city": "صفحة المدينة",
+      "manual_phone": "مكالمة هاتفية",
+      "manual_walk_in": "زيارة مباشرة",
       "other": "أخرى"
     },
     "received": "وردت في",
@@ -3210,7 +3212,92 @@
       "emptyTitle": "لا توجد رسائل مزعجة",
       "emptyDescription": "تظهر هنا الطلبات التي تصنفها كمزعجة."
     },
-    "whatsapp": "واتساب"
+    "whatsapp": "واتساب",
+    "manual": {
+      "addButton": "إضافة طلب",
+      "title": "إضافة طلب يدوي",
+      "description": "سجّل طلباً وارداً عبر الهاتف أو زيارة مباشرة في مساحة المتابعة الخاصة بك.",
+      "contactName": "اسم جهة الاتصال",
+      "contactNamePlaceholder": "مثال: كريمة بنعلي",
+      "contactPhone": "الهاتف",
+      "contactPhonePlaceholder": "مثال: 06 12 34 56 78",
+      "contactEmail": "البريد الإلكتروني",
+      "contactEmailPlaceholder": "مثال: contact@example.ma",
+      "contactHint": "أدخل رقم هاتف أو بريداً إلكترونياً على الأقل.",
+      "source": "المصدر",
+      "status": "الحالة الأولية",
+      "message": "تفاصيل الطلب أو ملخصه",
+      "messagePlaceholder": "صف باختصار سبب المكالمة أو الزيارة…",
+      "cancel": "إلغاء",
+      "submit": "حفظ الطلب",
+      "saving": "جارٍ الحفظ…",
+      "created": "تمت إضافة الطلب.",
+      "errors": {
+        "invalidName": "أدخل اسم جهة اتصال صالحاً.",
+        "invalidMessage": "أدخل تفاصيل الطلب.",
+        "invalidEmail": "أدخل عنوان بريد إلكتروني صالحاً.",
+        "invalidPhone": "أدخل رقم هاتف صالحاً (مثل 06 12 34 56 78).",
+        "contactRequired": "أدخل رقم هاتف أو بريداً إلكترونياً على الأقل.",
+        "archived": "هذه البطاقة مؤرشفة ولا يمكن إضافة طلبات جديدة إليها.",
+        "forbidden": "ليست لديك صلاحية إضافة طلب لهذه البطاقة.",
+        "generic": "تعذر حفظ الطلب. يرجى المحاولة مرة أخرى."
+      }
+    },
+    "quickReplies": {
+      "title": "ردود سريعة",
+      "description": "اختر قالباً وعدّل النص عند الحاجة، ثم انسخه أو أرسله عبر واتساب أو البريد الإلكتروني.",
+      "templatesLabel": "قوالب الرد",
+      "templates": {
+        "confirm_receipt": "تأكيد الاستلام",
+        "ask_availability": "طلب أوقات التفرغ",
+        "invite_callback": "اقتراح معاودة الاتصال"
+      },
+      "subjectLabel": "الموضوع (البريد الإلكتروني)",
+      "bodyLabel": "نص الرسالة",
+      "copy": "نسخ الرسالة",
+      "copied": "تم نسخ الرسالة.",
+      "copyError": "تعذر النسخ تلقائياً. يرجى نسخ النص يدوياً.",
+      "openWhatsApp": "فتح في واتساب",
+      "openEmail": "فتح في البريد"
+    },
+    "bulk": {
+      "selectAll": "تحديد الكل في هذه الصفحة",
+      "selectLead": "تحديد طلب {name}",
+      "toolbarLabel": "إجراءات جماعية للطلبات المحددة",
+      "selectedCount": "{count} محدد",
+      "statusLabel": "الحالة الجديدة للطلبات المحددة",
+      "applyStatus": "تطبيق",
+      "applying": "جارٍ التطبيق…",
+      "markSpam": "تصنيف كمزعجة",
+      "markNotSpam": "ليست مزعجة",
+      "clearSelection": "إلغاء التحديد",
+      "statusUpdated": "تم تحديث {count} طلب(ات).",
+      "noChanges": "لم تكن هناك حاجة لتعديل أي طلب.",
+      "markedSpam": "تم تصنيف {count} طلب(ات) كمزعجة.",
+      "markedNotSpam": "تم تصنيف {count} طلب(ات) كغير مزعجة.",
+      "limitExceeded": "يمكنك تعديل ما يصل إلى {max, number} طلباً في المرة الواحدة.",
+      "error": "تعذر تنفيذ الإجراء الجماعي. تحقّق من التحديد وحاول مرة أخرى."
+    },
+    "export": {
+      "button": "تصدير CSV",
+      "exporting": "جارٍ التصدير…",
+      "exported": "تم تنزيل ملف CSV ({count} طلب).",
+      "exportedTruncated": "تم تنزيل ملف CSV (أحدث {count} طلباً — تم بلوغ الحد الأقصى للتصدير).",
+      "empty": "لا توجد طلبات مطابقة للفلاتر الحالية للتصدير.",
+      "error": "تعذر تصدير الطلبات. يرجى المحاولة مرة أخرى.",
+      "columns": {
+        "contactName": "اسم جهة الاتصال",
+        "contactEmail": "البريد الإلكتروني",
+        "contactPhone": "الهاتف",
+        "status": "الحالة",
+        "source": "المصدر",
+        "message": "الرسالة",
+        "serviceName": "الخدمة",
+        "cityName": "المدينة",
+        "createdAt": "تاريخ الاستلام",
+        "updatedAt": "تاريخ التحديث"
+      }
+    }
   },
   "studio": {
     "fixtureNotice": "بيانات عرض لأساس واجهة المرحلة 11.3 فقط — غير متصلة بخلفية المحتوى التحريري.",
