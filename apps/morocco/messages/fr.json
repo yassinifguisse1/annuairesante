@@ -2141,7 +2141,10 @@
       "withdrawTitle": "Retirer cette demande ?",
       "withdrawHelp": "Cette action met fin à la demande. Vous pouvez en déposer une nouvelle si vous souhaitez toujours faire vérifier votre fiche.",
       "cancel": "Annuler",
-      "withdrawing": "Retrait en cours…"
+      "withdrawing": "Retrait en cours…",
+      "archivedTitle": "Fiche archivée (lecture seule)",
+      "archivedNotice": "Cette fiche est archivée. Les demandes de vérification ne peuvent plus être envoyées ni modifiées ; l’historique reste consultable.",
+      "ownerOnlyTitle": "Lecture seule — réservé au propriétaire"
     },
     "ownerGuide": "Ajoutez vos pièces justificatives et suivez l’examen de votre fiche ici. Vos documents restent privés.",
     "activeRequest": "Demande en cours",
@@ -2793,7 +2796,8 @@
     },
     "professionalTeam": {
       "description": "Consultez les personnes qui gèrent cette fiche. Les propriétaires peuvent inviter un gestionnaire, par exemple un secrétaire, et retirer des membres.",
-      "accessDeniedDescription": "Seuls les propriétaires et gestionnaires actifs de cette fiche peuvent consulter son équipe."
+      "accessDeniedDescription": "Seuls les propriétaires et gestionnaires actifs de cette fiche peuvent consulter son équipe.",
+      "soleOwnerCannotLeave": "Vous êtes le seul propriétaire actif de cette fiche et ne pouvez pas la quitter."
     },
     "listingControl": {
       "title": "Gérer la fiche",
@@ -4268,7 +4272,8 @@
     "claimNeedsInformation": "Informations demandées pour votre revendication de {name}",
     "claimInReview": "Revendication de {name} en cours d’examen",
     "verificationNeedsInformation": "Informations demandées pour la vérification de {name}",
-    "verificationInReview": "Vérification de {name} en cours d’examen"
+    "verificationInReview": "Vérification de {name} en cours d’examen",
+    "affiliationRequest": "Demande d’affiliation de {counterpart} pour {name}"
   },
   "practicalDetails": {
     "openingHours": "Horaires d’ouverture",

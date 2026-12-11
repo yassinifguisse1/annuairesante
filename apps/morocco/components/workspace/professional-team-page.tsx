@@ -57,10 +57,14 @@ function ProfessionalTeamPageContent({ slug }: { slug: string }) {
         <CardDescription>{pt("description")}</CardDescription>
         {!team.canManage && <span className="rounded-full bg-[#edf5f1] px-3 py-1 text-xs font-semibold text-[#35645b]">{t("readOnly")}</span>}
         <div className="ms-auto">
-          <LeaveTeamButton listingName={team.displayName} onConfirm={async () => {
-            await leave({ professionalId: team.professionalId });
-            router.replace(pathnames.workspaceHome);
-          }} />
+          {team.canLeave ? (
+            <LeaveTeamButton listingName={team.displayName} onConfirm={async () => {
+              await leave({ professionalId: team.professionalId });
+              router.replace(pathnames.workspaceHome);
+            }} />
+          ) : (
+            <p className="text-xs text-[#50676b]">{pt("soleOwnerCannotLeave")}</p>
+          )}
         </div>
       </div>
       {team.canManage && <ProfessionalInvitations key={team.professionalId} professionalId={team.professionalId} />}

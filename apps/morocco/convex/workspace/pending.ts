@@ -25,11 +25,18 @@ const pendingItemValidator = v.object({
   status: openStatusValidator,
 });
 const changesItemValidator = v.object({ kind: kindValidator, name: v.string(), slug: v.string() });
+const pendingAffiliationValidator = v.object({
+  kind: kindValidator,
+  name: v.string(),
+  slug: v.string(),
+  counterpartName: v.string(),
+});
 
 export const pendingItemsValidator = v.object({
   claims: v.array(pendingItemValidator),
   verifications: v.array(pendingItemValidator),
   changesRequested: v.array(changesItemValidator),
+  affiliations: v.array(pendingAffiliationValidator),
 });
 export type PendingItems = Infer<typeof pendingItemsValidator>;
 
@@ -47,7 +54,7 @@ export const getMyPendingItems = query({
   returns: pendingItemsValidator,
   handler: async (ctx) => {
     const user = await requireActiveCountryUser(ctx);
-    const empty = { claims: [], verifications: [], changesRequested: [] };
+    const empty = { claims: [], verifications: [], changesRequested: [], affiliations: [] };
     if (await hasAdministrativeAccess(ctx, user._id)) return empty;
 
     const claims: PendingItems["claims"] = [];
@@ -82,6 +89,7 @@ export const getMyPendingItems = query({
     }
 
     const changesRequested: PendingItems["changesRequested"] = [];
+    const affiliations: PendingItems["affiliations"] = [];
     const [professionalMemberships, companyMemberships] = await Promise.all([
       ctx.db.query("professionalMembers").withIndex("by_user_and_status", (q) =>
         q.eq("countryUserId", user._id).eq("status", "active")).take(MEMBERSHIP_SCAN),
@@ -89,24 +97,70 @@ export const getMyPendingItems = query({
         q.eq("countryUserId", user._id).eq("status", "active")).take(MEMBERSHIP_SCAN),
     ]);
     for (const membership of professionalMemberships) {
-      if (changesRequested.length >= PER_LIST) break;
+      if (changesRequested.length >= PER_LIST && affiliations.length >= PER_LIST) break;
       const professional = await ctx.db.get("professionals", membership.professionalId);
-      if (professional?.profileStatus !== "draft") continue;
-      const latest = await ctx.db.query("professionalStatusEvents")
-        .withIndex("by_professional", (q) => q.eq("professionalId", professional._id)).order("desc").first();
-      if (latest?.action === "changes_requested") {
-        changesRequested.push({ kind: "professional", name: professional.displayName, slug: professional.slug });
+      if (professional === null) continue;
+      if (changesRequested.length < PER_LIST && professional.profileStatus === "draft") {
+        const latest = await ctx.db.query("professionalStatusEvents")
+          .withIndex("by_professional", (q) => q.eq("professionalId", professional._id)).order("desc").first();
+        if (latest?.action === "changes_requested") {
+          changesRequested.push({ kind: "professional", name: professional.displayName, slug: professional.slug });
+        }
+      }
+      if (
+        affiliations.length < PER_LIST &&
+        professional.profileStatus !== "archived" &&
+        (membership.role === "owner" || membership.role === "manager")
+      ) {
+        const incoming = await ctx.db
+          .query("professionalCompanyAffiliations")
+          .withIndex("by_professional_and_status", (q) =>
+            q.eq("professionalId", professional._id).eq("status", "pending_professional"),
+          )
+          .take(PER_LIST);
+        for (const row of incoming) {
+          if (affiliations.length >= PER_LIST) break;
+          const company = await ctx.db.get("companies", row.companyId);
+          if (company === null || company.profileStatus === "archived") continue;
+          affiliations.push({
+            kind: "professional",
+            name: professional.displayName,
+            slug: professional.slug,
+            counterpartName: company.displayName,
+          });
+        }
       }
     }
     for (const membership of companyMemberships) {
-      if (changesRequested.length >= PER_LIST) break;
+      if (changesRequested.length >= PER_LIST && affiliations.length >= PER_LIST) break;
       if (membership.role !== "owner" && membership.role !== "manager") continue;
       const company = await ctx.db.get("companies", membership.companyId);
-      if (company?.profileStatus !== "draft") continue;
-      const latest = await ctx.db.query("companyStatusEvents")
-        .withIndex("by_company", (q) => q.eq("companyId", company._id)).order("desc").first();
-      if (latest?.action === "changes_requested") {
-        changesRequested.push({ kind: "company", name: company.displayName, slug: company.slug });
+      if (company === null) continue;
+      if (changesRequested.length < PER_LIST && company.profileStatus === "draft") {
+        const latest = await ctx.db.query("companyStatusEvents")
+          .withIndex("by_company", (q) => q.eq("companyId", company._id)).order("desc").first();
+        if (latest?.action === "changes_requested") {
+          changesRequested.push({ kind: "company", name: company.displayName, slug: company.slug });
+        }
+      }
+      if (affiliations.length < PER_LIST && company.profileStatus !== "archived") {
+        const incoming = await ctx.db
+          .query("professionalCompanyAffiliations")
+          .withIndex("by_company_and_status", (q) =>
+            q.eq("companyId", company._id).eq("status", "pending_company"),
+          )
+          .take(PER_LIST);
+        for (const row of incoming) {
+          if (affiliations.length >= PER_LIST) break;
+          const professional = await ctx.db.get("professionals", row.professionalId);
+          if (professional === null || professional.profileStatus === "archived") continue;
+          affiliations.push({
+            kind: "company",
+            name: company.displayName,
+            slug: company.slug,
+            counterpartName: professional.displayName,
+          });
+        }
       }
     }
 
@@ -114,6 +168,7 @@ export const getMyPendingItems = query({
       claims: claims.slice(0, PER_LIST),
       verifications: verifications.slice(0, PER_LIST),
       changesRequested,
+      affiliations,
     };
   },
 });
