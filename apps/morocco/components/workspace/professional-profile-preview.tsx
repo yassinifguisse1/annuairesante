@@ -271,8 +271,17 @@ export function ProfessionalProfilePreviewContent({
     locale,
   );
   const locationById = new Map(
-    workspace.locations.map((loc) => [loc._id, loc]),
+    workspace.locations.map((loc) => [loc.professionalLocationId, loc]),
   );
+  const placeHoursById = new Map<string, PublicOpeningHours | null>();
+  for (const place of managedHours?.places ?? []) {
+    if (place.place.kind === "professionalLocation") {
+      placeHoursById.set(
+        place.place.id,
+        resolvePreviewOpeningHours(place.hours, locale) ?? listingDefaultHours,
+      );
+    }
+  }
   const hoursPlaces: OpeningHoursPlace[] = managedHours
     ? openingHoursPlaces(
         managedHours.places.map((place) => {
@@ -340,6 +349,8 @@ export function ProfessionalProfilePreviewContent({
           },
         }
       : {}),
+    openingHours:
+      placeHoursById.get(loc.professionalLocationId) ?? listingDefaultHours,
   }));
   const primaryLocation =
     locations.find((loc) => loc.isPrimary) ?? locations[0];

@@ -22,7 +22,11 @@ import {
 import { RecommendedChecklist } from "@/components/workspace/listing-presentation";
 import { api } from "@/convex/_generated/api";
 import { providerEditorHref, providerWorkspaceSectionHref } from "@/domain/account-navigation";
-import { completenessPercent, professionalCompleteness } from "@/domain/provider-completeness";
+import {
+  completenessPercent,
+  hasLocalizedIntro,
+  professionalCompleteness,
+} from "@/domain/provider-completeness";
 import { formatNumber } from "@/i18n/format";
 import type { AppLocale } from "@/i18n/locales";
 import { pathnames } from "@/routing/pathnames";
@@ -187,13 +191,13 @@ function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
   const { managed, professions, specialties, services, languages, locations, serviceAreas, contactMethods } = workspace;
   const activeContacts = contactMethods.filter(({ status }) => status === "active");
   const publicContacts = activeContacts.filter(({ isPublic }) => isPublic).length;
-  const hasIntro = Boolean(managed.headlineFr || managed.bioFr);
+  const hasIntro = hasLocalizedIntro(managed);
   const checklist = professionalCompleteness({
     hasProfile: hasIntro,
     hasProfession: professions.length > 0,
     hasSpecialty: specialties.length > 0,
     hasService: services.length > 0,
-    // Only a public contact appears on the published profile (new contacts default to private).
+    // Only a public contact appears on the published profile.
     hasContact: publicContacts > 0,
     hasPlace: locations.length > 0 || serviceAreas.length > 0,
   });

@@ -298,6 +298,33 @@ describe("Professional Overview Hierarchy & Draft-First Layout", () => {
     expect(html).not.toContain("<details class=\"group border-t border-[#e6edeb]\" open");
     expect(html).not.toContain(">Unpublish<");
   });
+
+  it("counts Arabic or English intro text toward profile readiness", () => {
+    state.useQuery.mockImplementation((_query, args) =>
+      args && typeof args === "object" && "provider" in args && "monthStart" in args
+        ? {
+            newLeads: { count: 0, capped: false },
+            months: [{ count: 0, capped: false, monthStart: Date.UTC(2026, 8, 1) }],
+          }
+        : null,
+    );
+    const arabicIntroWorkspace = makeProfessionalWorkspace({
+      managed: {
+        profileStatus: "published",
+        publishedAt: Date.UTC(2026, 7, 1),
+        headlineAr: "طبيب قلب في الدار البيضاء",
+      },
+      professions: [{ isPrimary: true, nameFr: "Médecin", nameAr: "طبيب", nameEn: "Doctor" }] as unknown as ProfessionalWorkspace["professions"],
+      specialties: [{ isPrimary: true, nameFr: "Cardiologie", nameAr: "أمراض القلب", nameEn: "Cardiology" }] as unknown as ProfessionalWorkspace["specialties"],
+      services: [{ nameFr: "Consultation", nameAr: "استشارة", nameEn: "Consultation" }] as unknown as ProfessionalWorkspace["services"],
+      locations: [{ city: { nameFr: "Casablanca", nameAr: "الدار البيضاء", nameEn: "Casablanca" } }] as unknown as ProfessionalWorkspace["locations"],
+      contactMethods: [{ status: "active", isPublic: true }] as unknown as ProfessionalWorkspace["contactMethods"],
+    });
+
+    const html = renderWithIntl(<ProfessionalOverview locale="en" workspace={arabicIntroWorkspace} />);
+    expect(html).toContain("100%");
+    expect(html).not.toContain('<details class="group border-t border-[#e6edeb]" open');
+  });
 });
 
 describe("AccountSidebar Professional Navigation", () => {
