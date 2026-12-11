@@ -2501,7 +2501,8 @@
       "verification": "Verification",
       "leads": "Leads",
       "practical": "Practical info",
-      "companyPractical": "Practical info"
+      "companyPractical": "Practical info",
+      "listingDetails": "Listing details"
     },
     "status": {
       "draft": "Draft",
@@ -2574,7 +2575,8 @@
     "listingOverview": {
       "leadActivity": "Lead activity",
       "leadActivityPeriod": "Requests by month over the last 6 months",
-      "leadsReceived": "Leads received",
+      "leadsReceived": "{count, plural, one {Lead received} other {Leads received}}",
+      "leadsReceivedLabel": "Leads received",
       "loadingLeadActivity": "Loading lead activity…",
       "emptyLeadActivity": "No leads received in this period.",
       "newLeadMetric": "New leads",
@@ -2587,8 +2589,12 @@
       "publishedOn": "Published on",
       "updatedOn": "Last profile update",
       "viewVerification": "View verification",
+      "verificationManagerNote": "Read-only for managers. Only the listing owner can submit verification documents.",
       "openLeads": "Open lead inbox",
       "reviewNewLeads": "Review new leads",
+      "noNewLeads": "No new leads right now",
+      "leadsPendingPublicationTitle": "Patient leads",
+      "leadsPendingPublication": "Leads will start arriving here once your profile is published in the directory.",
       "loadingLeads": "Checking for new leads…",
       "leadCount": "{count, number}",
       "leadCountCapped": "{count, number}+",
@@ -2601,6 +2607,7 @@
     },
     "professionalOverview": {
       "practiceDetails": "Practice details",
+      "practicalSummary": "Profile photo, opening hours, consultation fee, INPE / Order number",
       "introAdded": "French headline or biography added",
       "addIntro": "Add a headline or biography in French",
       "addProfession": "Choose your profession",

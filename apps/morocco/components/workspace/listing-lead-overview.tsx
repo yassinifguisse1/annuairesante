@@ -31,7 +31,13 @@ export function NewLeadMetric({ data, href }: { data: LeadOverview | undefined; 
 
   return (
     <ListingMetricCard
-      detail={t(newLeads ? "reviewNewLeads" : "loadingLeads")}
+      detail={t(
+        !newLeads
+          ? "loadingLeads"
+          : newLeads.count === 0
+            ? "noNewLeads"
+            : "reviewNewLeads",
+      )}
       href={{ pathname: href, query: { status: "new" } }}
       icon={Inbox}
       label={t("newLeadMetric")}
@@ -63,7 +69,7 @@ export function ListingLeadActivity({ canView, data, href, locale }: {
         {total !== undefined && (
           <div className="text-end">
             <p className="text-2xl leading-none font-semibold tabular-nums"><bdi>{t(capped ? "leadCountCapped" : "leadCount", { count: total })}</bdi></p>
-            <p className="mt-1 text-xs text-[#50676b]">{t("leadsReceived")}</p>
+            <p className="mt-1 text-xs text-[#50676b]">{t("leadsReceived", { count: total })}</p>
           </div>
         )}
       </CardHeader>
@@ -94,7 +100,7 @@ export function ListingLeadActivity({ canView, data, href, locale }: {
 function LeadActivityChart({ locale, months }: { locale: AppLocale; months: LeadOverview["months"] }) {
   const t = useTranslations("provider.listingOverview");
   const rtl = locale === "ar";
-  const config = { count: { label: t("leadsReceived"), color: "#087f78" } };
+  const config = { count: { label: t("leadsReceivedLabel"), color: "#087f78" } };
   const monthLabel = (value: number, month: "short" | "long") =>
     formatDate(value, locale, { month, timeZone: "UTC", ...(month === "long" && { year: "numeric" }) });
 

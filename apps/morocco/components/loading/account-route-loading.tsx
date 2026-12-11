@@ -5,14 +5,14 @@ import { Suspense } from "react";
 
 import {
   AccountSettingsSkeleton, ClaimsSkeleton, CompanyMembersSkeleton, OnboardingSkeleton,
-  ProviderOverviewSkeleton, ProviderVerificationSkeleton,
+  ProviderEditorLoading, ProviderOverviewSkeleton, ProviderVerificationSkeleton,
 } from "@/components/loading/account-skeletons";
 import { LeadDetailSkeleton, LeadInboxSkeleton } from "@/components/loading/lead-skeletons";
 import { Skeleton } from "@/components/loading/skeleton";
 import {
   workspaceFixedSidebarClassName, workspaceSidebarLayoutClassName,
 } from "@/components/workspace/workspace-styles";
-import { getAccountEditorActivity, getProviderWorkspaceRoute } from "@/domain/account-navigation";
+import { getAccountEditorActivity, getProviderWorkspaceRoute, resolveProviderEditorSection } from "@/domain/account-navigation";
 import { resolveLeadRouteSelection } from "@/domain/lead-display";
 import { usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -42,9 +42,12 @@ function accountSkeleton(pathname: string, search?: Pick<URLSearchParams, "get">
     return <LeadInboxSkeleton company={company} pipeline={selection.view === "pipeline"} singleStage={selection.statusFilter !== "all"} />;
   }
   if (company && relative === "/members") return <CompanyMembersSkeleton />;
-  return search?.get("section") === "verification"
-    ? <ProviderVerificationSkeleton />
-    : <ProviderOverviewSkeleton company={company} />;
+  const section = search?.get("section") ?? null;
+  if (section === "verification") return <ProviderVerificationSkeleton />;
+  if (!company && resolveProviderEditorSection("professional", section)) {
+    return <ProviderEditorLoading provider="professional" section={section} />;
+  }
+  return <ProviderOverviewSkeleton company={company} />;
 }
 
 function AccountSkeletonWithSearch({ pathname }: { pathname: string }) {

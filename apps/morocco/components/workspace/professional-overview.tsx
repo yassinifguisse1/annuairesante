@@ -2,9 +2,10 @@
 
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { BriefcaseMedical, MapPin, Route } from "lucide-react";
+import { BriefcaseMedical, Inbox, MapPin, Route } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { catalogLabel } from "@/components/workspace/catalog-label";
 import { ListingOwnerControls, ListingStatusNotice } from "@/components/workspace/listing-control";
 import { ProviderFollowUpReminders } from "@/components/workspace/leads/provider-follow-up-reminders";
@@ -15,11 +16,12 @@ import {
   ListingPublicationCard,
   ListingVerificationCard,
   OverviewRow,
+  overviewIconClass,
   useOverviewNameSummary,
 } from "@/components/workspace/provider-overview-cards";
 import { api } from "@/convex/_generated/api";
 import { providerEditorHref, providerWorkspaceSectionHref } from "@/domain/account-navigation";
-import { professionalCompleteness } from "@/domain/provider-completeness";
+import { completenessPercent, professionalCompleteness } from "@/domain/provider-completeness";
 import { formatNumber } from "@/i18n/format";
 import type { AppLocale } from "@/i18n/locales";
 import { pathnames } from "@/routing/pathnames";
@@ -31,6 +33,10 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
   const summarizeNames = useOverviewNameSummary(locale);
   const { managed, membershipRole, services, locations, serviceAreas } = workspace;
   const canViewLeads = membershipRole !== null;
+  const isPrePublish =
+    managed.profileStatus === "draft" || managed.profileStatus === "pending_review";
+  const everPublished = managed.publishedAt !== undefined;
+  const canEditListing = managed.profileStatus !== "archived";
   const leadsHref = pathnames.workspaceProfessionalLeads(managed.slug);
   const submit = useMutation(api.professionals.selfService.submitMyProfessionalForReview);
   const withdraw = useMutation(api.professionals.selfService.withdrawMyProfessionalFromReview);
@@ -41,7 +47,8 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
     api.professionals.listingControl.getMyProfessionalStatusNotice,
     membershipRole === null ? "skip" : { professionalId: managed._id },
   );
-  const leads = useListingLeadOverview(canViewLeads ? { kind: "professional", id: managed._id } : null);
+  const shouldLoadLeads = canViewLeads && (!isPrePublish || everPublished);
+  const leads = useListingLeadOverview(shouldLoadLeads ? { kind: "professional", id: managed._id } : null);
   const locationNames = [...new Set(locations.map(({ city }) => catalogLabel(city, locale)))];
   const areaNames = [...new Set(serviceAreas.map(({ neighborhood, city, provincePrefecture, region }) =>
     catalogLabel(neighborhood ?? city ?? provincePrefecture ?? region, locale),
@@ -52,6 +59,37 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
     { section: "coverage", icon: Route, count: serviceAreas.length, detail: summarizeNames(areaNames) ?? t("emptyServiceAreas"), accent: "bg-[#eeeaf7] text-[#554274]" },
   ] as const;
 
+  const verificationCard = (
+    <ListingVerificationCard
+      href={providerWorkspaceSectionHref(pathnames.workspaceProfessional(managed.slug), "verification")}
+      roleNote={membershipRole === "manager" ? t("listingOverview.verificationManagerNote") : undefined}
+      status={managed.verificationStatus}
+    />
+  );
+
+  const ownerControlsCard = membershipRole === "owner" ? (
+    <ListingOwnerControls
+      everPublished={everPublished}
+      name={managed.displayName}
+      onArchive={() => archive({ professionalId: managed._id })}
+      onDelete={() => deleteDraft({ professionalId: managed._id })}
+      onUnpublish={() => unpublish({ professionalId: managed._id })}
+      status={managed.profileStatus}
+    />
+  ) : null;
+
+  const metricCards = metrics.map(({ section, icon, count, detail, ...style }) => (
+    <ListingMetricCard
+      {...style}
+      detail={detail}
+      href={providerEditorHref("professional", managed.slug, section)}
+      icon={icon}
+      key={section}
+      label={t(`nav.${section}`)}
+      value={formatNumber(count, locale)}
+    />
+  ));
+
   return (
     <div className="@container grid min-w-0 gap-4 sm:gap-5">
       <ListingPublicationCard
@@ -60,45 +98,80 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
         membershipRole={membershipRole}
         onReviewChange={(action) => (action === "submit" ? submit : withdraw)({ professionalId: managed._id })}
         publicHref={pathnames.professional(managed.slug)}
+        secondaryAction={
+          canEditListing
+            ? {
+                href: providerEditorHref("professional", managed.slug, "profile"),
+                label: t("editActivityProfile"),
+                variant: managed.profileStatus === "draft" ? "primary" : "secondary",
+              }
+            : undefined
+        }
       />
       <ListingStatusNotice locale={locale} notice={membershipRole === null ? undefined : statusNotice} />
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3 sm:gap-4">
-        {canViewLeads && <NewLeadMetric data={leads} href={leadsHref} />}
-        {metrics.map(({ section, icon, count, detail, ...style }) => (
-          <ListingMetricCard
-            {...style}
-            detail={detail}
-            href={providerEditorHref("professional", managed.slug, section)}
-            icon={icon}
-            key={section}
-            label={t(`nav.${section}`)}
-            value={formatNumber(count, locale)}
-          />
-        ))}
-      </div>
+      {isPrePublish ? (
+        <>
+          <div className="grid min-w-0 items-start gap-4 sm:gap-5 @3xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+            <div className="grid min-w-0 gap-4 sm:gap-5">
+              <ProfileReadinessCard areaNames={areaNames} locale={locale} locationNames={locationNames} workspace={workspace} />
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3 sm:gap-4">
+                {metricCards}
+              </div>
+            </div>
 
-      <div className="grid min-w-0 items-start gap-4 sm:gap-5 @3xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
-        <div className="grid min-w-0 gap-4 sm:gap-5">
-          {canViewLeads && <ProviderFollowUpReminders provider={{ kind: "professional", id: managed._id }} slug={managed.slug} />}
-          <ListingLeadActivity canView={canViewLeads} data={leads} href={leadsHref} locale={locale} />
-        </div>
+            <div className="grid min-w-0 gap-4 sm:gap-5">
+              {verificationCard}
+              {ownerControlsCard}
+              {canViewLeads && !everPublished ? (
+                <Card className="border-dashed border-[#c9dcd5] bg-[#fafcfb]">
+                  <CardHeader className="flex items-center gap-3">
+                    <span className={overviewIconClass}><Inbox aria-hidden="true" size={18} /></span>
+                    <CardTitle>{t("listingOverview.leadsPendingPublicationTitle")}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-2">
+                    <p className="text-sm leading-relaxed text-[#50676b]">
+                      {t("listingOverview.leadsPendingPublication")}
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : null}
+            </div>
+          </div>
 
-        <div className="grid min-w-0 gap-4 sm:gap-5">
-          <ProfileReadinessCard areaNames={areaNames} locale={locale} locationNames={locationNames} workspace={workspace} />
-          <ListingVerificationCard href={providerWorkspaceSectionHref(pathnames.workspaceProfessional(managed.slug), "verification")} status={managed.verificationStatus} />
-          {membershipRole === "owner" && (
-            <ListingOwnerControls
-              everPublished={managed.publishedAt !== undefined}
-              name={managed.displayName}
-              onArchive={() => archive({ professionalId: managed._id })}
-              onDelete={() => deleteDraft({ professionalId: managed._id })}
-              onUnpublish={() => unpublish({ professionalId: managed._id })}
-              status={managed.profileStatus}
-            />
-          )}
-        </div>
-      </div>
+          {everPublished ? (
+            <div className="grid min-w-0 gap-4 border-t border-[#dce9e3] pt-4 sm:gap-5">
+              {canViewLeads && (
+                <div className="grid max-w-sm">
+                  <NewLeadMetric data={leads} href={leadsHref} />
+                </div>
+              )}
+              {canViewLeads && <ProviderFollowUpReminders provider={{ kind: "professional", id: managed._id }} slug={managed.slug} />}
+              <ListingLeadActivity canView={canViewLeads} data={leads} href={leadsHref} locale={locale} />
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3 sm:gap-4">
+            {canViewLeads && <NewLeadMetric data={leads} href={leadsHref} />}
+            {metricCards}
+          </div>
+
+          <div className="grid min-w-0 items-start gap-4 sm:gap-5 @3xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+            <div className="grid min-w-0 gap-4 sm:gap-5">
+              {canViewLeads && <ProviderFollowUpReminders provider={{ kind: "professional", id: managed._id }} slug={managed.slug} />}
+              <ListingLeadActivity canView={canViewLeads} data={leads} href={leadsHref} locale={locale} />
+            </div>
+
+            <div className="grid min-w-0 gap-4 sm:gap-5">
+              <ProfileReadinessCard areaNames={areaNames} locale={locale} locationNames={locationNames} workspace={workspace} />
+              {verificationCard}
+              {ownerControlsCard}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -123,6 +196,7 @@ function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
     hasContact: publicContacts > 0,
     hasPlace: locations.length > 0 || serviceAreas.length > 0,
   });
+  const percent = completenessPercent(checklist);
   const summarizeNames = useOverviewNameSummary(locale);
 
   const profession = professions.find(({ isPrimary }) => isPrimary) ?? professions[0];
@@ -150,9 +224,16 @@ function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
   }));
 
   return (
-    <ListingChecklistCard items={items} locale={locale}>
+    <ListingChecklistCard defaultOpen={percent < 100} items={items} locale={locale}>
       <h3 className="mt-4 border-t border-[#e6edeb] pt-4 text-sm font-semibold">{t("professionalOverview.practiceDetails")}</h3>
       <ul className="-mx-2 mt-1 grid sm:grid-cols-2 sm:gap-x-4">
+        <li className="sm:col-span-2">
+          <OverviewRow
+            detail={t("professionalOverview.practicalSummary")}
+            href={providerEditorHref("professional", managed.slug, "practical")}
+            label={t("nav.practical")}
+          />
+        </li>
         <li><OverviewRow href={providerEditorHref("professional", managed.slug, "languages")} label={t("nav.languages")} detail={summarizeNames(languages.map((language) => catalogLabel(language, locale))) ?? t("emptyLanguages")} /></li>
         <li><OverviewRow href={providerEditorHref("professional", managed.slug, "locations")} label={t("nav.locations")} detail={summarizeNames(locationNames) ?? t("emptyLocations")} /></li>
         <li><OverviewRow href={providerEditorHref("professional", managed.slug, "coverage")} label={t("nav.coverage")} detail={summarizeNames(areaNames) ?? t("emptyServiceAreas")} /></li>
