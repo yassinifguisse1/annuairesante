@@ -95,6 +95,7 @@ export function ListingOwnerControls({ status, name, everPublished, onUnpublish,
               }}
               title={t("unpublish.title")}
               triggerLabel={t("unpublish.trigger")}
+              triggerVariant="secondary"
             />
           ) : null}
           {canDelete ? (

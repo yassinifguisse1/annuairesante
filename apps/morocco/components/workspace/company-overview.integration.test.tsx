@@ -4,13 +4,18 @@ import type { ComponentProps, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AccountSidebar } from "@/components/workspace/account-sidebar";
 import { CompanyOverview } from "@/components/workspace/company-overview";
+import { ListingLeadActivity, NewLeadMetric } from "@/components/workspace/listing-lead-overview";
+import { ProfessionalDashboard } from "@/components/workspace/professional-dashboard";
+import { ProfessionalOverview, type ProfessionalWorkspace } from "@/components/workspace/professional-overview";
 import type { Id } from "@/convex/_generated/dataModel";
 import { buildAccountNavigation, type AccountNavActivityItem } from "@/domain/account-navigation";
 import messages from "@/messages/en.json";
 
 const state = vi.hoisted(() => ({
   activities: [] as AccountNavActivityItem[],
+  searchParams: new URLSearchParams(),
   useQuery: vi.fn(),
 }));
 
@@ -19,15 +24,46 @@ vi.mock("convex/react", () => ({
   useQuery: state.useQuery,
 }));
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => state.searchParams,
+}));
+
+vi.mock("@/components/auth/auth-transition", () => ({
+  useAuthTransition: () => ({ isSigningOut: false, phase: "idle", signOut: async () => undefined }),
+}));
+
+vi.mock("@/components/auth/use-resolved-convex-auth", () => ({
+  useResolvedConvexAuth: () => ({ isAuthenticated: true, isLoading: false }),
+}));
+
+vi.mock("@/components/auth/use-sign-out-without-return-to", () => ({
+  useSignOutWithoutReturnTo: () => ({ isSigningOut: false, signOut: async () => undefined }),
+}));
+
 vi.mock("@/components/workspace/account-workspace-shell", () => ({
   useAccountWorkspace: () => ({ activities: state.activities }),
 }));
 
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href }: {
+  Link: ({ children, className, href, scroll, ...props }: {
     children: ReactNode;
+    className?: string;
     href: string | { pathname: string; query: Record<string, string> };
-  }) => <a href={typeof href === "string" ? href : `${href.pathname}?${new URLSearchParams(href.query)}`}>{children}</a>,
+    scroll?: boolean;
+    [key: string]: unknown;
+  }) => {
+    void scroll;
+    return (
+      <a
+        {...props}
+        className={className}
+        href={typeof href === "string" ? href : `${href.pathname}?${new URLSearchParams(href.query)}`}
+      >
+        {children}
+      </a>
+    );
+  },
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 const workspace: ComponentProps<typeof CompanyOverview>["workspace"] = {
@@ -49,17 +85,50 @@ const workspace: ComponentProps<typeof CompanyOverview>["workspace"] = {
   contactMethods: [],
 };
 
-function renderOverview() {
+function renderWithIntl(node: ReactNode) {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="Africa/Casablanca">
-      <CompanyOverview locale="en" workspace={workspace} />
+      {node}
     </NextIntlClientProvider>,
   );
+}
+
+function renderOverview() {
+  return renderWithIntl(<CompanyOverview locale="en" workspace={workspace} />);
+}
+
+function makeProfessionalWorkspace(
+  overrides: Partial<Omit<ProfessionalWorkspace, "managed">> & {
+    managed?: Partial<ProfessionalWorkspace["managed"]>;
+  } = {},
+): ProfessionalWorkspace {
+  const { managed: managedOverrides, ...restOverrides } = overrides;
+  return {
+    membershipRole: "owner",
+    managed: {
+      _id: "test-professional" as Id<"professionals">,
+      slug: "dr-test",
+      displayName: "Dr Test",
+      profileStatus: "draft",
+      verificationStatus: "unverified",
+      updatedAt: Date.UTC(2026, 8, 1),
+      ...managedOverrides,
+    },
+    professions: [],
+    specialties: [],
+    services: [],
+    languages: [],
+    locations: [],
+    serviceAreas: [],
+    contactMethods: [],
+    ...restOverrides,
+  } as ProfessionalWorkspace;
 }
 
 describe("Company Overview Leads", () => {
   beforeEach(() => {
     state.activities = [];
+    state.searchParams = new URLSearchParams();
     state.useQuery.mockReset();
   });
 
@@ -78,6 +147,8 @@ describe("Company Overview Leads", () => {
     expect(html).toContain('href="/espace/entreprise/test-company/leads?status=new"');
     expect(html).toContain('data-slot="chart"');
     expect(html).toContain("September 2026");
+    expect(html).toContain("Lead received");
+    expect(html).not.toContain(">Leads received</p>");
     expect(html).toContain("Follow-up reminders");
     expect(html).toContain("View profile checklist");
     expect(html).not.toContain("<details open");
@@ -102,5 +173,223 @@ describe("Company Overview Leads", () => {
     expect(html).not.toContain("Follow-up reminders");
     // The last call is the recommended photo/hours checklist status.
     expect(state.useQuery.mock.calls.map((call) => call[1])).toEqual(["skip", "skip", { target: { kind: "company", companyId: "test-company" } }]);
+  });
+});
+
+describe("Lead Overview Copy & Pluralization", () => {
+  it("pluralizes leadsReceived accurately and shows a zero-state note on NewLeadMetric", () => {
+    const zeroHtml = renderWithIntl(
+      <>
+        <NewLeadMetric
+          data={{ newLeads: { count: 0, capped: false }, months: [] }}
+          href="/espace/professionnel/dr-test/leads"
+        />
+        <ListingLeadActivity
+          canView
+          data={{
+            newLeads: { count: 0, capped: false },
+            months: [{ count: 1, capped: false, monthStart: Date.UTC(2026, 8, 1) }],
+          }}
+          href="/espace/professionnel/dr-test/leads"
+          locale="en"
+        />
+      </>,
+    );
+    expect(zeroHtml).toContain("No new leads right now");
+    expect(zeroHtml).not.toContain("Review new leads");
+    expect(zeroHtml).toContain(">Lead received</p>");
+
+    const multiHtml = renderWithIntl(
+      <>
+        <NewLeadMetric
+          data={{ newLeads: { count: 3, capped: false }, months: [] }}
+          href="/espace/professionnel/dr-test/leads"
+        />
+        <ListingLeadActivity
+          canView
+          data={{
+            newLeads: { count: 3, capped: false },
+            months: [{ count: 3, capped: false, monthStart: Date.UTC(2026, 8, 1) }],
+          }}
+          href="/espace/professionnel/dr-test/leads"
+          locale="en"
+        />
+      </>,
+    );
+    expect(multiHtml).toContain("Review new leads");
+    expect(multiHtml).toContain(">Leads received</p>");
+  });
+});
+
+describe("Professional Overview Hierarchy & Draft-First Layout", () => {
+  beforeEach(() => {
+    state.activities = [];
+    state.searchParams = new URLSearchParams();
+    state.useQuery.mockReset();
+  });
+
+  it("prioritizes profile readiness, Edit profile, and Practical info on never-published drafts", () => {
+    const draftWorkspace = makeProfessionalWorkspace({
+      managed: { profileStatus: "draft" },
+    });
+
+    const html = renderWithIntl(<ProfessionalOverview locale="en" workspace={draftWorkspace} />);
+    expect(html).toContain('href="/espace/professionnel/dr-test?section=profile"');
+    expect(html).toContain("Edit profile");
+    expect(html).toContain('href="/espace/professionnel/dr-test?section=practical"');
+    expect(html).toContain("Practical info");
+    expect(html).toContain("Profile photo, opening hours, consultation fee, INPE / Order number");
+    expect(html).toContain('<details class="group border-t border-[#e6edeb]" open=""');
+    expect(html).toContain("Leads will start arriving here once your profile is published in the directory.");
+    expect(html).not.toContain('data-slot="chart"');
+  });
+
+  it("shows lead activity, secondary Unpublish, and auto-expanded incomplete checklist when published", () => {
+    state.useQuery.mockImplementation((_query, args) =>
+      args && typeof args === "object" && "provider" in args && "monthStart" in args
+        ? {
+            newLeads: { count: 2, capped: false },
+            months: [{ count: 2, capped: false, monthStart: Date.UTC(2026, 8, 1) }],
+          }
+        : null,
+    );
+    const publishedWorkspace = makeProfessionalWorkspace({
+      membershipRole: "owner",
+      managed: {
+        profileStatus: "published",
+        publishedAt: Date.UTC(2026, 7, 1),
+      },
+    });
+
+    const html = renderWithIntl(<ProfessionalOverview locale="en" workspace={publishedWorkspace} />);
+    expect(html).toContain('href="/espace/professionnel/dr-test?section=profile"');
+    expect(html).toContain("View public profile");
+    expect(html).toContain('data-slot="chart"');
+    expect(html).toContain('<details class="group border-t border-[#e6edeb]" open=""');
+    // Unpublish uses secondary button styling rather than primary solid teal.
+    expect(html).toMatch(/<button[^>]*bg-white[^>]*>Unpublish<\/button>/);
+  });
+
+  it("collapses a 100% checklist and shows the owner-only verification note for managers", () => {
+    state.useQuery.mockImplementation((_query, args) =>
+      args && typeof args === "object" && "provider" in args && "monthStart" in args
+        ? {
+            newLeads: { count: 0, capped: false },
+            months: [{ count: 0, capped: false, monthStart: Date.UTC(2026, 8, 1) }],
+          }
+        : null,
+    );
+    const completeManagerWorkspace = makeProfessionalWorkspace({
+      membershipRole: "manager",
+      managed: {
+        profileStatus: "published",
+        publishedAt: Date.UTC(2026, 7, 1),
+        headlineFr: "Cardiologue à Casablanca",
+      },
+      professions: [{ isPrimary: true, nameFr: "Médecin", nameAr: "طبيب", nameEn: "Doctor" }] as unknown as ProfessionalWorkspace["professions"],
+      specialties: [{ isPrimary: true, nameFr: "Cardiologie", nameAr: "أمراض القلب", nameEn: "Cardiology" }] as unknown as ProfessionalWorkspace["specialties"],
+      services: [{ nameFr: "Consultation", nameAr: "استشارة", nameEn: "Consultation" }] as unknown as ProfessionalWorkspace["services"],
+      locations: [{ city: { nameFr: "Casablanca", nameAr: "الدار البيضاء", nameEn: "Casablanca" } }] as unknown as ProfessionalWorkspace["locations"],
+      contactMethods: [{ status: "active", isPublic: true }] as unknown as ProfessionalWorkspace["contactMethods"],
+    });
+
+    const html = renderWithIntl(<ProfessionalOverview locale="en" workspace={completeManagerWorkspace} />);
+    expect(html).toContain("Read-only for managers. Only the listing owner can submit verification documents.");
+    expect(html).not.toContain("<details class=\"group border-t border-[#e6edeb]\" open");
+    expect(html).not.toContain(">Unpublish<");
+  });
+});
+
+describe("AccountSidebar Professional Navigation", () => {
+  beforeEach(() => {
+    state.searchParams = new URLSearchParams();
+    state.useQuery.mockReset();
+  });
+
+  it("renders inline professional sections, auto-expands Listing details, shows lead badge and switcher statuses", () => {
+    state.searchParams = new URLSearchParams({ section: "locations" });
+    state.useQuery.mockReturnValue({
+      newLeads: { count: 4, capped: false },
+      months: [],
+    });
+    const model = buildAccountNavigation({
+      activities: [
+        {
+          type: "professional",
+          membershipId: "m1",
+          professionalId: "prof-1",
+          slug: "dr-test",
+          displayName: "Dr Test",
+          profileStatus: "draft",
+          role: "owner",
+        },
+        {
+          type: "professional",
+          membershipId: "m2",
+          professionalId: "prof-2",
+          slug: "dr-archived",
+          displayName: "Dr Archived",
+          profileStatus: "archived",
+          role: "manager",
+        },
+      ],
+    });
+
+    const html = renderWithIntl(
+      <AccountSidebar
+        activityRoute={{ type: "professional", slug: "dr-test", href: "/espace/professionnel/dr-test" }}
+        currentPath="/espace/professionnel/dr-test"
+        displayName="Dr Test"
+        model={model}
+        selectedActivity={model.activities[0]}
+      />,
+    );
+
+    expect(html).toContain('href="/espace/professionnel/dr-test?section=profile"');
+    expect(html).toContain('href="/espace/professionnel/dr-test?section=practical"');
+    expect(html).toContain('href="/espace/professionnel/dr-test?section=locations"');
+    expect(html).toContain("Listing details");
+    expect(html).toContain('<details class="group/account-section" open=""');
+    expect(html).toContain('data-testid="sidebar-new-leads-badge"');
+    expect(html).toContain(">4<");
+    expect(html).toContain("Draft");
+    expect(html).toContain("Archived");
+    expect(html).toContain("Owner");
+    expect(html).toContain("Manager");
+    expect(html).toContain("opacity-65");
+  });
+});
+
+describe("ProfessionalDashboard Inline Editing", () => {
+  beforeEach(() => {
+    state.searchParams = new URLSearchParams();
+    state.useQuery.mockReset();
+  });
+
+  it("shows the editor skeleton while loading an editor section", () => {
+    state.searchParams = new URLSearchParams({ section: "locations" });
+    state.useQuery.mockReturnValue(undefined);
+
+    const html = renderWithIntl(<ProfessionalDashboard slug="dr-test" />);
+    expect(html).toContain('data-loading="provider-settings-editor"');
+  });
+
+  it("renders ProfessionalProfileEditor inline inside /espace/professionnel/[slug] with workspace section links", () => {
+    state.searchParams = new URLSearchParams({ section: "profile" });
+    state.useQuery.mockReturnValue(
+      makeProfessionalWorkspace({
+        managed: {
+          slug: "dr-test",
+          displayName: "Dr Test",
+        },
+      }),
+    );
+
+    const html = renderWithIntl(<ProfessionalDashboard slug="dr-test" />);
+    expect(html).toContain(">Dr Test<");
+    expect(html).toContain(">Profile<");
+    expect(html).toContain('href="/espace/professionnel/dr-test?section=practical"');
+    expect(html).toContain('href="/espace/professionnel/dr-test?section=locations"');
+    expect(html).not.toContain("/espace/compte?professional=");
   });
 });

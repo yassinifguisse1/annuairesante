@@ -2517,7 +2517,8 @@
       "verification": "التحقق",
       "leads": "الطلبات",
       "practical": "معلومات عملية",
-      "companyPractical": "معلومات عملية"
+      "companyPractical": "معلومات عملية",
+      "listingDetails": "تفاصيل الملف"
     },
     "status": {
       "draft": "مسودة",
@@ -2590,7 +2591,8 @@
     "listingOverview": {
       "leadActivity": "نشاط الطلبات",
       "leadActivityPeriod": "الطلبات حسب الشهر خلال آخر ٦ أشهر",
-      "leadsReceived": "الطلبات الواردة",
+      "leadsReceived": "{count, plural, zero {طلبات واردة} one {طلب وارد} two {طلبان واردان} few {طلبات واردة} many {طلبًا واردًا} other {طلب وارد}}",
+      "leadsReceivedLabel": "الطلبات الواردة",
       "loadingLeadActivity": "جارٍ تحميل نشاط الطلبات…",
       "emptyLeadActivity": "لم ترد أي طلبات خلال هذه الفترة.",
       "newLeadMetric": "طلبات جديدة",
@@ -2603,8 +2605,12 @@
       "publishedOn": "تاريخ النشر",
       "updatedOn": "آخر تحديث للملف",
       "viewVerification": "عرض التحقق",
+      "verificationManagerNote": "للقراءة فقط للمديرين. مالك الملف وحده يمكنه إرسال وثائق التحقق.",
       "openLeads": "فتح صندوق الطلبات",
       "reviewNewLeads": "مراجعة الطلبات الجديدة",
+      "noNewLeads": "لا توجد طلبات جديدة حاليًا",
+      "leadsPendingPublicationTitle": "طلبات المرضى",
+      "leadsPendingPublication": "ستبدأ الطلبات بالوصول هنا بمجرد نشر ملفك في الدليل.",
       "loadingLeads": "جارٍ التحقق من الطلبات الجديدة…",
       "leadCount": "{count, number}",
       "leadCountCapped": "{count, number}+",
@@ -2623,6 +2629,7 @@
     },
     "professionalOverview": {
       "practiceDetails": "معلومات الممارسة المهنية",
+      "practicalSummary": "صورة الملف، أوقات العمل، تعريفة الاستشارة، رقم INPE أو الهيئة",
       "introAdded": "أُضيف عنوان أو نبذة باللغة الفرنسية",
       "addIntro": "أضف عنوانًا أو نبذة باللغة الفرنسية",
       "addProfession": "اختر مهنتك",

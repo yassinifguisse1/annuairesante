@@ -2517,7 +2517,8 @@
       "verification": "Vérification",
       "leads": "Demandes",
       "practical": "Infos pratiques",
-      "companyPractical": "Infos pratiques"
+      "companyPractical": "Infos pratiques",
+      "listingDetails": "Détails de la fiche"
     },
     "status": {
       "draft": "Brouillon",
@@ -2590,7 +2591,8 @@
     "listingOverview": {
       "leadActivity": "Activité des demandes",
       "leadActivityPeriod": "Demandes par mois au cours des 6 derniers mois",
-      "leadsReceived": "Demandes reçues",
+      "leadsReceived": "{count, plural, one {Demande reçue} other {Demandes reçues}}",
+      "leadsReceivedLabel": "Demandes reçues",
       "loadingLeadActivity": "Chargement de l’activité des demandes…",
       "emptyLeadActivity": "Aucune demande reçue sur cette période.",
       "newLeadMetric": "Nouvelles demandes",
@@ -2603,8 +2605,12 @@
       "publishedOn": "Publié le",
       "updatedOn": "Dernière mise à jour du profil",
       "viewVerification": "Voir la vérification",
+      "verificationManagerNote": "Lecture seule pour les gestionnaires. Seul le propriétaire de la fiche peut envoyer des pièces justificatives.",
       "openLeads": "Ouvrir les demandes",
       "reviewNewLeads": "Voir les nouvelles demandes",
+      "noNewLeads": "Aucune nouvelle demande pour le moment",
+      "leadsPendingPublicationTitle": "Demandes de patients",
+      "leadsPendingPublication": "Les demandes commenceront à arriver ici une fois votre profil publié dans l’annuaire.",
       "loadingLeads": "Recherche de nouvelles demandes…",
       "leadCount": "{count, number}",
       "leadCountCapped": "{count, number}+",
@@ -2623,6 +2629,7 @@
     },
     "professionalOverview": {
       "practiceDetails": "Informations sur l’activité",
+      "practicalSummary": "Photo de profil, horaires, tarif de consultation, INPE / Ordre",
       "introAdded": "Une accroche ou une biographie en français a été ajoutée",
       "addIntro": "Ajoutez une accroche ou une biographie en français",
       "addProfession": "Choisissez votre profession",

@@ -7,6 +7,7 @@ import { AuthAccountControl } from "@/components/auth/auth-account-control";
 import { LanguageSelector } from "@/components/navigation/language-selector";
 import { MobileSiteMenu } from "@/components/navigation/mobile-site-menu";
 import { NavigationLinks } from "@/components/navigation/navigation-links";
+import { PublicNavbarContent } from "@/components/navigation/public-navbar";
 import { AddActivityLink } from "@/components/workspace/add-activity-link";
 import { MAIN_NAV_ITEMS } from "@/config/navigation";
 import { Link } from "@/i18n/navigation";
@@ -36,25 +37,50 @@ export async function Navbar() {
       </Link>
       <div className="relative mx-auto grid min-h-[4.25rem] max-w-[1800px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 sm:px-5 min-[641px]:min-h-[4.65rem] min-[1440px]:gap-5 min-[1440px]:px-6">
         <BrandLogo />
-        <MainNavigation variant="desktop" />
-        <div className="hidden items-center justify-end gap-2 min-[1440px]:flex">
-          <Suspense>
-            <LanguageSelector compact />
-          </Suspense>
-          <AuthAccountControl />
-          <AddActivityLink />
-        </div>
+        <PublicNavbarContent
+          publicContent={
+            <>
+              <MainNavigation variant="desktop" />
+              <div className="hidden items-center justify-end gap-2 min-[1440px]:flex">
+                <Suspense>
+                  <LanguageSelector compact />
+                </Suspense>
+                <AuthAccountControl />
+                <AddActivityLink />
+              </div>
 
-        <MobileSiteMenu label={t("openMenu")}>
-          <MainNavigation variant="mobile" />
-          <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-start gap-2 border-t border-[#142d321c] pt-2.5">
-            <Suspense>
-              <LanguageSelector />
-            </Suspense>
-            <AuthAccountControl layout="stack" />
-            <AddActivityLink className="col-span-full" fullWidth />
-          </div>
-        </MobileSiteMenu>
+              <MobileSiteMenu label={t("openMenu")}>
+                <MainNavigation variant="mobile" />
+                <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-start gap-2 border-t border-[#142d321c] pt-2.5">
+                  <Suspense>
+                    <LanguageSelector />
+                  </Suspense>
+                  <AuthAccountControl layout="stack" />
+                  <AddActivityLink className="col-span-full" fullWidth />
+                </div>
+              </MobileSiteMenu>
+            </>
+          }
+          workspaceContent={
+            <>
+              <div className="col-start-3 hidden items-center justify-end gap-2 sm:flex">
+                <Suspense>
+                  <LanguageSelector compact />
+                </Suspense>
+                <AuthAccountControl />
+              </div>
+
+              <MobileSiteMenu className="sm:hidden" label={t("openMenu")}>
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-start gap-2">
+                  <Suspense>
+                    <LanguageSelector />
+                  </Suspense>
+                  <AuthAccountControl layout="stack" />
+                </div>
+              </MobileSiteMenu>
+            </>
+          }
+        />
       </div>
     </header>
   );
