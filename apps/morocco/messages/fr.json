@@ -3033,6 +3033,8 @@
       "home_care_service": "Service à domicile",
       "medical_equipment": "Matériel médical",
       "city": "Page ville",
+      "manual_phone": "Appel téléphonique",
+      "manual_walk_in": "Visite sur place",
       "other": "Autre"
     },
     "received": "Reçue le",
@@ -3098,7 +3100,92 @@
       "emptyTitle": "Aucun spam",
       "emptyDescription": "Les demandes que vous marquez comme spam apparaissent ici."
     },
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "manual": {
+      "addButton": "Ajouter une demande",
+      "title": "Ajouter une demande manuelle",
+      "description": "Enregistrez une demande reçue par téléphone ou sur place dans votre suivi.",
+      "contactName": "Nom du contact",
+      "contactNamePlaceholder": "ex. Karima Benali",
+      "contactPhone": "Téléphone",
+      "contactPhonePlaceholder": "ex. 06 12 34 56 78",
+      "contactEmail": "E-mail",
+      "contactEmailPlaceholder": "ex. contact@exemple.ma",
+      "contactHint": "Indiquez au moins un numéro de téléphone ou une adresse e-mail.",
+      "source": "Source",
+      "status": "Statut initial",
+      "message": "Message ou résumé de la demande",
+      "messagePlaceholder": "Décrivez brièvement le motif de l’appel ou de la visite…",
+      "cancel": "Annuler",
+      "submit": "Enregistrer la demande",
+      "saving": "Enregistrement…",
+      "created": "Demande ajoutée.",
+      "errors": {
+        "invalidName": "Saisissez un nom de contact valide.",
+        "invalidMessage": "Saisissez un message.",
+        "invalidEmail": "Saisissez une adresse e-mail valide.",
+        "invalidPhone": "Saisissez un numéro de téléphone valide (ex. 06 12 34 56 78).",
+        "contactRequired": "Indiquez au moins un numéro de téléphone ou une adresse e-mail.",
+        "archived": "Cette fiche est archivée : vous ne pouvez plus y ajouter de demandes.",
+        "forbidden": "Vous n’avez pas l’autorisation d’ajouter une demande pour cette fiche.",
+        "generic": "Impossible d’enregistrer la demande. Veuillez réessayer."
+      }
+    },
+    "quickReplies": {
+      "title": "Réponses rapides",
+      "description": "Choisissez un modèle, adaptez le texte si besoin, puis copiez ou envoyez par WhatsApp ou e-mail.",
+      "templatesLabel": "Modèles de réponse",
+      "templates": {
+        "confirm_receipt": "Confirmer la réception",
+        "ask_availability": "Demander les disponibilités",
+        "invite_callback": "Proposer un rappel"
+      },
+      "subjectLabel": "Objet (e-mail)",
+      "bodyLabel": "Message",
+      "copy": "Copier le message",
+      "copied": "Message copié dans le presse-papiers.",
+      "copyError": "Impossible de copier automatiquement. Sélectionnez le texte manuellement.",
+      "openWhatsApp": "Ouvrir dans WhatsApp",
+      "openEmail": "Ouvrir par e-mail"
+    },
+    "bulk": {
+      "selectAll": "Tout sélectionner sur cette page",
+      "selectLead": "Sélectionner la demande de {name}",
+      "toolbarLabel": "Actions groupées sur les demandes sélectionnées",
+      "selectedCount": "{count} sélectionnée(s)",
+      "statusLabel": "Nouveau statut pour la sélection",
+      "applyStatus": "Appliquer",
+      "applying": "Application…",
+      "markSpam": "Marquer comme spam",
+      "markNotSpam": "Pas du spam",
+      "clearSelection": "Effacer la sélection",
+      "statusUpdated": "{count} demande(s) mise(s) à jour.",
+      "noChanges": "Aucune demande n’avait besoin d’être modifiée.",
+      "markedSpam": "{count} demande(s) marquée(s) comme spam.",
+      "markedNotSpam": "{count} demande(s) marquée(s) comme n’étant pas du spam.",
+      "limitExceeded": "Vous pouvez modifier au maximum {max, number} demandes à la fois.",
+      "error": "L’action groupée a échoué. Vérifiez votre sélection et réessayez."
+    },
+    "export": {
+      "button": "Exporter en CSV",
+      "exporting": "Exportation…",
+      "exported": "Export CSV téléchargé ({count} demande(s)).",
+      "exportedTruncated": "Export CSV téléchargé ({count} demandes les plus récentes — limite d’export atteinte).",
+      "empty": "Aucune demande ne correspond aux filtres actuels pour l’export.",
+      "error": "Impossible d’exporter les demandes. Veuillez réessayer.",
+      "columns": {
+        "contactName": "Nom du contact",
+        "contactEmail": "E-mail",
+        "contactPhone": "Téléphone",
+        "status": "Statut",
+        "source": "Source",
+        "message": "Message",
+        "serviceName": "Service",
+        "cityName": "Ville",
+        "createdAt": "Reçue le",
+        "updatedAt": "Mise à jour le"
+      }
+    }
   },
   "studio": {
     "fixtureNotice": "Données de présentation pour la fondation UI de l’étape 11.3 uniquement — non connectées au backend éditorial.",

@@ -17,6 +17,12 @@ export const LEAD_STATUS_KEYS = [
 ] as const;
 export type LeadStatusKey = (typeof LEAD_STATUS_KEYS)[number];
 
+export const MANUAL_LEAD_SOURCE_KEYS = [
+  "manual_phone",
+  "manual_walk_in",
+] as const;
+export type ManualLeadSourceKey = (typeof MANUAL_LEAD_SOURCE_KEYS)[number];
+
 export const LEAD_SOURCE_KEYS = [
   "professional_profile",
   "company_profile",
@@ -25,6 +31,8 @@ export const LEAD_SOURCE_KEYS = [
   "home_care_service",
   "medical_equipment",
   "city",
+  "manual_phone",
+  "manual_walk_in",
   "other",
 ] as const;
 export type LeadSourceKey = (typeof LEAD_SOURCE_KEYS)[number];
@@ -110,4 +118,16 @@ export function leadStatusLabelKey(status: string): string {
 /** `leadsInbox` message key for a source label (neutral fallback to "other"). */
 export function leadSourceLabelKey(source: string): string {
   return `source.${isLeadSourceKey(source) ? source : "other"}`;
+}
+
+/**
+ * Translate the active inbox status filter into `exportProviderLeads` query
+ * filters so exporting from the Spam tab exports only spam-hidden leads.
+ */
+export function resolveLeadExportFilters(
+  statusFilter: LeadStatusFilter,
+): { status?: LeadStatusKey; spamOnly?: true } {
+  if (statusFilter === "spam") return { spamOnly: true };
+  if (statusFilter === "all") return {};
+  return { status: statusFilter };
 }

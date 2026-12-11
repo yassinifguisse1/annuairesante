@@ -1,11 +1,13 @@
 "use client";
 
 import { createColumnHelper, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { ChevronRight, Inbox, Search } from "lucide-react";
+import { useMutation } from "convex/react";
+import { ChevronRight, Inbox, LoaderCircle, Search, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 
 import { LeadInboxRowsSkeleton } from "@/components/loading/lead-skeletons";
+import { Button } from "@/components/ui/button";
 import { Card, CardFooter, CardTitle } from "@/components/ui/card";
 import { SelectField } from "@/components/ui/select";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
@@ -17,27 +19,38 @@ import { useProviderLeadPage } from "@/components/workspace/leads/use-provider-l
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
 import { useWorkspaceTablePages } from "@/components/workspace/use-workspace-table-pages";
 import { WorkspaceDataTable, workspaceTableActionClass } from "@/components/workspace/workspace-data-table";
+import { fieldClassName } from "@/components/workspace/workspace-styles";
 import { countryConfig } from "@/config/country";
-import type { LeadDto, LeadProviderRef } from "@/convex/leads/validators";
-import { type LeadAssignmentScope, type LeadStatusFilter, leadSourceLabelKey } from "@/domain/lead-display";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import type { LeadDto, LeadProviderRef, LeadStatus } from "@/convex/leads/validators";
+import {
+  LEAD_STATUS_KEYS,
+  type LeadAssignmentScope,
+  type LeadStatusFilter,
+  leadSourceLabelKey,
+} from "@/domain/lead-display";
 import { formatDate, formatNumber } from "@/i18n/format";
 import { getLocaleDirection } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
+import { getConvexErrorCode } from "@/lib/provider-errors";
 import { cn } from "@/lib/utils";
 
 const column = createColumnHelper<LeadDto>();
 const columnClasses = {
-  contactName: "w-full md:w-[45%] xl:w-[32%]",
+  select: "w-11 px-2 sm:px-3",
+  contactName: "w-full md:w-[42%] xl:w-[30%]",
   status: "whitespace-nowrap md:w-[13%]",
   assignment: "hidden min-w-28 md:table-cell",
   nextFollowUp: "hidden min-w-36 xl:table-cell",
-  source: "hidden whitespace-nowrap md:table-cell md:w-[17%]",
-  createdAt: "hidden whitespace-nowrap md:table-cell md:w-[17%]",
+  source: "hidden whitespace-nowrap md:table-cell md:w-[16%]",
+  createdAt: "hidden whitespace-nowrap md:table-cell md:w-[16%]",
   actions: "w-px text-end",
 };
 
 const INBOX_FETCH_SIZE = 20;
 const INBOX_PAGE_SIZES = [5, 10, INBOX_FETCH_SIZE];
+const MAX_BULK_LEADS = 24;
 
 type LeadInboxViewProps = {
   assignmentScope: LeadAssignmentScope | undefined;
@@ -65,19 +78,197 @@ export function LeadInboxView({
   const t = useTranslations("leadsInbox");
   const locale = useLocale();
   const pageSizeId = useId();
+  const bulkStatusId = useId();
   const [pageSize, setPageSize] = useState(10);
   const spamView = statusFilter === "spam";
   const selectedStatus = statusFilter === "all" || spamView ? undefined : statusFilter;
   const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, selectedStatus, search, INBOX_FETCH_SIZE, assignmentScope, spamView);
+  const tableScope = JSON.stringify([provider.kind, provider.id, locale, statusFilter, search, pageSize, assignmentScope]);
   const { rows, pagination } = useWorkspaceTablePages(
     { results: leads, status: paginationStatus, loadMore: onLoadMore },
     pageSize,
-    JSON.stringify([provider.kind, provider.id, locale, statusFilter, search, pageSize, assignmentScope]),
+    tableScope,
   );
   const isCompany = provider.kind === "company";
   const loading = paginationStatus === "LoadingFirstPage";
 
+  const selectionScope = `${tableScope}:${pagination.page}`;
+  const [selectionState, setSelectionState] = useState<{
+    scope: string;
+    ids: Set<Id<"leads">>;
+  }>(() => ({ scope: selectionScope, ids: new Set() }));
+  const [bulkStatus, setBulkStatus] = useState<LeadStatus>("contacted");
+  const [bulkPending, setBulkPending] = useState(false);
+  const [bulkFeedback, setBulkFeedback] = useState<{
+    scope: string;
+    kind: "status" | "error";
+    message: string;
+  } | null>(null);
+  const bulkSaving = useRef(false);
+
+  const bulkUpdateStatus = useMutation(api.leads.bulk.bulkUpdateLeadStatus);
+  const bulkSetSpam = useMutation(api.leads.bulk.bulkSetLeadSpamState);
+
+  const visibleRowIds = useMemo(() => new Set(rows.map((row) => row.id)), [rows]);
+  const selectedIds = useMemo(() => {
+    if (selectionState.scope !== selectionScope) return new Set<Id<"leads">>();
+    const next = new Set<Id<"leads">>();
+    for (const id of selectionState.ids) {
+      if (visibleRowIds.has(id)) next.add(id);
+    }
+    return next;
+  }, [selectionState, selectionScope, visibleRowIds]);
+
+  const selectedCount = selectedIds.size;
+  const allOnPageSelected = rows.length > 0 && selectedCount === rows.length;
+  const someOnPageSelected = selectedCount > 0 && !allOnPageSelected;
+  const activeFeedback = bulkFeedback?.scope === selectionScope ? bulkFeedback : null;
+  const hasSelectedFlagged = rows.some(
+    (row) => selectedIds.has(row.id) && (row.spam.state === "suspected" || row.spam.state === "spam"),
+  );
+
+  const clearSelection = useCallback(() => {
+    setSelectionState({ scope: selectionScope, ids: new Set() });
+  }, [selectionScope]);
+
+  const toggleRow = useCallback(
+    (leadId: Id<"leads">) => {
+      setSelectionState((current) => {
+        const next = current.scope === selectionScope ? new Set(current.ids) : new Set<Id<"leads">>();
+        if (next.has(leadId)) {
+          next.delete(leadId);
+        } else {
+          next.add(leadId);
+        }
+        return { scope: selectionScope, ids: next };
+      });
+    },
+    [selectionScope],
+  );
+
+  const toggleSelectAll = useCallback(() => {
+    setSelectionState(() => {
+      if (allOnPageSelected) {
+        return { scope: selectionScope, ids: new Set() };
+      }
+      return {
+        scope: selectionScope,
+        ids: new Set(rows.slice(0, MAX_BULK_LEADS).map((row) => row.id)),
+      };
+    });
+  }, [allOnPageSelected, rows, selectionScope]);
+
+  function resolveBulkError(error: unknown): string {
+    const code = getConvexErrorCode(error);
+    if (code === "INVALID_BULK_LEAD_SELECTION") {
+      return t("bulk.limitExceeded", { max: MAX_BULK_LEADS });
+    }
+    if (code === "FORBIDDEN" || code === "COUNTRY_USER_INACTIVE") {
+      return t("accessDeniedDescription");
+    }
+    if (code === "LEAD_NOT_FOUND") {
+      return t("notFoundDescription");
+    }
+    return t("bulk.error");
+  }
+
+  async function handleBulkStatusApply() {
+    if (bulkSaving.current || selectedIds.size === 0) return;
+    bulkSaving.current = true;
+    setBulkPending(true);
+    setBulkFeedback(null);
+    try {
+      const { updated } = await bulkUpdateStatus({
+        provider,
+        leadIds: [...selectedIds],
+        status: bulkStatus,
+      });
+      clearSelection();
+      setBulkFeedback({
+        scope: selectionScope,
+        kind: "status",
+        message:
+          updated === 0
+            ? t("bulk.noChanges")
+            : t("bulk.statusUpdated", { count: formatNumber(updated, locale) }),
+      });
+    } catch (caught: unknown) {
+      setBulkFeedback({
+        scope: selectionScope,
+        kind: "error",
+        message: resolveBulkError(caught),
+      });
+    } finally {
+      bulkSaving.current = false;
+      setBulkPending(false);
+    }
+  }
+
+  async function handleBulkSpam(spam: boolean) {
+    if (bulkSaving.current || selectedIds.size === 0) return;
+    bulkSaving.current = true;
+    setBulkPending(true);
+    setBulkFeedback(null);
+    try {
+      const { updated } = await bulkSetSpam({
+        provider,
+        leadIds: [...selectedIds],
+        spam,
+      });
+      clearSelection();
+      setBulkFeedback({
+        scope: selectionScope,
+        kind: "status",
+        message:
+          updated === 0
+            ? t("bulk.noChanges")
+            : t(spam ? "bulk.markedSpam" : "bulk.markedNotSpam", {
+                count: formatNumber(updated, locale),
+              }),
+      });
+    } catch (caught: unknown) {
+      setBulkFeedback({
+        scope: selectionScope,
+        kind: "error",
+        message: resolveBulkError(caught),
+      });
+    } finally {
+      bulkSaving.current = false;
+      setBulkPending(false);
+    }
+  }
+
   const columns = useMemo(() => [
+    column.display({
+      id: "select",
+      header: () => (
+        <label className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center">
+          <input
+            aria-label={t("bulk.selectAll")}
+            checked={allOnPageSelected}
+            className="size-4 rounded border-[#8da6a1] accent-[#086d64] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78] disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={rows.length === 0 || bulkPending}
+            onChange={toggleSelectAll}
+            ref={(node) => {
+              if (node) node.indeterminate = someOnPageSelected;
+            }}
+            type="checkbox"
+          />
+        </label>
+      ),
+      cell: ({ row }) => (
+        <label className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center">
+          <input
+            aria-label={t("bulk.selectLead", { name: row.original.contactName })}
+            checked={selectedIds.has(row.original.id)}
+            className="size-4 rounded border-[#8da6a1] accent-[#086d64] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78] disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={bulkPending}
+            onChange={() => toggleRow(row.original.id)}
+            type="checkbox"
+          />
+        </label>
+      ),
+    }),
     column.accessor("contactName", {
       header: t("contact"),
       cell: ({ row, getValue }) => (
@@ -147,7 +338,19 @@ export function LeadInboxView({
         </Link>
       ),
     }),
-  ], [buildDetailHref, isCompany, locale, t]);
+  ], [
+    allOnPageSelected,
+    buildDetailHref,
+    bulkPending,
+    isCompany,
+    locale,
+    rows.length,
+    selectedIds,
+    someOnPageSelected,
+    t,
+    toggleRow,
+    toggleSelectAll,
+  ]);
 
   // Convex supplies the ordered and filtered pages.
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -171,6 +374,82 @@ export function LeadInboxView({
         <span className={cn(overviewIconClass, "size-8")}><Inbox aria-hidden="true" size={16} /></span>
         <CardTitle>{t("inboxTitle")}</CardTitle>
       </div>
+
+      {selectedCount > 0 && (
+        <div
+          aria-busy={bulkPending || undefined}
+          aria-label={t("bulk.toolbarLabel")}
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-[#cbe0d7] bg-[#edf6f2] px-3 py-2.5 sm:px-5"
+          role="region"
+        >
+          <span className="inline-flex items-center rounded-full bg-[#086d64] px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
+            {t("bulk.selectedCount", { count: formatNumber(selectedCount, locale) })}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor={bulkStatusId}>
+              {t("bulk.statusLabel")}
+            </label>
+            <select
+              className={cn(fieldClassName, "min-h-11 w-auto min-w-36 rounded-lg bg-white px-3 text-sm")}
+              disabled={bulkPending}
+              id={bulkStatusId}
+              onChange={(event) => setBulkStatus(event.currentTarget.value as LeadStatus)}
+              value={bulkStatus}
+            >
+              {LEAD_STATUS_KEYS.map((status) => (
+                <option key={status} value={status}>
+                  {t(`status.${status}`)}
+                </option>
+              ))}
+            </select>
+            <Button disabled={bulkPending} onClick={() => void handleBulkStatusApply()}>
+              {bulkPending && (
+                <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+              )}
+              {t(bulkPending ? "bulk.applying" : "bulk.applyStatus")}
+            </Button>
+            {!spamView && (
+              <Button
+                className="border-[#e3b8b8] text-[#8a2323] hover:bg-[#fbe9e9]"
+                disabled={bulkPending}
+                onClick={() => void handleBulkSpam(true)}
+                variant="outline"
+              >
+                <ShieldAlert aria-hidden="true" />
+                {t("bulk.markSpam")}
+              </Button>
+            )}
+            {(spamView || hasSelectedFlagged) && (
+              <Button
+                disabled={bulkPending}
+                onClick={() => void handleBulkSpam(false)}
+                variant="outline"
+              >
+                <ShieldCheck aria-hidden="true" />
+                {t("bulk.markNotSpam")}
+              </Button>
+            )}
+            <Button disabled={bulkPending} onClick={clearSelection} variant="ghost">
+              <X aria-hidden="true" />
+              {t("bulk.clearSelection")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {activeFeedback && (
+        <div className="border-b border-[#dce6e3] bg-[#f7fbf9] px-3 py-2.5 sm:px-5">
+          <p
+            className={cn(
+              "text-sm font-semibold",
+              activeFeedback.kind === "error" ? "text-[#9b2c2c]" : "text-[#09645f]",
+            )}
+            role={activeFeedback.kind === "error" ? "alert" : "status"}
+          >
+            {activeFeedback.message}
+          </p>
+        </div>
+      )}
 
       <WorkspaceDataTable
         columnClasses={columnClasses}

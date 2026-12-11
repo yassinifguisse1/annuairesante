@@ -267,6 +267,8 @@ describe("Lead domain invariants", () => {
       "home_care_service",
       "medical_equipment",
       "city",
+      "manual_phone",
+      "manual_walk_in",
       "other",
     ]) {
       await expect(
@@ -2257,5 +2259,756 @@ describe("Sales CRM access changes", () => {
     expect(await t.run((ctx) => ctx.db.get("leads", leadId))).toMatchObject({
       status: "contacted", assignment: { memberId: null, revision: 3 },
     });
+  });
+});
+
+describe("Manual lead entry", () => {
+  it("creates phone and walk-in leads with E.164 normalization, validation, archived refusal, and provider isolation", async () => {
+    const t = createConvexTest(schema);
+    const proId = await createProfessional(t, "manual-pro");
+    const otherProId = await createProfessional(t, "manual-other-pro");
+    const archivedProId = await t.run((ctx) =>
+      ctx.db.insert("professionals", {
+        slug: "manual-archived-pro",
+        displayName: "Dr Archived",
+        profileStatus: "archived",
+        verificationStatus: "unverified",
+        updatedAt: Date.now(),
+      }),
+    );
+    const companyId = await createCompany(t, "manual-co");
+    const archivedCoId = await t.run((ctx) =>
+      ctx.db.insert("companies", {
+        slug: "manual-archived-co",
+        displayName: "Company Archived",
+        profileStatus: "archived",
+        verificationStatus: "unverified",
+        updatedAt: Date.now(),
+      }),
+    );
+
+    const proOwner = await createUser(t, "manual-pro-owner@example.ma");
+    const proManager = await createUser(t, "manual-pro-manager@example.ma");
+    const otherOwner = await createUser(t, "manual-other-owner@example.ma");
+    const coOwner = await createUser(t, "manual-co-owner@example.ma");
+    const coManager = await createUser(t, "manual-co-manager@example.ma");
+    const coSales = await createUser(t, "manual-co-sales@example.ma");
+    const coStaff = await createUser(t, "manual-co-staff@example.ma");
+    const outsider = await createUser(t, "manual-outsider@example.ma");
+    const admin = await createAdmin(t, "manual-admin@example.ma");
+
+    await addProfessionalMember(t, proId, proOwner.countryUser._id, "owner");
+    await addProfessionalMember(t, proId, proManager.countryUser._id, "manager");
+    await addProfessionalMember(t, archivedProId, proOwner.countryUser._id, "owner");
+    await addProfessionalMember(t, otherProId, otherOwner.countryUser._id, "owner");
+    await addCompanyMember(t, companyId, coOwner.countryUser._id, "owner");
+    await addCompanyMember(t, companyId, coManager.countryUser._id, "manager");
+    await addCompanyMember(t, companyId, coSales.countryUser._id, "sales");
+    await addCompanyMember(t, companyId, coStaff.countryUser._id, "staff");
+    await addCompanyMember(t, archivedCoId, coOwner.countryUser._id, "owner");
+
+    const proProvider = { kind: "professional", id: proId } as const;
+    const coProvider = { kind: "company", id: companyId } as const;
+
+    // Phone lead with Moroccan national number normalized to E.164 and default status "new".
+    const { leadId: phoneLeadId } = await proOwner.authenticated.mutation(
+      api.leads.manual.createManualLead,
+      {
+        provider: proProvider,
+        contactName: "  Karima   Benali  ",
+        contactPhone: "06 61 23 45 67",
+        contactEmail: "  Karima@Example.MA ",
+        message: "Appel pour rendez-vous urgent.",
+        source: "manual_phone",
+      },
+    );
+    const storedPhone = await t.run((ctx) => ctx.db.get("leads", phoneLeadId));
+    expect(storedPhone).toMatchObject({
+      targetType: "professional",
+      professionalId: proId,
+      contactName: "Karima Benali",
+      contactPhone: "+212661234567",
+      contactEmail: "Karima@Example.MA",
+      contactEmailNormalized: "karima@example.ma",
+      message: "Appel pour rendez-vous urgent.",
+      source: "manual_phone",
+      status: "new",
+    });
+    expect(storedPhone?.lastActivityAt).toBe(storedPhone?.createdAt);
+    expect(storedPhone?.requesterCountryUserId).toBeUndefined();
+    expect(storedPhone?.spamHidden).toBeUndefined();
+    expect(storedPhone?.spamState).toBeUndefined();
+
+    // Manager can create a walk-in lead with an explicit initial status and email-only contact.
+    const { leadId: walkInLeadId } = await proManager.authenticated.mutation(
+      api.leads.manual.createManualLead,
+      {
+        provider: proProvider,
+        contactName: "Youssef El Amrani",
+        contactEmail: "youssef@example.ma",
+        message: "Passé au cabinet ce matin.",
+        source: "manual_walk_in",
+        status: "contacted",
+      },
+    );
+    expect(await t.run((ctx) => ctx.db.get("leads", walkInLeadId))).toMatchObject({
+      targetType: "professional",
+      professionalId: proId,
+      source: "manual_walk_in",
+      status: "contacted",
+      contactEmail: "youssef@example.ma",
+    });
+
+    // Validation checks.
+    await expect(
+      proOwner.authenticated.mutation(api.leads.manual.createManualLead, {
+        provider: proProvider,
+        contactName: "   ",
+        contactPhone: "0661234567",
+        message: "Test",
+        source: "manual_phone",
+      }),
+    ).rejects.toThrow("INVALID_LEAD_CONTACT_NAME");
+    await expect(
+      proOwner.authenticated.mutation(api.leads.manual.createManualLead, {
+        provider: proProvider,
+        contactName: "Karima",
+        contactPhone: "0661234567",
+        message: "   ",
+        source: "manual_phone",
+      }),
+    ).rejects.toThrow("INVALID_LEAD_MESSAGE");
+    await expect(
+      proOwner.authenticated.mutation(api.leads.manual.createManualLead, {
+        provider: proProvider,
+        contactName: "Karima",
+        message: "No channel",
+        source: "manual_phone",
+      }),
+    ).rejects.toThrow("LEAD_CONTACT_CHANNEL_REQUIRED");
+    await expect(
+      proOwner.authenticated.mutation(api.leads.manual.createManualLead, {
+        provider: proProvider,
+        contactName: "Karima",
+        contactEmail: "not-an-email",
+        message: "Bad email",
+        source: "manual_phone",
+      }),
+    ).rejects.toThrow("INVALID_LEAD_EMAIL");
+    await expect(
+      proOwner.authenticated.mutation(api.leads.manual.createManualLead, {
+        provider: proProvider,
+        contactName: "Karima",
+        contactPhone: "123",
+        message: "Bad phone",
+        source: "manual_phone",
+      }),
+    ).rejects.toThrow("INVALID_LEAD_PHONE");
+
+    // Archived listings are refused.
+    await expect(
+      proOwner.authenticated.mutation(api.leads.manual.createManualLead, {
+        provider: { kind: "professional", id: archivedProId },
+        contactName: "Karima",
+        contactPhone: "0661234567",
+        message: "Should fail",
+        source: "manual_phone",
+      }),
+    ).rejects.toThrow("LEAD_LISTING_ARCHIVED");
+    await expect(
+      coOwner.authenticated.mutation(api.leads.manual.createManualLead, {
+        provider: { kind: "company", id: archivedCoId },
+        contactName: "Karima",
+        contactPhone: "0661234567",
+        message: "Should fail",
+        source: "manual_walk_in",
+      }),
+    ).rejects.toThrow("LEAD_LISTING_ARCHIVED");
+
+    // Company owners and managers may add manual leads; sales, staff, outsiders, and admins cannot.
+    const { leadId: coLeadId } = await coManager.authenticated.mutation(
+      api.leads.manual.createManualLead,
+      {
+        provider: coProvider,
+        contactName: "Clinique Nord",
+        contactPhone: "0522 12 34 56",
+        message: "Demande devis lit médicalisé.",
+        source: "manual_phone",
+        status: "qualified",
+      },
+    );
+    expect(await t.run((ctx) => ctx.db.get("leads", coLeadId))).toMatchObject({
+      targetType: "company",
+      companyId,
+      contactPhone: "+212522123456",
+      status: "qualified",
+    });
+
+    for (const caller of [coSales, coStaff, outsider, admin]) {
+      await expect(
+        caller.authenticated.mutation(api.leads.manual.createManualLead, {
+          provider: coProvider,
+          contactName: "Blocked",
+          contactPhone: "0661234567",
+          message: "Unauthorized",
+          source: "manual_phone",
+        }),
+      ).rejects.toThrow("FORBIDDEN");
+    }
+    for (const caller of [otherOwner, outsider, admin]) {
+      await expect(
+        caller.authenticated.mutation(api.leads.manual.createManualLead, {
+          provider: proProvider,
+          contactName: "Blocked",
+          contactPhone: "0661234567",
+          message: "Unauthorized",
+          source: "manual_phone",
+        }),
+      ).rejects.toThrow("FORBIDDEN");
+    }
+
+    // Provider isolation: otherPro cannot read phoneLeadId.
+    await expect(
+      otherOwner.authenticated.query(api.leads.queries.getProfessionalLead, {
+        professionalId: otherProId,
+        leadId: phoneLeadId,
+        locale: "fr",
+      }),
+    ).rejects.toThrow("LEAD_NOT_FOUND");
+  });
+});
+
+describe("Bulk lead inbox actions", () => {
+  it("bulk-updates status with deduplication, history events, bounds, and strict provider/Sales isolation", async () => {
+    const t = createConvexTest(schema);
+    const proId = await createProfessional(t, "bulk-pro");
+    const otherProId = await createProfessional(t, "bulk-other-pro");
+    const companyId = await createCompany(t, "bulk-co");
+
+    const proOwner = await createUser(t, "bulk-pro-owner@example.ma");
+    const coOwner = await createUser(t, "bulk-co-owner@example.ma");
+    const coSales = await createUser(t, "bulk-co-sales@example.ma");
+    const coOtherSales = await createUser(t, "bulk-co-sales2@example.ma");
+    const outsider = await createUser(t, "bulk-outsider@example.ma");
+    const admin = await createAdmin(t, "bulk-admin@example.ma");
+
+    await addProfessionalMember(t, proId, proOwner.countryUser._id, "owner");
+    await addCompanyMember(t, companyId, coOwner.countryUser._id, "owner");
+    const salesMember = await addCompanyMember(t, companyId, coSales.countryUser._id, "sales");
+    const otherSalesMember = await addCompanyMember(t, companyId, coOtherSales.countryUser._id, "sales");
+
+    const proProvider = { kind: "professional", id: proId } as const;
+    const coProvider = { kind: "company", id: companyId } as const;
+
+    const leadA = await insertProfessionalLead(t, proId, { status: "new" });
+    const leadB = await insertProfessionalLead(t, proId, { status: "contacted" });
+    const leadC = await insertProfessionalLead(t, proId, { status: "new" });
+    const foreignLead = await insertProfessionalLead(t, otherProId, { status: "new" });
+
+    // Empty selection rejected.
+    await expect(
+      proOwner.authenticated.mutation(api.leads.bulk.bulkUpdateLeadStatus, {
+        provider: proProvider,
+        leadIds: [],
+        status: "contacted",
+      }),
+    ).rejects.toThrow("INVALID_BULK_LEAD_SELECTION");
+
+    // Cross-provider batch rejected atomically (zero leads modified).
+    await expect(
+      proOwner.authenticated.mutation(api.leads.bulk.bulkUpdateLeadStatus, {
+        provider: proProvider,
+        leadIds: [leadA, foreignLead],
+        status: "qualified",
+      }),
+    ).rejects.toThrow("LEAD_NOT_FOUND");
+    expect((await t.run((ctx) => ctx.db.get("leads", leadA)))?.status).toBe("new");
+
+    // Deduplicates leadIds, skips leadB (already "contacted"), records status events.
+    const result = await proOwner.authenticated.mutation(
+      api.leads.bulk.bulkUpdateLeadStatus,
+      {
+        provider: proProvider,
+        leadIds: [leadA, leadA, leadB, leadC],
+        status: "contacted",
+      },
+    );
+    expect(result).toEqual({ updated: 2 });
+    expect((await t.run((ctx) => ctx.db.get("leads", leadA)))?.status).toBe("contacted");
+    expect((await t.run((ctx) => ctx.db.get("leads", leadC)))?.status).toBe("contacted");
+
+    const historyA = await proOwner.authenticated.query(
+      api.leads.queries.getLeadStatusHistory,
+      { provider: proProvider, leadId: leadA, paginationOpts: PAGE },
+    );
+    expect(historyA.page).toHaveLength(1);
+    expect(historyA.page[0]).toMatchObject({
+      previousStatus: "new",
+      status: "contacted",
+      actorDisplayName: proOwner.countryUser.displayName,
+    });
+    const historyB = await proOwner.authenticated.query(
+      api.leads.queries.getLeadStatusHistory,
+      { provider: proProvider, leadId: leadB, paginationOpts: PAGE },
+    );
+    expect(historyB.page).toHaveLength(0);
+
+    // > 24 unique leads rejected.
+    const twentyFiveLeads: Id<"leads">[] = [];
+    for (let i = 0; i < 25; i++) {
+      twentyFiveLeads.push(await insertProfessionalLead(t, proId, { status: "new" }));
+    }
+    await expect(
+      proOwner.authenticated.mutation(api.leads.bulk.bulkUpdateLeadStatus, {
+        provider: proProvider,
+        leadIds: twentyFiveLeads,
+        status: "won",
+      }),
+    ).rejects.toThrow("INVALID_BULK_LEAD_SELECTION");
+
+    // Exactly 24 unique leads succeeds.
+    await expect(
+      proOwner.authenticated.mutation(api.leads.bulk.bulkUpdateLeadStatus, {
+        provider: proProvider,
+        leadIds: twentyFiveLeads.slice(0, 24),
+        status: "won",
+      }),
+    ).resolves.toEqual({ updated: 24 });
+
+    // Company Sales: can only bulk-update leads assigned to them.
+    const mineLead = await insertCompanyLead(t, companyId, {
+      assignment: { memberId: salesMember, revision: 1 },
+    });
+    const otherAssignedLead = await insertCompanyLead(t, companyId, {
+      assignment: { memberId: otherSalesMember, revision: 1 },
+    });
+    const unassignedLead = await insertCompanyLead(t, companyId);
+
+    await expect(
+      coSales.authenticated.mutation(api.leads.bulk.bulkUpdateLeadStatus, {
+        provider: coProvider,
+        leadIds: [mineLead, otherAssignedLead],
+        status: "qualified",
+      }),
+    ).rejects.toThrow("LEAD_NOT_FOUND");
+    await expect(
+      coSales.authenticated.mutation(api.leads.bulk.bulkUpdateLeadStatus, {
+        provider: coProvider,
+        leadIds: [mineLead, unassignedLead],
+        status: "qualified",
+      }),
+    ).rejects.toThrow("LEAD_NOT_FOUND");
+    expect((await t.run((ctx) => ctx.db.get("leads", mineLead)))?.status).toBe("new");
+
+    await expect(
+      coSales.authenticated.mutation(api.leads.bulk.bulkUpdateLeadStatus, {
+        provider: coProvider,
+        leadIds: [mineLead],
+        status: "qualified",
+      }),
+    ).resolves.toEqual({ updated: 1 });
+
+    // Outsider & Admin refused.
+    for (const caller of [outsider, admin]) {
+      await expect(
+        caller.authenticated.mutation(api.leads.bulk.bulkUpdateLeadStatus, {
+          provider: proProvider,
+          leadIds: [leadA],
+          status: "lost",
+        }),
+      ).rejects.toThrow("FORBIDDEN");
+    }
+  });
+
+  it("bulk-sets spam state, cancels open follow-ups, writes spam events, and enforces bounds and isolation", async () => {
+    const t = createConvexTest(schema);
+    const proId = await createProfessional(t, "bulk-spam-pro");
+    const otherProId = await createProfessional(t, "bulk-spam-other");
+    const owner = await createUser(t, "bulk-spam-owner@example.ma");
+    await addProfessionalMember(t, proId, owner.countryUser._id, "owner");
+
+    const provider = { kind: "professional", id: proId } as const;
+    const lead1 = await insertProfessionalLead(t, proId);
+    const lead2 = await insertProfessionalLead(t, proId);
+    const foreignLead = await insertProfessionalLead(t, otherProId);
+
+    const openFollowUpId = await owner.authenticated.mutation(
+      api.leads.followUps.scheduleLeadFollowUp,
+      { provider, leadId: lead1, dueDate: "2027-06-15", title: "Call patient" },
+    );
+
+    // Cross-provider batch rejected atomically.
+    await expect(
+      owner.authenticated.mutation(api.leads.bulk.bulkSetLeadSpamState, {
+        provider,
+        leadIds: [lead1, foreignLead],
+        spam: true,
+      }),
+    ).rejects.toThrow("LEAD_NOT_FOUND");
+    expect((await t.run((ctx) => ctx.db.get("leadFollowUps", openFollowUpId)))?.cancelledAt).toBeUndefined();
+
+    // Reason length bound enforced.
+    await expect(
+      owner.authenticated.mutation(api.leads.bulk.bulkSetLeadSpamState, {
+        provider,
+        leadIds: [lead1],
+        spam: true,
+        reason: "a".repeat(501),
+      }),
+    ).rejects.toThrow("INVALID_SPAM_REASON");
+
+    // Mark both leads as spam -> sets spamState/spamHidden, cancels open follow-up, logs spam events.
+    await expect(
+      owner.authenticated.mutation(api.leads.bulk.bulkSetLeadSpamState, {
+        provider,
+        leadIds: [lead1, lead2, lead1],
+        spam: true,
+        reason: "  Bot burst  ",
+      }),
+    ).resolves.toEqual({ updated: 2 });
+
+    const updated1 = await t.run((ctx) => ctx.db.get("leads", lead1));
+    const updated2 = await t.run((ctx) => ctx.db.get("leads", lead2));
+    expect(updated1).toMatchObject({ spamState: "spam", spamHidden: true });
+    expect(updated2).toMatchObject({ spamState: "spam", spamHidden: true });
+    expect((await t.run((ctx) => ctx.db.get("leadFollowUps", openFollowUpId)))?.cancelledAt).toEqual(
+      expect.any(Number),
+    );
+
+    const history1 = await owner.authenticated.query(
+      api.leads.spam.getLeadSpamHistory,
+      { provider, leadId: lead1 },
+    );
+    expect(history1[0]).toMatchObject({
+      action: "marked_spam",
+      reason: "Bot burst",
+      actorDisplayName: owner.countryUser.displayName,
+    });
+
+    // Re-marking as spam is a no-op (updated: 0).
+    await expect(
+      owner.authenticated.mutation(api.leads.bulk.bulkSetLeadSpamState, {
+        provider,
+        leadIds: [lead1, lead2],
+        spam: true,
+      }),
+    ).resolves.toEqual({ updated: 0 });
+
+    // Restoring as not spam clears spamHidden and records marked_not_spam.
+    await expect(
+      owner.authenticated.mutation(api.leads.bulk.bulkSetLeadSpamState, {
+        provider,
+        leadIds: [lead1],
+        spam: false,
+      }),
+    ).resolves.toEqual({ updated: 1 });
+    const restored1 = await t.run((ctx) => ctx.db.get("leads", lead1));
+    expect(restored1?.spamState).toBe("not_spam");
+    expect(restored1?.spamHidden).toBeUndefined();
+
+    // > 24 unique leads rejected.
+    const twentyFive: Id<"leads">[] = [];
+    for (let i = 0; i < 25; i++) {
+      twentyFive.push(await insertProfessionalLead(t, proId));
+    }
+    await expect(
+      owner.authenticated.mutation(api.leads.bulk.bulkSetLeadSpamState, {
+        provider,
+        leadIds: twentyFive,
+        spam: true,
+      }),
+    ).rejects.toThrow("INVALID_BULK_LEAD_SELECTION");
+  });
+});
+
+describe("Bounded CSV export (exportProviderLeads)", () => {
+  it("exports privacy-scoped localized rows with status, spam, and Company Sales scope enforcement", async () => {
+    const t = createConvexTest(schema);
+    const proId = await createProfessional(t, "export-pro");
+    const companyId = await createCompany(t, "export-co");
+
+    const proOwner = await createUser(t, "export-pro-owner@example.ma");
+    const coOwner = await createUser(t, "export-co-owner@example.ma");
+    const coSales = await createUser(t, "export-co-sales@example.ma");
+    const coStaff = await createUser(t, "export-co-staff@example.ma");
+    const requester = await createUser(t, "export-requester@example.ma");
+    const outsider = await createUser(t, "export-outsider@example.ma");
+    const admin = await createAdmin(t, "export-admin@example.ma");
+
+    await addProfessionalMember(t, proId, proOwner.countryUser._id, "owner");
+    await addCompanyMember(t, companyId, coOwner.countryUser._id, "owner");
+    const salesMember = await addCompanyMember(t, companyId, coSales.countryUser._id, "sales");
+    await addCompanyMember(t, companyId, coStaff.countryUser._id, "staff");
+
+    const { serviceId, cityId } = await t.run(async (ctx) => {
+      const serviceCategoryId = await ctx.db.insert("serviceCategories", {
+        key: "soins_export",
+        nameFr: "Soins",
+        nameAr: "رعاية",
+        nameEn: "Care",
+        slug: "soins-export",
+        status: "active",
+        updatedAt: 1,
+      });
+      const serviceId = await ctx.db.insert("services", {
+        key: "soins_infirmiers_export",
+        serviceCategoryId,
+        nameFr: "Soins infirmiers",
+        nameAr: "تمريض منزلي",
+        nameEn: "Home nursing",
+        slug: "soins-infirmiers-export",
+        status: "active",
+        updatedAt: 1,
+      });
+      const regionId = await ctx.db.insert("regions", {
+        nameFr: "Rabat-Salé",
+        nameAr: "الرباط سلا",
+        slug: "rabat-export",
+        status: "active",
+        updatedAt: 1,
+      });
+      const provincePrefectureId = await ctx.db.insert("provincesPrefectures", {
+        regionId,
+        nameFr: "Rabat",
+        nameAr: "الرباط",
+        slug: "pref-rabat-export",
+        type: "prefecture",
+        status: "active",
+        updatedAt: 1,
+      });
+      const cityId = await ctx.db.insert("cities", {
+        regionId,
+        provincePrefectureId,
+        nameFr: "Rabat",
+        nameAr: "الرباط",
+        nameEn: "Rabat",
+        slug: "rabat-city-export",
+        status: "active",
+        updatedAt: 1,
+      });
+      return { serviceId, cityId };
+    });
+
+    await insertProfessionalLead(t, proId, {
+      contactName: "Salma",
+      contactEmail: "Salma@Example.MA",
+      contactEmailNormalized: "salma@example.ma",
+      contactPhone: "+212661111111",
+      message: "Need home nursing",
+      source: "manual_phone",
+      status: "new",
+      serviceId,
+      cityId,
+      requesterCountryUserId: requester.countryUser._id,
+      createdAt: 1000,
+      updatedAt: 1050,
+    });
+    await insertProfessionalLead(t, proId, {
+      contactName: "Spam Bot",
+      contactEmail: "bot@example.ma",
+      message: "Buy now",
+      source: "professional_profile",
+      status: "new",
+      spamState: "spam",
+      spamHidden: true,
+      spamSignals: ["honeypot"],
+      createdAt: 2000,
+      updatedAt: 2000,
+    });
+
+    const proProvider = { kind: "professional", id: proId } as const;
+
+    // Default export excludes spam-hidden leads and resolves localized names.
+    const exportedEn = await proOwner.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider: proProvider, locale: "en" },
+    );
+    expect(exportedEn).toEqual({
+      truncated: false,
+      rows: [
+        {
+          contactName: "Salma",
+          contactEmail: "Salma@Example.MA",
+          contactPhone: "+212661111111",
+          status: "new",
+          source: "manual_phone",
+          message: "Need home nursing",
+          serviceName: "Home nursing",
+          cityName: "Rabat",
+          createdAt: 1000,
+          updatedAt: 1050,
+        },
+      ],
+    });
+    const exportedAr = await proOwner.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider: proProvider, locale: "ar" },
+    );
+    expect(exportedAr.rows[0]).toMatchObject({
+      serviceName: "تمريض منزلي",
+      cityName: "الرباط",
+    });
+    // Privacy: no internal IDs or normalized email leaked.
+    const serialized = JSON.stringify(exportedEn);
+    expect(serialized).not.toContain("requesterCountryUserId");
+    expect(serialized).not.toContain("contactEmailNormalized");
+    expect(serialized).not.toContain("spamSignals");
+    expect(serialized).not.toContain(requester.countryUser._id);
+
+    // spamOnly: true returns ONLY spam-hidden leads (matches the Spam filter view).
+    const spamOnlyPro = await proOwner.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider: proProvider, locale: "fr", spamOnly: true },
+    );
+    expect(spamOnlyPro.truncated).toBe(false);
+    expect(spamOnlyPro.rows.map((row) => row.contactName)).toEqual(["Spam Bot"]);
+
+    // includeSpam: true returns both spam-hidden and visible leads sorted newest first.
+    const withSpam = await proOwner.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider: proProvider, locale: "fr", includeSpam: true },
+    );
+    expect(withSpam.rows.map((row) => row.contactName)).toEqual(["Spam Bot", "Salma"]);
+
+    // Company assignment scopes & Sales isolation.
+    const coProvider = { kind: "company", id: companyId } as const;
+    await insertCompanyLead(t, companyId, {
+      contactName: "Assigned To Sales",
+      assignment: { memberId: salesMember, revision: 1 },
+      createdAt: 100,
+      updatedAt: 100,
+    });
+    await insertCompanyLead(t, companyId, {
+      contactName: "Never Assigned",
+      createdAt: 200,
+      updatedAt: 200,
+    });
+    await insertCompanyLead(t, companyId, {
+      contactName: "Explicitly Cleared",
+      assignment: { memberId: null, revision: 2 },
+      createdAt: 300,
+      updatedAt: 300,
+    });
+
+    // When a Company has zero spam-hidden leads, spamOnly: true returns [] (never normal leads).
+    const emptyCompanySpam = await coOwner.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider: coProvider, locale: "en", assignmentScope: "all", spamOnly: true },
+    );
+    expect(emptyCompanySpam).toEqual({ rows: [], truncated: false });
+
+    await insertCompanyLead(t, companyId, {
+      contactName: "Sales Spam Lead",
+      assignment: { memberId: salesMember, revision: 1 },
+      spamState: "spam",
+      spamHidden: true,
+      createdAt: 400,
+      updatedAt: 400,
+    });
+    await insertCompanyLead(t, companyId, {
+      contactName: "Unassigned Spam Lead",
+      spamState: "spam",
+      spamHidden: true,
+      createdAt: 500,
+      updatedAt: 500,
+    });
+
+    const ownerSpamAll = await coOwner.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider: coProvider, locale: "en", assignmentScope: "all", spamOnly: true },
+    );
+    expect(ownerSpamAll.rows.map((r) => r.contactName)).toEqual([
+      "Unassigned Spam Lead",
+      "Sales Spam Lead",
+    ]);
+    const salesSpamMine = await coSales.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider: coProvider, locale: "en", spamOnly: true },
+    );
+    expect(salesSpamMine.rows.map((r) => r.contactName)).toEqual(["Sales Spam Lead"]);
+
+    const ownerAll = await coOwner.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider: coProvider, locale: "en", assignmentScope: "all" },
+    );
+    expect(ownerAll.rows.map((r) => r.contactName)).toEqual([
+      "Explicitly Cleared",
+      "Never Assigned",
+      "Assigned To Sales",
+    ]);
+
+    const ownerUnassigned = await coOwner.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider: coProvider, locale: "en", assignmentScope: "unassigned" },
+    );
+    expect(ownerUnassigned.rows.map((r) => r.contactName)).toEqual([
+      "Explicitly Cleared",
+      "Never Assigned",
+    ]);
+
+    const salesMine = await coSales.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider: coProvider, locale: "en" },
+    );
+    expect(salesMine.rows.map((r) => r.contactName)).toEqual(["Assigned To Sales"]);
+
+    for (const forbiddenScope of ["all", "unassigned"] as const) {
+      await expect(
+        coSales.authenticated.query(api.leads.export.exportProviderLeads, {
+          provider: coProvider,
+          locale: "en",
+          assignmentScope: forbiddenScope,
+        }),
+      ).rejects.toThrow("FORBIDDEN");
+    }
+
+    for (const caller of [coStaff, outsider, admin]) {
+      await expect(
+        caller.authenticated.query(api.leads.export.exportProviderLeads, {
+          provider: coProvider,
+          locale: "en",
+        }),
+      ).rejects.toThrow("FORBIDDEN");
+    }
+  });
+
+  it("caps export results at 200 most recent leads and sets truncated accurately", async () => {
+    const t = createConvexTest(schema);
+    const proId = await createProfessional(t, "export-cap-pro");
+    const owner = await createUser(t, "export-cap-owner@example.ma");
+    await addProfessionalMember(t, proId, owner.countryUser._id, "owner");
+
+    await t.run(async (ctx) => {
+      for (let index = 1; index <= 205; index++) {
+        await ctx.db.insert("leads", {
+          targetType: "professional",
+          professionalId: proId,
+          contactName: `Contact ${index}`,
+          message: `Message ${index}`,
+          source: "professional_profile",
+          status: index <= 10 ? "won" : "new",
+          createdAt: index * 10,
+          updatedAt: index * 10,
+        });
+      }
+    });
+
+    const provider = { kind: "professional", id: proId } as const;
+    const capped = await owner.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider, locale: "fr" },
+    );
+    expect(capped.truncated).toBe(true);
+    expect(capped.rows).toHaveLength(200);
+    expect(capped.rows[0]?.contactName).toBe("Contact 205");
+    expect(capped.rows[199]?.contactName).toBe("Contact 6");
+
+    const filtered = await owner.authenticated.query(
+      api.leads.export.exportProviderLeads,
+      { provider, locale: "fr", status: "won" },
+    );
+    expect(filtered.truncated).toBe(false);
+    expect(filtered.rows).toHaveLength(10);
+    expect(filtered.rows[0]?.contactName).toBe("Contact 10");
   });
 });

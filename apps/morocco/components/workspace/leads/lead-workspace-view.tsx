@@ -8,8 +8,10 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { DashboardHeading } from "@/components/workspace/dashboard-section";
+import { LeadExportButton, type LeadExportFeedback } from "@/components/workspace/leads/lead-export-button";
 import { LeadInboxView } from "@/components/workspace/leads/lead-inbox-view";
 import { LeadPipelineView } from "@/components/workspace/leads/lead-pipeline-view";
+import { ManualLeadDialog } from "@/components/workspace/leads/manual-lead-dialog";
 import { ProviderFollowUpReminders } from "@/components/workspace/leads/provider-follow-up-reminders";
 import { fieldClassName, secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
@@ -61,6 +63,7 @@ export function LeadWorkspaceView({
   const t = useTranslations("leadsInbox");
   const [searchDraft, setSearchDraft] = useState("");
   const [searchValue, setSearchValue] = useState("");
+  const [actionFeedback, setActionFeedback] = useState<LeadExportFeedback | null>(null);
   const search = searchValue || undefined;
 
   useEffect(() => {
@@ -98,7 +101,37 @@ export function LeadWorkspaceView({
             {t("back")}
           </Link>
         )}
-        <DashboardHeading title={t("heading")} type={providerName} />
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <DashboardHeading title={t("heading")} type={providerName} />
+          <div className="flex flex-wrap items-center gap-2">
+            <LeadExportButton
+              assignmentScope={assignmentScope}
+              onFeedback={setActionFeedback}
+              provider={provider}
+              providerName={providerName}
+              statusFilter={statusFilter}
+            />
+            {(provider.kind === "professional" || canAssign) && (
+              <ManualLeadDialog
+                onCreated={() =>
+                  setActionFeedback({ kind: "status", message: t("manual.created") })
+                }
+                provider={provider}
+              />
+            )}
+          </div>
+        </div>
+        {actionFeedback && (
+          <p
+            className={cn(
+              "text-sm font-semibold",
+              actionFeedback.kind === "error" ? "text-[#9b2c2c]" : "text-[#09645f]",
+            )}
+            role={actionFeedback.kind === "error" ? "alert" : "status"}
+          >
+            {actionFeedback.message}
+          </p>
+        )}
       </div>
 
       {/* Sales members have no overview page: their reminders sit above the inbox (S11b). */}
