@@ -65,12 +65,12 @@ export default async function LocaleLayout({
 
   return (
     <html
-      className="min-h-full overflow-x-clip scroll-smooth bg-[#fcfcfa]"
+      className="min-h-full overflow-x-clip overscroll-y-none scroll-smooth bg-[#fcfcfa]"
       data-scroll-behavior="smooth"
       dir={direction}
       lang={locale}
     >
-      <body className="min-h-full min-w-[320px] overflow-x-clip bg-[radial-gradient(circle_at_8%_4%,rgba(8,127,120,0.055),transparent_22rem)] font-['Noto_Sans_Variable','Noto_Naskh_Arabic','Geeza_Pro','Tahoma','Avenir_Next',sans-serif] text-[#142d32] antialiased">
+      <body className="min-h-full min-w-[320px] overflow-x-clip overscroll-y-none bg-[radial-gradient(circle_at_8%_4%,rgba(8,127,120,0.055),transparent_22rem)] font-['Noto_Sans_Variable','Noto_Naskh_Arabic','Geeza_Pro','Tahoma','Avenir_Next',sans-serif] text-[#142d32] antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ConvexClientProvider>
             <PublicNavbar>

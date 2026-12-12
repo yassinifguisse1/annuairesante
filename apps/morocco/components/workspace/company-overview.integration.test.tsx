@@ -333,8 +333,8 @@ describe("AccountSidebar Professional Navigation", () => {
     state.useQuery.mockReset();
   });
 
-  it("renders inline professional sections, auto-expands Listing details, shows lead badge and switcher statuses", () => {
-    state.searchParams = new URLSearchParams({ section: "locations" });
+  it("groups profile, practical info, and listing sections inside Listing details and auto-expands when active", () => {
+    state.searchParams = new URLSearchParams({ section: "profile" });
     state.useQuery.mockReturnValue({
       newLeads: { count: 4, capped: false },
       months: [],
@@ -372,11 +372,12 @@ describe("AccountSidebar Professional Navigation", () => {
       />,
     );
 
-    expect(html).toContain('href="/espace/professionnel/dr-test?section=profile"');
-    expect(html).toContain('href="/espace/professionnel/dr-test?section=practical"');
-    expect(html).toContain('href="/espace/professionnel/dr-test?section=locations"');
     expect(html).toContain("Listing details");
     expect(html).toContain('<details class="group/account-section" open=""');
+    const listingDetailsGroup = html.match(/<details class="group\/account-section" open="">.*?<\/details>/)?.[0] ?? "";
+    expect(listingDetailsGroup).toContain('href="/espace/professionnel/dr-test?section=profile"');
+    expect(listingDetailsGroup).toContain('href="/espace/professionnel/dr-test?section=practical"');
+    expect(listingDetailsGroup).toContain('href="/espace/professionnel/dr-test?section=locations"');
     expect(html).toContain('data-testid="sidebar-new-leads-badge"');
     expect(html).toContain(">4<");
     expect(html).toContain("Draft");
@@ -384,6 +385,91 @@ describe("AccountSidebar Professional Navigation", () => {
     expect(html).toContain("Owner");
     expect(html).toContain("Manager");
     expect(html).toContain("opacity-65");
+  });
+
+  it("renders grouped professional and company switcher sections, avatars, empty CTA, and search threshold", () => {
+    const mixed = buildAccountNavigation({
+      activities: [
+        {
+          type: "professional",
+          membershipId: "m1",
+          professionalId: "prof-1",
+          slug: "dr-amina",
+          displayName: "Dr Amina Benali",
+          profileStatus: "published",
+          profileImage: { url: "https://cdn.example.ma/amina.webp", width: 200, height: 200 },
+          role: "owner",
+        },
+        {
+          type: "company",
+          membershipId: "m2",
+          companyId: "comp-1",
+          slug: "atlas-medical",
+          displayName: "Atlas Medical",
+          profileStatus: "draft",
+          role: "owner",
+        },
+      ],
+    });
+
+    const mixedHtml = renderWithIntl(
+      <AccountSidebar
+        activityRoute={{ type: "professional", slug: "dr-amina", href: "/espace/professionnel/dr-amina" }}
+        currentPath="/espace/professionnel/dr-amina"
+        displayName="Amina"
+        model={mixed}
+        selectedActivity={mixed.activities[0]}
+      />,
+    );
+
+    expect(mixedHtml).toContain('data-testid="activity-switcher-trigger"');
+    expect(mixedHtml).toContain('aria-expanded="false"');
+    expect(mixedHtml).toContain('data-testid="activity-switcher-panel"');
+    expect(mixedHtml).toContain("Professional profiles");
+    expect(mixedHtml).toContain("Company profiles");
+    expect(mixedHtml).toContain("AM");
+    expect(mixedHtml).toContain("amina.webp");
+    expect(mixedHtml).not.toContain("Filter activities…");
+
+    const emptyModel = buildAccountNavigation({ activities: [] });
+    const emptyHtml = renderWithIntl(
+      <AccountSidebar
+        activityRoute={undefined}
+        currentPath="/espace/compte"
+        displayName="Visitor"
+        model={emptyModel}
+        onCloseSidebar={() => undefined}
+        selectedActivity={undefined}
+        sidebarId="test-sidebar"
+      />,
+    );
+    expect(emptyHtml).toContain("Add an activity");
+    expect(emptyHtml).toContain('data-testid="workspace-sidebar-close"');
+    expect(emptyHtml).toContain('aria-controls="test-sidebar"');
+    expect(emptyHtml).toContain('aria-label="Close sidebar"');
+    expect(emptyHtml).not.toContain('data-testid="activity-switcher-panel"');
+
+    const manyModel = buildAccountNavigation({
+      activities: Array.from({ length: 6 }, (_, index) => ({
+        type: "professional" as const,
+        membershipId: `m-${index}`,
+        professionalId: `prof-${index}`,
+        slug: `dr-${index}`,
+        displayName: `Dr Activity ${index}`,
+        profileStatus: "published" as const,
+        role: "owner",
+      })),
+    });
+    const manyHtml = renderWithIntl(
+      <AccountSidebar
+        activityRoute={{ type: "professional", slug: "dr-0", href: "/espace/professionnel/dr-0" }}
+        currentPath="/espace/professionnel/dr-0"
+        displayName="Owner"
+        model={manyModel}
+        selectedActivity={manyModel.activities[0]}
+      />,
+    );
+    expect(manyHtml).toContain("Filter activities…");
   });
 });
 

@@ -17,6 +17,8 @@ import {
   professionalProfileStatusValidator,
   professionalRelationshipStatusValidator,
 } from "../professionals/validators";
+import { presentProfileImage } from "../listingMedia/helpers";
+import { publicProfileImageValidator } from "../listingMedia/validators";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   classifyPostLoginReturnTo,
@@ -31,6 +33,7 @@ const professionalActivityValidator = v.object({
   slug: v.string(),
   displayName: v.string(),
   profileStatus: professionalProfileStatusValidator,
+  profileImage: v.union(publicProfileImageValidator, v.null()),
   role: professionalMemberRoleValidator,
   status: professionalRelationshipStatusValidator,
 });
@@ -42,6 +45,7 @@ const companyActivityValidator = v.object({
   slug: v.string(),
   displayName: v.string(),
   profileStatus: companyProfileStatusValidator,
+  profileImage: v.union(publicProfileImageValidator, v.null()),
   role: companyMemberRoleValidator,
   status: companyMemberStatusValidator,
 });
@@ -129,6 +133,7 @@ export const getMyProviderActivities = query({
             slug: professional.slug,
             displayName: professional.displayName,
             profileStatus: professional.profileStatus,
+            profileImage: await presentProfileImage(ctx, professional.profileImage),
             role: membership.role,
             status: membership.status,
           };
@@ -148,6 +153,7 @@ export const getMyProviderActivities = query({
             slug: company.slug,
             displayName: company.displayName,
             profileStatus: company.profileStatus,
+            profileImage: await presentProfileImage(ctx, company.profileImage),
             role: membership.role,
             status: membership.status,
           };
