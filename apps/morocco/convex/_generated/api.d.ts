@@ -28,6 +28,7 @@ import type * as authorization_helpers from "../authorization/helpers.js";
 import type * as authorization_queries from "../authorization/queries.js";
 import type * as authorization_seed from "../authorization/seed.js";
 import type * as authorization_validators from "../authorization/validators.js";
+import type * as catalogs_sync from "../catalogs/sync.js";
 import type * as claims_helpers from "../claims/helpers.js";
 import type * as claims_mutations from "../claims/mutations.js";
 import type * as claims_publicClaimability from "../claims/publicClaimability.js";
@@ -202,6 +203,7 @@ declare const fullApi: ApiFromModules<{
   "authorization/queries": typeof authorization_queries;
   "authorization/seed": typeof authorization_seed;
   "authorization/validators": typeof authorization_validators;
+  "catalogs/sync": typeof catalogs_sync;
   "claims/helpers": typeof claims_helpers;
   "claims/mutations": typeof claims_mutations;
   "claims/publicClaimability": typeof claims_publicClaimability;

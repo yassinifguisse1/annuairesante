@@ -159,8 +159,13 @@ export async function ProfessionalProfile({
           ) : null
         }
         kicker={
-          [...professions, ...specialties]
-            .map((entry) => entry.name)
+          [
+            ...professions.map((entry) => entry.name),
+            ...(professional.customProfessions ?? []),
+            ...specialties.map((entry) => entry.name),
+            ...(professional.customSpecialties ?? []),
+          ]
+            .filter(Boolean)
             .join(" · ") || null
         }
         meta={meta}

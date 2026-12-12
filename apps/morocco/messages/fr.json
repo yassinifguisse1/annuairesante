@@ -2999,6 +2999,40 @@
       "limitReached": "Vous avez atteint la limite de 12 langues personnalisées.",
       "addedCustom": "Langue ajoutée.",
       "removedItem": "Langue retirée."
+    },
+    "customProfessions": {
+      "heading": "Autres professions",
+      "description": "Votre profession ne figure pas dans le catalogue ? Ajoutez toute autre profession de santé que vous exercez.",
+      "inputLabel": "Ajouter une autre profession",
+      "inputPlaceholder": "Ex. Ostéopathe pédiatrique, hypnothérapeute, orthopédiste-orthésiste…",
+      "addButton": "Ajouter",
+      "addCustomButton": "Ajouter « {name} » comme autre profession",
+      "customBadge": "Personnalisée",
+      "removeAria": "Retirer {name}",
+      "alreadyAdded": "Cette profession figure déjà sur votre fiche.",
+      "duplicate": "Cette profession personnalisée est déjà ajoutée.",
+      "invalidLength": "Saisissez entre 2 et 80 caractères.",
+      "tooLong": "Le nom de la profession ne doit pas dépasser 80 caractères.",
+      "limitReached": "Vous avez atteint la limite de 6 professions personnalisées.",
+      "addedCustom": "Profession ajoutée.",
+      "removedItem": "Profession retirée."
+    },
+    "customSpecialties": {
+      "heading": "Autres spécialités",
+      "description": "Ajoutez toute spécialité, surspécialité ou domaine clinique absent du catalogue.",
+      "inputLabel": "Ajouter une autre spécialité",
+      "inputPlaceholder": "Ex. Échographie cardiaque pédiatrique, rééducation périnéale, implantologie…",
+      "addButton": "Ajouter",
+      "addCustomButton": "Ajouter « {name} » comme autre spécialité",
+      "customBadge": "Personnalisée",
+      "removeAria": "Retirer {name}",
+      "alreadyAdded": "Cette spécialité figure déjà sur votre fiche.",
+      "duplicate": "Cette spécialité personnalisée est déjà ajoutée.",
+      "invalidLength": "Saisissez entre 2 et 100 caractères.",
+      "tooLong": "Le nom de la spécialité ne doit pas dépasser 100 caractères.",
+      "limitReached": "Vous avez atteint la limite de 12 spécialités personnalisées.",
+      "addedCustom": "Spécialité ajoutée.",
+      "removedItem": "Spécialité retirée."
     }
   },
   "leadForm": {

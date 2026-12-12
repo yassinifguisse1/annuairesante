@@ -7,6 +7,10 @@ import {
   requireProfessionalManageAccess,
 } from "./helpers";
 
+export const MAXIMUM_CUSTOM_PROFESSIONS = 6;
+export const MAX_CUSTOM_PROFESSION_LENGTH = 80;
+export const MAXIMUM_CUSTOM_SPECIALTIES = 12;
+export const MAX_CUSTOM_SPECIALTY_LENGTH = 100;
 export const MAXIMUM_CUSTOM_SERVICES = 24;
 export const MAX_CUSTOM_SERVICE_LENGTH = 100;
 export const MAXIMUM_CUSTOM_LANGUAGES = 12;
@@ -41,6 +45,158 @@ export function customLabelKey(label: string): string {
     .replaceAll(/\s+/g, " ")
     .toLowerCase();
 }
+
+export const addCustomProfession = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    label: v.string(),
+  },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const { professional } = await requireProfessionalManageAccess(
+      ctx,
+      args.professionalId,
+    );
+    assertProfessionalMutable(professional);
+
+    const label = normalizeCustomLabel(args.label);
+    if (
+      label.length < MIN_CUSTOM_LABEL_LENGTH ||
+      label.length > MAX_CUSTOM_PROFESSION_LENGTH
+    ) {
+      professionalError(
+        "INVALID_CUSTOM_PROFESSION",
+        `Custom profession must contain between ${MIN_CUSTOM_LABEL_LENGTH} and ${MAX_CUSTOM_PROFESSION_LENGTH} characters.`,
+      );
+    }
+
+    const existing = professional.customProfessions ?? [];
+    const targetKey = customLabelKey(label);
+    if (existing.some((item) => customLabelKey(item) === targetKey)) {
+      professionalError(
+        "DUPLICATE_CUSTOM_PROFESSION",
+        "This custom profession is already on the Professional profile.",
+      );
+    }
+
+    if (existing.length >= MAXIMUM_CUSTOM_PROFESSIONS) {
+      professionalError(
+        "CUSTOM_PROFESSION_LIMIT",
+        "This Professional has reached the maximum number of custom professions.",
+      );
+    }
+
+    const next = [...existing, label];
+    await ctx.db.patch("professionals", professional._id, {
+      customProfessions: next,
+      updatedAt: Date.now(),
+    });
+    return next;
+  },
+});
+
+export const removeCustomProfession = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    label: v.string(),
+  },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const { professional } = await requireProfessionalManageAccess(
+      ctx,
+      args.professionalId,
+    );
+    assertProfessionalMutable(professional);
+
+    const existing = professional.customProfessions ?? [];
+    const targetKey = customLabelKey(args.label);
+    const next = existing.filter((item) => customLabelKey(item) !== targetKey);
+
+    if (next.length !== existing.length) {
+      await ctx.db.patch("professionals", professional._id, {
+        customProfessions: next.length > 0 ? next : undefined,
+        updatedAt: Date.now(),
+      });
+    }
+    return next;
+  },
+});
+
+export const addCustomSpecialty = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    label: v.string(),
+  },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const { professional } = await requireProfessionalManageAccess(
+      ctx,
+      args.professionalId,
+    );
+    assertProfessionalMutable(professional);
+
+    const label = normalizeCustomLabel(args.label);
+    if (
+      label.length < MIN_CUSTOM_LABEL_LENGTH ||
+      label.length > MAX_CUSTOM_SPECIALTY_LENGTH
+    ) {
+      professionalError(
+        "INVALID_CUSTOM_SPECIALTY",
+        `Custom specialty must contain between ${MIN_CUSTOM_LABEL_LENGTH} and ${MAX_CUSTOM_SPECIALTY_LENGTH} characters.`,
+      );
+    }
+
+    const existing = professional.customSpecialties ?? [];
+    const targetKey = customLabelKey(label);
+    if (existing.some((item) => customLabelKey(item) === targetKey)) {
+      professionalError(
+        "DUPLICATE_CUSTOM_SPECIALTY",
+        "This custom specialty is already on the Professional profile.",
+      );
+    }
+
+    if (existing.length >= MAXIMUM_CUSTOM_SPECIALTIES) {
+      professionalError(
+        "CUSTOM_SPECIALTY_LIMIT",
+        "This Professional has reached the maximum number of custom specialties.",
+      );
+    }
+
+    const next = [...existing, label];
+    await ctx.db.patch("professionals", professional._id, {
+      customSpecialties: next,
+      updatedAt: Date.now(),
+    });
+    return next;
+  },
+});
+
+export const removeCustomSpecialty = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    label: v.string(),
+  },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const { professional } = await requireProfessionalManageAccess(
+      ctx,
+      args.professionalId,
+    );
+    assertProfessionalMutable(professional);
+
+    const existing = professional.customSpecialties ?? [];
+    const targetKey = customLabelKey(args.label);
+    const next = existing.filter((item) => customLabelKey(item) !== targetKey);
+
+    if (next.length !== existing.length) {
+      await ctx.db.patch("professionals", professional._id, {
+        customSpecialties: next.length > 0 ? next : undefined,
+        updatedAt: Date.now(),
+      });
+    }
+    return next;
+  },
+});
 
 export const addCustomService = mutation({
   args: {

@@ -2999,6 +2999,40 @@
       "limitReached": "You have reached the limit of 12 custom languages.",
       "addedCustom": "Language added.",
       "removedItem": "Language removed."
+    },
+    "customProfessions": {
+      "heading": "Other professions",
+      "description": "Not in the catalog? Add any other healthcare profession you practice.",
+      "inputLabel": "Add another profession",
+      "inputPlaceholder": "e.g. Pediatric osteopath, hypnotherapist, orthotist…",
+      "addButton": "Add",
+      "addCustomButton": "Add “{name}” as another profession",
+      "customBadge": "Custom",
+      "removeAria": "Remove {name}",
+      "alreadyAdded": "This profession is already on your profile.",
+      "duplicate": "This custom profession is already added.",
+      "invalidLength": "Enter between 2 and 80 characters.",
+      "tooLong": "Profession name must be 80 characters or fewer.",
+      "limitReached": "You have reached the limit of 6 custom professions.",
+      "addedCustom": "Profession added.",
+      "removedItem": "Profession removed."
+    },
+    "customSpecialties": {
+      "heading": "Other specialties",
+      "description": "Add any specialty, subspecialty, or clinical focus not listed in the catalog.",
+      "inputLabel": "Add another specialty",
+      "inputPlaceholder": "e.g. Pediatric echocardiography, pelvic floor rehabilitation, implantology…",
+      "addButton": "Add",
+      "addCustomButton": "Add “{name}” as another specialty",
+      "customBadge": "Custom",
+      "removeAria": "Remove {name}",
+      "alreadyAdded": "This specialty is already on your profile.",
+      "duplicate": "This custom specialty is already added.",
+      "invalidLength": "Enter between 2 and 100 characters.",
+      "tooLong": "Specialty name must be 100 characters or fewer.",
+      "limitReached": "You have reached the limit of 12 custom specialties.",
+      "addedCustom": "Specialty added.",
+      "removedItem": "Specialty removed."
     }
   },
   "leadForm": {

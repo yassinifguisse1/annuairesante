@@ -315,12 +315,24 @@ export function ProfessionalProfilePreviewContent({
   const headline = localizedHeadline(managed, locale);
   const bio = localizedBio(managed, locale);
 
-  const professions = [...workspace.professions]
-    .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
-    .map((item) => ({ key: item.key, name: catalogLabel(item, locale) }));
-  const specialties = [...workspace.specialties]
-    .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
-    .map((item) => ({ key: item.key, name: catalogLabel(item, locale) }));
+  const professions = [
+    ...[...workspace.professions]
+      .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
+      .map((item) => ({ key: `catalog:${item.key}`, name: catalogLabel(item, locale) })),
+    ...(managed.customProfessions ?? []).map((name, index) => ({
+      key: `custom:${index}:${name}`,
+      name,
+    })),
+  ];
+  const specialties = [
+    ...[...workspace.specialties]
+      .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
+      .map((item) => ({ key: `catalog:${item.key}`, name: catalogLabel(item, locale) })),
+    ...(managed.customSpecialties ?? []).map((name, index) => ({
+      key: `custom:${index}:${name}`,
+      name,
+    })),
+  ];
   const services = [
     ...workspace.services.map((item) => ({
       key: `catalog:${item.key}`,

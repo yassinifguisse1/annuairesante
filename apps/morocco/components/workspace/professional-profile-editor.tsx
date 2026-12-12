@@ -89,7 +89,11 @@ export function ProfessionalProfileEditor({
     : providerEditorHref("professional", workspace.managed.slug, "profession");
 
   const sectionCounts = {
-    profession: workspace.professions.length + workspace.specialties.length,
+    profession:
+      workspace.professions.length +
+      (workspace.managed.customProfessions?.length ?? 0) +
+      workspace.specialties.length +
+      (workspace.managed.customSpecialties?.length ?? 0),
     services:
       workspace.services.length + (workspace.managed.customServices?.length ?? 0),
     languages:

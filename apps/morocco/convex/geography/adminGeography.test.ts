@@ -488,4 +488,82 @@ describe("Morocco geography seeding and queries", () => {
     const activeCities = await t.query(api.geography.queries.listActiveCities, {});
     expect(activeCities).toHaveLength(REVIEWED_CITIES.length);
   });
+
+  it("syncReviewedCatalogs upgrades partial pre-existing geography without overwriting admin edits", async () => {
+    const t = createConvexTest(schema);
+    await t.run(async (ctx) => {
+      const soussId = await ctx.db.insert("regions", {
+        slug: "souss-massa",
+        nameFr: "Souss-Massa",
+        nameAr: "سوس-ماسة",
+        nameEn: "Souss-Massa Custom",
+        status: "active",
+        sortOrder: 40,
+        updatedAt: 1,
+      });
+      const agadirPrefId = await ctx.db.insert("provincesPrefectures", {
+        regionId: soussId,
+        type: "prefecture",
+        slug: "agadir-ida-ou-tanane",
+        nameFr: "Agadir-Ida-Ou-Tanane",
+        nameAr: "أكادير إداوتنان",
+        nameEn: "Agadir-Ida-Ou-Tanane",
+        status: "active",
+        sortOrder: 40,
+        updatedAt: 1,
+      });
+      await ctx.db.insert("cities", {
+        regionId: soussId,
+        provincePrefectureId: agadirPrefId,
+        slug: "agadir",
+        nameFr: "Agadir",
+        nameAr: "أكادير",
+        nameEn: "Agadir Ocean",
+        status: "active",
+        sortOrder: 40,
+        updatedAt: 1,
+      });
+    });
+
+    const synced = await t.action(
+      internal.catalogs.sync.syncReviewedCatalogs,
+      {},
+    );
+    expect(synced.geography.regions).toEqual({
+      created: 11,
+      updated: 0,
+      skipped: 1,
+    });
+    expect(synced.geography.provincesPrefectures).toEqual({
+      created: 74,
+      updated: 0,
+      skipped: 1,
+    });
+    expect(synced.geography.cities).toEqual({
+      created: REVIEWED_CITIES.length - 1,
+      updated: 0,
+      skipped: 1,
+    });
+    expect(synced.languages.created).toBe(13);
+
+    const souss = await t.query(api.geography.queries.getRegionBySlug, {
+      slug: "souss-massa",
+    });
+    expect(souss?.nameEn).toBe("Souss-Massa Custom");
+
+    const agadir = await t.query(api.geography.queries.getCityBySlug, {
+      slug: "agadir",
+    });
+    expect(agadir?.nameEn).toBe("Agadir Ocean");
+
+    if (!souss) throw new Error("Expected souss-massa region");
+    const provinces = await t.query(
+      api.geography.queries.listProvincesByRegion,
+      {
+        regionId: souss._id,
+        paginationOpts: { numItems: 100, cursor: null },
+      },
+    );
+    expect(provinces.page).toHaveLength(6);
+  });
 });

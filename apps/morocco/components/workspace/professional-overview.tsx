@@ -196,6 +196,8 @@ function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
   const { managed, professions, specialties, services, languages, locations, serviceAreas, contactMethods } = workspace;
   const activeContacts = contactMethods.filter(({ status }) => status === "active");
   const publicContacts = activeContacts.filter(({ isPublic }) => isPublic).length;
+  const customProfessions = managed.customProfessions ?? [];
+  const customSpecialties = managed.customSpecialties ?? [];
   const customServices = managed.customServices ?? [];
   const customLanguages = managed.customLanguages ?? [];
   const allServiceNames = [
@@ -209,8 +211,8 @@ function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
   const hasIntro = hasLocalizedIntro(managed);
   const checklist = professionalCompleteness({
     hasProfile: hasIntro,
-    hasProfession: professions.length > 0,
-    hasSpecialty: specialties.length > 0,
+    hasProfession: professions.length > 0 || customProfessions.length > 0,
+    hasSpecialty: specialties.length > 0 || customSpecialties.length > 0,
     hasService: allServiceNames.length > 0,
     // Only a public contact appears on the published profile.
     hasContact: publicContacts > 0,
@@ -221,12 +223,14 @@ function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
 
   const profession = professions.find(({ isPrimary }) => isPrimary) ?? professions[0];
   const specialty = specialties.find(({ isPrimary }) => isPrimary) ?? specialties[0];
+  const primaryProfessionLabel = profession ? catalogLabel(profession, locale) : customProfessions[0];
+  const primarySpecialtyLabel = specialty ? catalogLabel(specialty, locale) : customSpecialties[0];
   const placeSummary = summarizeNames([...new Set([...locationNames, ...areaNames])]);
 
   const rows = {
     profile: { section: "profile", detail: t(hasIntro ? "professionalOverview.introAdded" : "professionalOverview.addIntro") },
-    profession: { section: "profession", detail: profession ? catalogLabel(profession, locale) : t("professionalOverview.addProfession") },
-    specialty: { section: "profession", detail: specialty ? catalogLabel(specialty, locale) : t("professionalOverview.addSpecialty") },
+    profession: { section: "profession", detail: primaryProfessionLabel ?? t("professionalOverview.addProfession") },
+    specialty: { section: "profession", detail: primarySpecialtyLabel ?? t("professionalOverview.addSpecialty") },
     services: { section: "services", detail: summarizeNames(allServiceNames) ?? t("emptyServices") },
     contact: {
       section: "contacts",

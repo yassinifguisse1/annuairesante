@@ -2163,9 +2163,43 @@ describe("Professional primary actions and affiliation company search", () => {
       api.professionals.queries.getPublishedProfessionalBySlug,
       { slug: pro.slug, locale: "fr" },
     );
+    expect(emptyPublic?.customProfessions).toEqual([]);
+    expect(emptyPublic?.customSpecialties).toEqual([]);
     expect(emptyPublic?.customServices).toEqual([]);
     expect(emptyPublic?.customLanguages).toEqual([]);
 
+    await owner.authenticated.mutation(
+      api.professionals.customAttributes.addCustomProfession,
+      {
+        professionalId: pro.professionalId,
+        label: "  Naturopathe   clinique ",
+      },
+    );
+    await expect(
+      owner.authenticated.mutation(
+        api.professionals.customAttributes.addCustomProfession,
+        {
+          professionalId: pro.professionalId,
+          label: "naturopathe clinique",
+        },
+      ),
+    ).rejects.toThrow("DUPLICATE_CUSTOM_PROFESSION");
+    await owner.authenticated.mutation(
+      api.professionals.customAttributes.addCustomSpecialty,
+      {
+        professionalId: pro.professionalId,
+        label: "Échographie cardiaque pédiatrique",
+      },
+    );
+    await expect(
+      owner.authenticated.mutation(
+        api.professionals.customAttributes.addCustomSpecialty,
+        {
+          professionalId: pro.professionalId,
+          label: "echographie cardiaque pediatrique",
+        },
+      ),
+    ).rejects.toThrow("DUPLICATE_CUSTOM_SPECIALTY");
     await owner.authenticated.mutation(
       api.professionals.customAttributes.addCustomService,
       {
@@ -2185,6 +2219,12 @@ describe("Professional primary actions and affiliation company search", () => {
       api.professionals.selfService.getProfessionalWorkspaceBySlug,
       { slug: pro.slug },
     );
+    expect(workspace?.managed.customProfessions).toEqual([
+      "Naturopathe clinique",
+    ]);
+    expect(workspace?.managed.customSpecialties).toEqual([
+      "Échographie cardiaque pédiatrique",
+    ]);
     expect(workspace?.managed.customServices).toEqual([
       "Téléconsultation de suivi",
     ]);
@@ -2194,10 +2234,38 @@ describe("Professional primary actions and affiliation company search", () => {
       api.professionals.queries.getPublishedProfessionalBySlug,
       { slug: pro.slug, locale: "en" },
     );
+    expect(populatedPublic?.customProfessions).toEqual([
+      "Naturopathe clinique",
+    ]);
+    expect(populatedPublic?.customSpecialties).toEqual([
+      "Échographie cardiaque pédiatrique",
+    ]);
     expect(populatedPublic?.customServices).toEqual([
       "Téléconsultation de suivi",
     ]);
     expect(populatedPublic?.customLanguages).toEqual(["Wolof"]);
+
+    await owner.authenticated.mutation(
+      api.professionals.customAttributes.removeCustomProfession,
+      {
+        professionalId: pro.professionalId,
+        label: "naturopathe clinique",
+      },
+    );
+    await owner.authenticated.mutation(
+      api.professionals.customAttributes.removeCustomSpecialty,
+      {
+        professionalId: pro.professionalId,
+        label: "echographie cardiaque pediatrique",
+      },
+    );
+
+    const clearedWorkspace = await owner.authenticated.query(
+      api.professionals.selfService.getProfessionalWorkspaceBySlug,
+      { slug: pro.slug },
+    );
+    expect(clearedWorkspace?.managed.customProfessions).toBeUndefined();
+    expect(clearedWorkspace?.managed.customSpecialties).toBeUndefined();
   });
 
   it("seeds all expanded Morocco spoken languages idempotently", async () => {
