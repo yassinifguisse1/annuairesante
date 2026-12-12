@@ -1906,7 +1906,18 @@ describe("Company Team permissions", () => {
     expect(roster?.members.some((member) => member.displayName === former.countryUser.displayName)).toBe(false);
     for (const membership of roster?.members ?? []) {
       expect(Object.keys(membership).sort()).toEqual([
-        "displayName", "email", "hasCrmAccess", "membershipId", "role", "status", "updatedAt",
+        "crmScope",
+        "displayName",
+        "email",
+        "hasCrmAccess",
+        "hasCustomPermissions",
+        "isEditable",
+        "isRemovable",
+        "membershipId",
+        "permissions",
+        "role",
+        "status",
+        "updatedAt",
       ]);
     }
     // Managers get the same roster read-only and without member emails.
@@ -1914,8 +1925,24 @@ describe("Company Team permissions", () => {
     expect(managerRoster).toEqual({
       ...roster,
       canManage: false,
+      canManageOwners: false,
+      canGrantTeamManage: false,
+      canLeave: true,
       viewerMembershipId: expect.any(String),
-      members: roster?.members.map((member) => ({ ...member, email: undefined })),
+      viewerRole: "manager",
+      viewerPermissions: [
+        "listing.edit",
+        "listing.submit",
+        "affiliations.manage",
+        "leads.manage",
+        "team.view",
+      ],
+      members: roster?.members.map((member) => ({
+        ...member,
+        email: undefined,
+        isEditable: false,
+        isRemovable: false,
+      })),
     });
     for (const caller of [sales, staff, former, admin]) {
       expect(await getRoster(caller)).toBeNull();

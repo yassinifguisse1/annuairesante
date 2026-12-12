@@ -47,8 +47,26 @@ export function ProfessionalProfileEditor({
   getSectionHref?: ProviderSectionHref;
 }) {
   const previewT = useTranslations("provider.profilePreview");
+  const providerT = useTranslations("provider");
   const [previewOpen, setPreviewOpen] = useState(false);
   const isArchived = workspace.managed.profileStatus === "archived";
+  const canEditListing = workspace.membershipPermissions.includes("listing.edit");
+  const canManageAffiliations = workspace.membershipPermissions.includes("affiliations.manage");
+  const permittedSections = (sections ?? [
+    "profile",
+    "practical",
+    "profession",
+    "services",
+    "languages",
+    "locations",
+    "coverage",
+    "contacts",
+    "affiliations",
+  ] as const).filter((item) =>
+    item === "affiliations" ? canManageAffiliations : canEditListing,
+  );
+  const canAccessSection =
+    section === "affiliations" ? canManageAffiliations : canEditListing;
 
   if (isArchived) {
     return (
@@ -85,6 +103,15 @@ export function ProfessionalProfileEditor({
     );
   }
 
+  if (!canAccessSection) {
+    return (
+      <div className="rounded-2xl border border-[#dce6e3] bg-white p-6">
+        <h2 className="text-lg font-semibold text-[#142d32]">{providerT("accessDenied")}</h2>
+        <p className="mt-2 text-sm text-[#50676b]">{providerT("accessDeniedDescription")}</p>
+      </div>
+    );
+  }
+
   const professionSectionHref = getSectionHref
     ? getSectionHref("profession")
     : providerEditorHref("professional", workspace.managed.slug, "profession");
@@ -97,7 +124,7 @@ export function ProfessionalProfileEditor({
             section={section}
             slug={workspace.managed.slug}
             type="professional"
-            {...(sections ? { sections } : {})}
+            sections={permittedSections}
             {...(getSectionHref ? { getSectionHref } : {})}
           />
         </div>

@@ -375,6 +375,7 @@ export const assignProfessionalMember = mutation({
       }
       await ctx.db.patch("professionalMembers", existing._id, {
         role: args.role,
+        permissions: undefined,
         status: "active",
         updatedAt: now,
       });
@@ -416,6 +417,7 @@ export const updateProfessionalMemberRole = mutation({
     );
     await ctx.db.patch("professionalMembers", membership._id, {
       role: args.role,
+      permissions: undefined,
       updatedAt: Date.now(),
     });
     return null;

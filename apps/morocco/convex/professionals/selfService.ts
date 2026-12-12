@@ -12,6 +12,13 @@ import {
 } from "../providers/slug";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
+  DEFAULT_PROFESSIONAL_ROLE_PERMISSIONS,
+  professionalMemberPermissionValidator,
+  resolveProfessionalPermissions,
+  type ProfessionalMemberPermission,
+  type ProfessionalMemberRole,
+} from "../providers/permissions";
+import {
   MAXIMUM_PROFESSIONAL_CONTACTS,
   MAXIMUM_PROFESSIONAL_LANGUAGES,
   MAXIMUM_PROFESSIONAL_LOCATIONS,
@@ -23,6 +30,8 @@ import {
   clearOtherPrimaryLocations,
   professionalError,
   requireProfessionalManageAccess,
+  requireProfessionalSubmitAccess,
+  requireProfessionalWorkspaceAccess,
   sanitizeDisplayName,
 } from "./helpers";
 import { presentManagedProfessional } from "./present";
@@ -147,7 +156,7 @@ export const submitMyProfessionalForReview = mutation({
   args: { professionalId: v.id("professionals") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalSubmitAccess(ctx, args.professionalId);
     assertProfessionalMutable(professional);
     if (professional.profileStatus !== "draft") {
       professionalError(
@@ -167,7 +176,7 @@ export const withdrawMyProfessionalFromReview = mutation({
   args: { professionalId: v.id("professionals") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { professional } = await requireProfessionalManageAccess(ctx, args.professionalId);
+    const { professional } = await requireProfessionalSubmitAccess(ctx, args.professionalId);
     assertProfessionalMutable(professional);
     if (professional.profileStatus !== "pending_review") {
       professionalError(
@@ -338,6 +347,7 @@ export const getProfessionalWorkspaceBySlug = query({
   returns: v.union(
     v.object({
       membershipRole: v.union(professionalMemberRoleValidator, v.null()),
+      membershipPermissions: v.array(professionalMemberPermissionValidator),
       managed: v.object({
         _id: v.id("professionals"),
         slug: v.string(),
@@ -436,13 +446,20 @@ export const getProfessionalWorkspaceBySlug = query({
       .unique();
     if (professional === null) return null;
 
-    let membershipRole: "owner" | "manager" | null = null;
+    let membershipRole: ProfessionalMemberRole | null = null;
+    let membershipPermissions: ProfessionalMemberPermission[] = [];
     try {
-      const access = await requireProfessionalManageAccess(
+      const access = await requireProfessionalWorkspaceAccess(
         ctx,
         professional._id,
       );
       membershipRole = access.membership?.role ?? null;
+      membershipPermissions = access.membership
+        ? resolveProfessionalPermissions(
+            access.membership.role,
+            access.membership.permissions,
+          )
+        : [...DEFAULT_PROFESSIONAL_ROLE_PERMISSIONS.owner];
     } catch {
       return null;
     }
@@ -728,6 +745,7 @@ export const getProfessionalWorkspaceBySlug = query({
 
     return {
       membershipRole,
+      membershipPermissions,
       managed: presentManagedProfessional(professional),
       professions,
       specialties,

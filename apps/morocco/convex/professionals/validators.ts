@@ -2,6 +2,12 @@ import { v } from "convex/values";
 
 import { consultationFeeValidator } from "../providers/practicalValidators";
 import {
+  professionalMemberPermissionValidator,
+  type ProfessionalInvitationRole,
+  type ProfessionalMemberPermission,
+  type ProfessionalMemberRole,
+} from "../providers/permissions";
+import {
   providerContactTypeValidator,
   providerRelationshipStatusValidator,
   providerServiceAreaScopeLevelValidator,
@@ -29,6 +35,20 @@ export const professionalVerificationStatusValidator = v.union(
 export const professionalMemberRoleValidator = v.union(
   v.literal("owner"),
   v.literal("manager"),
+  v.literal("secretary"),
+  v.literal("editor"),
+);
+
+export const professionalInvitationRoleValidator = v.union(
+  v.literal("manager"),
+  v.literal("secretary"),
+  v.literal("editor"),
+);
+
+export const professionalMemberStatusValidator = v.union(
+  v.literal("active"),
+  v.literal("suspended"),
+  v.literal("archived"),
 );
 
 export const professionalRelationshipStatusValidator =
@@ -67,7 +87,8 @@ export const professionalMemberFieldsValidator = v.object({
   professionalId: v.id("professionals"),
   countryUserId: v.id("countryUsers"),
   role: professionalMemberRoleValidator,
-  status: professionalRelationshipStatusValidator,
+  permissions: v.optional(v.array(professionalMemberPermissionValidator)),
+  status: professionalMemberStatusValidator,
   updatedAt: v.number(),
 });
 
@@ -148,7 +169,12 @@ export const professionalContactMethodFieldsValidator = v.object({
 export type ProfessionalProfileStatus =
   "draft" | "pending_review" | "published" | "suspended" | "archived";
 
-export type ProfessionalMemberRole = "owner" | "manager";
+export type {
+  ProfessionalInvitationRole,
+  ProfessionalMemberPermission,
+  ProfessionalMemberRole,
+};
+export type ProfessionalMemberStatus = "active" | "suspended" | "archived";
 export type ProfessionalRelationshipStatus = ProviderRelationshipStatus;
 export type ProfessionalContactType = ProviderContactType;
 export type ServiceAreaScopeLevel = ProviderServiceAreaScopeLevel;

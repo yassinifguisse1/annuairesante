@@ -44,6 +44,7 @@ import {
 import {
   professionalContactTypeValidator,
   professionalMemberRoleValidator,
+  professionalMemberStatusValidator,
   professionalProfileStatusValidator,
   professionalRelationshipStatusValidator,
   professionalVerificationStatusValidator,
@@ -192,7 +193,7 @@ const membershipSummaryValidator = v.object({
   displayName: v.string(),
   profileStatus: professionalProfileStatusValidator,
   role: professionalMemberRoleValidator,
-  status: professionalRelationshipStatusValidator,
+  status: professionalMemberStatusValidator,
 });
 
 const languageDocumentValidator = v.object({
@@ -366,7 +367,7 @@ const historyItemValidator = v.union(
   }),
   historyMetadata.extend({
     kind: v.literal("members"), _id: v.id("professionalMembers"),
-    status: professionalRelationshipStatusValidator, name: v.union(v.string(), v.null()), role: professionalMemberRoleValidator,
+    status: professionalMemberStatusValidator, name: v.union(v.string(), v.null()), role: professionalMemberRoleValidator,
   }),
   historyMetadata.extend({
     kind: v.literal("status"), _id: v.id("professionalStatusEvents"),
@@ -589,7 +590,7 @@ export const listProfessionalMembers = query({
       displayName: v.union(v.string(), v.null()),
       accountStatus: v.union(countryUserStatusValidator, v.null()),
       role: professionalMemberRoleValidator,
-      status: professionalRelationshipStatusValidator,
+      status: professionalMemberStatusValidator,
     }),
   ),
   handler: async (ctx, args) => {

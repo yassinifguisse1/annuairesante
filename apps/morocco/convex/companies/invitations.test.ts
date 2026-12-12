@@ -110,14 +110,34 @@ describe("Company invitations", () => {
     const recipient = t.withIdentity({ issuer, subject });
     const recipientUser = await recipient.mutation(api.users.mutations.ensureCurrentUser, {});
     expect(await recipient.query(invitations.getForRecipient, { token })).toEqual({
-      status: "ready", companyName: "Invitation clinic", role: "sales",
+      status: "ready",
+      companyName: "Invitation clinic",
+      role: "sales",
+      permissions: ["leads.assigned"],
     });
     expect(await recipient.mutation(invitations.accept, { token })).toEqual({
-      companySlug: "invitation-clinic", role: "sales",
+      companySlug: "invitation-clinic",
+      role: "sales",
+      permissions: ["leads.assigned"],
     });
     await expect(recipient.mutation(invitations.accept, { token })).rejects.toThrow("INVITATION_UNAVAILABLE");
     expect(await owner.client.query(api.companies.team.getCompanyTeam, { slug: "invitation-clinic" }))
-      .toMatchObject({ members: expect.arrayContaining([{ membershipId: expect.any(String), displayName: "employee", email, role: "sales", status: "active", hasCrmAccess: true, updatedAt: expect.any(Number) }]) });
+      .toMatchObject({
+        members: expect.arrayContaining([
+          expect.objectContaining({
+            membershipId: expect.any(String),
+            displayName: "employee",
+            email,
+            role: "sales",
+            status: "active",
+            permissions: ["leads.assigned"],
+            hasCustomPermissions: false,
+            crmScope: "assigned",
+            hasCrmAccess: true,
+            updatedAt: expect.any(Number),
+          }),
+        ]),
+      });
     const membership = await t.run(async (ctx) => await ctx.db.query("companyMembers")
       .withIndex("by_company_and_user", (q) => q.eq("companyId", companyId).eq("countryUserId", recipientUser._id)).unique());
     expect(membership?.role).toBe("sales");
@@ -170,5 +190,51 @@ describe("Company invitations", () => {
     await owner.client.mutation(invitations.revoke, { companyId, invitationId: invitation.id });
     await expect(recipient.client.mutation(invitations.accept, { token: replacement })).rejects.toThrow("INVITATION_UNAVAILABLE");
     expect((await owner.client.query(invitations.listPending, { companyId })).invitations).toEqual([]);
+  });
+
+  it("supports one-time invite links without Resend and applies custom permissions on acceptance", async () => {
+    const t = createConvexTest(schema);
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("RESEND_FROM_EMAIL", "");
+    vi.stubEnv("SITE_URL", "");
+    const owner = await account(t, "company-owner@example.test");
+    const specialist = await account(t, "specialist@example.test", emailProvider);
+    const { companyId } = await owner.client.mutation(api.companies.selfService.createMyCompanyProfile, {
+      slug: "link-clinic",
+      displayName: "Link Clinic",
+    });
+
+    const pendingBefore = await owner.client.query(invitations.listPending, { companyId });
+    expect(pendingBefore.deliveryAvailable).toBe(false);
+
+    const { invitationPath } = await owner.client.action(invitations.createLink, {
+      companyId,
+      email: "specialist@example.test",
+      role: "sales",
+      permissions: ["listing.edit", "leads.assigned", "team.view"],
+      locale: "en",
+    });
+    expect(invitationPath).toMatch(/^\/en\/invitation#[a-f0-9]{64}$/);
+    const token = tokenFromEmail(invitationPath);
+
+    expect(await specialist.client.mutation(invitations.accept, { token })).toEqual({
+      companySlug: "link-clinic",
+      role: "sales",
+      permissions: ["listing.edit", "leads.assigned", "team.view"],
+    });
+
+    // Custom sales member can edit listing and view team (read-only), but cannot submit for review or assign leads.
+    await specialist.client.mutation(api.companies.mutations.updateCompanyProfile, {
+      companyId,
+      displayName: "Link Clinic Updated",
+    });
+    await expect(
+      specialist.client.mutation(api.companies.selfService.submitMyCompanyForReview, { companyId }),
+    ).rejects.toThrow("FORBIDDEN");
+    expect(await specialist.client.query(api.companies.team.getCompanyTeam, { slug: "link-clinic" }))
+      .toMatchObject({ canManage: false, viewerRole: "sales" });
+    await expect(
+      specialist.client.query(api.leads.assignment.listCompanyLeadAssignees, { companyId }),
+    ).rejects.toThrow("FORBIDDEN");
   });
 });

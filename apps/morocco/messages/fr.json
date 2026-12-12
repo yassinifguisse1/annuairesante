@@ -361,7 +361,8 @@
     "delivery": {
       "sending": "Envoi en cours",
       "sent": "Envoyée",
-      "failed": "Échec de l’envoi"
+      "failed": "Échec de l’envoi",
+      "link_only": "Lien d’invitation créé"
     },
     "access": {
       "manager": "Peut consulter l’équipe et gérer et attribuer toutes les demandes de l’entreprise.",
@@ -393,7 +394,18 @@
     "switchAccount": "Changer de compte",
     "joined": "Vous avez rejoint l’équipe de l’entreprise.",
     "openWorkspace": "Ouvrir l’espace de travail",
-    "adminAccount": "Vous êtes connecté avec un compte d’administration, qui ne peut pas rejoindre une équipe d’entreprise. Connectez-vous avec un autre compte."
+    "adminAccount": "Vous êtes connecté avec un compte d’administration, qui ne peut pas rejoindre une équipe d’entreprise. Connectez-vous avec un autre compte.",
+    "deliveryUnavailableFallback": "L’envoi d’e-mails est actuellement indisponible. Vous pouvez néanmoins créer un lien d’invitation sécurisé à usage unique ci-dessous et le partager directement.",
+    "createInviteLink": "Créer un lien d’invitation",
+    "newLink": "Nouveau lien",
+    "linkCreated": "Lien d’invitation à usage unique créé.",
+    "linkReadyTitle": "Lien d’invitation prêt pour {email}",
+    "linkReadyDescription": "Partagez ce lien à usage unique directement avec {email}. Par sécurité, il n’est affiché qu’une seule fois et expire le {date}. La personne devra se connecter avec cette adresse e-mail vérifiée pour accepter.",
+    "invitationLink": "Lien d’invitation",
+    "copyLink": "Copier le lien",
+    "copiedLink": "Copié",
+    "dismissLink": "Fermer le lien d’invitation",
+    "ownerRequired": "Seul un propriétaire actif peut accorder ou gérer cette invitation."
   },
   "auth": {
     "metaTitle": "Connexion | Annuaire Santé Maroc",
@@ -2538,11 +2550,13 @@
       "owner": "Propriétaire",
       "manager": "Gestionnaire",
       "sales": "Commercial",
-      "staff": "Équipe"
+      "staff": "Équipe",
+      "secretary": "Secrétaire / Assistant",
+      "editor": "Éditeur de fiche"
     },
     "companyTeam": {
       "title": "Équipe",
-      "description": "Consultez les membres de l’entreprise, leurs rôles et leurs accès au CRM.",
+      "description": "Gérez les membres de l’entreprise, leurs rôles et leurs permissions exactes.",
       "readOnly": "Lecture seule",
       "role": "Rôle",
       "memberStatus": "Statut",
@@ -2586,7 +2600,9 @@
       "cancel": "Annuler",
       "membershipActionError": "Impossible de mettre à jour cette adhésion. Réessayez.",
       "myMemberships": "Vos équipes",
-      "myMembershipsDescription": "Les fiches que vous aidez à gérer. Vous pouvez quitter une équipe à tout moment, sauf si vous en êtes le dernier propriétaire."
+      "myMembershipsDescription": "Les fiches que vous aidez à gérer. Vous pouvez quitter une équipe à tout moment, sauf si vous en êtes le dernier propriétaire.",
+      "you": "Vous",
+      "ownerRequired": "Seul un propriétaire actif peut effectuer cette modification."
     },
     "listingOverview": {
       "leadActivity": "Activité des demandes",
@@ -2842,7 +2858,7 @@
       "openingHoursInvalid": "Certains horaires ne sont pas valides. Vérifiez les jours signalés."
     },
     "professionalTeam": {
-      "description": "Consultez les personnes qui gèrent cette fiche. Les propriétaires peuvent inviter un gestionnaire, par exemple un secrétaire, et retirer des membres.",
+      "description": "Gérez les personnes qui travaillent sur cette fiche, leurs rôles et leurs permissions exactes.",
       "accessDeniedDescription": "Seuls les propriétaires et gestionnaires actifs de cette fiche peuvent consulter son équipe.",
       "soleOwnerCannotLeave": "Vous êtes le seul propriétaire actif de cette fiche et ne pouvez pas la quitter."
     },
@@ -2943,6 +2959,57 @@
       "loadingPractical": "Chargement de la photo, des horaires et des tarifs…",
       "archivedBannerTitle": "Ce profil est archivé (lecture seule)",
       "archivedBannerDescription": "Les profils archivés sont définitivement retirés de l’annuaire et ne peuvent plus être modifiés ni republiés."
+    },
+    "permissions": {
+      "heading": "Permissions",
+      "grantedHeading": "Permissions incluses",
+      "ownerFullAccess": "Accès complet (Propriétaire)",
+      "ownerLockedDescription": "Les propriétaires disposent automatiquement de toutes les permissions de la fiche, ainsi que de la vérification et du contrôle de publication.",
+      "ownerOnlyNotice": "Les demandes de vérification, les justificatifs d’identité et la dépublication, l’archivage ou la suppression de la fiche restent toujours réservés aux propriétaires.",
+      "ownerOnlyGrant": "Seuls les propriétaires peuvent accorder la gestion de l’équipe.",
+      "includedWithTeamManage": "Inclus automatiquement avec la gestion de l’équipe.",
+      "includedWithLeadsManage": "Inclus automatiquement avec la gestion des demandes.",
+      "customBadge": "Personnalisé",
+      "none": "Aucune permission d’espace",
+      "resetDefaults": "Rétablir les permissions du rôle",
+      "customizeToggle": "Personnaliser les permissions ({count})",
+      "items": {
+        "listingEdit": {
+          "label": "Modifier la fiche",
+          "professionalDescription": "Modifier la présentation, la photo, les horaires, les professions, les services, les lieux et les contacts.",
+          "companyDescription": "Modifier la présentation, le logo, les horaires, les catégories, les services, les équipements, les agences et les contacts."
+        },
+        "listingSubmit": {
+          "label": "Soumettre pour validation",
+          "professionalDescription": "Soumettre une fiche brouillon à la validation ou retirer une demande en attente.",
+          "companyDescription": "Soumettre une fiche brouillon à la validation ou retirer une demande en attente."
+        },
+        "affiliationsManage": {
+          "label": "Gérer les affiliations",
+          "professionalDescription": "Demander, accepter, refuser ou clôturer des affiliations avec des entreprises de santé.",
+          "companyDescription": "Demander, accepter, refuser ou clôturer des affiliations avec des professionnels et des agences."
+        },
+        "leadsManage": {
+          "label": "Gérer les demandes",
+          "professionalDescription": "Consulter, répondre, exporter et gérer toutes les demandes, notes et suivis de la fiche.",
+          "companyDescription": "Consulter, gérer et attribuer toutes les demandes, notes et suivis de l’entreprise."
+        },
+        "leadsAssigned": {
+          "label": "Demandes attribuées uniquement",
+          "professionalDescription": "Traiter uniquement les demandes attribuées à ce membre.",
+          "companyDescription": "Consulter et traiter uniquement les demandes de l’entreprise qui lui sont attribuées."
+        },
+        "teamView": {
+          "label": "Consulter l’équipe",
+          "professionalDescription": "Consulter la liste des membres sans voir leurs adresses e-mail.",
+          "companyDescription": "Consulter la liste des membres sans voir leurs adresses e-mail."
+        },
+        "teamManage": {
+          "label": "Gérer l’équipe",
+          "professionalDescription": "Inviter, modifier, suspendre ou retirer des membres non propriétaires et voir leurs e-mails.",
+          "companyDescription": "Inviter, modifier, suspendre ou retirer des membres non propriétaires et voir leurs e-mails."
+        }
+      }
     }
   },
   "leadForm": {
@@ -4458,8 +4525,8 @@
     "hideLinkDetails": "Masquer les détails"
   },
   "professionalInvitation": {
-    "invite": "Inviter un gestionnaire",
-    "inviteTitle": "Inviter un gestionnaire",
+    "invite": "Inviter un membre",
+    "inviteTitle": "Inviter un membre de l’équipe",
     "managerAccess": "Un gestionnaire, par exemple un secrétaire, peut modifier la fiche et gérer ses demandes. Seuls les propriétaires peuvent inviter ou retirer des membres.",
     "alreadyMember": "Cette adresse e-mail gère déjà cette fiche.",
     "teamLimit": "Cette fiche a atteint sa limite de membres ou d’invitations.",
@@ -4467,7 +4534,13 @@
     "unavailable": "Cette invitation n’est plus disponible. Vérifiez que vous êtes connecté avec l’adresse invitée ou demandez un nouveau lien au propriétaire de la fiche.",
     "acceptTitle": "Invitation à gérer une fiche",
     "invitedAs": "{professional} vous invite à l’aider à gérer sa fiche en tant que {role}.",
-    "joined": "Vous aidez désormais à gérer cette fiche."
+    "joined": "Vous aidez désormais à gérer cette fiche.",
+    "role": "Rôle",
+    "access": {
+      "manager": "Gestion quotidienne complète : modifier la fiche, soumettre pour validation, gérer les affiliations, gérer toutes les demandes et consulter l’équipe.",
+      "secretary": "Idéal pour un secrétaire ou assistant : gérer toutes les demandes patients et consulter l’équipe. Vous pouvez aussi autoriser la modification de la fiche ci-dessous.",
+      "editor": "Gestion du contenu de la fiche : modifier les informations et soumettre les mises à jour sans accéder aux demandes privées des patients."
+    }
   },
   "workspacePending": {
     "title": "Éléments en attente",

@@ -13,6 +13,10 @@ import {
   findActingMembership,
   requireProfessional,
 } from "../professionals/helpers";
+import {
+  hasCompanyPermission,
+  hasProfessionalPermission,
+} from "../providers/permissions";
 import { requireActiveCountryUser } from "../users/helpers";
 import type { AffiliationSide, AffiliationStatus } from "./validators";
 
@@ -37,7 +41,7 @@ export async function requireProfessionalSideAccess(
   const membership = await findActingMembership(ctx, professionalId, countryUser._id);
   if (
     membership?.status !== "active" ||
-    (membership.role !== "owner" && membership.role !== "manager")
+    !hasProfessionalPermission(membership, "affiliations.manage")
   ) {
     affiliationError("FORBIDDEN", "Professional affiliation access is required.");
   }
@@ -56,7 +60,7 @@ export async function requireCompanySideAccess(
   const membership = await findActingCompanyMembership(ctx, companyId, countryUser._id);
   if (
     membership?.status !== "active" ||
-    (membership.role !== "owner" && membership.role !== "manager")
+    !hasCompanyPermission(membership, "affiliations.manage")
   ) {
     affiliationError("FORBIDDEN", "Company affiliation access is required.");
   }
@@ -91,7 +95,7 @@ export async function callerCanManageProfessional(
   if (await hasPermission(ctx, countryUserId, "affiliations.manage")) return true;
   const membership = await findActingMembership(ctx, professionalId, countryUserId);
   return membership?.status === "active" &&
-    (membership.role === "owner" || membership.role === "manager");
+    hasProfessionalPermission(membership, "affiliations.manage");
 }
 
 export async function callerCanManageCompany(
@@ -102,7 +106,7 @@ export async function callerCanManageCompany(
   if (await hasPermission(ctx, countryUserId, "affiliations.manage")) return true;
   const membership = await findActingCompanyMembership(ctx, companyId, countryUserId);
   return membership?.status === "active" &&
-    (membership.role === "owner" || membership.role === "manager");
+    hasCompanyPermission(membership, "affiliations.manage");
 }
 
 export async function hasProfessionalResponder(
@@ -115,7 +119,7 @@ export async function hasProfessionalResponder(
       q.eq("professionalId", professionalId).eq("status", "active"),
     )
     .take(33);
-  return rows.some((row) => row.role === "owner" || row.role === "manager");
+  return rows.some((row) => hasProfessionalPermission(row, "affiliations.manage"));
 }
 
 export async function hasCompanyResponder(
@@ -128,7 +132,7 @@ export async function hasCompanyResponder(
       q.eq("companyId", companyId).eq("status", "active"),
     )
     .take(65);
-  return rows.some((row) => row.role === "owner" || row.role === "manager");
+  return rows.some((row) => hasCompanyPermission(row, "affiliations.manage"));
 }
 
 export async function requireAffiliation(

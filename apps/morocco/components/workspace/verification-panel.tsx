@@ -21,6 +21,10 @@ import {
 import { WorkspaceDataTable, workspaceTableActionClass } from "@/components/workspace/workspace-data-table";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import type {
+  CompanyMemberRole,
+  ProfessionalMemberRole,
+} from "@/domain/provider-team-permissions";
 import type { ListingVerificationStatus, VerificationRequestStatus } from "@/domain/verification";
 import { formatDate } from "@/i18n/format";
 import { cn } from "@/lib/utils";
@@ -47,7 +51,7 @@ export function ProfessionalVerificationPanel({
   verificationStatus,
 }: {
   professionalId: Id<"professionals">;
-  membershipRole: "owner" | "manager" | null;
+  membershipRole: ProfessionalMemberRole | null;
   verificationStatus: ListingVerificationStatus;
 }) {
   const data = useQuery(
@@ -70,7 +74,7 @@ export function CompanyVerificationPanel({
   verificationStatus,
 }: {
   companyId: Id<"companies">;
-  membershipRole: "owner" | "manager" | "sales" | "staff" | null;
+  membershipRole: CompanyMemberRole | null;
   verificationStatus: ListingVerificationStatus;
 }) {
   const data = useQuery(

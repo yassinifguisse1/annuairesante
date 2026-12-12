@@ -12,6 +12,13 @@ import {
 } from "../providers/slug";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
+  DEFAULT_COMPANY_ROLE_PERMISSIONS,
+  companyMemberPermissionValidator,
+  resolveCompanyPermissions,
+  type CompanyMemberPermission,
+  type CompanyMemberRole,
+} from "../providers/permissions";
+import {
   MAXIMUM_BRANCH_CONTACTS,
   MAXIMUM_COMPANY_BRANCHES,
   MAXIMUM_COMPANY_CATEGORIES,
@@ -24,6 +31,8 @@ import {
   companyError,
   requireCompanyBranchForCompany,
   requireCompanyManageAccess,
+  requireCompanySubmitAccess,
+  requireCompanyWorkspaceAccess,
   sanitizeBranchLabel,
   sanitizeCompanyDisplayName,
 } from "./helpers";
@@ -147,7 +156,7 @@ export const submitMyCompanyForReview = mutation({
   args: { companyId: v.id("companies") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
+    const { company } = await requireCompanySubmitAccess(ctx, args.companyId);
     assertCompanyMutable(company);
     if (company.profileStatus !== "draft") {
       companyError(
@@ -167,7 +176,7 @@ export const withdrawMyCompanyFromReview = mutation({
   args: { companyId: v.id("companies") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
+    const { company } = await requireCompanySubmitAccess(ctx, args.companyId);
     assertCompanyMutable(company);
     if (company.profileStatus !== "pending_review") {
       companyError(
@@ -380,6 +389,7 @@ export const getCompanyWorkspaceBySlug = query({
   returns: v.union(
     v.object({
       membershipRole: v.union(companyMemberRoleValidator, v.null()),
+      membershipPermissions: v.array(companyMemberPermissionValidator),
       managed: v.object({
         _id: v.id("companies"),
         slug: v.string(),
@@ -477,10 +487,17 @@ export const getCompanyWorkspaceBySlug = query({
       .unique();
     if (company === null) return null;
 
-    let membershipRole: "owner" | "manager" | "sales" | "staff" | null = null;
+    let membershipRole: CompanyMemberRole | null = null;
+    let membershipPermissions: CompanyMemberPermission[] = [];
     try {
-      const access = await requireCompanyManageAccess(ctx, company._id);
+      const access = await requireCompanyWorkspaceAccess(ctx, company._id);
       membershipRole = access.membership?.role ?? null;
+      membershipPermissions = access.membership
+        ? resolveCompanyPermissions(
+            access.membership.role,
+            access.membership.permissions,
+          )
+        : [...DEFAULT_COMPANY_ROLE_PERMISSIONS.owner];
     } catch {
       return null;
     }
@@ -781,6 +798,7 @@ export const getCompanyWorkspaceBySlug = query({
 
     return {
       membershipRole,
+      membershipPermissions,
       managed: presentManagedCompany(company),
       categories,
       services,

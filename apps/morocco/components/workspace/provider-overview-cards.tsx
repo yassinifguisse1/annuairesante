@@ -8,6 +8,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProviderStatusBadge } from "@/components/workspace/provider-status-badge";
 import { primaryButtonClassName, secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { completenessPercent, type ProviderProfileStatus } from "@/domain/provider-completeness";
+import type {
+  CompanyMemberRole,
+  ProfessionalMemberRole,
+} from "@/domain/provider-team-permissions";
 import { formatDate, formatPercent } from "@/i18n/format";
 import { toIntlLocale, type AppLocale } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
@@ -49,13 +53,15 @@ type PublicationSecondaryAction = {
 export function ListingPublicationCard({
   listing,
   membershipRole,
+  canSubmit = true,
   publicHref,
   locale,
   onReviewChange,
   secondaryAction,
 }: Readonly<{
   listing: { profileStatus: ProviderProfileStatus; publishedAt?: number; updatedAt: number };
-  membershipRole: "owner" | "manager" | "sales" | "staff" | null;
+  membershipRole: ProfessionalMemberRole | CompanyMemberRole | null;
+  canSubmit?: boolean;
   publicHref: string;
   locale: AppLocale;
   onReviewChange: (action: ReviewAction) => Promise<null>;
@@ -112,6 +118,7 @@ export function ListingPublicationCard({
           ) : null}
           <PublicationAction
             busy={busy}
+            canSubmit={canSubmit}
             demotePrimary={secondaryAction?.variant === "primary"}
             onReviewChange={changeReviewStatus}
             publicHref={publicHref}
@@ -140,8 +147,9 @@ export function ListingPublicationCard({
   );
 }
 
-function PublicationAction({ busy, demotePrimary = false, onReviewChange, publicHref, status }: Readonly<{
+function PublicationAction({ busy, canSubmit = true, demotePrimary = false, onReviewChange, publicHref, status }: Readonly<{
   busy: boolean;
+  canSubmit?: boolean;
   demotePrimary?: boolean;
   onReviewChange: (action: ReviewAction) => Promise<void>;
   publicHref: string;
@@ -158,7 +166,7 @@ function PublicationAction({ busy, demotePrimary = false, onReviewChange, public
   }
 
   const isDraft = status === "draft";
-  if (!isDraft && status !== "pending_review") return null;
+  if (!canSubmit || (!isDraft && status !== "pending_review")) return null;
 
   const action = isDraft ? "submit" : "withdraw";
   const label = isDraft ? "submitForReview" : "withdrawReview";

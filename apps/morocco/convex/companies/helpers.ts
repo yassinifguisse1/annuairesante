@@ -13,6 +13,13 @@ import {
 } from "../geography/helpers";
 import { sanitizeProviderContactValue } from "../providers/contactValidation";
 import {
+  canAccessCompanyCrm,
+  canAccessCompanyWorkspace,
+  canManageCompanyTeam,
+  hasCompanyPermission,
+  type CompanyMemberPermission,
+} from "../providers/permissions";
+import {
   requireCompanyCategory,
   requireEquipmentType,
   requireService,
@@ -213,6 +220,12 @@ export function hasCompanyCrmRole(role: CompanyMemberRole): boolean {
   return role === "owner" || role === "manager" || role === "sales";
 }
 
+export function hasCompanyCrmAccess(
+  membership: Pick<Doc<"companyMembers">, "role" | "permissions">,
+): boolean {
+  return canAccessCompanyCrm(membership);
+}
+
 export async function countActiveCompanyOwners(
   ctx: DatabaseCtx,
   companyId: Id<"companies">,
@@ -269,7 +282,65 @@ export async function requireCompanyOwner(
   return result;
 }
 
+export async function requireCompanyTeamManager(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+) {
+  const result = await requireCompanyMember(ctx, companyId);
+  if (!canManageCompanyTeam(result.membership)) {
+    companyError(
+      "COMPANY_OWNER_REQUIRED",
+      "An active owner or team manager membership in this Company is required.",
+    );
+  }
+  return result;
+}
+
+export async function requireCompanyPermissionAccess(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+  permission: CompanyMemberPermission,
+) {
+  const company = await requireCompany(ctx, companyId);
+  const countryUser = await requireActiveCountryUser(ctx);
+  if (await hasPermission(ctx, countryUser._id, "companies.manage")) {
+    return { company, countryUser, via: "admin" as const, membership: null };
+  }
+
+  const membership = await findActingCompanyMembership(
+    ctx,
+    companyId,
+    countryUser._id,
+  );
+  if (
+    membership !== null &&
+    membership.status === "active" &&
+    hasCompanyPermission(membership, permission)
+  ) {
+    return { company, countryUser, via: "member" as const, membership };
+  }
+
+  companyError(
+    "FORBIDDEN",
+    "You do not have permission to manage this Company.",
+  );
+}
+
 export async function requireCompanyManageAccess(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+) {
+  return await requireCompanyPermissionAccess(ctx, companyId, "listing.edit");
+}
+
+export async function requireCompanySubmitAccess(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+) {
+  return await requireCompanyPermissionAccess(ctx, companyId, "listing.submit");
+}
+
+export async function requireCompanyWorkspaceAccess(
   ctx: DatabaseCtx,
   companyId: Id<"companies">,
 ) {
@@ -287,14 +358,14 @@ export async function requireCompanyManageAccess(
   if (
     membership !== null &&
     membership.status === "active" &&
-    (membership.role === "owner" || membership.role === "manager")
+    canAccessCompanyWorkspace(membership)
   ) {
     return { company, countryUser, via: "member" as const, membership };
   }
 
   companyError(
     "FORBIDDEN",
-    "You do not have permission to manage this Company.",
+    "You do not have permission to access this Company workspace.",
   );
 }
 

@@ -13,8 +13,8 @@ import {
 } from "../companies/validators";
 import {
   professionalMemberRoleValidator,
+  professionalMemberStatusValidator,
   professionalProfileStatusValidator,
-  professionalRelationshipStatusValidator,
 } from "../professionals/validators";
 import { countryUserStatusValidator } from "../users/validators";
 import { canChangeAdministrativeAccountStatus } from "./helpers";
@@ -33,7 +33,7 @@ const membershipValidator = v.union(
     displayName: v.string(),
     profileStatus: professionalProfileStatusValidator,
     role: professionalMemberRoleValidator,
-    status: professionalRelationshipStatusValidator,
+    status: professionalMemberStatusValidator,
   }),
   v.object({
     type: v.literal("company"),

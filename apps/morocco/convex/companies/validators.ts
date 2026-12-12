@@ -1,6 +1,12 @@
 import { v } from "convex/values";
 
 import {
+  companyMemberPermissionValidator,
+  type CompanyInvitationRole,
+  type CompanyMemberPermission,
+  type CompanyMemberRole,
+} from "../providers/permissions";
+import {
   providerContactTypeValidator,
   providerRelationshipStatusValidator,
   providerServiceAreaScopeLevelValidator,
@@ -85,6 +91,7 @@ export const companyMemberFieldsValidator = v.object({
   companyId: v.id("companies"),
   countryUserId: v.id("countryUsers"),
   role: companyMemberRoleValidator,
+  permissions: v.optional(v.array(companyMemberPermissionValidator)),
   status: companyMemberStatusValidator,
   updatedAt: v.number(),
 });
@@ -165,7 +172,11 @@ export type CompanyProfileStatus =
   "draft" | "pending_review" | "published" | "suspended" | "archived";
 export type CompanyVerificationStatus =
   "unverified" | "identity_verified" | "company_verified";
-export type CompanyMemberRole = "owner" | "manager" | "sales" | "staff";
+export type {
+  CompanyInvitationRole,
+  CompanyMemberPermission,
+  CompanyMemberRole,
+};
 export type CompanyBranchStatus = "active" | "inactive" | "archived";
 export type CompanyRelationshipStatus = ProviderRelationshipStatus;
 export type CompanyContactType = ProviderContactType;

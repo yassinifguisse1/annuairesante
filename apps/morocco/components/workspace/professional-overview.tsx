@@ -36,12 +36,15 @@ export type ProfessionalWorkspace = NonNullable<FunctionReturnType<typeof api.pr
 export function ProfessionalOverview({ workspace, locale }: { workspace: ProfessionalWorkspace; locale: AppLocale }) {
   const t = useTranslations("provider");
   const summarizeNames = useOverviewNameSummary(locale);
-  const { managed, membershipRole, services, locations, serviceAreas } = workspace;
-  const canViewLeads = membershipRole !== null;
+  const { managed, membershipRole, membershipPermissions, services, locations, serviceAreas } = workspace;
+  const canViewLeads = membershipRole !== null && membershipPermissions.includes("leads.manage");
   const isPrePublish =
     managed.profileStatus === "draft" || managed.profileStatus === "pending_review";
   const everPublished = managed.publishedAt !== undefined;
-  const canEditListing = managed.profileStatus !== "archived";
+  const canEditListing =
+    managed.profileStatus !== "archived" &&
+    membershipPermissions.includes("listing.edit");
+  const canSubmit = membershipPermissions.includes("listing.submit");
   const leadsHref = pathnames.workspaceProfessionalLeads(managed.slug);
   const submit = useMutation(api.professionals.selfService.submitMyProfessionalForReview);
   const withdraw = useMutation(api.professionals.selfService.withdrawMyProfessionalFromReview);
@@ -67,7 +70,7 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
   const verificationCard = (
     <ListingVerificationCard
       href={providerWorkspaceSectionHref(pathnames.workspaceProfessional(managed.slug), "verification")}
-      roleNote={membershipRole === "manager" ? t("listingOverview.verificationManagerNote") : undefined}
+      roleNote={membershipRole !== null && membershipRole !== "owner" ? t("listingOverview.verificationManagerNote") : undefined}
       status={managed.verificationStatus}
     />
   );
@@ -98,6 +101,7 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
   return (
     <div className="@container grid min-w-0 gap-4 sm:gap-5">
       <ListingPublicationCard
+        canSubmit={canSubmit}
         listing={managed}
         locale={locale}
         membershipRole={membershipRole}

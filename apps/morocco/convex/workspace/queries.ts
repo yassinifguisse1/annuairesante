@@ -14,9 +14,21 @@ import {
 import { MAXIMUM_PROFESSIONAL_MEMBERS } from "../professionals/helpers";
 import {
   professionalMemberRoleValidator,
+  professionalMemberStatusValidator,
   professionalProfileStatusValidator,
-  professionalRelationshipStatusValidator,
 } from "../professionals/validators";
+import {
+  canAccessCompanyCrm,
+  canAccessCompanyWorkspace,
+  canAccessProfessionalWorkspace,
+  canManageProfessionalLeads,
+  canViewCompanyTeam,
+  canViewProfessionalTeam,
+  companyMemberPermissionValidator,
+  professionalMemberPermissionValidator,
+  resolveCompanyPermissions,
+  resolveProfessionalPermissions,
+} from "../providers/permissions";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   classifyPostLoginReturnTo,
@@ -32,7 +44,8 @@ const professionalActivityValidator = v.object({
   displayName: v.string(),
   profileStatus: professionalProfileStatusValidator,
   role: professionalMemberRoleValidator,
-  status: professionalRelationshipStatusValidator,
+  permissions: v.array(professionalMemberPermissionValidator),
+  status: professionalMemberStatusValidator,
 });
 
 const companyActivityValidator = v.object({
@@ -43,6 +56,7 @@ const companyActivityValidator = v.object({
   displayName: v.string(),
   profileStatus: companyProfileStatusValidator,
   role: companyMemberRoleValidator,
+  permissions: v.array(companyMemberPermissionValidator),
   status: companyMemberStatusValidator,
 });
 
@@ -130,6 +144,10 @@ export const getMyProviderActivities = query({
             displayName: professional.displayName,
             profileStatus: professional.profileStatus,
             role: membership.role,
+            permissions: resolveProfessionalPermissions(
+              membership.role,
+              membership.permissions,
+            ),
             status: membership.status,
           };
         }),
@@ -149,6 +167,10 @@ export const getMyProviderActivities = query({
             displayName: company.displayName,
             profileStatus: company.profileStatus,
             role: membership.role,
+            permissions: resolveCompanyPermissions(
+              membership.role,
+              membership.permissions,
+            ),
             status: membership.status,
           };
         }),
@@ -161,18 +183,21 @@ export const getMyProviderActivities = query({
   },
 });
 
-function canManageAsProviderMember(role: string): boolean {
-  return role === "owner" || role === "manager";
-}
-
-async function canAccessProfessionalWorkspace(
+async function canAccessProfessionalWorkspaceRoute(
   ctx: QueryCtx,
   slug: string,
   memberships: Awaited<ReturnType<typeof listActiveProviderMemberships>>,
+  section?: "leads" | "members",
 ): Promise<boolean> {
   const matches = await Promise.all(
     memberships.professionalMemberships.map(async (membership) => {
-      if (!canManageAsProviderMember(membership.role)) return false;
+      const allowed =
+        section === "leads"
+          ? canManageProfessionalLeads(membership)
+          : section === "members"
+            ? canViewProfessionalTeam(membership)
+            : canAccessProfessionalWorkspace(membership);
+      if (!allowed) return false;
       const professional = await ctx.db.get(
         "professionals",
         membership.professionalId,
@@ -183,7 +208,7 @@ async function canAccessProfessionalWorkspace(
   return matches.some(Boolean);
 }
 
-async function canAccessCompanyWorkspace(
+async function canAccessCompanyWorkspaceRoute(
   ctx: QueryCtx,
   slug: string,
   memberships: Awaited<ReturnType<typeof listActiveProviderMemberships>>,
@@ -191,8 +216,13 @@ async function canAccessCompanyWorkspace(
 ): Promise<boolean> {
   const matches = await Promise.all(
     memberships.companyMemberships.map(async (membership) => {
-      if (!canManageAsProviderMember(membership.role) &&
-          !(section === "leads" && membership.role === "sales")) return false;
+      const allowed =
+        section === "leads"
+          ? canAccessCompanyCrm(membership)
+          : section === "members"
+            ? canViewCompanyTeam(membership)
+            : canAccessCompanyWorkspace(membership);
+      if (!allowed) return false;
       const company = await ctx.db.get("companies", membership.companyId);
       return company?.slug === slug;
     }),
@@ -237,8 +267,8 @@ export const resolveAuthorizedPostLoginDestination = query({
       if (hasAdminAccess) return { destination: fallback };
       const memberships = await listActiveProviderMemberships(ctx, countryUser._id);
       const authorized = classified.kind === "professional"
-        ? await canAccessProfessionalWorkspace(ctx, classified.slug, memberships)
-        : await canAccessCompanyWorkspace(ctx, classified.slug, memberships, classified.section);
+        ? await canAccessProfessionalWorkspaceRoute(ctx, classified.slug, memberships, classified.section)
+        : await canAccessCompanyWorkspaceRoute(ctx, classified.slug, memberships, classified.section);
       return { destination: authorized ? classified.path : fallback };
     }
 

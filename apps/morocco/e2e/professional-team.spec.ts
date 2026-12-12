@@ -67,11 +67,20 @@ test("a Professional Owner invites a manager who accepts, then removes them", as
       await expect(secretary.getByRole("button", { name: invitation.invite })).toHaveCount(0);
     });
 
-    await test.step("The Owner sees the manager's email and removes them after confirming", async () => {
+    await test.step("The Owner updates the member's role and permissions, then removes them", async () => {
       await page.reload();
       const row = page.getByRole("listitem").filter({ hasText: secretaryEmail });
       await expect(row).toBeVisible();
       await expect(page.getByText(en.companyInvitation.pending)).toHaveCount(0);
+
+      // Update role to Secretary / Assistant and customize a permission.
+      await row.getByLabel(team.role, { exact: true }).selectOption("secretary");
+      await row.getByRole("button", { name: /Customize permissions/ }).click();
+      await row.getByLabel(en.provider.permissions.items.listingEdit.label).check();
+      await row.getByRole("button", { name: team.save, exact: true }).click();
+      await expect(row.getByText(team.saved)).toBeVisible();
+      await expect(row.getByText(en.provider.permissions.customBadge, { exact: true })).toBeVisible();
+
       await row.getByRole("button", { name: new RegExp(`^${team.remove} `) }).click();
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();
@@ -80,6 +89,43 @@ test("a Professional Owner invites a manager who accepts, then removes them", as
 
       await secretary.goto(roster);
       await expect(secretary.getByRole("heading", { name: team.accessDeniedTitle })).toBeVisible();
+    });
+
+    await test.step("The Owner creates a one-time invite link with custom role and permissions", async () => {
+      const editorEmail = "professional-team-editor@example.test";
+      await page.getByRole("button", { name: invitation.invite, exact: true }).click();
+      const inviteForm = page.getByRole("form", { name: invitation.inviteTitle });
+      await inviteForm.getByLabel(en.companyInvitation.email, { exact: true }).fill(editorEmail);
+      await inviteForm.getByLabel(invitation.role, { exact: true }).selectOption("editor");
+      await inviteForm.getByRole("button", { name: en.companyInvitation.createInviteLink, exact: true }).click();
+
+      const linkInput = page.getByLabel(en.companyInvitation.invitationLink, { exact: true });
+      await expect(linkInput).toBeVisible();
+      const inviteUrl = await linkInput.inputValue();
+      expect(inviteUrl).toMatch(/\/en\/invitation#professional-[a-f0-9]{64}$/);
+      const { pathname, hash } = new URL(inviteUrl);
+
+      const editorContext = await browser.newContext();
+      try {
+        const editor = await editorContext.newPage();
+        await signInWithEmailCode(editor, editorEmail);
+        await expect(editor).toHaveURL(/\/en\/espace/);
+        await editor.goto(`${pathname}${hash}`);
+        await expect(editor.getByText(fill(invitation.invitedAs, {
+          professional: listing,
+          role: en.provider.role.editor,
+        }))).toBeVisible();
+        await expect(editor.getByText(en.provider.permissions.items.listingEdit.label)).toBeVisible();
+        await editor.getByRole("button", { name: en.companyInvitation.accept, exact: true }).click();
+        await expect(editor.getByText(invitation.joined)).toBeVisible();
+        await editor.getByRole("link", { name: en.companyInvitation.openWorkspace }).click();
+        await expect(editor).toHaveURL(new RegExp(`/en/espace/professionnel/${slug}(?:\\?|$)`));
+        // Editor has listing.edit + listing.submit, not leads.manage or team.view.
+        await expect(editor.getByRole("link", { name: en.provider.nav.leads, exact: true })).toHaveCount(0);
+        await expect(editor.getByRole("link", { name: team.title, exact: true })).toHaveCount(0);
+      } finally {
+        await editorContext.close();
+      }
     });
   } finally {
     await secretaryContext.close();

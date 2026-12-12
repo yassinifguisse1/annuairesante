@@ -65,7 +65,14 @@ const SWITCHER_STATUS_CLASS: Record<ProviderProfileStatus, string> = {
   archived: "border-white/20 bg-white/10 text-[#b7cfcd]",
 };
 
-const KNOWN_ROLES = new Set(["owner", "manager", "sales", "staff"]);
+const KNOWN_ROLES = new Set([
+  "owner",
+  "manager",
+  "secretary",
+  "editor",
+  "sales",
+  "staff",
+]);
 
 function SidebarLink({
   href,
@@ -206,7 +213,9 @@ function ActivitySwitcher({ activities, selected, addHref, isAdding, isAccountPa
             const active = selected?.href === activity.href;
             const archived = activity.profileStatus === "archived";
             const roleText = KNOWN_ROLES.has(activity.role)
-              ? t(`role.${activity.role as "owner" | "manager" | "sales" | "staff"}`)
+              ? t(
+                  `role.${activity.role as "owner" | "manager" | "secretary" | "editor" | "sales" | "staff"}`,
+                )
               : null;
             return (
               <li key={activity.key}>
@@ -262,10 +271,13 @@ function ActivityNavigation({ activity, currentPath, isAccountEditor, section }:
   const teamHref = activity.type === "company"
     ? pathnames.workspaceCompanyMembers(activity.slug)
     : pathnames.workspaceProfessionalMembers(activity.slug);
+  const visibleDetailSections = professionalSidebarDetailSections.filter((detailSection) =>
+    detailSection === "affiliations" ? activity.canManageAffiliations : activity.canEditListing,
+  );
   const isProfessionalDetailActive =
     activity.type === "professional" &&
     activeSection !== null &&
-    professionalSidebarDetailSections.some((item) => item === activeSection);
+    visibleDetailSections.some((item) => item === activeSection);
 
   return (
     <div className="grid gap-0.5">
@@ -276,35 +288,41 @@ function ActivityNavigation({ activity, currentPath, isAccountEditor, section }:
           </SidebarLink>
           {activity.type === "professional" ? (
             <>
-              <SidebarLink
-                active={activeSection === "profile"}
-                href={providerWorkspaceSectionHref(activity.href, "profile")}
-                label={t("nav.profile")}
-              >
-                <UserRound aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
-              </SidebarLink>
-              <SidebarLink
-                active={activeSection === "practical"}
-                href={providerWorkspaceSectionHref(activity.href, "practical")}
-                label={t("nav.practical")}
-              >
-                <Clock3 aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
-              </SidebarLink>
-              <SidebarGroup
-                active={isProfessionalDetailActive}
-                icon={ListChecks}
-                label={t("nav.listingDetails")}
-              >
-                {professionalSidebarDetailSections.map((detailSection) => (
-                  <li key={detailSection}>
-                    <SidebarLink
-                      active={activeSection === detailSection}
-                      href={providerWorkspaceSectionHref(activity.href, detailSection)}
-                      label={t(`nav.${detailSection}`)}
-                    />
-                  </li>
-                ))}
-              </SidebarGroup>
+              {activity.canEditListing && (
+                <>
+                  <SidebarLink
+                    active={activeSection === "profile"}
+                    href={providerWorkspaceSectionHref(activity.href, "profile")}
+                    label={t("nav.profile")}
+                  >
+                    <UserRound aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
+                  </SidebarLink>
+                  <SidebarLink
+                    active={activeSection === "practical"}
+                    href={providerWorkspaceSectionHref(activity.href, "practical")}
+                    label={t("nav.practical")}
+                  >
+                    <Clock3 aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
+                  </SidebarLink>
+                </>
+              )}
+              {visibleDetailSections.length > 0 && (
+                <SidebarGroup
+                  active={isProfessionalDetailActive}
+                  icon={ListChecks}
+                  label={t("nav.listingDetails")}
+                >
+                  {visibleDetailSections.map((detailSection) => (
+                    <li key={detailSection}>
+                      <SidebarLink
+                        active={activeSection === detailSection}
+                        href={providerWorkspaceSectionHref(activity.href, detailSection)}
+                        label={t(`nav.${detailSection}`)}
+                      />
+                    </li>
+                  ))}
+                </SidebarGroup>
+              )}
             </>
           ) : null}
           <SidebarLink active={activeSection === "verification"} href={providerWorkspaceSectionHref(activity.href, "verification")} label={t("nav.verification")}>
@@ -322,7 +340,7 @@ function ActivityNavigation({ activity, currentPath, isAccountEditor, section }:
           <Inbox aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
         </SidebarLink>
       ) : null}
-      {activity.canManageListing && activity.canViewLeads && (
+      {activity.canViewTeam && (
         <SidebarLink active={isAccountNavItemActive(currentPath, { href: teamHref })} href={teamHref} label={t("companyTeam.title")}>
           <UsersRound aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
         </SidebarLink>
