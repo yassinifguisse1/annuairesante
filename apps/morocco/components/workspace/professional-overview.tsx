@@ -58,8 +58,13 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
   const areaNames = [...new Set(serviceAreas.map(({ neighborhood, city, provincePrefecture, region }) =>
     catalogLabel(neighborhood ?? city ?? provincePrefecture ?? region, locale),
   ))];
+  const customServices = managed.customServices ?? [];
+  const allServiceNames = [
+    ...services.map((service) => catalogLabel(service, locale)),
+    ...customServices,
+  ];
   const metrics = [
-    { section: "services", icon: BriefcaseMedical, count: services.length, detail: summarizeNames(services.map((service) => catalogLabel(service, locale))) ?? t("emptyServices") },
+    { section: "services", icon: BriefcaseMedical, count: allServiceNames.length, detail: summarizeNames(allServiceNames) ?? t("emptyServices") },
     { section: "locations", icon: MapPin, count: locations.length, detail: summarizeNames(locationNames) ?? t("emptyLocations"), accent: "bg-[#eaf0fb] text-[#334e7a]" },
     { section: "coverage", icon: Route, count: serviceAreas.length, detail: summarizeNames(areaNames) ?? t("emptyServiceAreas"), accent: "bg-[#eeeaf7] text-[#554274]" },
   ] as const;
@@ -191,12 +196,22 @@ function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
   const { managed, professions, specialties, services, languages, locations, serviceAreas, contactMethods } = workspace;
   const activeContacts = contactMethods.filter(({ status }) => status === "active");
   const publicContacts = activeContacts.filter(({ isPublic }) => isPublic).length;
+  const customServices = managed.customServices ?? [];
+  const customLanguages = managed.customLanguages ?? [];
+  const allServiceNames = [
+    ...services.map((service) => catalogLabel(service, locale)),
+    ...customServices,
+  ];
+  const allLanguageNames = [
+    ...languages.map((language) => catalogLabel(language, locale)),
+    ...customLanguages,
+  ];
   const hasIntro = hasLocalizedIntro(managed);
   const checklist = professionalCompleteness({
     hasProfile: hasIntro,
     hasProfession: professions.length > 0,
     hasSpecialty: specialties.length > 0,
-    hasService: services.length > 0,
+    hasService: allServiceNames.length > 0,
     // Only a public contact appears on the published profile.
     hasContact: publicContacts > 0,
     hasPlace: locations.length > 0 || serviceAreas.length > 0,
@@ -212,7 +227,7 @@ function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
     profile: { section: "profile", detail: t(hasIntro ? "professionalOverview.introAdded" : "professionalOverview.addIntro") },
     profession: { section: "profession", detail: profession ? catalogLabel(profession, locale) : t("professionalOverview.addProfession") },
     specialty: { section: "profession", detail: specialty ? catalogLabel(specialty, locale) : t("professionalOverview.addSpecialty") },
-    services: { section: "services", detail: summarizeNames(services.map((service) => catalogLabel(service, locale))) ?? t("emptyServices") },
+    services: { section: "services", detail: summarizeNames(allServiceNames) ?? t("emptyServices") },
     contact: {
       section: "contacts",
       detail: activeContacts.length ? t("listingOverview.contactSummary", { publicCount: publicContacts, privateCount: activeContacts.length - publicContacts }) : t("emptyContacts"),
@@ -239,7 +254,7 @@ function ProfileReadinessCard({ workspace, locale, locationNames, areaNames }: {
             label={t("nav.practical")}
           />
         </li>
-        <li><OverviewRow href={providerEditorHref("professional", managed.slug, "languages")} label={t("nav.languages")} detail={summarizeNames(languages.map((language) => catalogLabel(language, locale))) ?? t("emptyLanguages")} /></li>
+        <li><OverviewRow href={providerEditorHref("professional", managed.slug, "languages")} label={t("nav.languages")} detail={summarizeNames(allLanguageNames) ?? t("emptyLanguages")} /></li>
         <li><OverviewRow href={providerEditorHref("professional", managed.slug, "locations")} label={t("nav.locations")} detail={summarizeNames(locationNames) ?? t("emptyLocations")} /></li>
         <li><OverviewRow href={providerEditorHref("professional", managed.slug, "coverage")} label={t("nav.coverage")} detail={summarizeNames(areaNames) ?? t("emptyServiceAreas")} /></li>
         <li><OverviewRow href={providerEditorHref("professional", managed.slug, "affiliations")} label={t("nav.affiliations")} /></li>

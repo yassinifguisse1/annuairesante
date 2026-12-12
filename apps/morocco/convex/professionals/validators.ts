@@ -60,6 +60,8 @@ export const professionalFieldsValidator = v.object({
   profileImage: v.optional(storedProfileImageValidator),
   /** Default opening hours, used for locations without their own hours. */
   openingHours: v.optional(storedOpeningHoursValidator),
+  customServices: v.optional(v.array(v.string())),
+  customLanguages: v.optional(v.array(v.string())),
   updatedAt: v.number(),
 });
 

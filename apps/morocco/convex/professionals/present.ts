@@ -201,7 +201,9 @@ export async function loadPublicProfessional(
     professions,
     specialties,
     services,
+    customServices: professional.customServices ?? [],
     languages,
+    customLanguages: professional.customLanguages ?? [],
     locations,
     serviceAreas,
     contactMethods,
@@ -383,6 +385,12 @@ export function presentManagedProfessional(professional: Doc<"professionals">) {
     ...(professional.publishedAt === undefined
       ? {}
       : { publishedAt: professional.publishedAt }),
+    ...(professional.customServices === undefined
+      ? {}
+      : { customServices: professional.customServices }),
+    ...(professional.customLanguages === undefined
+      ? {}
+      : { customLanguages: professional.customLanguages }),
     updatedAt: professional.updatedAt,
   };
 }

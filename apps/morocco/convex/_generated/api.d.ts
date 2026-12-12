@@ -114,6 +114,7 @@ import type * as openingHours_queries from "../openingHours/queries.js";
 import type * as openingHours_validators from "../openingHours/validators.js";
 import type * as professionals_contacts from "../professionals/contacts.js";
 import type * as professionals_coverage from "../professionals/coverage.js";
+import type * as professionals_customAttributes from "../professionals/customAttributes.js";
 import type * as professionals_data_reviewed from "../professionals/data/reviewed.js";
 import type * as professionals_helpers from "../professionals/helpers.js";
 import type * as professionals_invitations from "../professionals/invitations.js";
@@ -287,6 +288,7 @@ declare const fullApi: ApiFromModules<{
   "openingHours/validators": typeof openingHours_validators;
   "professionals/contacts": typeof professionals_contacts;
   "professionals/coverage": typeof professionals_coverage;
+  "professionals/customAttributes": typeof professionals_customAttributes;
   "professionals/data/reviewed": typeof professionals_data_reviewed;
   "professionals/helpers": typeof professionals_helpers;
   "professionals/invitations": typeof professionals_invitations;
