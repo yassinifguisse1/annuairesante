@@ -7,7 +7,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Clock3,
   Compass,
   Inbox,
   LayoutDashboard,
@@ -275,37 +274,21 @@ function ActivityNavigation({ activity, currentPath, isAccountEditor, section }:
             <LayoutDashboard aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
           </SidebarLink>
           {activity.type === "professional" ? (
-            <>
-              <SidebarLink
-                active={activeSection === "profile"}
-                href={providerWorkspaceSectionHref(activity.href, "profile")}
-                label={t("nav.profile")}
-              >
-                <UserRound aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
-              </SidebarLink>
-              <SidebarLink
-                active={activeSection === "practical"}
-                href={providerWorkspaceSectionHref(activity.href, "practical")}
-                label={t("nav.practical")}
-              >
-                <Clock3 aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
-              </SidebarLink>
-              <SidebarGroup
-                active={isProfessionalDetailActive}
-                icon={ListChecks}
-                label={t("nav.listingDetails")}
-              >
-                {professionalSidebarDetailSections.map((detailSection) => (
-                  <li key={detailSection}>
-                    <SidebarLink
-                      active={activeSection === detailSection}
-                      href={providerWorkspaceSectionHref(activity.href, detailSection)}
-                      label={t(`nav.${detailSection}`)}
-                    />
-                  </li>
-                ))}
-              </SidebarGroup>
-            </>
+            <SidebarGroup
+              active={isProfessionalDetailActive}
+              icon={ListChecks}
+              label={t("nav.listingDetails")}
+            >
+              {professionalSidebarDetailSections.map((detailSection) => (
+                <li key={detailSection}>
+                  <SidebarLink
+                    active={activeSection === detailSection}
+                    href={providerWorkspaceSectionHref(activity.href, detailSection)}
+                    label={t(`nav.${detailSection}`)}
+                  />
+                </li>
+              ))}
+            </SidebarGroup>
           ) : null}
           <SidebarLink active={activeSection === "verification"} href={providerWorkspaceSectionHref(activity.href, "verification")} label={t("nav.verification")}>
             <ShieldCheck aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />

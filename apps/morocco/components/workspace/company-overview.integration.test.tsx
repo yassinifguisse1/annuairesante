@@ -336,8 +336,8 @@ describe("AccountSidebar Professional Navigation", () => {
     state.useQuery.mockReset();
   });
 
-  it("renders inline professional sections, auto-expands Listing details, shows lead badge and switcher statuses", () => {
-    state.searchParams = new URLSearchParams({ section: "locations" });
+  it("groups profile, practical info, and listing sections inside Listing details and auto-expands when active", () => {
+    state.searchParams = new URLSearchParams({ section: "profile" });
     state.useQuery.mockReturnValue({
       newLeads: { count: 4, capped: false },
       months: [],
@@ -375,11 +375,12 @@ describe("AccountSidebar Professional Navigation", () => {
       />,
     );
 
-    expect(html).toContain('href="/espace/professionnel/dr-test?section=profile"');
-    expect(html).toContain('href="/espace/professionnel/dr-test?section=practical"');
-    expect(html).toContain('href="/espace/professionnel/dr-test?section=locations"');
     expect(html).toContain("Listing details");
     expect(html).toContain('<details class="group/account-section" open=""');
+    const listingDetailsGroup = html.match(/<details class="group\/account-section" open="">.*?<\/details>/)?.[0] ?? "";
+    expect(listingDetailsGroup).toContain('href="/espace/professionnel/dr-test?section=profile"');
+    expect(listingDetailsGroup).toContain('href="/espace/professionnel/dr-test?section=practical"');
+    expect(listingDetailsGroup).toContain('href="/espace/professionnel/dr-test?section=locations"');
     expect(html).toContain('data-testid="sidebar-new-leads-badge"');
     expect(html).toContain(">4<");
     expect(html).toContain("Draft");

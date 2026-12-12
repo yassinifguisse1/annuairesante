@@ -175,6 +175,8 @@ describe("activity navigation", () => {
       },
     );
     assert.deepEqual(professionalSidebarDetailSections, [
+      "profile",
+      "practical",
       "profession",
       "services",
       "languages",

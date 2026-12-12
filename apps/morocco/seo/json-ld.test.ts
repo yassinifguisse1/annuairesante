@@ -36,7 +36,9 @@ function professional(addressLine1: string): PublicProfessionalProfile {
     ],
     specialties: [],
     services: [],
+    customServices: [],
     languages: [{ key: "french", slug: "french", name: "French" }],
+    customLanguages: [],
     locations: [
       {
         isPrimary: true,

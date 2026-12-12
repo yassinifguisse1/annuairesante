@@ -90,8 +90,10 @@ export function ProfessionalProfileEditor({
 
   const sectionCounts = {
     profession: workspace.professions.length + workspace.specialties.length,
-    services: workspace.services.length,
-    languages: workspace.languages.length,
+    services:
+      workspace.services.length + (workspace.managed.customServices?.length ?? 0),
+    languages:
+      workspace.languages.length + (workspace.managed.customLanguages?.length ?? 0),
     locations: workspace.locations.length,
     coverage: workspace.serviceAreas.length,
     contacts: workspace.contactMethods.filter(

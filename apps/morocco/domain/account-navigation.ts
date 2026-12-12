@@ -71,6 +71,8 @@ export const providerEditorSections = {
 } as const;
 
 export const professionalSidebarDetailSections = [
+  "profile",
+  "practical",
   "profession",
   "services",
   "languages",
