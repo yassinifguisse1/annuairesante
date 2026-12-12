@@ -3155,6 +3155,7 @@
     "assignment": {
       "title": "Lead assignment",
       "assignee": "Assignee",
+      "help": "Choose who handles this request. Its follow-up reminders go to that person only.",
       "unassigned": "Unassigned",
       "inactive": "Inactive assignee",
       "inactiveHelp": "Choose another active team member or leave the lead unassigned.",
@@ -3174,6 +3175,7 @@
     },
     "followUps": {
       "title": "Follow-ups",
+      "help": "Reminders to get back to this person. Each one appears in the daily reminder email on its due date, sent to the assignee or, if there is none, to everyone who manages requests.",
       "dueDate": "Due date",
       "newDueDate": "New due date",
       "schedule": "Schedule follow-up",
@@ -3473,6 +3475,16 @@
         "updatedAt": "Updated at"
       }
     }
+  },
+  "followUpBell": {
+    "title": "Overdue follow-ups",
+    "label": "Overdue follow-ups: {count}",
+    "labelEmpty": "Overdue follow-ups: none",
+    "countCapped": "{count}+",
+    "empty": "No overdue follow-ups. You’re up to date.",
+    "untitled": "Follow-up",
+    "overdueSince": "Due",
+    "more": "Showing the oldest. Open your Leads to see the rest."
   },
   "studio": {
     "fixtureNotice": "Presentation data for the Step 11.3 UI foundation only — not connected to the editorial backend.",

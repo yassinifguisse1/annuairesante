@@ -3,13 +3,13 @@ import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { findActingCompanyMembership, hasCompanyCrmAccess } from "../companies/helpers";
-import { findActingMembership } from "../professionals/helpers";
+import { findActingMembership, MAXIMUM_PROFESSIONAL_MEMBERS } from "../professionals/helpers";
 import {
   canManageAllCompanyLeads,
   canManageProfessionalLeads,
 } from "../providers/permissions";
 import { requireActiveCountryUser } from "../users/helpers";
-import type { CompanyLeadAssignmentScope, LeadProviderRef } from "./validators";
+import type { CompanyLeadAssignmentScope, LeadAssignmentScope, LeadProviderRef } from "./validators";
 
 type DatabaseCtx = QueryCtx | MutationCtx;
 
@@ -105,6 +105,30 @@ export function companyLeadAssigneeFilter(
   if (!access.canAssign && scope !== "mine") forbidden();
   if (scope === "mine") return access.membership._id;
   return scope === "unassigned" ? null : undefined;
+}
+
+/**
+ * Every Professional member with Lead access works all of that Professional's
+ * Leads, so any scope is allowed; it only narrows the inbox.
+ */
+export function professionalLeadAssigneeFilter(
+  access: ProfessionalLeadAccess,
+  scope: LeadAssignmentScope = "all",
+): Id<"professionalMembers"> | null | undefined {
+  if (scope === "mine") return access.membership._id;
+  return scope === "unassigned" ? null : undefined;
+}
+
+/** Assignee filter for either listing type: an ID, `null` for unassigned, or `undefined` for all. */
+export type LeadAssigneeFilter = Id<"companyMembers"> | Id<"professionalMembers"> | null | undefined;
+
+export function leadAssigneeFilter(
+  access: ProfessionalLeadAccess | CompanyLeadAccess,
+  scope?: LeadAssignmentScope,
+): LeadAssigneeFilter {
+  return "company" in access
+    ? companyLeadAssigneeFilter(access, scope)
+    : professionalLeadAssigneeFilter(access, scope);
 }
 
 /**
@@ -209,4 +233,36 @@ export async function resolveCompanyLeadMember(
   const user = await ctx.db.get("countryUsers", membership.countryUserId);
   if (user === null || user.status !== "active") return null;
   return { memberId: membership._id, displayName: user.displayName, role: membership.role };
+}
+
+/** Resolve an assignment candidate only through an active, Lead-working membership of the exact Professional. */
+export async function resolveProfessionalLeadMember(
+  ctx: DatabaseCtx,
+  professionalId: Id<"professionals">,
+  membership: Doc<"professionalMembers"> | null,
+) {
+  if (membership === null || membership.professionalId !== professionalId ||
+      membership.status !== "active" || !canManageProfessionalLeads(membership)) {
+    return null;
+  }
+  const user = await ctx.db.get("countryUsers", membership.countryUserId);
+  if (user === null || user.status !== "active") return null;
+  return { memberId: membership._id, displayName: user.displayName, role: membership.role };
+}
+
+/** Every active member of a Professional who can be assigned its Leads (bounded by the team limit). */
+export async function listProfessionalLeadMembers(
+  ctx: DatabaseCtx,
+  professionalId: Id<"professionals">,
+) {
+  const memberships = await ctx.db
+    .query("professionalMembers")
+    .withIndex("by_professional_and_status", (index) =>
+      index.eq("professionalId", professionalId).eq("status", "active"),
+    )
+    .take(MAXIMUM_PROFESSIONAL_MEMBERS);
+  const candidates = await Promise.all(
+    memberships.map((membership) => resolveProfessionalLeadMember(ctx, professionalId, membership)),
+  );
+  return candidates.filter((candidate) => candidate !== null);
 }

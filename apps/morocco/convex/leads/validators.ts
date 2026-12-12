@@ -323,16 +323,32 @@ export const companyLeadAssignmentScopeValidator = v.union(
   v.literal("all"), v.literal("mine"), v.literal("unassigned"),
 );
 export type CompanyLeadAssignmentScope = Infer<typeof companyLeadAssignmentScopeValidator>;
+/** Inbox assignment scopes; the same values apply to Professional and Company Leads. */
+export const leadAssignmentScopeValidator = companyLeadAssignmentScopeValidator;
+export type LeadAssignmentScope = CompanyLeadAssignmentScope;
 
 export const companyLeadAssignmentValidator = v.object({
   memberId: v.union(companyLeadMemberIdValidator, v.null()),
   revision: v.number(),
 });
 
+const professionalLeadMemberIdValidator = v.id("professionalMembers");
+
+/** A Professional Lead's assignee: one member of that Professional's team. */
+export const professionalLeadAssignmentValidator = v.object({
+  memberId: v.union(professionalLeadMemberIdValidator, v.null()),
+  revision: v.number(),
+});
+
+/** A Lead assignee ID: a Company or a Professional membership. */
+export type LeadAssigneeMemberId =
+  | Infer<typeof companyLeadMemberIdValidator>
+  | Infer<typeof professionalLeadMemberIdValidator>;
+
 const leadAssigneeValidator = v.union(
   v.object({
     status: v.literal("active"),
-    memberId: companyLeadMemberIdValidator,
+    memberId: v.union(companyLeadMemberIdValidator, professionalLeadMemberIdValidator),
     displayName: v.string(),
   }),
   v.object({ status: v.literal("inactive") }),
@@ -349,6 +365,7 @@ export const leadDocumentValidator = v.union(
   v.object({
     targetType: v.literal("professional"),
     professionalId: v.id("professionals"),
+    assignment: v.optional(professionalLeadAssignmentValidator),
     ...leadSharedFields,
   }),
   v.object({
@@ -409,6 +426,11 @@ export const professionalLeadContextValidator = v.object({
   professionalId: v.id("professionals"),
   slug: v.string(),
   displayName: v.string(),
+  /**
+   * Assignment is offered once the team has another member who can work Leads.
+   * Every member with Lead access may assign; a solo practice sees no assignee UI.
+   */
+  canAssign: v.boolean(),
 });
 
 /** Narrow route context for the private Company Lead workspace. */

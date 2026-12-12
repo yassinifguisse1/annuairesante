@@ -714,6 +714,8 @@ describe("Lead workspace route context", () => {
         professionalId,
         slug: "route-context-pro",
         displayName: "Dr route-context-pro",
+        // Owner and manager both work Leads, so assignment is offered.
+        canAssign: true,
       });
     }
     for (const caller of [unrelated, admin]) {

@@ -9,6 +9,7 @@ import { MobileSiteMenu } from "@/components/navigation/mobile-site-menu";
 import { NavigationLinks } from "@/components/navigation/navigation-links";
 import { PublicNavbarContent } from "@/components/navigation/public-navbar";
 import { AddActivityLink } from "@/components/workspace/add-activity-link";
+import { FollowUpBell } from "@/components/workspace/follow-up-bell";
 import { MAIN_NAV_ITEMS } from "@/config/navigation";
 import { Link } from "@/i18n/navigation";
 
@@ -64,6 +65,7 @@ export async function Navbar() {
           workspaceContent={
             <>
               <div className="col-start-3 hidden items-center justify-end gap-2 sm:flex">
+                <FollowUpBell />
                 <Suspense>
                   <LanguageSelector compact />
                 </Suspense>
@@ -72,6 +74,9 @@ export async function Navbar() {
 
               <MobileSiteMenu className="sm:hidden" label={t("openMenu")}>
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-start gap-2">
+                  <div className="col-span-full">
+                    <FollowUpBell layout="stack" />
+                  </div>
                   <Suspense>
                     <LanguageSelector />
                   </Suspense>

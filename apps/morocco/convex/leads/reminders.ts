@@ -5,7 +5,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { scheduleAccountNotification } from "../notifications/delivery";
-import { activeCompanyAssignee, leadProvider, listListingManagers, type LeadWorker } from "./recipients";
+import { activeLeadAssignee, leadProvider, listListingManagers, type LeadWorker } from "./recipients";
 
 /**
  * Daily follow-up reminder digest (S11b).
@@ -13,7 +13,7 @@ import { activeCompanyAssignee, leadProvider, listListingManagers, type LeadWork
  * 1. `startFollowUpDigest` (cron) fixes the local day and its end.
  * 2. `collectFollowUpDigestPage` reads open follow-ups due by the end of that
  *    day, a page at a time through an index, and adds each one to its
- *    recipients' rows in `leadFollowUpDigests`. A Company Lead with an active
+ *    recipients' rows in `leadFollowUpDigests`. A Lead with an active
  *    assignee goes to that assignee; every other Lead goes to the listing's
  *    active owners and managers. Spam-hidden Leads are skipped.
  * 3. `sendFollowUpDigests` schedules one email per row (a count and links,
@@ -88,7 +88,7 @@ export const collectFollowUpDigestPage = internalMutation({
       }
       const listing = listings.get(key);
       if (!listing || listing.profileStatus === "archived") continue;
-      const assignee = await activeCompanyAssignee(ctx, lead);
+      const assignee = await activeLeadAssignee(ctx, lead);
       let recipients: LeadWorker[];
       if (assignee !== null) {
         recipients = [assignee];

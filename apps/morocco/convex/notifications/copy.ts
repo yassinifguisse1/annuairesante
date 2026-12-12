@@ -161,5 +161,14 @@ export function renderNotification(message: NotificationMessage, locale: AppLoca
       const links = message.leads.map((lead) => link(leadPath(lead.kind, lead.slug, lead.leadId))).join("\n");
       return compose(locale, copy[0], [copy[1], `${copy[2]}\n${links}`], link(pathnames.workspaceHome));
     }
+    case "follow_up_due": {
+      const name = message.listing.name;
+      const copy = ({
+        fr: ["Une relance est à faire maintenant", `Une relance prévue sur une demande reçue par « ${name} » arrive à échéance. Ouvrez la demande pour la traiter, puis marquez la relance comme terminée.`],
+        ar: ["حان وقت متابعة", `حان موعد متابعة مبرمجة لطلب وصل إلى «${name}». افتح الطلب للقيام بها، ثم حدِّد المتابعة كمكتملة.`],
+        en: ["A follow-up is due now", `A follow-up on a request received by "${name}" is due. Open the request to handle it, then mark the follow-up complete.`],
+      } as const)[locale];
+      return compose(locale, copy[0], [copy[1]], link(leadPath(message.listing.kind, message.listing.slug, message.leadId)));
+    }
   }
 }

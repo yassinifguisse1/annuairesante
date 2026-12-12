@@ -3,15 +3,20 @@ import { v } from "convex/values";
 import { mutation, query } from "../_generated/server";
 import { MAXIMUM_COMPANY_MEMBERS } from "../companies/helpers";
 import { companyMemberRoleValidator } from "../companies/validators";
+import { professionalMemberRoleValidator } from "../professionals/validators";
 import { appendLeadActivity, getCompanyAssigneeActivityName } from "./activity";
 import { reassignOpenLeadFollowUps } from "./followUps";
 import {
   leadError,
+  listProfessionalLeadMembers,
   requireCompanyLead,
   requireCompanyLeadAccess,
+  requireProfessionalLead,
+  requireProfessionalLeadAccess,
   resolveCompanyLeadMember,
+  resolveProfessionalLeadMember,
 } from "./helpers";
-import { companyLeadAssignmentValidator } from "./validators";
+import { companyLeadAssignmentValidator, professionalLeadAssignmentValidator } from "./validators";
 
 export const listCompanyLeadAssignees = query({
   args: { companyId: v.id("companies") },
@@ -77,5 +82,74 @@ export const setCompanyLeadAssignee = mutation({
       ...(previousAssigneeName === null ? {} : { fromAssigneeDisplayName: previousAssigneeName }),
       ...(nextAssigneeName === undefined ? {} : { toAssigneeDisplayName: nextAssigneeName }),
     });
+  },
+});
+
+/**
+ * Members of a Professional's team who can be given its Leads: active members
+ * holding `leads.manage` (owner, manager, secretary, or a custom grant).
+ */
+export const listProfessionalLeadAssignees = query({
+  args: { professionalId: v.id("professionals") },
+  returns: v.array(v.object({
+    memberId: v.id("professionalMembers"),
+    displayName: v.string(),
+    role: professionalMemberRoleValidator,
+  })),
+  handler: async (ctx, { professionalId }) => {
+    await requireProfessionalLeadAccess(ctx, professionalId);
+    return await listProfessionalLeadMembers(ctx, professionalId);
+  },
+});
+
+/**
+ * Give a Professional Lead to one team member, or clear it. Any member who
+ * works the Professional's Leads may assign. The assignee then receives that
+ * Lead's follow-up reminders instead of the whole team.
+ */
+export const setProfessionalLeadAssignee = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    leadId: v.id("leads"),
+    memberId: professionalLeadAssignmentValidator.fields.memberId,
+    expectedRevision: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { professionalId, leadId, memberId, expectedRevision }) => {
+    const access = await requireProfessionalLeadAccess(ctx, professionalId);
+    const lead = await requireProfessionalLead(ctx, professionalId, leadId);
+    if (lead.targetType !== "professional") leadError("LEAD_NOT_FOUND", "Lead was not found.");
+    const revision = lead.assignment?.revision ?? 0;
+    if (revision !== expectedRevision) {
+      leadError("LEAD_ASSIGNMENT_CHANGED", "The Lead assignment has already changed.");
+    }
+
+    let nextAssigneeName: string | undefined;
+    if (memberId !== null) {
+      const membership = await ctx.db.get("professionalMembers", memberId);
+      const candidate = await resolveProfessionalLeadMember(ctx, professionalId, membership);
+      if (candidate === null) {
+        leadError("LEAD_ASSIGNEE_UNAVAILABLE", "Choose an eligible active member of this team.");
+      }
+      nextAssigneeName = candidate.displayName;
+    }
+    const previous = lead.assignment?.memberId ?? null;
+    if (previous === memberId) return null;
+
+    const previousMembership = previous === null ? null : await ctx.db.get("professionalMembers", previous);
+    const previousAssigneeName = previousMembership?.professionalId === professionalId
+      ? (await ctx.db.get("countryUsers", previousMembership.countryUserId))?.displayName
+      : undefined;
+    const now = Date.now();
+    await ctx.db.patch("leads", leadId, {
+      assignment: { memberId, revision: revision + 1 },
+      updatedAt: now,
+    });
+    const kind = previous === null ? "lead_assigned" : memberId === null ? "lead_unassigned" : "lead_reassigned";
+    await appendLeadActivity(ctx, leadId, access.countryUser, kind, now, {
+      ...(previousAssigneeName === undefined ? {} : { fromAssigneeDisplayName: previousAssigneeName }),
+      ...(nextAssigneeName === undefined ? {} : { toAssigneeDisplayName: nextAssigneeName }),
+    });
+    return null;
   },
 });

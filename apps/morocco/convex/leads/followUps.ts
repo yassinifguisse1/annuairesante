@@ -5,6 +5,7 @@ import { isLeadCalendarDate, leadCalendarDate, leadFollowUpDeadline } from "../.
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { appendLeadActivity } from "./activity";
+import { scheduleFollowUpDueReminder } from "./followUpAlerts";
 import { assertLeadPageSize, leadError, requireCompanyLeadAccess, requireProfessionalLeadAccess, requireProviderLead } from "./helpers";
 import {
   LEAD_FOLLOW_UP_DESCRIPTION_MAX_LENGTH,
@@ -288,6 +289,7 @@ export const scheduleLeadFollowUp = mutation({
       revision: 1,
     });
     await appendLeadActivity(ctx, leadId, countryUser, "follow_up_scheduled", now, { dueAt });
+    await scheduleFollowUpDueReminder(ctx, id, 1, dueAt);
     return id;
   },
 });
@@ -309,6 +311,7 @@ export const rescheduleLeadFollowUp = mutation({
       revision: followUp.revision + 1,
     });
     await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_rescheduled", Date.now(), { dueAt });
+    await scheduleFollowUpDueReminder(ctx, followUp._id, followUp.revision + 1, dueAt);
     return null;
   },
 });
@@ -337,6 +340,8 @@ export const updateLeadFollowUp = mutation({
     const now = Date.now();
     if (edited) await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_edited", now);
     if (moved) await appendLeadActivity(ctx, args.leadId, countryUser, "follow_up_rescheduled", now, { dueAt: args.dueAt });
+    // The revision changed, so the previous due-time job will do nothing.
+    await scheduleFollowUpDueReminder(ctx, followUp._id, followUp.revision + 1, args.dueAt);
     return null;
   },
 });

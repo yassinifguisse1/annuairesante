@@ -20,7 +20,7 @@ import { useEffect, useId, useRef, useState, type PointerEvent, type RefObject }
 import { LeadStageCardsSkeleton } from "@/components/loading/lead-skeletons";
 import { Card, CardContent } from "@/components/ui/card";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
-import { LeadAssigneeName } from "@/components/workspace/leads/company-lead-assignment";
+import { LeadAssigneeName } from "@/components/workspace/leads/lead-assignment";
 import { LeadFollowUpSummary } from "@/components/workspace/leads/lead-follow-up-summary";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
 import { LeadStatusControl } from "@/components/workspace/leads/lead-status-control";
@@ -303,6 +303,7 @@ function LeadPipelineStage({
                   movingLeadId={movingLeadId}
                   onUpdated={(status) => handleMove(lead.contactName, status)}
                   provider={provider}
+                  showAssignee={assignmentScope !== undefined}
                 />
               </li>
             ))}
@@ -325,6 +326,7 @@ function PipelineLeadCard({
   movingLeadId,
   onUpdated,
   provider,
+  showAssignee,
 }: {
   dragEnabled: boolean;
   href: string;
@@ -332,6 +334,7 @@ function PipelineLeadCard({
   movingLeadId: LeadDto["id"] | null;
   onUpdated: (status: LeadStatus) => void;
   provider: LeadProviderRef;
+  showAssignee: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations("leadsInbox");
@@ -379,7 +382,7 @@ function PipelineLeadCard({
         >
           <bdi>{formatDate(lead.createdAt, locale, { dateStyle: "medium", timeZone: countryConfig.timeZone })}</bdi>
         </time>
-        {provider.kind === "company" && (
+        {showAssignee && (
           <p className="text-xs leading-relaxed text-[#50676b]">
             <span className="font-semibold">{t("assignment.assignee")}</span>{" · "}
             <LeadAssigneeName assignment={lead.assignment} />

@@ -6,20 +6,23 @@ import {
 import { v } from "convex/values";
 
 import { leadMonthBoundary } from "../../lib/lead-calendar";
-import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { appLocaleValidator, type AppLocale } from "../localization";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   assertLeadPageSize,
   companyLeadAssigneeFilter,
+  leadAssigneeFilter,
   leadError,
+  listProfessionalLeadMembers,
+  professionalLeadAssigneeFilter,
   requireCompanyLead,
   requireCompanyLeadAccess,
   requireLeadProviderAccess,
   requireProfessionalLead,
   requireProfessionalLeadAccess,
   requireProviderLead,
+  type LeadAssigneeFilter,
 } from "./helpers";
 import { createLeadPresenter, presentLead } from "./present";
 import { MAXIMUM_LEAD_CONTACT_NAME_LENGTH } from "./submission";
@@ -27,6 +30,7 @@ import {
   companyLeadContextValidator,
   companyLeadAssignmentScopeValidator,
   LEAD_STATUSES,
+  leadAssignmentScopeValidator,
   leadDtoValidator,
   leadProviderValidator,
   leadStatusEventDtoValidator,
@@ -124,12 +128,23 @@ function providerLeadRows(
   provider: LeadProviderRef,
   status?: LeadStatus,
   search?: string,
-  assignee?: Id<"companyMembers"> | null,
+  assignee?: LeadAssigneeFilter,
   hidden: LeadVisibility = undefined,
 ) {
   const leads = ctx.db.query("leads");
   if (search !== undefined) {
     return searchLeadRows(ctx, provider, search, status, assignee ?? undefined, hidden);
+  }
+  if (provider.kind === "professional" && assignee !== undefined) {
+    return status === undefined
+      ? leads.withIndex("by_professional_visibility_assignee_and_created", (q) => {
+          const scoped = q.eq("professionalId", provider.id).eq("spamHidden", hidden);
+          return assignee === null ? scoped.lte("assignment.memberId", null) : scoped.eq("assignment.memberId", assignee);
+        }).order("desc")
+      : leads.withIndex("by_professional_visibility_status_assignee_and_created", (q) => {
+          const scoped = q.eq("professionalId", provider.id).eq("spamHidden", hidden).eq("status", status);
+          return assignee === null ? scoped.lte("assignment.memberId", null) : scoped.eq("assignment.memberId", assignee);
+        }).order("desc");
   }
   if (provider.kind === "professional") {
     return status === undefined
@@ -165,7 +180,7 @@ function searchLeadRows(
   provider: LeadProviderRef,
   search: string,
   status: LeadStatus | undefined,
-  assignee: Id<"companyMembers"> | null | "missing" | undefined,
+  assignee: LeadAssigneeFilter | "missing",
   hidden: LeadVisibility = undefined,
 ) {
   return ctx.db.query("leads").withSearchIndex("search_contact_name", (q) => {
@@ -189,7 +204,7 @@ async function listProviderLeadPage(
     spam?: boolean;
     paginationOpts: PaginationOptions;
   },
-  assignee?: Id<"companyMembers"> | null,
+  assignee?: LeadAssigneeFilter,
 ) {
   const hidden: LeadVisibility = args.spam === true ? true : undefined;
   const search = normalizeLeadSearch(args.search);
@@ -218,12 +233,12 @@ export const getLeadCounts = query({
   args: {
     provider: leadProviderValidator,
     search: v.optional(v.string()),
-    assignmentScope: v.optional(companyLeadAssignmentScopeValidator),
+    assignmentScope: v.optional(leadAssignmentScopeValidator),
   },
   returns: v.object({ counts: statusCountsValidator, total: leadCountValidator, spam: leadCountValidator }),
   handler: async (ctx, { provider, search, assignmentScope }) => {
     const access = await requireLeadProviderAccess(ctx, provider);
-    const assignee = "company" in access ? companyLeadAssigneeFilter(access, assignmentScope) : undefined;
+    const assignee = leadAssigneeFilter(access, assignmentScope);
     const term = normalizeLeadSearch(search);
     const entries = await Promise.all(
       LEAD_STATUSES.map(async (status) => {
@@ -325,10 +340,12 @@ export const getProfessionalLeadContextBySlug = query({
     } catch {
       return null;
     }
+    const members = await listProfessionalLeadMembers(ctx, professional._id);
     return {
       professionalId: professional._id,
       slug: professional.slug,
       displayName: professional.displayName,
+      canAssign: members.length > 1,
     };
   },
 });
@@ -366,17 +383,20 @@ export const listProfessionalLeads = query({
     search: v.optional(v.string()),
     /** List Leads hidden as spam instead of the default Leads. */
     spam: v.optional(v.boolean()),
+    assignmentScope: v.optional(leadAssignmentScopeValidator),
     paginationOpts: paginationOptsValidator,
   },
   returns: paginationResultValidator(leadDtoValidator),
   handler: async (ctx, args) => {
     assertLeadPageSize(args.paginationOpts);
-    const { professional } = await requireProfessionalLeadAccess(ctx, args.professionalId);
+    const access = await requireProfessionalLeadAccess(ctx, args.professionalId);
+    const { professional } = access;
     return await listProviderLeadPage(
       ctx,
       { kind: "professional", id: professional._id },
       professional,
       args,
+      professionalLeadAssigneeFilter(access, args.assignmentScope),
     );
   },
 });

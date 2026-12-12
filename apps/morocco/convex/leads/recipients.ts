@@ -60,12 +60,24 @@ export async function listingAcceptsLeads(ctx: DatabaseCtx, provider: LeadProvid
   return (await listListingManagers(ctx, provider, { limit: 1 })).length > 0;
 }
 
-/** The Sales (or other CRM) member a Company Lead is assigned to, if still active. */
-export async function activeCompanyAssignee(
+/**
+ * The team member a Lead is assigned to, if that membership and account are
+ * still active and may still work Leads: a Company Sales (or other CRM) member,
+ * or a Professional member holding `leads.manage`.
+ */
+export async function activeLeadAssignee(
   ctx: DatabaseCtx,
   lead: Doc<"leads">,
 ): Promise<LeadWorker | null> {
-  if (lead.targetType !== "company") return null;
+  if (lead.targetType === "professional") {
+    const professionalMemberId = lead.assignment?.memberId;
+    if (!professionalMemberId) return null;
+    const membership = await ctx.db.get("professionalMembers", professionalMemberId);
+    if (membership === null || membership.professionalId !== lead.professionalId ||
+        membership.status !== "active" || !canManageProfessionalLeads(membership)) return null;
+    const user = await activeUser(ctx, membership.countryUserId);
+    return user === null ? null : { countryUserId: user._id, user };
+  }
   const memberId = lead.assignment?.memberId;
   if (!memberId) return null;
   const membership = await ctx.db.get("companyMembers", memberId);
@@ -81,10 +93,10 @@ export function leadProvider(lead: Doc<"leads">): LeadProviderRef {
     : { kind: "company", id: lead.companyId };
 }
 
-/** Everyone who may work a new Lead: managers, plus the assignee of a Company Lead. */
+/** Everyone who may work a new Lead: managers, plus its assignee. */
 export async function listNewLeadRecipients(ctx: DatabaseCtx, lead: Doc<"leads">) {
   const workers = await listListingManagers(ctx, leadProvider(lead));
-  const assignee = await activeCompanyAssignee(ctx, lead);
+  const assignee = await activeLeadAssignee(ctx, lead);
   if (assignee !== null && !workers.some((worker) => worker.countryUserId === assignee.countryUserId)) {
     workers.push(assignee);
   }

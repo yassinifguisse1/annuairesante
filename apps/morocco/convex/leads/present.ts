@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { getLocalizedName, type AppLocale } from "../localization";
 import { getNextLeadFollowUp } from "./followUps";
-import { resolveCompanyLeadMember } from "./helpers";
+import { resolveCompanyLeadMember, resolveProfessionalLeadMember } from "./helpers";
 import type { LeadAssignmentDto, LeadDto } from "./validators";
 
 type DatabaseCtx = QueryCtx | MutationCtx;
@@ -34,7 +34,19 @@ async function presentAssignment(
   ctx: DatabaseCtx,
   lead: Doc<"leads">,
 ): Promise<LeadAssignmentDto | undefined> {
-  if (lead.targetType !== "company" || lead.assignment === undefined) return undefined;
+  if (lead.assignment === undefined) return undefined;
+  if (lead.targetType === "professional") {
+    const { memberId, revision } = lead.assignment;
+    if (memberId === null) return { assignee: null, revision };
+    const membership = await ctx.db.get("professionalMembers", memberId);
+    const member = await resolveProfessionalLeadMember(ctx, lead.professionalId, membership);
+    return {
+      assignee: member
+        ? { status: "active", memberId: member.memberId, displayName: member.displayName }
+        : { status: "inactive" },
+      revision,
+    };
+  }
   const { memberId, revision } = lead.assignment;
   if (memberId === null) return { assignee: null, revision };
 

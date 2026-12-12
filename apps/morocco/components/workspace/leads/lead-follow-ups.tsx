@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { LeadFollowUpsSkeleton } from "@/components/loading/lead-skeletons";
 import { ApprovalDialog } from "@/components/ui/approval-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FollowUpDue, FollowUpTiming, useLeadFollowUpClock } from "@/components/workspace/leads/lead-follow-up-summary";
 import { overviewIconClass } from "@/components/workspace/provider-overview-cards";
 import { fieldClassName } from "@/components/workspace/workspace-styles";
@@ -71,16 +71,19 @@ export function LeadFollowUps({ leadId, provider, nextFollowUpId }: LeadScope & 
 
   return (
     <Card>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className={overviewIconClass}><CalendarClock aria-hidden="true" size={18} /></span>
-          <CardTitle ref={heading} tabIndex={-1}>{t("title")}</CardTitle>
+      <CardHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className={overviewIconClass}><CalendarClock aria-hidden="true" size={18} /></span>
+            <CardTitle ref={heading} tabIndex={-1}>{t("title")}</CardTitle>
+          </div>
+          {!scheduling && (
+            <Button ref={scheduleButton} onClick={() => setScheduling(true)}>
+              <Plus aria-hidden="true" /> {t("schedule")}
+            </Button>
+          )}
         </div>
-        {!scheduling && (
-          <Button ref={scheduleButton} onClick={() => setScheduling(true)}>
-            <Plus aria-hidden="true" /> {t("schedule")}
-          </Button>
-        )}
+        <CardDescription className="mt-1.5">{t("help")}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         {scheduling && (
