@@ -34,9 +34,13 @@ function professional(addressLine1: string): PublicProfessionalProfile {
     professions: [
       { key: "nurse", slug: "nurse", name: "Nurse", isPrimary: true },
     ],
+    customProfessions: [],
     specialties: [],
+    customSpecialties: [],
     services: [],
+    customServices: [],
     languages: [{ key: "french", slug: "french", name: "French" }],
+    customLanguages: [],
     locations: [
       {
         isPrimary: true,

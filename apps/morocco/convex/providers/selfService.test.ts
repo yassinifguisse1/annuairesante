@@ -1913,4 +1913,394 @@ describe("Professional primary actions and affiliation company search", () => {
     });
     expect(draftSlugSearch.some((item) => item.slug === "clinique-atlas-draft")).toBe(false);
   });
+
+  it("manages custom services with validation, accent-insensitive dedup, limits, and access control", async () => {
+    const t = createConvexTest(schema);
+    const owner = await createAuthenticatedCountryUser(
+      t,
+      "custom-svc-owner@example.ma",
+    );
+    const outsider = await createAuthenticatedCountryUser(
+      t,
+      "custom-svc-outsider@example.ma",
+    );
+    const pro = await owner.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Dr Custom Services", slug: "dr-custom-services" },
+    );
+
+    const addCustomService =
+      api.professionals.customAttributes.addCustomService;
+    const removeCustomService =
+      api.professionals.customAttributes.removeCustomService;
+
+    // Unauthorized caller rejected
+    await expect(
+      outsider.authenticated.mutation(addCustomService, {
+        professionalId: pro.professionalId,
+        label: "Échographie Doppler",
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+
+    // Validation: too short, too long, control characters
+    await expect(
+      owner.authenticated.mutation(addCustomService, {
+        professionalId: pro.professionalId,
+        label: "A",
+      }),
+    ).rejects.toThrow("INVALID_CUSTOM_SERVICE");
+    await expect(
+      owner.authenticated.mutation(addCustomService, {
+        professionalId: pro.professionalId,
+        label: "x".repeat(101),
+      }),
+    ).rejects.toThrow("INVALID_CUSTOM_SERVICE");
+    await expect(
+      owner.authenticated.mutation(addCustomService, {
+        professionalId: pro.professionalId,
+        label: "Service\ninvalid",
+      }),
+    ).rejects.toThrow("INVALID_PROFILE_CONTENT");
+
+    // Add and normalize whitespace
+    const afterFirst = await owner.authenticated.mutation(addCustomService, {
+      professionalId: pro.professionalId,
+      label: "  Échographie   Doppler  ",
+    });
+    expect(afterFirst).toEqual(["Échographie Doppler"]);
+
+    // Case and accent-insensitive deduplication
+    await expect(
+      owner.authenticated.mutation(addCustomService, {
+        professionalId: pro.professionalId,
+        label: "echographie doppler",
+      }),
+    ).rejects.toThrow("DUPLICATE_CUSTOM_SERVICE");
+
+    // Remove by accent/case-insensitive key clears field when empty
+    const afterRemove = await owner.authenticated.mutation(removeCustomService, {
+      professionalId: pro.professionalId,
+      label: "ECHOGRAPHIE DOPPLER",
+    });
+    expect(afterRemove).toEqual([]);
+    const clearedDoc = await t.run((ctx) =>
+      ctx.db.get("professionals", pro.professionalId),
+    );
+    expect(clearedDoc).not.toHaveProperty("customServices");
+
+    // Enforce limit of 24
+    for (let index = 1; index <= 24; index += 1) {
+      await owner.authenticated.mutation(addCustomService, {
+        professionalId: pro.professionalId,
+        label: `Custom Service ${index}`,
+      });
+    }
+    await expect(
+      owner.authenticated.mutation(addCustomService, {
+        professionalId: pro.professionalId,
+        label: "Custom Service 25",
+      }),
+    ).rejects.toThrow("CUSTOM_SERVICE_LIMIT");
+
+    // Unauthorized remove rejected
+    await expect(
+      outsider.authenticated.mutation(removeCustomService, {
+        professionalId: pro.professionalId,
+        label: "Custom Service 1",
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+
+    // Archived professional rejected for both add and remove
+    await t.run(async (ctx) => {
+      await ctx.db.patch("professionals", pro.professionalId, {
+        profileStatus: "archived",
+      });
+    });
+    await expect(
+      owner.authenticated.mutation(addCustomService, {
+        professionalId: pro.professionalId,
+        label: "Another Service",
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(removeCustomService, {
+        professionalId: pro.professionalId,
+        label: "Custom Service 1",
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+  });
+
+  it("manages custom languages with validation, dedup, limits, and access control", async () => {
+    const t = createConvexTest(schema);
+    const owner = await createAuthenticatedCountryUser(
+      t,
+      "custom-lang-owner@example.ma",
+    );
+    const outsider = await createAuthenticatedCountryUser(
+      t,
+      "custom-lang-outsider@example.ma",
+    );
+    const pro = await owner.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Dr Custom Languages", slug: "dr-custom-languages" },
+    );
+
+    const addCustomLanguage =
+      api.professionals.customAttributes.addCustomLanguage;
+    const removeCustomLanguage =
+      api.professionals.customAttributes.removeCustomLanguage;
+
+    // Unauthorized caller rejected
+    await expect(
+      outsider.authenticated.mutation(addCustomLanguage, {
+        professionalId: pro.professionalId,
+        label: "Japonais",
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+
+    // Validation
+    await expect(
+      owner.authenticated.mutation(addCustomLanguage, {
+        professionalId: pro.professionalId,
+        label: "J",
+      }),
+    ).rejects.toThrow("INVALID_CUSTOM_LANGUAGE");
+    await expect(
+      owner.authenticated.mutation(addCustomLanguage, {
+        professionalId: pro.professionalId,
+        label: "L".repeat(61),
+      }),
+    ).rejects.toThrow("INVALID_CUSTOM_LANGUAGE");
+    await expect(
+      owner.authenticated.mutation(addCustomLanguage, {
+        professionalId: pro.professionalId,
+        label: "Lang\tbad",
+      }),
+    ).rejects.toThrow("INVALID_PROFILE_CONTENT");
+
+    // Add + normalize + accent/case-insensitive dedup
+    const afterFirst = await owner.authenticated.mutation(addCustomLanguage, {
+      professionalId: pro.professionalId,
+      label: "  Créole   haïtien ",
+    });
+    expect(afterFirst).toEqual(["Créole haïtien"]);
+
+    await expect(
+      owner.authenticated.mutation(addCustomLanguage, {
+        professionalId: pro.professionalId,
+        label: "creole haitien",
+      }),
+    ).rejects.toThrow("DUPLICATE_CUSTOM_LANGUAGE");
+
+    // Remove clears optional field when empty
+    const afterRemove = await owner.authenticated.mutation(
+      removeCustomLanguage,
+      {
+        professionalId: pro.professionalId,
+        label: "CREOLE HAITIEN",
+      },
+    );
+    expect(afterRemove).toEqual([]);
+    const clearedDoc = await t.run((ctx) =>
+      ctx.db.get("professionals", pro.professionalId),
+    );
+    expect(clearedDoc).not.toHaveProperty("customLanguages");
+
+    // Enforce limit of 12
+    for (let index = 1; index <= 12; index += 1) {
+      await owner.authenticated.mutation(addCustomLanguage, {
+        professionalId: pro.professionalId,
+        label: `Language ${index}`,
+      });
+    }
+    await expect(
+      owner.authenticated.mutation(addCustomLanguage, {
+        professionalId: pro.professionalId,
+        label: "Language 13",
+      }),
+    ).rejects.toThrow("CUSTOM_LANGUAGE_LIMIT");
+
+    // Archived professional rejected
+    await t.run(async (ctx) => {
+      await ctx.db.patch("professionals", pro.professionalId, {
+        profileStatus: "archived",
+      });
+    });
+    await expect(
+      owner.authenticated.mutation(addCustomLanguage, {
+        professionalId: pro.professionalId,
+        label: "Wolof",
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+    await expect(
+      owner.authenticated.mutation(removeCustomLanguage, {
+        professionalId: pro.professionalId,
+        label: "Language 1",
+      }),
+    ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
+  });
+
+  it("exposes customServices and customLanguages in workspace and public professional profile", async () => {
+    const t = createConvexTest(schema);
+    const owner = await createAuthenticatedCountryUser(
+      t,
+      "custom-expose@example.ma",
+    );
+    const pro = await owner.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Dr Expose Custom", slug: "dr-expose-custom" },
+    );
+
+    // Publish professional so public profile query resolves
+    await t.run(async (ctx) => {
+      await ctx.db.patch("professionals", pro.professionalId, {
+        profileStatus: "published",
+        publishedAt: Date.now(),
+      });
+    });
+
+    const emptyPublic = await t.query(
+      api.professionals.queries.getPublishedProfessionalBySlug,
+      { slug: pro.slug, locale: "fr" },
+    );
+    expect(emptyPublic?.customProfessions).toEqual([]);
+    expect(emptyPublic?.customSpecialties).toEqual([]);
+    expect(emptyPublic?.customServices).toEqual([]);
+    expect(emptyPublic?.customLanguages).toEqual([]);
+
+    await owner.authenticated.mutation(
+      api.professionals.customAttributes.addCustomProfession,
+      {
+        professionalId: pro.professionalId,
+        label: "  Naturopathe   clinique ",
+      },
+    );
+    await expect(
+      owner.authenticated.mutation(
+        api.professionals.customAttributes.addCustomProfession,
+        {
+          professionalId: pro.professionalId,
+          label: "naturopathe clinique",
+        },
+      ),
+    ).rejects.toThrow("DUPLICATE_CUSTOM_PROFESSION");
+    await owner.authenticated.mutation(
+      api.professionals.customAttributes.addCustomSpecialty,
+      {
+        professionalId: pro.professionalId,
+        label: "Échographie cardiaque pédiatrique",
+      },
+    );
+    await expect(
+      owner.authenticated.mutation(
+        api.professionals.customAttributes.addCustomSpecialty,
+        {
+          professionalId: pro.professionalId,
+          label: "echographie cardiaque pediatrique",
+        },
+      ),
+    ).rejects.toThrow("DUPLICATE_CUSTOM_SPECIALTY");
+    await owner.authenticated.mutation(
+      api.professionals.customAttributes.addCustomService,
+      {
+        professionalId: pro.professionalId,
+        label: "Téléconsultation de suivi",
+      },
+    );
+    await owner.authenticated.mutation(
+      api.professionals.customAttributes.addCustomLanguage,
+      {
+        professionalId: pro.professionalId,
+        label: "Wolof",
+      },
+    );
+
+    const workspace = await owner.authenticated.query(
+      api.professionals.selfService.getProfessionalWorkspaceBySlug,
+      { slug: pro.slug },
+    );
+    expect(workspace?.managed.customProfessions).toEqual([
+      "Naturopathe clinique",
+    ]);
+    expect(workspace?.managed.customSpecialties).toEqual([
+      "Échographie cardiaque pédiatrique",
+    ]);
+    expect(workspace?.managed.customServices).toEqual([
+      "Téléconsultation de suivi",
+    ]);
+    expect(workspace?.managed.customLanguages).toEqual(["Wolof"]);
+
+    const populatedPublic = await t.query(
+      api.professionals.queries.getPublishedProfessionalBySlug,
+      { slug: pro.slug, locale: "en" },
+    );
+    expect(populatedPublic?.customProfessions).toEqual([
+      "Naturopathe clinique",
+    ]);
+    expect(populatedPublic?.customSpecialties).toEqual([
+      "Échographie cardiaque pédiatrique",
+    ]);
+    expect(populatedPublic?.customServices).toEqual([
+      "Téléconsultation de suivi",
+    ]);
+    expect(populatedPublic?.customLanguages).toEqual(["Wolof"]);
+
+    await owner.authenticated.mutation(
+      api.professionals.customAttributes.removeCustomProfession,
+      {
+        professionalId: pro.professionalId,
+        label: "naturopathe clinique",
+      },
+    );
+    await owner.authenticated.mutation(
+      api.professionals.customAttributes.removeCustomSpecialty,
+      {
+        professionalId: pro.professionalId,
+        label: "echographie cardiaque pediatrique",
+      },
+    );
+
+    const clearedWorkspace = await owner.authenticated.query(
+      api.professionals.selfService.getProfessionalWorkspaceBySlug,
+      { slug: pro.slug },
+    );
+    expect(clearedWorkspace?.managed.customProfessions).toBeUndefined();
+    expect(clearedWorkspace?.managed.customSpecialties).toBeUndefined();
+  });
+
+  it("seeds all expanded Morocco spoken languages idempotently", async () => {
+    const t = createConvexTest(schema);
+
+    const first = await t.mutation(
+      internal.professionals.seed.seedLanguages,
+      {},
+    );
+    expect(first).toEqual({ created: 13, updated: 0, skipped: 0 });
+
+    const second = await t.mutation(
+      internal.professionals.seed.seedLanguages,
+      {},
+    );
+    expect(second).toEqual({ created: 0, updated: 0, skipped: 13 });
+
+    const languages = await t.query(
+      api.professionals.queries.listSpokenLanguages,
+      {},
+    );
+    expect(languages.map((language) => language.key)).toEqual([
+      "arabic",
+      "french",
+      "english",
+      "amazigh",
+      "darija",
+      "spanish",
+      "german",
+      "italian",
+      "dutch",
+      "portuguese",
+      "russian",
+      "turkish",
+      "chinese",
+    ]);
+  });
 });

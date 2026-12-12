@@ -199,9 +199,13 @@ export async function loadPublicProfessional(
   return {
     ...presentPublicIdentity(professional),
     professions,
+    customProfessions: professional.customProfessions ?? [],
     specialties,
+    customSpecialties: professional.customSpecialties ?? [],
     services,
+    customServices: professional.customServices ?? [],
     languages,
+    customLanguages: professional.customLanguages ?? [],
     locations,
     serviceAreas,
     contactMethods,
@@ -235,7 +239,9 @@ export async function loadProfessionalPublicationReview(
     verified: professional.verificationStatus === "professional_verified",
     updatedAt: professional.updatedAt,
     professions: publicProfile.professions,
+    customProfessions: publicProfile.customProfessions,
     specialties: publicProfile.specialties,
+    customSpecialties: publicProfile.customSpecialties,
     services: publicProfile.services,
     locations: publicProfile.locations.map((location) => ({
       isPrimary: location.isPrimary,
@@ -383,6 +389,18 @@ export function presentManagedProfessional(professional: Doc<"professionals">) {
     ...(professional.publishedAt === undefined
       ? {}
       : { publishedAt: professional.publishedAt }),
+    ...(professional.customProfessions === undefined
+      ? {}
+      : { customProfessions: professional.customProfessions }),
+    ...(professional.customSpecialties === undefined
+      ? {}
+      : { customSpecialties: professional.customSpecialties }),
+    ...(professional.customServices === undefined
+      ? {}
+      : { customServices: professional.customServices }),
+    ...(professional.customLanguages === undefined
+      ? {}
+      : { customLanguages: professional.customLanguages }),
     updatedAt: professional.updatedAt,
   };
 }

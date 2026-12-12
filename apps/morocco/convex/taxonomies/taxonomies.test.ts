@@ -12,6 +12,7 @@ import {
   ROLES,
   type RoleKey,
 } from "../authorization/catalog";
+import { registrationKeysForProfession } from "../providers/registrationValidators";
 import {
   REVIEWED_COMPANY_CATEGORIES,
   REVIEWED_EQUIPMENT_CATEGORIES,
@@ -22,6 +23,7 @@ import {
   REVIEWED_SERVICES,
   REVIEWED_SPECIALTIES,
 } from "./data/reviewed";
+import { sanitizeTaxonomyKey, sanitizeTaxonomySlug } from "./helpers";
 
 type TestBackend = ReturnType<typeof createConvexTest<typeof schema.tables>>;
 
@@ -732,6 +734,305 @@ describe("Morocco core taxonomies", () => {
         DELEGABLE_ADMINISTRATIVE_PERMISSION_KEYS.includes(permission as never),
       ),
     ).toBe(false);
+  });
+
+  it("keeps reviewed catalog keys, slugs, and translations valid and preserves original entries", () => {
+    const assertFamilyValid = (
+      records: readonly {
+        key: string;
+        slug: string;
+        nameFr: string;
+        nameAr: string;
+        nameEn: string;
+      }[],
+    ) => {
+      const keys = new Set<string>();
+      const slugs = new Set<string>();
+      for (const record of records) {
+        expect(sanitizeTaxonomyKey(record.key)).toBe(record.key);
+        expect(sanitizeTaxonomySlug(record.slug)).toBe(record.slug);
+        expect(record.nameFr.trim().length).toBeGreaterThan(0);
+        expect(record.nameAr.trim().length).toBeGreaterThan(0);
+        expect(record.nameEn.trim().length).toBeGreaterThan(0);
+        expect(keys.has(record.key)).toBe(false);
+        expect(slugs.has(record.slug)).toBe(false);
+        keys.add(record.key);
+        slugs.add(record.slug);
+      }
+    };
+
+    assertFamilyValid(REVIEWED_PROFESSIONS);
+    assertFamilyValid(REVIEWED_SPECIALTIES);
+    assertFamilyValid(REVIEWED_SERVICE_CATEGORIES);
+    assertFamilyValid(REVIEWED_SERVICES);
+    expect(REVIEWED_SPECIALTIES.length).toBeLessThan(256);
+
+    // Original professions and specialties stay untouched for stable URLs.
+    expect(REVIEWED_PROFESSIONS.slice(0, 4).map(({ key, slug }) => ({ key, slug }))).toEqual([
+      { key: "doctor", slug: "medecin" },
+      { key: "nurse", slug: "infirmier" },
+      { key: "physiotherapist", slug: "kinesitherapeute" },
+      { key: "life-assistant", slug: "auxiliaire-de-vie" },
+    ]);
+    expect(REVIEWED_SPECIALTIES.slice(0, 4).map(({ key, slug }) => ({ key, slug }))).toEqual([
+      { key: "cardiology", slug: "cardiologue" },
+      { key: "general-medicine", slug: "medecin-generaliste" },
+      { key: "rehabilitation", slug: "reeducation" },
+      { key: "sports-rehabilitation", slug: "reeducation-sportive" },
+    ]);
+    expect(REVIEWED_SERVICE_CATEGORIES.slice(0, 5).map(({ key, slug }) => ({ key, slug }))).toEqual([
+      { key: "care", slug: "soins" },
+      { key: "rehabilitation", slug: "reeducation" },
+      { key: "assistance", slug: "assistance" },
+      { key: "accompaniment", slug: "accompagnement" },
+      { key: "transport", slug: "transport" },
+    ]);
+    expect(REVIEWED_SERVICES.slice(0, 11).map(({ key, slug, categoryKey }) => ({ key, slug, categoryKey }))).toEqual([
+      { key: "home-nursing", slug: "infirmier-a-domicile", categoryKey: "care" },
+      { key: "home-physiotherapy", slug: "kinesitherapie-a-domicile", categoryKey: "rehabilitation" },
+      { key: "home-rehabilitation", slug: "reeducation-a-domicile", categoryKey: "rehabilitation" },
+      { key: "elderly-assistance", slug: "aide-personnes-agees", categoryKey: "assistance" },
+      { key: "patient-assistance", slug: "assistance-malades", categoryKey: "assistance" },
+      { key: "post-operative-accompaniment", slug: "accompagnement-post-operatoire", categoryKey: "accompaniment" },
+      { key: "disability-assistance", slug: "assistance-handicap", categoryKey: "assistance" },
+      { key: "life-assistance", slug: "auxiliaire-de-vie", categoryKey: "assistance" },
+      { key: "night-assistance", slug: "assistance-nuit", categoryKey: "accompaniment" },
+      { key: "patient-transport", slug: "transport-patients", categoryKey: "transport" },
+      { key: "private-ambulance", slug: "ambulance-privee", categoryKey: "transport" },
+    ]);
+  });
+
+  it("seeds expanded Morocco professions, doctor and dentist specialties, and clinical services", async () => {
+    const t = createConvexTest(schema);
+    await t.mutation(internal.taxonomies.seed.seedTaxonomies, {});
+
+    const professions = await t.query(api.taxonomies.queries.listActiveProfessions, {});
+    expect(professions).toHaveLength(18);
+    expect(professions.map(({ key }) => key)).toEqual(
+      expect.arrayContaining([
+        "doctor",
+        "nurse",
+        "physiotherapist",
+        "life-assistant",
+        "dentist",
+        "pharmacist",
+        "midwife",
+        "psychologist",
+        "speech-therapist",
+        "nutritionist",
+        "optometrist",
+        "orthoptist",
+        "podiatrist",
+        "occupational-therapist",
+        "psychomotrician",
+        "osteopath",
+        "medical-biologist",
+        "audioprosthetist",
+      ]),
+    );
+
+    const byKey = new Map(professions.map((profession) => [profession.key, profession]));
+    expect(byKey.get("dentist")).toMatchObject({
+      slug: "medecin-dentiste",
+      nameFr: "Médecin dentiste",
+      nameAr: "طبيب أسنان",
+      nameEn: "Dentist",
+    });
+    expect(byKey.get("pharmacist")).toMatchObject({
+      slug: "pharmacien",
+      nameFr: "Pharmacien",
+      nameAr: "صيدلي",
+      nameEn: "Pharmacist",
+    });
+    expect(byKey.get("midwife")).toMatchObject({
+      slug: "sage-femme",
+      nameFr: "Sage-femme",
+      nameAr: "قابلة",
+      nameEn: "Midwife",
+    });
+    expect(byKey.get("psychologist")).toMatchObject({
+      slug: "psychologue",
+      nameFr: "Psychologue",
+      nameAr: "أخصائي نفسي",
+      nameEn: "Psychologist",
+    });
+
+    const doctorSpecialties = await t.query(
+      api.taxonomies.queries.listSpecialtiesForProfession,
+      {
+        professionId: byKey.get("doctor")!._id,
+        paginationOpts: { cursor: null, numItems: 128 },
+      },
+    );
+    expect(doctorSpecialties.isDone).toBe(true);
+    expect(doctorSpecialties.page).toHaveLength(30);
+    const doctorSpecialtyKeys = doctorSpecialties.page.map(({ key }) => key);
+    expect(doctorSpecialtyKeys).toEqual(
+      expect.arrayContaining([
+        "cardiology",
+        "general-medicine",
+        "pediatrics",
+        "gynecology-obstetrics",
+        "dermatology",
+        "ophthalmology",
+        "ent",
+        "orthopedics-traumatology",
+        "psychiatry",
+        "neurology",
+      ]),
+    );
+    expect(doctorSpecialtyKeys).not.toContain("orthodontics");
+
+    const dentistSpecialties = await t.query(
+      api.taxonomies.queries.listSpecialtiesForProfession,
+      {
+        professionId: byKey.get("dentist")!._id,
+        paginationOpts: { cursor: null, numItems: 128 },
+      },
+    );
+    expect(dentistSpecialties.page.map(({ key }) => key)).toEqual(
+      expect.arrayContaining([
+        "general-dentistry",
+        "orthodontics",
+        "dental-implantology",
+        "periodontology",
+        "endodontics",
+        "pediatric-dentistry",
+        "oral-surgery",
+        "prosthodontics",
+      ]),
+    );
+    expect(dentistSpecialties.page).toHaveLength(8);
+
+    // Perineal rehabilitation is shared cleanly between physiotherapist and midwife.
+    const [midwifeSpecialties, physioSpecialties] = await Promise.all([
+      t.query(api.taxonomies.queries.listSpecialtiesForProfession, {
+        professionId: byKey.get("midwife")!._id,
+        paginationOpts: { cursor: null, numItems: 128 },
+      }),
+      t.query(api.taxonomies.queries.listSpecialtiesForProfession, {
+        professionId: byKey.get("physiotherapist")!._id,
+        paginationOpts: { cursor: null, numItems: 128 },
+      }),
+    ]);
+    expect(midwifeSpecialties.page.map(({ key }) => key)).toContain("perineal-rehabilitation");
+    expect(physioSpecialties.page.map(({ key }) => key)).toContain("perineal-rehabilitation");
+
+    const serviceCategories = await t.query(
+      api.taxonomies.queries.listActiveServiceCategories,
+      {},
+    );
+    expect(serviceCategories).toHaveLength(8);
+    expect(serviceCategories.map(({ key }) => key)).toEqual(
+      expect.arrayContaining([
+        "care",
+        "rehabilitation",
+        "assistance",
+        "accompaniment",
+        "transport",
+        "consultations",
+        "diagnostics-exams",
+        "clinical-procedures",
+      ]),
+    );
+
+    const categoryByKey = new Map(serviceCategories.map((category) => [category.key, category]));
+    const [consultations, diagnostics, procedures] = await Promise.all([
+      t.query(api.taxonomies.queries.listServicesByCategory, {
+        serviceCategoryId: categoryByKey.get("consultations")!._id,
+        paginationOpts: { cursor: null, numItems: 64 },
+      }),
+      t.query(api.taxonomies.queries.listServicesByCategory, {
+        serviceCategoryId: categoryByKey.get("diagnostics-exams")!._id,
+        paginationOpts: { cursor: null, numItems: 64 },
+      }),
+      t.query(api.taxonomies.queries.listServicesByCategory, {
+        serviceCategoryId: categoryByKey.get("clinical-procedures")!._id,
+        paginationOpts: { cursor: null, numItems: 64 },
+      }),
+    ]);
+    expect(consultations.page.map(({ key }) => key)).toEqual(
+      expect.arrayContaining([
+        "in-office-consultation",
+        "home-consultation",
+        "teleconsultation",
+        "medical-follow-up",
+        "pediatric-follow-up",
+        "pregnancy-follow-up",
+        "preventive-checkup",
+      ]),
+    );
+    expect(diagnostics.page.map(({ key }) => key)).toEqual(
+      expect.arrayContaining([
+        "ecg",
+        "ultrasound",
+        "blood-draw-sampling",
+        "spirometry",
+        "hearing-test",
+        "vision-screening",
+      ]),
+    );
+    expect(procedures.page.map(({ key }) => key)).toEqual(
+      expect.arrayContaining([
+        "injections-infusions",
+        "wound-dressing-care",
+        "vaccination",
+        "dental-scaling-care",
+        "post-operative-care",
+      ]),
+    );
+  });
+
+  it("applies default Moroccan registration rules across regulated and unregulated professions", async () => {
+    for (const key of ["doctor", "dentist", "pharmacist"] as const) {
+      expect(registrationKeysForProfession({ key })).toEqual(["inpe", "ordreNumber"]);
+    }
+    for (const key of [
+      "nurse",
+      "physiotherapist",
+      "midwife",
+      "speech-therapist",
+      "orthoptist",
+      "psychomotrician",
+      "occupational-therapist",
+      "podiatrist",
+      "optometrist",
+      "audioprosthetist",
+      "medical-biologist",
+    ] as const) {
+      expect(registrationKeysForProfession({ key })).toEqual(["inpe"]);
+    }
+    for (const key of [
+      "life-assistant",
+      "psychologist",
+      "nutritionist",
+      "osteopath",
+    ] as const) {
+      expect(registrationKeysForProfession({ key })).toEqual([]);
+    }
+    expect(
+      registrationKeysForProfession({
+        key: "psychologist",
+        registrationNumbers: ["inpe"],
+      }),
+    ).toEqual(["inpe"]);
+
+    const t = createConvexTest(schema);
+    const { authenticated } = await createCountryAdmin(t, "registration-defaults");
+    await t.mutation(internal.taxonomies.seed.seedTaxonomies, {});
+    const adminProfessions = await authenticated.query(
+      api.taxonomies.queries.listAdminTaxonomies,
+      {
+        kind: "professions",
+        term: "",
+        paginationOpts: { cursor: null, numItems: 50 },
+      },
+    );
+    const byKey = new Map(adminProfessions.page.map((row) => [row.key, row]));
+    expect(byKey.get("dentist")?.registrationNumbers).toEqual(["inpe", "ordreNumber"]);
+    expect(byKey.get("pharmacist")?.registrationNumbers).toEqual(["inpe", "ordreNumber"]);
+    expect(byKey.get("midwife")?.registrationNumbers).toEqual(["inpe"]);
+    expect(byKey.get("psychologist")?.registrationNumbers).toEqual([]);
   });
 });
 

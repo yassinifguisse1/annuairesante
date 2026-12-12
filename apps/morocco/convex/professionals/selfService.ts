@@ -353,6 +353,10 @@ export const getProfessionalWorkspaceBySlug = query({
         profileStatus: professionalProfileStatusValidator,
         verificationStatus: professionalVerificationStatusValidator,
         publishedAt: v.optional(v.number()),
+        customProfessions: v.optional(v.array(v.string())),
+        customSpecialties: v.optional(v.array(v.string())),
+        customServices: v.optional(v.array(v.string())),
+        customLanguages: v.optional(v.array(v.string())),
         updatedAt: v.number(),
       }),
       professions: v.array(

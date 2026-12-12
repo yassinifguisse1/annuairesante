@@ -81,12 +81,13 @@ async function upsertCanonical<TExisting extends ExistingCanonicalRecord>(
   now: number,
   counts: Counts,
   operations: {
+    preserveExisting?: boolean;
     findByKey: (key: string) => Promise<TExisting | null>;
     findBySlug: (slug: string) => Promise<TExisting | null>;
     insert: (fields: SeedFields) => Promise<TExisting["_id"]>;
     patch: (
       id: TExisting["_id"],
-      fields: Pick<SeedFields, "nameEn" | "sortOrder" | "updatedAt">,
+      fields: { nameEn?: string; sortOrder?: number; updatedAt: number },
     ) => Promise<void>;
     assertExisting?: (existing: TExisting) => void;
   },
@@ -122,6 +123,21 @@ async function upsertCanonical<TExisting extends ExistingCanonicalRecord>(
 
   if (existing.status === "archived") {
     counts.skipped += 1;
+    return { id: existing._id, status: existing.status };
+  }
+
+  if (operations.preserveExisting) {
+    const patch: { nameEn?: string; sortOrder?: number; updatedAt: number } = {
+      updatedAt: now,
+    };
+    if (existing.nameEn === undefined) patch.nameEn = fields.nameEn;
+    if (existing.sortOrder === undefined) patch.sortOrder = fields.sortOrder;
+    if (patch.nameEn !== undefined || patch.sortOrder !== undefined) {
+      await operations.patch(existing._id, patch);
+      counts.updated += 1;
+    } else {
+      counts.skipped += 1;
+    }
     return { id: existing._id, status: existing.status };
   }
 
@@ -162,7 +178,9 @@ function assertSeedParentAvailable(
 }
 
 export const seedTaxonomies = internalMutation({
-  args: {},
+  args: {
+    preserveExisting: v.optional(v.boolean()),
+  },
   returns: v.object({
     professions: countValidator,
     specialties: countValidator,
@@ -173,7 +191,8 @@ export const seedTaxonomies = internalMutation({
     equipmentCategories: countValidator,
     equipmentTypes: countValidator,
   }),
-  handler: async (ctx) => {
+  handler: async (ctx, args) => {
+    const preserveExisting = args.preserveExisting === true;
     const now = Date.now();
     const professions = emptyCounts();
     const specialties = emptyCounts();
@@ -200,6 +219,7 @@ export const seedTaxonomies = internalMutation({
 
     for (const record of REVIEWED_PROFESSIONS) {
       const result = await upsertCanonical(record, now, professions, {
+        preserveExisting,
         findByKey: async (key) =>
           await ctx.db
             .query("professions")
@@ -221,6 +241,7 @@ export const seedTaxonomies = internalMutation({
 
     for (const record of REVIEWED_SPECIALTIES) {
       const result = await upsertCanonical(record, now, specialties, {
+        preserveExisting,
         findByKey: async (key) =>
           await ctx.db
             .query("specialties")
@@ -249,14 +270,19 @@ export const seedTaxonomies = internalMutation({
           "Reviewed profession-specialty relationship has a missing parent.",
         );
       }
-      assertSeedParentAvailable(
-        { status: professionStatuses.get(relationship.professionKey)! },
-        "profession",
-      );
-      assertSeedParentAvailable(
-        { status: specialtyStatuses.get(relationship.specialtyKey)! },
-        "specialty",
-      );
+      const professionStatus = professionStatuses.get(
+        relationship.professionKey,
+      )!;
+      const specialtyStatus = specialtyStatuses.get(relationship.specialtyKey)!;
+      if (
+        preserveExisting &&
+        (professionStatus === "archived" || specialtyStatus === "archived")
+      ) {
+        professionSpecialties.skipped += 1;
+        continue;
+      }
+      assertSeedParentAvailable({ status: professionStatus }, "profession");
+      assertSeedParentAvailable({ status: specialtyStatus }, "specialty");
       const existing = await ctx.db
         .query("professionSpecialties")
         .withIndex("by_profession_and_specialty", (index) =>
@@ -280,6 +306,7 @@ export const seedTaxonomies = internalMutation({
 
     for (const record of REVIEWED_SERVICE_CATEGORIES) {
       const result = await upsertCanonical(record, now, serviceCategories, {
+        preserveExisting,
         findByKey: async (key) =>
           await ctx.db
             .query("serviceCategories")
@@ -312,12 +339,17 @@ export const seedTaxonomies = internalMutation({
           `Service ${record.key} has a missing reviewed category.`,
         );
       }
+      if (preserveExisting && parentStatus !== "active") {
+        services.skipped += 1;
+        continue;
+      }
       assertSeedParentAvailable(
         { status: parentStatus },
         "service category",
         true,
       );
       await upsertCanonical(record, now, services, {
+        preserveExisting,
         findByKey: async (key) =>
           await ctx.db
             .query("services")
@@ -346,6 +378,7 @@ export const seedTaxonomies = internalMutation({
 
     for (const record of REVIEWED_COMPANY_CATEGORIES) {
       await upsertCanonical(record, now, companyCategories, {
+        preserveExisting,
         findByKey: async (key) =>
           await ctx.db
             .query("companyCategories")
@@ -366,6 +399,7 @@ export const seedTaxonomies = internalMutation({
 
     for (const record of REVIEWED_EQUIPMENT_CATEGORIES) {
       const result = await upsertCanonical(record, now, equipmentCategories, {
+        preserveExisting,
         findByKey: async (key) =>
           await ctx.db
             .query("equipmentCategories")
@@ -398,12 +432,17 @@ export const seedTaxonomies = internalMutation({
           `Equipment type ${record.key} has a missing reviewed category.`,
         );
       }
+      if (preserveExisting && parentStatus !== "active") {
+        equipmentTypes.skipped += 1;
+        continue;
+      }
       assertSeedParentAvailable(
         { status: parentStatus },
         "equipment category",
         true,
       );
       await upsertCanonical(record, now, equipmentTypes, {
+        preserveExisting,
         findByKey: async (key) =>
           await ctx.db
             .query("equipmentTypes")
