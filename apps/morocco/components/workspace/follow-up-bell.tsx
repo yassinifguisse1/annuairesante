@@ -4,8 +4,9 @@ import { useQuery } from "convex/react";
 import { Bell } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { useAuthTransition } from "@/components/auth/auth-transition";
+import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
+import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
 import { FollowUpDue, useLeadFollowUpClock } from "@/components/workspace/leads/lead-follow-up-summary";
 import { api } from "@/convex/_generated/api";
 import { Link } from "@/i18n/navigation";
@@ -15,18 +16,32 @@ import { pathnames } from "@/routing/pathnames";
 
 const MINUTE = 60_000;
 
-/**
- * Workspace bell: overdue follow-ups the signed-in member is reminded about
- * (Leads assigned to them, plus unassigned Leads on listings they manage).
- * The count refreshes every minute while the workspace is open.
- */
-export function FollowUpBell({ layout = "dropdown" }: { layout?: "dropdown" | "stack" }) {
+function ConfiguredFollowUpBell({ layout = "dropdown" }: { layout?: "dropdown" | "stack" }) {
   const t = useTranslations("followUpBell");
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { isSigningOut } = useAuthTransition();
   const clock = useLeadFollowUpClock();
   const now = clock === 0 ? null : Math.floor(clock / MINUTE) * MINUTE;
-  const canQuery = now !== null && shouldSubscribeToPrivateQuery({ isAuthenticated, isAuthLoading: isLoading, isSigningOut });
+  const shouldLoadPrivateData = shouldSubscribeToPrivateQuery({
+    isAuthenticated,
+    isAuthLoading: isLoading,
+    isSigningOut,
+  });
+  // Reuse the same gated queries as AuthAccountControl so suspended, unprovisioned,
+  // or administrative accounts never trigger an active-user query from the navbar.
+  const currentUser = useQuery(
+    api.users.queries.getCurrentUser,
+    shouldLoadPrivateData ? {} : "skip",
+  );
+  const accountContext = useQuery(
+    api.workspace.queries.getMyAccountContext,
+    shouldLoadPrivateData && currentUser && currentUser.status !== "suspended" ? {} : "skip",
+  );
+  const canQuery =
+    now !== null &&
+    shouldLoadPrivateData &&
+    Boolean(currentUser && currentUser.status !== "suspended") &&
+    Boolean(accountContext && !accountContext.hasAdminAccess && accountContext.providerActivityCount > 0);
   const overdue = useQuery(api.leads.followUpAlerts.getMyOverdueFollowUps, canQuery ? { now } : "skip");
 
   if (!overdue?.available) return null;
@@ -107,4 +122,15 @@ export function FollowUpBell({ layout = "dropdown" }: { layout?: "dropdown" | "s
       </div>
     </details>
   );
+}
+
+/**
+ * Workspace bell: overdue follow-ups the signed-in member is reminded about
+ * (Leads assigned to them, plus unassigned Leads on listings they manage).
+ * The count refreshes every minute while the workspace is open.
+ */
+export function FollowUpBell({ layout = "dropdown" }: { layout?: "dropdown" | "stack" }) {
+  const isConfigured = useIsConvexConfigured();
+  if (!isConfigured) return null;
+  return <ConfiguredFollowUpBell layout={layout} />;
 }
