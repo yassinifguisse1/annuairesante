@@ -6,7 +6,7 @@ import type { ComponentType, ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CompanyLeadAssignment, LeadAssigneeName } from "@/components/workspace/leads/company-lead-assignment";
+import { LeadAssigneeName, LeadAssignment } from "@/components/workspace/leads/lead-assignment";
 import { LeadActivityTimeline } from "@/components/workspace/leads/lead-activity-timeline";
 import { LeadFollowUps } from "@/components/workspace/leads/lead-follow-ups";
 import { LeadNotes } from "@/components/workspace/leads/lead-notes";
@@ -134,21 +134,22 @@ export function LeadDetailView({
               </div>
             )}
           </LeadDetailCard>
-          {provider.kind === "company" && (canAssign ? (
-            <CompanyLeadAssignment
+          {canAssign ? (
+            <LeadAssignment
               assignment={lead.assignment}
-              companyId={provider.id}
               key={lead.id}
               leadId={lead.id}
+              provider={provider}
             />
-          ) : (
+          ) : (provider.kind === "company" || lead.assignment?.assignee) && (
+            // Company Sales members, or a Professional whose team has shrunk, see the assignee read-only.
             <LeadDetailCard icon={UserRound} title={t("assignment.title")}>
               <dl>
                 <dt className="text-xs font-semibold text-[#50676b]">{t("assignment.assignee")}</dt>
                 <dd className="mt-1 text-sm text-[#142d32]"><LeadAssigneeName assignment={lead.assignment} /></dd>
               </dl>
             </LeadDetailCard>
-          ))}
+          )}
           <LeadActivityTimeline key={lead.id} leadCreatedAt={lead.createdAt} leadId={lead.id} provider={provider} />
         </div>
       </div>

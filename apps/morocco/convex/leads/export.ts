@@ -3,9 +3,9 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { appLocaleValidator, getLocalizedName, type AppLocale } from "../localization";
-import { companyLeadAssigneeFilter, requireLeadProviderAccess } from "./helpers";
+import { leadAssigneeFilter, requireLeadProviderAccess, type LeadAssigneeFilter } from "./helpers";
 import {
-  companyLeadAssignmentScopeValidator,
+  leadAssignmentScopeValidator,
   leadProviderValidator,
   leadSourceValidator,
   leadStatusValidator,
@@ -39,11 +39,38 @@ async function takeProviderLeadsByVisibility(
   ctx: QueryCtx,
   provider: LeadProviderRef,
   status: LeadStatus | undefined,
-  assignee: Id<"companyMembers"> | null | undefined,
+  assignee: LeadAssigneeFilter,
   hidden: LeadVisibility,
   limit: number,
 ): Promise<Doc<"leads">[]> {
   const leads = ctx.db.query("leads");
+
+  if (provider.kind === "professional" && assignee !== undefined) {
+    const queryAssignee = (memberId: LeadAssigneeFilter) =>
+      status === undefined
+        ? leads
+            .withIndex("by_professional_visibility_assignee_and_created", (q) =>
+              q
+                .eq("professionalId", provider.id)
+                .eq("spamHidden", hidden)
+                .eq("assignment.memberId", memberId),
+            )
+            .order("desc")
+            .take(limit)
+        : leads
+            .withIndex("by_professional_visibility_status_assignee_and_created", (q) =>
+              q
+                .eq("professionalId", provider.id)
+                .eq("spamHidden", hidden)
+                .eq("status", status)
+                .eq("assignment.memberId", memberId),
+            )
+            .order("desc")
+            .take(limit);
+    if (assignee !== null) return await queryAssignee(assignee);
+    const [neverAssigned, cleared] = await Promise.all([queryAssignee(undefined), queryAssignee(null)]);
+    return [...neverAssigned, ...cleared].sort(compareLeadsNewestFirst).slice(0, limit);
+  }
 
   if (provider.kind === "professional") {
     return status === undefined
@@ -157,8 +184,8 @@ async function resolveLocalizedCatalogName(
 
 /**
  * Bounded, privacy-scoped export of a Provider's own Leads (up to 200 most
- * recent matching Leads via indexed `.take()`). Honors Company Sales `mine`
- * scope and never exposes internal actor IDs, requester IDs, or normalized
+ * recent matching Leads via indexed `.take()`). Honors the `mine` and
+ * `unassigned` scopes (Company Sales are always `mine`) and never exposes internal actor IDs, requester IDs, or normalized
  * email keys.
  */
 export const exportProviderLeads = query({
@@ -166,7 +193,7 @@ export const exportProviderLeads = query({
     provider: leadProviderValidator,
     locale: appLocaleValidator,
     status: v.optional(leadStatusValidator),
-    assignmentScope: v.optional(companyLeadAssignmentScopeValidator),
+    assignmentScope: v.optional(leadAssignmentScopeValidator),
     includeSpam: v.optional(v.boolean()),
     /** Export only Leads hidden as spam (matches the Spam filter view). */
     spamOnly: v.optional(v.boolean()),
@@ -180,10 +207,7 @@ export const exportProviderLeads = query({
     { provider, locale, status, assignmentScope, includeSpam, spamOnly },
   ) => {
     const access = await requireLeadProviderAccess(ctx, provider);
-    const assignee =
-      "company" in access
-        ? companyLeadAssigneeFilter(access, assignmentScope)
-        : undefined;
+    const assignee = leadAssigneeFilter(access, assignmentScope);
 
     const readLimit = MAXIMUM_EXPORT_LEADS + 1;
     let candidates: Doc<"leads">[];

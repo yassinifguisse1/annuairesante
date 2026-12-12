@@ -3155,6 +3155,7 @@
     "assignment": {
       "title": "Attribution de la demande",
       "assignee": "Responsable",
+      "help": "Choisissez qui traite cette demande. Ses rappels de suivi ne sont envoyés qu’à cette personne.",
       "unassigned": "Non attribuée",
       "inactive": "Responsable inactif",
       "inactiveHelp": "Choisissez un autre membre actif ou laissez la demande sans responsable.",
@@ -3174,6 +3175,7 @@
     },
     "followUps": {
       "title": "Suivis",
+      "help": "Des rappels pour revenir vers cette personne. Chaque rappel figure dans l’e-mail de rappel quotidien à sa date d’échéance, envoyé à la personne assignée ou, à défaut, à tous ceux qui gèrent les demandes.",
       "dueDate": "Date d’échéance",
       "newDueDate": "Nouvelle date d’échéance",
       "schedule": "Planifier un suivi",

@@ -11,7 +11,8 @@ import { overviewIconClass } from "@/components/workspace/provider-overview-card
 import { fieldClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import type { LeadAssignmentDto } from "@/convex/leads/validators";
+import type { LeadAssignmentDto, LeadProviderRef } from "@/convex/leads/validators";
+import type { CompanyMemberRole, ProfessionalMemberRole } from "@/domain/provider-team-permissions";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 import { cn } from "@/lib/utils";
 
@@ -31,17 +32,38 @@ export function LeadAssigneeName({ assignment }: { assignment: LeadAssignmentDto
   return <span>{t(assignee?.status === "inactive" ? "inactive" : "unassigned")}</span>;
 }
 
-export function CompanyLeadAssignment({ assignment, companyId, leadId }: {
+type LeadAssignee = {
+  memberId: Id<"professionalMembers"> | Id<"companyMembers">;
+  displayName: string;
+  role: ProfessionalMemberRole | CompanyMemberRole;
+};
+
+/** Team members who can be given a Lead, for either listing type. */
+function useLeadAssignees(provider: LeadProviderRef): LeadAssignee[] | undefined {
+  const professionalMembers = useQuery(
+    api.leads.assignment.listProfessionalLeadAssignees,
+    provider.kind === "professional" ? { professionalId: provider.id } : "skip",
+  );
+  const companyMembers = useQuery(
+    api.leads.assignment.listCompanyLeadAssignees,
+    provider.kind === "company" ? { companyId: provider.id } : "skip",
+  );
+  return provider.kind === "professional" ? professionalMembers : companyMembers;
+}
+
+export function LeadAssignment({ assignment, leadId, provider }: {
   assignment: LeadAssignmentDto | undefined;
-  companyId: Id<"companies">;
   leadId: Id<"leads">;
+  provider: LeadProviderRef;
 }) {
   const t = useTranslations("leadsInbox.assignment");
   const roles = useTranslations("provider.role");
   const locale = useLocale();
   const assigneeId = useId();
-  const members = useQuery(api.leads.assignment.listCompanyLeadAssignees, { companyId });
-  const saveAssignment = useMutation(api.leads.assignment.setCompanyLeadAssignee);
+  const helpId = useId();
+  const members = useLeadAssignees(provider);
+  const saveProfessionalAssignment = useMutation(api.leads.assignment.setProfessionalLeadAssignee);
+  const saveCompanyAssignment = useMutation(api.leads.assignment.setCompanyLeadAssignee);
   const [draft, setDraft] = useState<{ value: string; revision: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -67,7 +89,22 @@ export function CompanyLeadAssignment({ assignment, companyId, leadId }: {
     setError(null);
     setSaved(false);
     try {
-      await saveAssignment({ companyId, leadId, memberId: candidate?.memberId ?? null, expectedRevision: revision });
+      const memberId = candidate?.memberId ?? null;
+      if (provider.kind === "professional") {
+        await saveProfessionalAssignment({
+          professionalId: provider.id,
+          leadId,
+          memberId: memberId as Id<"professionalMembers"> | null,
+          expectedRevision: revision,
+        });
+      } else {
+        await saveCompanyAssignment({
+          companyId: provider.id,
+          leadId,
+          memberId: memberId as Id<"companyMembers"> | null,
+          expectedRevision: revision,
+        });
+      }
       setDraft(null);
       setSaved(true);
     } catch (failure) {
@@ -90,7 +127,9 @@ export function CompanyLeadAssignment({ assignment, companyId, leadId }: {
         <form aria-busy={pending || members === undefined || undefined} className="grid gap-3" onSubmit={submit}>
           <div className="grid min-w-0 gap-1.5 text-sm font-semibold text-[#29464b]">
             <label htmlFor={assigneeId}>{t("assignee")}</label>
+            <p className="text-sm leading-relaxed font-normal text-[#50676b]" id={helpId}>{t("help")}</p>
             <select
+              aria-describedby={helpId}
               className={cn(fieldClassName, "min-h-11 min-w-0 rounded-lg bg-white px-3 text-sm")}
               disabled={pending || members === undefined}
               id={assigneeId}

@@ -280,6 +280,35 @@ describe("follow-up reminders (S11b)", () => {
     expect(mails[0]?.text).not.toContain("Visitor");
     expect(await t.run((ctx) => ctx.db.query("leadFollowUpDigests").take(1))).toEqual([]);
   });
+
+  it("sends an assigned Professional Lead's reminder to the assignee only, and to the team once the assignee leaves", async () => {
+    const t = createConvexTest(schema);
+    vi.setSystemTime(new Date("2027-03-10T09:00:00Z"));
+    const professionalId = await professional(t, "dr-assigned-digest");
+    const owner = await createUser(t, "owner.assigned@example.ma");
+    const secretary = await createUser(t, "secretary.assigned@example.ma");
+    await addProfessionalMember(t, professionalId, owner.id, "owner");
+    const secretaryMemberId = await t.run((ctx) => ctx.db.insert("professionalMembers", {
+      professionalId, countryUserId: secretary.id, role: "secretary", status: "active", updatedAt: Date.now(),
+    }));
+    const provider = { kind: "professional" as const, id: professionalId };
+    await t.mutation(api.leads.mutations.submitPublicLead, leadArgs("professional", "dr-assigned-digest", { contactEmail: undefined }));
+    await outbox(t);
+    await clearOutbox(t);
+    const [lead] = await t.run((ctx) => ctx.db.query("leads").take(1));
+    await owner.client.mutation(api.leads.assignment.setProfessionalLeadAssignee, {
+      professionalId, leadId: lead!._id, memberId: secretaryMemberId, expectedRevision: 0,
+    });
+    await owner.client.mutation(api.leads.followUps.scheduleLeadFollowUp, { provider, leadId: lead!._id, dueDate: "2027-03-10", title: "Rappeler" });
+
+    await t.mutation(internal.leads.reminders.startFollowUpDigest, {});
+    expect((await outbox(t)).map((mail) => mail.to)).toEqual(["secretary.assigned@example.ma"]);
+
+    await clearOutbox(t);
+    await t.run((ctx) => ctx.db.patch("professionalMembers", secretaryMemberId, { status: "suspended" }));
+    await t.mutation(internal.leads.reminders.startFollowUpDigest, {});
+    expect((await outbox(t)).map((mail) => mail.to)).toEqual(["owner.assigned@example.ma"]);
+  });
 });
 
 describe("Sales reminder backfill (S11b)", () => {

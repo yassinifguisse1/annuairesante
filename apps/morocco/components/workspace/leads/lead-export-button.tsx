@@ -58,9 +58,7 @@ export function LeadExportButton({
         provider,
         locale,
         ...exportFilters,
-        ...(provider.kind === "company" && assignmentScope !== undefined
-          ? { assignmentScope }
-          : {}),
+        ...(assignmentScope === undefined ? {} : { assignmentScope }),
       });
 
       if (result.rows.length === 0) {

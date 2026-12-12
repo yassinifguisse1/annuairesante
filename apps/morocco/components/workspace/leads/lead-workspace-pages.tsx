@@ -46,7 +46,7 @@ function useLeadWorkspaceContext(kind: ProviderKind, slug: string): LeadWorkspac
     if (!professional) return professional;
     return {
       backHref: pathnames.workspaceProfessional(professional.slug),
-      canAssign: false,
+      canAssign: professional.canAssign,
       detailHref: (leadId) => pathnames.workspaceProfessionalLead(professional.slug, leadId),
       inboxHref: pathnames.workspaceProfessionalLeads(professional.slug),
       provider: { kind, id: professional.professionalId },
@@ -67,8 +67,10 @@ function useLeadWorkspaceContext(kind: ProviderKind, slug: string): LeadWorkspac
 
 function allowedLeadSelection(selection: LeadRouteSelection, context: LeadWorkspaceContext): LeadRouteSelection {
   const { assignmentScope, ...viewSelection } = selection;
+  if (context.canAssign) return { ...viewSelection, assignmentScope: assignmentScope ?? "all" };
+  // A solo Professional has nobody to assign to; a Company Sales member works only their own Leads.
   if (context.provider.kind === "professional") return viewSelection;
-  return { ...viewSelection, assignmentScope: context.canAssign ? assignmentScope ?? "all" : "mine" };
+  return { ...viewSelection, assignmentScope: "mine" };
 }
 
 export function ProfessionalLeadInboxPage(props: LeadRouteProps) {

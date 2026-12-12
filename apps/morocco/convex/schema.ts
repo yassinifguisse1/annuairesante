@@ -866,6 +866,20 @@ export default defineSchema({
       "status",
       "createdAt",
     ])
+    // Professional team assignment: "Assigned to me" and "Unassigned" inbox scopes.
+    .index("by_professional_visibility_assignee_and_created", [
+      "professionalId",
+      "spamHidden",
+      "assignment.memberId",
+      "createdAt",
+    ])
+    .index("by_professional_visibility_status_assignee_and_created", [
+      "professionalId",
+      "spamHidden",
+      "status",
+      "assignment.memberId",
+      "createdAt",
+    ])
     .index("by_company_visibility_and_created", ["companyId", "spamHidden", "createdAt"])
     .index("by_company_visibility_status_and_created", [
       "companyId",

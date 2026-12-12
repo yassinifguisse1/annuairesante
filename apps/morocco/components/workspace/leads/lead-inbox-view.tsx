@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardFooter, CardTitle } from "@/components/ui/card";
 import { SelectField } from "@/components/ui/select";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
-import { LeadAssigneeName } from "@/components/workspace/leads/company-lead-assignment";
+import { LeadAssigneeName } from "@/components/workspace/leads/lead-assignment";
 import { LeadFollowUpSummary } from "@/components/workspace/leads/lead-follow-up-summary";
 import { LeadSpamBadge } from "@/components/workspace/leads/lead-spam-control";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
@@ -89,7 +89,8 @@ export function LeadInboxView({
     pageSize,
     tableScope,
   );
-  const isCompany = provider.kind === "company";
+  // Assignment applies to Companies and to Professionals with a team.
+  const showAssignee = assignmentScope !== undefined;
   const loading = paginationStatus === "LoadingFirstPage";
 
   const selectionScope = `${tableScope}:${pagination.page}`;
@@ -280,7 +281,7 @@ export function LeadInboxView({
             </p>
           )}
           <p className="mt-0.5 line-clamp-1 text-xs wrap-anywhere text-[#50676b]" dir="auto">{row.original.message}</p>
-          {isCompany && (
+          {showAssignee && (
             <div className="mt-1.5 text-xs text-[#50676b] md:hidden">
               <span className="font-semibold">{t("assignment.assignee")}</span>{" · "}
               <LeadAssigneeName assignment={row.original.assignment} />
@@ -304,7 +305,7 @@ export function LeadInboxView({
         </span>
       ),
     }),
-    ...(isCompany ? [column.accessor("assignment", {
+    ...(showAssignee ? [column.accessor("assignment", {
       header: t("assignment.assignee"),
       cell: ({ getValue }) => <LeadAssigneeName assignment={getValue()} />,
     })] : []),
@@ -342,7 +343,7 @@ export function LeadInboxView({
     allOnPageSelected,
     buildDetailHref,
     bulkPending,
-    isCompany,
+    showAssignee,
     locale,
     rows.length,
     selectedIds,
@@ -362,7 +363,7 @@ export function LeadInboxView({
     getRowId: (lead) => lead.id,
   });
 
-  if (loading) return <LeadInboxRowsSkeleton company={isCompany} />;
+  if (loading) return <LeadInboxRowsSkeleton company={showAssignee} />;
 
   const EmptyIcon = search ? Search : Inbox;
   const emptyTitle = search ? "emptySearchTitle" : spamView ? "spam.emptyTitle" : selectedStatus ? "emptyFilteredTitle" : "emptyTitle";

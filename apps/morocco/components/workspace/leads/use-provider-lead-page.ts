@@ -29,6 +29,7 @@ export function useProviderLeadPage(
     ...(status === undefined ? {} : { status }),
     ...(search === undefined ? {} : { search }),
     ...(spam ? { spam } : {}),
+    ...(assignmentScope === undefined ? {} : { assignmentScope }),
   };
   const professionalPage = usePaginatedQuery(
     api.leads.queries.listProfessionalLeads,
@@ -37,11 +38,7 @@ export function useProviderLeadPage(
   );
   const companyPage = usePaginatedQuery(
     api.leads.queries.listCompanyLeads,
-    provider.kind === "company" ? {
-      companyId: provider.id,
-      ...filters,
-      ...(assignmentScope === undefined ? {} : { assignmentScope }),
-    } : "skip",
+    provider.kind === "company" ? { companyId: provider.id, ...filters } : "skip",
     { initialNumItems: pageSize },
   );
 
