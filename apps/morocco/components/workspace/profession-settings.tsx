@@ -1,9 +1,9 @@
 "use client";
 
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
-import { LoaderCircle, Star } from "lucide-react";
+import { Check, LoaderCircle, Search, Star, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { catalogLabel } from "@/components/workspace/catalog-label";
@@ -15,7 +15,10 @@ import {
 } from "@/components/workspace/settings-controls";
 import { SettingsDataTable } from "@/components/workspace/settings-data-table";
 import { workspaceTableActionClass } from "@/components/workspace/workspace-data-table";
-import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
+import {
+  fieldClassName,
+  secondaryButtonClassName,
+} from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { AppLocale } from "@/i18n/locales";
@@ -268,6 +271,12 @@ function ProfessionEditor({
   const primaryChanges = initial
     ? isPrimary !== initial.isPrimary || (isPrimary && professionId !== initial.professionId)
     : isPrimary;
+  const pickerOptions: CatalogOption[] = [
+    ...(initial && !options?.some(({ _id }) => _id === initial.professionId)
+      ? [toCatalogOption(initial.professionId, initial)]
+      : []),
+    ...(options ?? []).map((row) => toCatalogOption(row._id, row)),
+  ];
 
   return (
     <AssignmentForm
@@ -279,28 +288,20 @@ function ProfessionEditor({
         if (professionId) void onSubmit({ professionId, isPrimary });
       }}
     >
-      <SettingsSelect
+      <SearchableCatalogPicker
         disabled={props.pending || hasSpecialties}
         empty={options?.length === 0 && !initial}
         label={t("settings.profession")}
         loading={professions === undefined}
-        onChange={(event) =>
-          setProfessionId(event.target.value as Id<"professions"> | "")
-        }
+        locale={locale}
+        onSelect={(nextId) => {
+          setProfessionId(nextId as Id<"professions">);
+          props.onChange();
+        }}
+        options={pickerOptions}
+        searchPlaceholder={t("professionPicker.searchProfession")}
         value={professionId}
-      >
-        {initial &&
-          !options?.some(({ _id }) => _id === initial.professionId) && (
-            <option value={initial.professionId}>
-              {catalogLabel(initial, locale)}
-            </option>
-          )}
-        {options?.map((row) => (
-          <option key={row._id} value={row._id}>
-            {catalogLabel(row, locale)}
-          </option>
-        ))}
-      </SettingsSelect>
+      />
       {hasSpecialties && (
         <p className="text-sm text-[#50676b]">{t("errors.specialtyDepends")}</p>
       )}
@@ -322,7 +323,7 @@ function ProfessionEditor({
   );
 }
 
-const SPECIALTIES_PER_PAGE = 64;
+const SPECIALTIES_PER_PAGE = 128;
 
 function SpecialtyEditor({
   assigned,
@@ -353,11 +354,21 @@ function SpecialtyEditor({
     professionId && assignedProfession ? { professionId } : "skip",
     { initialNumItems: SPECIALTIES_PER_PAGE },
   );
-  const options = specialties.results.filter(
-    ({ _id }) =>
-      _id === initial?.specialtyId ||
-      !assigned.some(({ specialtyId }) => specialtyId === _id),
-  );
+  const options = specialties.results
+    .filter(
+      ({ _id }) =>
+        _id === initial?.specialtyId ||
+        !assigned.some(({ specialtyId }) => specialtyId === _id),
+    )
+    .sort(
+      (left, right) =>
+        (left.sortOrder ?? Number.MAX_SAFE_INTEGER) -
+          (right.sortOrder ?? Number.MAX_SAFE_INTEGER) ||
+        catalogLabel(left, locale).localeCompare(
+          catalogLabel(right, locale),
+          locale,
+        ),
+    );
   const showCurrent =
     initial &&
     initial.professionId === professionId &&
@@ -369,6 +380,10 @@ function SpecialtyEditor({
     (professionId !== initial?.professionId ||
       specialtyId !== initial.specialtyId),
   );
+  const pickerOptions: CatalogOption[] = [
+    ...(showCurrent ? [toCatalogOption(initial.specialtyId, initial)] : []),
+    ...options.map((row) => toCatalogOption(row._id, row)),
+  ];
 
   return (
     <AssignmentForm
@@ -381,7 +396,7 @@ function SpecialtyEditor({
           void onSubmit({ professionId, specialtyId });
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3">
         <SettingsSelect
           disabled={props.pending || professions.length === 0}
           label={t("settings.profession")}
@@ -402,38 +417,30 @@ function SpecialtyEditor({
             </option>
           ))}
         </SettingsSelect>
-        <SettingsSelect
+        <SearchableCatalogPicker
           disabled={props.pending || !assignedProfession}
+          disabledMessage={
+            !assignedProfession ? t("settings.chooseProfessionFirst") : undefined
+          }
           empty={
             options.length === 0 &&
             specialties.status === "Exhausted" &&
             !showCurrent
           }
+          key={professionId || "none"}
           label={t("settings.specialty")}
           loading={
             assignedProfession && specialties.status === "LoadingFirstPage"
           }
-          onChange={(event) =>
-            setSpecialtyId(event.target.value as Id<"specialties"> | "")
-          }
-          placeholder={t(
-            assignedProfession
-              ? "selectSpecialty"
-              : "settings.chooseProfessionFirst",
-          )}
+          locale={locale}
+          onSelect={(nextId) => {
+            setSpecialtyId(nextId as Id<"specialties">);
+            props.onChange();
+          }}
+          options={pickerOptions}
+          searchPlaceholder={t("professionPicker.searchSpecialty")}
           value={assignedProfession ? specialtyId : ""}
-        >
-          {showCurrent && (
-            <option value={initial.specialtyId}>
-              {catalogLabel(initial, locale)}
-            </option>
-          )}
-          {options.map((row) => (
-            <option key={row._id} value={row._id}>
-              {catalogLabel(row, locale)}
-            </option>
-          ))}
-        </SettingsSelect>
+        />
       </div>
       {(specialties.status === "CanLoadMore" ||
         specialties.status === "LoadingMore") && (
@@ -451,6 +458,256 @@ function SpecialtyEditor({
         </button>
       )}
     </AssignmentForm>
+  );
+}
+
+type CatalogOption = {
+  id: string;
+  nameFr: string;
+  nameAr: string;
+  nameEn?: string;
+};
+
+function toCatalogOption(
+  id: string,
+  row: { nameFr: string; nameAr: string; nameEn?: string | undefined },
+): CatalogOption {
+  return {
+    id,
+    nameFr: row.nameFr,
+    nameAr: row.nameAr,
+    ...(row.nameEn === undefined ? {} : { nameEn: row.nameEn }),
+  };
+}
+
+function normalizePickerQuery(value: string) {
+  return value
+    .normalize("NFKD")
+    .replaceAll(/\p{M}/gu, "")
+    .replaceAll(/[إأآا]/g, "ا")
+    .replaceAll(/ى/g, "ي")
+    .replaceAll(/ة/g, "ه")
+    .trim()
+    .toLowerCase();
+}
+
+function matchesCatalogOption(option: CatalogOption, normalizedQuery: string) {
+  if (!normalizedQuery) return true;
+  const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+  const haystack = [option.nameFr, option.nameAr, option.nameEn]
+    .filter((text): text is string => Boolean(text))
+    .map(normalizePickerQuery)
+    .join(" ");
+  return tokens.every((token) => haystack.includes(token));
+}
+
+function SearchableCatalogPicker({
+  disabled,
+  disabledMessage,
+  empty,
+  label,
+  loading,
+  locale,
+  onSelect,
+  options,
+  searchPlaceholder,
+  value,
+}: {
+  disabled?: boolean | undefined;
+  disabledMessage?: string | undefined;
+  empty?: boolean | undefined;
+  label: string;
+  loading?: boolean | undefined;
+  locale: AppLocale;
+  onSelect: (id: string) => void;
+  options: CatalogOption[];
+  searchPlaceholder: string;
+  value: string;
+}) {
+  const t = useTranslations("provider");
+  const labelId = useId();
+  const searchId = useId();
+  const listRef = useRef<HTMLDivElement>(null);
+  const [query, setQuery] = useState("");
+  const normalizedQuery = normalizePickerQuery(query);
+  const filtered = normalizedQuery
+    ? options.filter((option) => matchesCatalogOption(option, normalizedQuery))
+    : options;
+  const selectedOption = options.find((option) => option.id === value);
+  const isInteractive =
+    !disabled && !loading && !disabledMessage && !(empty && options.length === 0);
+
+  return (
+    <div className="grid min-w-0 gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <label
+          className="text-sm font-semibold text-[#29464b]"
+          htmlFor={searchId}
+          id={labelId}
+        >
+          {label}
+        </label>
+        {!loading && !disabledMessage && options.length > 0 && (
+          <span className="text-xs font-medium text-[#50676b]">
+            {t("professionPicker.resultsCount", { count: filtered.length })}
+          </span>
+        )}
+      </div>
+      {selectedOption && (
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-[#09645f]">
+          <Check
+            aria-hidden="true"
+            className="shrink-0 text-[#087f78]"
+            size={14}
+          />
+          <span className="wrap-anywhere">
+            {t("professionPicker.selected", {
+              name: catalogLabel(selectedOption, locale),
+            })}
+          </span>
+        </p>
+      )}
+      {disabledMessage ? (
+        <div
+          aria-labelledby={labelId}
+          className="flex min-h-12 items-center rounded-xl border border-dashed border-[#142d3224] bg-white/70 px-4 py-3 text-sm text-[#50676b]"
+          role="status"
+        >
+          {disabledMessage}
+        </div>
+      ) : (
+        <div className="grid gap-2">
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-[#6b8185]"
+              size={16}
+            />
+            <input
+              aria-label={searchPlaceholder}
+              autoComplete="off"
+              className={`${fieldClassName} min-h-11 ps-10 pe-10 disabled:cursor-not-allowed disabled:opacity-60`}
+              disabled={!isInteractive}
+              id={searchId}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                }
+              }}
+              placeholder={searchPlaceholder}
+              type="text"
+              value={query}
+            />
+            {query.length > 0 && isInteractive && (
+              <button
+                aria-label={t("professionPicker.clearSearch")}
+                className="absolute top-1/2 end-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#50676b] transition-colors hover:bg-[#edf5f3] hover:text-[#142d32] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#087f78]"
+                onClick={() => setQuery("")}
+                type="button"
+              >
+                <X aria-hidden="true" size={15} />
+              </button>
+            )}
+          </div>
+          <div
+            aria-busy={loading || undefined}
+            aria-labelledby={labelId}
+            className="max-h-60 overflow-y-auto rounded-xl border border-[#142d3220] bg-white p-1.5"
+            ref={listRef}
+            role="radiogroup"
+          >
+            {loading ? (
+              <div className="flex items-center justify-center gap-2 px-3 py-6 text-sm text-[#50676b]">
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="shrink-0 animate-spin motion-reduce:animate-none"
+                  size={16}
+                />
+                <span>{t("settings.loadingOptions")}</span>
+              </div>
+            ) : empty && options.length === 0 ? (
+              <p className="px-3 py-6 text-center text-sm text-[#50676b]">
+                {t("settings.noOptions")}
+              </p>
+            ) : filtered.length === 0 ? (
+              <div className="grid justify-items-center gap-2 px-3 py-6 text-center">
+                <p className="text-sm text-[#50676b]">
+                  {t("professionPicker.noMatches", { query: query.trim() })}
+                </p>
+                <button
+                  className="rounded-full border border-[#142d3220] bg-[#f5f9f7] px-3 py-1.5 text-xs font-semibold text-[#09645f] transition-colors hover:border-[#087f7859] hover:bg-[#eefaf7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78]"
+                  onClick={() => setQuery("")}
+                  type="button"
+                >
+                  {t("professionPicker.clearSearch")}
+                </button>
+              </div>
+            ) : (
+              <div className="grid gap-1">
+                {filtered.map((option, index) => {
+                  const isSelected = option.id === value;
+                  return (
+                    <button
+                      aria-checked={isSelected}
+                      className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087f78] disabled:cursor-not-allowed disabled:opacity-60 ${
+                        isSelected
+                          ? "bg-[#edf8f4] font-semibold text-[#09645f] ring-1 ring-inset ring-[#087f7845]"
+                          : "font-medium text-[#142d32] hover:bg-[#f5f9f7]"
+                      }`}
+                      disabled={disabled}
+                      key={option.id}
+                      onClick={() => onSelect(option.id)}
+                      onKeyDown={(event) => {
+                        if (
+                          event.key !== "ArrowDown" &&
+                          event.key !== "ArrowUp" &&
+                          event.key !== "Home" &&
+                          event.key !== "End"
+                        ) {
+                          return;
+                        }
+                        event.preventDefault();
+                        const buttons =
+                          listRef.current?.querySelectorAll<HTMLButtonElement>(
+                            'button[role="radio"]:not(:disabled)',
+                          );
+                        if (!buttons || buttons.length === 0) return;
+                        const nextIndex =
+                          event.key === "ArrowDown"
+                            ? (index + 1) % buttons.length
+                            : event.key === "ArrowUp"
+                              ? (index - 1 + buttons.length) % buttons.length
+                              : event.key === "Home"
+                                ? 0
+                                : buttons.length - 1;
+                        buttons[nextIndex]?.focus();
+                      }}
+                      role="radio"
+                      type="button"
+                    >
+                      <span className="min-w-0 wrap-anywhere">
+                        {catalogLabel(option, locale)}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                          isSelected
+                            ? "border-[#087f78] bg-[#087f78] text-white"
+                            : "border-[#142d3230] bg-white"
+                        }`}
+                      >
+                        {isSelected && <Check size={12} strokeWidth={3} />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
