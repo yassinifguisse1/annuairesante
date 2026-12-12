@@ -268,7 +268,9 @@ export async function loadPublicProfessionalProfile(
       isPrimary: item.isPrimary,
     })),
     services: source.services.map((item) => catalogItem(item, locale)),
+    customServices: source.customServices,
     languages: source.languages.map((item) => catalogItem(item, locale)),
+    customLanguages: source.customLanguages,
     locations: source.locations.map((item) => ({
       ...publicLocation(item, locale),
       openingHours: presentOpeningHours(item.openingHours ?? professional.openingHours, locale),

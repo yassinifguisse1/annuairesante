@@ -59,11 +59,6 @@ function displayArea(
   );
 }
 
-function joinNames(items: readonly { name: string | null }[]) {
-  const names = items.flatMap((item) => (item.name ? [item.name] : []));
-  return names.length > 0 ? names.join(", ") : null;
-}
-
 export async function ProfessionalProfile({
   professional,
   breadcrumbs,
@@ -78,8 +73,26 @@ export async function ProfessionalProfile({
   const specialties = professional.specialties.filter(
     (item) => item.name !== null,
   );
-  const services = professional.services.filter((item) => item.name !== null);
-  const languages = professional.languages.filter((item) => item.name !== null);
+  const canonicalServices = professional.services.filter(
+    (item): item is typeof item & { name: string } => item.name !== null,
+  );
+  const services = [
+    ...canonicalServices.map((service) => ({
+      key: `catalog:${service.key}`,
+      name: service.name,
+    })),
+    ...(professional.customServices ?? []).map((name, index) => ({
+      key: `custom:${index}:${name}`,
+      name,
+    })),
+  ];
+  const canonicalLanguages = professional.languages.filter(
+    (item): item is typeof item & { name: string } => item.name !== null,
+  );
+  const languageNames = [
+    ...canonicalLanguages.map((language) => language.name),
+    ...(professional.customLanguages ?? []),
+  ];
   const areaNames = [
     ...new Set(
       professional.serviceAreas.flatMap((area) => {
@@ -103,11 +116,11 @@ export async function ProfessionalProfile({
       text: primaryLocation.city.name,
     });
   }
-  if (languages.length > 0) {
+  if (languageNames.length > 0) {
     meta.push({
       icon: Languages,
       label: t("languages"),
-      text: languages.map((language) => language.name).join(", "),
+      text: languageNames.join(", "),
     });
   }
 
@@ -193,7 +206,7 @@ export async function ProfessionalProfile({
                 key: "languages",
                 icon: Languages,
                 label: t("languages"),
-                value: joinNames(languages),
+                value: languageNames.length > 0 ? languageNames.join(", ") : null,
               },
               {
                 key: "consultation-fee",
@@ -288,7 +301,7 @@ export async function ProfessionalProfile({
               <ul className="m-0 grid list-none gap-x-6 gap-y-3 p-0 min-[640px]:grid-cols-2">
                 {services.map((service) => (
                   <li
-                    className="flex items-start gap-2.5 text-[0.95rem] text-[#29464b]"
+                    className="flex items-start gap-2.5 text-[0.95rem] text-[#29464b] [overflow-wrap:anywhere]"
                     key={service.key}
                   >
                     <CircleCheck

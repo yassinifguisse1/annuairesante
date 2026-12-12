@@ -118,7 +118,9 @@ const publicProfessionalValidator = v.object({
   professions: v.array(publicProfessionValidator),
   specialties: v.array(publicSpecialtyValidator),
   services: v.array(publicServiceValidator),
+  customServices: v.array(v.string()),
   languages: v.array(publicLanguageValidator),
+  customLanguages: v.array(v.string()),
   locations: v.array(publicLocationValidator),
   serviceAreas: v.array(publicServiceAreaValidator),
   contactMethods: v.array(publicContactValidator),
@@ -139,6 +141,8 @@ const managedProfessionalValidator = v.object({
   profileStatus: professionalProfileStatusValidator,
   verificationStatus: professionalVerificationStatusValidator,
   publishedAt: v.optional(v.number()),
+  customServices: v.optional(v.array(v.string())),
+  customLanguages: v.optional(v.array(v.string())),
   updatedAt: v.number(),
 });
 
