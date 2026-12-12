@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { CatalogSkeleton } from "@/components/loading/public-skeletons";
-import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PublicCatalogHub } from "@/components/public-directory/public-discovery-pages";
-import { getPublicDirectoryCatalogs } from "@/lib/public-directory";
+import {
+  CATALOG_LANDING_FAQ_KEYS,
+  CatalogLandingPage,
+} from "@/components/public-directory/catalog-landing-page";
+import { CatalogSkeleton } from "@/components/loading/public-skeletons";
+import { getPublicEquipmentCatalog } from "@/lib/public-directory";
 import type { DirectorySearchParams } from "@/routing/filters";
 import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
+import { createRoutes } from "@/routing/routes";
 import { buildEquipmentHubMetadata } from "@/seo/builders";
-import { buildEquipmentDirectoryJsonLd } from "@/seo/equipment-directory-json-ld";
+import { buildCatalogLandingJsonLd } from "@/seo/catalog-landing-json-ld";
+import { serializeJsonLd } from "@/seo/json-ld";
 import { metadataWithFilters } from "@/seo/page-metadata";
 
 type EquipmentHubPageProps = {
@@ -43,13 +47,24 @@ export default async function EquipmentHubPage({
 async function EquipmentCatalogContent({ locale }: {
   locale: ReturnType<typeof requireAppLocale>;
 }) {
-  const [catalogs, t] = await Promise.all([
-    getPublicDirectoryCatalogs(locale),
-    getTranslations("equipmentDirectory"),
+  const [catalog, t] = await Promise.all([
+    getPublicEquipmentCatalog(locale),
+    getTranslations("catalogLanding.equipment"),
   ]);
   const document = buildEquipmentHubMetadata(locale);
-  const jsonLd = buildEquipmentDirectoryJsonLd({
+  const routes = createRoutes(locale);
+  const jsonLd = buildCatalogLandingJsonLd({
     breadcrumbs: document.breadcrumbs,
+    canonicalPath: document.canonicalPath,
+    name: t("title"),
+    description: document.description,
+    inLanguage: locale,
+    catalog,
+    itemPath: routes.equipment,
+    faq: CATALOG_LANDING_FAQ_KEYS.map((key) => ({
+      question: t(`faq.${key}.question`),
+      answer: t(`faq.${key}.answer`),
+    })),
   });
 
   return (
@@ -58,13 +73,11 @@ async function EquipmentCatalogContent({ locale }: {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <PublicCatalogHub
+      <CatalogLandingPage
         breadcrumbs={document.breadcrumbs}
-        eyebrow={t("eyebrow")}
+        catalog={catalog}
         hrefFor={pathnames.equipment}
-        intro={t("hubIntro")}
-        options={catalogs.equipmentTypes}
-        title={t("hubTitle")}
+        variant="equipment"
       />
     </>
   );

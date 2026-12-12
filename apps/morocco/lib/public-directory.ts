@@ -92,6 +92,97 @@ export async function getPublicDirectoryCatalogs(
   };
 }
 
+export type PublicCatalogGroup = {
+  key: string;
+  slug: string;
+  name: string | null;
+  items: readonly (PublicDirectoryOption & { name: string })[];
+};
+
+export type PublicGroupedCatalog = {
+  groups: readonly PublicCatalogGroup[];
+  cities: readonly (PublicDirectoryOption & { name: string })[];
+};
+
+function groupCatalog<
+  Category extends LocalizedCatalogDocument & { _id: string },
+  Item extends LocalizedCatalogDocument,
+>(
+  categories: readonly Category[],
+  items: readonly Item[],
+  categoryIdOf: (item: Item) => string,
+  locale: AppLocale,
+): PublicCatalogGroup[] {
+  const byCategory = new Map<string, (PublicDirectoryOption & { name: string })[]>();
+  for (const item of items) {
+    const option = publicOption(item, locale);
+    if (option.name === null) continue;
+    const categoryId = categoryIdOf(item);
+    const bucket = byCategory.get(categoryId) ?? [];
+    bucket.push({ ...option, name: option.name });
+    byCategory.set(categoryId, bucket);
+  }
+  return categories.flatMap((category) => {
+    const groupItems = byCategory.get(category._id);
+    if (!groupItems || groupItems.length === 0) return [];
+    return [{ ...publicOption(category, locale), items: groupItems }];
+  });
+}
+
+function namedOptions(
+  items: readonly LocalizedCatalogDocument[],
+  locale: AppLocale,
+) {
+  return items.flatMap((item) => {
+    const option = publicOption(item, locale);
+    return option.name === null ? [] : [{ ...option, name: option.name }];
+  });
+}
+
+/**
+ * Home-care hub read model: active services grouped by their active service
+ * category, in catalog sort order. Services whose category is inactive are
+ * intentionally hidden so the hub never shows an unlabelled bucket.
+ */
+export const getPublicServiceCatalog = cache(
+  async (locale: AppLocale): Promise<PublicGroupedCatalog> => {
+    const [categories, services, cities] = await Promise.all([
+      fetchQuery(api.taxonomies.queries.listActiveServiceCategories, {}),
+      fetchQuery(api.taxonomies.queries.listActiveServices, {}),
+      fetchQuery(api.geography.queries.listActiveCities, {}),
+    ]);
+    return {
+      groups: groupCatalog(
+        categories,
+        services,
+        (service) => service.serviceCategoryId,
+        locale,
+      ),
+      cities: namedOptions(cities, locale),
+    };
+  },
+);
+
+/** Medical-equipment hub read model: active equipment types per category. */
+export const getPublicEquipmentCatalog = cache(
+  async (locale: AppLocale): Promise<PublicGroupedCatalog> => {
+    const [categories, equipmentTypes, cities] = await Promise.all([
+      fetchQuery(api.taxonomies.queries.listActiveEquipmentCategories, {}),
+      fetchQuery(api.taxonomies.queries.listActiveEquipmentTypes, {}),
+      fetchQuery(api.geography.queries.listActiveCities, {}),
+    ]);
+    return {
+      groups: groupCatalog(
+        categories,
+        equipmentTypes,
+        (equipment) => equipment.equipmentCategoryId,
+        locale,
+      ),
+      cities: namedOptions(cities, locale),
+    };
+  },
+);
+
 export const getPublicSpecialty = cache(
   async (slug: string, locale: AppLocale): Promise<PublicDirectoryOption | null> => {
     const specialty = await fetchQuery(

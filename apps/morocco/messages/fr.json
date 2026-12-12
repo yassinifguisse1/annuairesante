@@ -1866,7 +1866,7 @@
     },
     "equipmentHub": {
       "title": "Matériel médical au Maroc | Annuaire Santé",
-      "description": "Explorez le matériel médical proposé par les entreprises référencées au Maroc.",
+      "description": "Lits médicalisés, fauteuils roulants, concentrateurs d’oxygène, CPAP… Comparez les entreprises qui vendent, louent, livrent et installent du matériel médical au Maroc.",
       "breadcrumb": "Matériel médical"
     },
     "equipment": {
@@ -1879,7 +1879,7 @@
     },
     "homeCareHub": {
       "title": "Services à domicile au Maroc | Annuaire Santé",
-      "description": "Trouvez des soins et services de santé à domicile partout au Maroc.",
+      "description": "Infirmiers, kinésithérapie, aide aux personnes âgées, garde de nuit et transport médical à domicile au Maroc. Comparez les prestataires et contactez-les directement.",
       "breadcrumb": "Services à domicile"
     },
     "service": {
@@ -4737,6 +4737,166 @@
       "opensAt": "Ouvre à {time}",
       "opensTomorrowAt": "Ouvre demain à {time}",
       "opensOnAt": "Ouvre {day} à {time}"
+    }
+  },
+  "catalogLanding": {
+    "common": {
+      "browseCta": "Parcourir les catégories",
+      "howItWorksCta": "Comment ça marche",
+      "trust": {
+        "free": "Gratuit pour les patients et les familles",
+        "direct": "Contact direct, sans intermédiaire",
+        "moderated": "Profils modérés"
+      },
+      "indexTitle": "Dans cet annuaire",
+      "categoriesEyebrow": "Par besoin",
+      "stepsEyebrow": "Comment ça marche",
+      "checklistEyebrow": "Guide pratique",
+      "citiesEyebrow": "Recherche locale",
+      "citiesTitle": "Trouvez des prestataires près de chez vous",
+      "allCities": "Toutes les villes",
+      "faqEyebrow": "FAQ",
+      "faqDescription": "Des réponses claires sur le fonctionnement de l’annuaire et ce qu’il faut confirmer avec un prestataire.",
+      "providerEyebrow": "Pour les prestataires",
+      "providerDescription": "Créez votre profil gratuitement, indiquez vos services et vos zones d’intervention, et laissez les patients vous contacter directement.",
+      "providerCta": "Référencer mon activité",
+      "emptyCatalog": "Cet annuaire est en cours de préparation. Revenez bientôt."
+    },
+    "homeCare": {
+      "eyebrow": "Services de santé à domicile",
+      "title": "Services à domicile au Maroc",
+      "intro": "Soins infirmiers, kinésithérapie, aide aux personnes âgées, transport médical… Trouvez les professionnels et organisations qui se déplacent chez vous, comparez leurs profils et contactez-les directement.",
+      "indexSummary": "{items, plural, one {# service} other {# services}} · {groups, plural, one {# catégorie} other {# catégories}}",
+      "groupCount": "{count, plural, one {# service} other {# services}}",
+      "categoriesTitle": "Choisissez le soin dont vous avez besoin à domicile",
+      "categoriesDescription": "Les services sont regroupés par type de besoin. Ouvrez un service pour voir les professionnels et organisations qui le proposent, et les villes couvertes.",
+      "groups": {
+        "care": "Soins infirmiers à domicile : traitements prescrits, pansements, injections et suivi.",
+        "rehabilitation": "Séances de kinésithérapie et de rééducation pour retrouver mobilité et autonomie chez soi.",
+        "assistance": "Aide au quotidien pour les personnes âgées, les malades et les personnes en situation de handicap.",
+        "accompaniment": "Accompagnement après une opération et présence de nuit, pour ne jamais laisser un proche seul.",
+        "transport": "Transport médical et ambulances privées pour des trajets sécurisés vers les soins.",
+        "consultations": "Visites du médecin à domicile, téléconsultations et suivi médical régulier.",
+        "diagnostics-exams": "Examens et prélèvements que certains prestataires réalisent à domicile ou à proximité.",
+        "clinical-procedures": "Injections, soins de plaies, vaccination et autres actes réalisés par des prestataires qualifiés."
+      },
+      "steps": {
+        "title": "Trouvez le bon service à domicile en trois étapes",
+        "s1": {
+          "title": "Choisissez un service",
+          "description": "Sélectionnez le type de soin recherché : infirmier, kinésithérapie, assistance, transport…"
+        },
+        "s2": {
+          "title": "Comparez les profils",
+          "description": "Consultez les services de chaque prestataire, les villes et zones couvertes et son badge de vérification."
+        },
+        "s3": {
+          "title": "Contactez-le directement",
+          "description": "Appelez ou envoyez une demande pour confirmer disponibilité, tarifs et organisation des soins."
+        }
+      },
+      "checklist": {
+        "title": "Avant de contacter un prestataire à domicile",
+        "items": {
+          "i1": "Décrivez clairement le besoin : type de soin, fréquence et durée.",
+          "i2": "Gardez l’ordonnance ou le compte rendu médical à portée de main si le soin est prescrit.",
+          "i3": "Vérifiez que votre quartier est couvert et les horaires possibles (nuit, week-end).",
+          "i4": "Demandez les tarifs et ce qui est inclus avant le début des soins."
+        },
+        "noteTitle": "Un annuaire, pas un service médical",
+        "noteBody": "Annuaire Santé vous aide à identifier des prestataires. Il ne donne pas d’avis médical, ne prend pas de rendez-vous et ne garantit pas la disponibilité. En cas d’urgence, contactez immédiatement les services d’urgence."
+      },
+      "citiesDescription": "Explorez les prestataires de santé ville par ville, puis vérifiez les zones d’intervention indiquées sur chaque profil.",
+      "faqTitle": "Questions sur les services à domicile",
+      "faq": {
+        "q1": {
+          "question": "Comment trouver un prestataire de soins à domicile ?",
+          "answer": "Choisissez le service dont vous avez besoin ci-dessus, puis comparez les professionnels et organisations qui déclarent le proposer. Chaque profil indique les villes et zones couvertes et comment contacter le prestataire."
+        },
+        "q2": {
+          "question": "Qui propose des services à domicile ?",
+          "answer": "Des professionnels indépendants, comme des infirmiers, kinésithérapeutes ou auxiliaires de vie, et des organisations, comme des sociétés de soins à domicile ou d’ambulances. Ils apparaissent ensemble sur chaque page de service."
+        },
+        "q3": {
+          "question": "Puis-je réserver ou payer via Annuaire Santé ?",
+          "answer": "Non. Annuaire Santé est un annuaire. Vous contactez directement le prestataire pour confirmer la disponibilité, les tarifs et l’organisation des soins."
+        },
+        "q4": {
+          "question": "Un prestataire de ma ville couvre-t-il mon quartier ?",
+          "answer": "Pas forcément. La ville principale d’un prestataire ne garantit pas une intervention partout. Vérifiez les zones d’intervention sur le profil et confirmez-les lors du contact."
+        },
+        "q5": {
+          "question": "Cela remplace-t-il un avis médical ?",
+          "answer": "Non. Pour les soins prescrits, suivez les instructions de votre médecin. En cas d’urgence, contactez immédiatement les services d’urgence plutôt que de chercher dans l’annuaire."
+        }
+      },
+      "providerTitle": "Vous proposez des soins à domicile ?"
+    },
+    "equipment": {
+      "eyebrow": "Matériel médical",
+      "title": "Matériel médical au Maroc",
+      "intro": "Lits médicalisés, fauteuils roulants, concentrateurs d’oxygène… Trouvez les entreprises qui vendent, louent, livrent et installent du matériel médical, et contactez-les directement.",
+      "indexSummary": "{items, plural, one {# équipement} other {# équipements}} · {groups, plural, one {# catégorie} other {# catégories}}",
+      "groupCount": "{count, plural, one {# type d’équipement} other {# types d’équipement}}",
+      "categoriesTitle": "Trouvez l’équipement dont vous avez besoin",
+      "categoriesDescription": "Le matériel est regroupé par usage. Ouvrez un type pour comparer les entreprises qui le proposent à la vente ou à la location, avec livraison et installation selon les cas.",
+      "groups": {
+        "mobility": "Fauteuils roulants, déambulateurs, béquilles et cannes pour se déplacer en sécurité et en autonomie.",
+        "bed-rest-comfort": "Lits médicalisés, matelas anti-escarres et lève-personnes pour des soins confortables à domicile.",
+        "respiratory": "Concentrateurs et bouteilles d’oxygène, appareils CPAP et BiPAP, nébuliseurs et oxymètres.",
+        "clinic-rehabilitation": "Mobilier médical et matériel de rééducation pour cabinets, cliniques et domiciles."
+      },
+      "steps": {
+        "title": "Obtenez le bon matériel en trois étapes",
+        "s1": {
+          "title": "Choisissez l’équipement",
+          "description": "Sélectionnez le type recherché, du lit médicalisé à l’oxygène en passant par les aides à la mobilité."
+        },
+        "s2": {
+          "title": "Comparez les entreprises",
+          "description": "Voyez qui propose la vente ou la location, la livraison, l’installation et la maintenance, et où."
+        },
+        "s3": {
+          "title": "Contactez-les directement",
+          "description": "Appelez ou envoyez une demande pour confirmer stock, prix, délai de livraison et conditions de location."
+        }
+      },
+      "checklist": {
+        "title": "Avant de louer ou d’acheter du matériel médical",
+        "items": {
+          "i1": "Sachez précisément ce qu’il vous faut : modèle, taille ou réglages, idéalement d’après l’ordonnance.",
+          "i2": "Choisissez entre location et achat selon la durée d’utilisation prévue.",
+          "i3": "Confirmez la livraison, l’installation et une démonstration d’utilisation en toute sécurité.",
+          "i4": "Renseignez-vous sur la maintenance, le service après-vente et le remplacement en cas de panne."
+        },
+        "noteTitle": "Un annuaire, pas une boutique en ligne",
+        "noteBody": "Annuaire Santé référence des entreprises et les services qu’elles proposent. Prix, stock et livraison se confirment directement avec chaque entreprise. Cette page ne remplace pas un avis médical."
+      },
+      "citiesDescription": "Parcourez les prestataires par ville, puis vérifiez les zones de livraison et d’intervention de chaque entreprise sur son profil.",
+      "faqTitle": "Questions sur le matériel médical",
+      "faq": {
+        "q1": {
+          "question": "Puis-je acheter du matériel directement sur le site ?",
+          "answer": "Non. Annuaire Santé n’est pas une boutique en ligne. Il vous aide à trouver des entreprises, que vous contactez ensuite directement pour confirmer prix, stock et livraison."
+        },
+        "q2": {
+          "question": "Faut-il louer ou acheter ?",
+          "answer": "La location convient généralement aux besoins temporaires, comme une convalescence après une opération ou une mobilité réduite passagère. L’achat est souvent préférable pour un usage de longue durée. Renseignez-vous sur la caution, la durée minimale et la maintenance."
+        },
+        "q3": {
+          "question": "Les entreprises livrent-elles et installent-elles le matériel ?",
+          "answer": "Beaucoup le font, notamment pour les lits médicalisés et les concentrateurs d’oxygène. Les services proposés par chaque entreprise, comme la livraison, l’installation et la maintenance, figurent sur son profil."
+        },
+        "q4": {
+          "question": "Ai-je besoin d’une ordonnance ?",
+          "answer": "Certains équipements, comme l’oxygénothérapie ou les appareils CPAP et BiPAP, sont généralement prescrits et réglés par un médecin. Une ordonnance peut aussi être exigée pour un remboursement par votre assurance maladie."
+        },
+        "q5": {
+          "question": "Comment choisir une entreprise fiable ?",
+          "answer": "Repérez le badge de vérification, vérifiez les services et zones indiqués, et renseignez-vous sur la garantie, le service après-vente et le délai de remplacement d’un appareil défectueux."
+        }
+      },
+      "providerTitle": "Vous vendez ou louez du matériel médical ?"
     }
   }
 }

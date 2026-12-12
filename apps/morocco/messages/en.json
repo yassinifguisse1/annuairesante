@@ -1866,7 +1866,7 @@
     },
     "equipmentHub": {
       "title": "Medical Equipment in Morocco | Annuaire Santé",
-      "description": "Explore medical equipment offered by companies listed in Morocco.",
+      "description": "Hospital beds, wheelchairs, oxygen concentrators, CPAP and more: compare companies that sell, rent, deliver and install medical equipment in Morocco.",
       "breadcrumb": "Medical Equipment"
     },
     "equipment": {
@@ -1879,7 +1879,7 @@
     },
     "homeCareHub": {
       "title": "Home Care Services in Morocco | Annuaire Santé",
-      "description": "Find home healthcare and support services throughout Morocco.",
+      "description": "Find home nursing, physiotherapy, elderly care, overnight assistance and medical transport in Morocco. Compare providers and contact them directly.",
       "breadcrumb": "Home Care Services"
     },
     "service": {
@@ -4737,6 +4737,166 @@
       "opensAt": "Opens at {time}",
       "opensTomorrowAt": "Opens tomorrow at {time}",
       "opensOnAt": "Opens {day} at {time}"
+    }
+  },
+  "catalogLanding": {
+    "common": {
+      "browseCta": "Browse categories",
+      "howItWorksCta": "How it works",
+      "trust": {
+        "free": "Free for patients and families",
+        "direct": "Direct contact, no middleman",
+        "moderated": "Moderated profiles"
+      },
+      "indexTitle": "In this directory",
+      "categoriesEyebrow": "Browse by need",
+      "stepsEyebrow": "How it works",
+      "checklistEyebrow": "Practical guide",
+      "citiesEyebrow": "Local search",
+      "citiesTitle": "Find providers near you",
+      "allCities": "All cities",
+      "faqEyebrow": "FAQ",
+      "faqDescription": "Clear answers about how the directory works and what to confirm with a provider.",
+      "providerEyebrow": "For providers",
+      "providerDescription": "Create your profile for free, list your services and the areas you cover, and let patients contact you directly.",
+      "providerCta": "List my activity",
+      "emptyCatalog": "This directory is being prepared. Please check back soon."
+    },
+    "homeCare": {
+      "eyebrow": "Home healthcare services",
+      "title": "Home care services in Morocco",
+      "intro": "Nursing, physiotherapy, elderly care, medical transport and more. Find professionals and organizations that come to you, compare their profiles, and contact them directly.",
+      "indexSummary": "{items, plural, one {# service} other {# services}} · {groups, plural, one {# category} other {# categories}}",
+      "groupCount": "{count, plural, one {# service} other {# services}}",
+      "categoriesTitle": "Choose the care you need at home",
+      "categoriesDescription": "Services are grouped by type of need. Open a service to see the professionals and organizations that offer it, and the cities they cover.",
+      "groups": {
+        "care": "Nursing care at home: prescribed treatments, dressings, injections and follow-up.",
+        "rehabilitation": "Physiotherapy and rehabilitation sessions to regain mobility and independence at home.",
+        "assistance": "Day-to-day help for elderly people, patients and people living with a disability.",
+        "accompaniment": "Support after surgery and overnight presence, so your loved one is never alone.",
+        "transport": "Medical transport and private ambulances for safe journeys to and from care.",
+        "consultations": "Doctor visits at home, remote consultations and regular medical follow-up.",
+        "diagnostics-exams": "Tests and sampling that some providers can perform at home or nearby.",
+        "clinical-procedures": "Injections, wound care, vaccination and other procedures by qualified providers."
+      },
+      "steps": {
+        "title": "Find the right home care in three steps",
+        "s1": {
+          "title": "Choose a service",
+          "description": "Pick the type of care you need: nursing, physiotherapy, assistance, transport and more."
+        },
+        "s2": {
+          "title": "Compare profiles",
+          "description": "Check each provider’s services, the cities and areas they cover, and their verification badge."
+        },
+        "s3": {
+          "title": "Contact them directly",
+          "description": "Call or send a request to confirm availability, rates and how care will be organized."
+        }
+      },
+      "checklist": {
+        "title": "Before you contact a home care provider",
+        "items": {
+          "i1": "Describe the need clearly: type of care, how often, and for how long.",
+          "i2": "Keep the prescription or medical report at hand if the care has been prescribed.",
+          "i3": "Confirm that your neighborhood is covered and the hours available (nights, weekends).",
+          "i4": "Ask about rates and what is included before care begins."
+        },
+        "noteTitle": "A directory, not a medical service",
+        "noteBody": "Annuaire Santé helps you identify providers. It does not give medical advice, take bookings or guarantee availability. In an emergency, contact the emergency services immediately."
+      },
+      "citiesDescription": "Explore healthcare providers city by city, then check the service areas listed on each profile.",
+      "faqTitle": "Questions about home care",
+      "faq": {
+        "q1": {
+          "question": "How do I find a home care provider?",
+          "answer": "Choose the service you need above, then compare the professionals and organizations that state they offer it. Each profile shows the cities and areas covered and how to contact the provider."
+        },
+        "q2": {
+          "question": "Who provides home care services?",
+          "answer": "Both independent professionals, such as nurses, physiotherapists and care assistants, and organizations, such as home care agencies or ambulance companies. They appear together on each service page."
+        },
+        "q3": {
+          "question": "Can I book or pay through Annuaire Santé?",
+          "answer": "No. Annuaire Santé is a directory. You contact the provider directly to confirm availability, rates and how care will be organized."
+        },
+        "q4": {
+          "question": "Does a provider in my city cover my neighborhood?",
+          "answer": "Not necessarily. A provider’s main city does not guarantee service everywhere. Check the service areas on the profile and confirm when you get in touch."
+        },
+        "q5": {
+          "question": "Does this replace medical advice?",
+          "answer": "No. For prescribed care, follow your doctor’s instructions. In an emergency, contact the emergency services immediately rather than searching the directory."
+        }
+      },
+      "providerTitle": "Do you provide care at home?"
+    },
+    "equipment": {
+      "eyebrow": "Medical equipment",
+      "title": "Medical equipment in Morocco",
+      "intro": "Hospital beds, wheelchairs, oxygen concentrators and more. Find companies that sell, rent, deliver and install medical equipment, and contact them directly.",
+      "indexSummary": "{items, plural, one {# item} other {# items}} · {groups, plural, one {# category} other {# categories}}",
+      "groupCount": "{count, plural, one {# equipment type} other {# equipment types}}",
+      "categoriesTitle": "Find the equipment you need",
+      "categoriesDescription": "Equipment is grouped by use. Open a type to compare the companies that offer it for sale or rental, with delivery and installation where available.",
+      "groups": {
+        "mobility": "Wheelchairs, walkers, crutches and canes to move around safely and independently.",
+        "bed-rest-comfort": "Hospital beds, pressure-relief mattresses and patient lifts for comfortable care at home.",
+        "respiratory": "Oxygen concentrators and cylinders, CPAP and BiPAP machines, nebulizers and oximeters.",
+        "clinic-rehabilitation": "Medical furniture and rehabilitation equipment for practices, clinics and homes."
+      },
+      "steps": {
+        "title": "Get the right equipment in three steps",
+        "s1": {
+          "title": "Choose the equipment",
+          "description": "Select the type you need, from hospital beds to oxygen and mobility aids."
+        },
+        "s2": {
+          "title": "Compare companies",
+          "description": "See who offers sale or rental, delivery, installation and maintenance, and where."
+        },
+        "s3": {
+          "title": "Contact them directly",
+          "description": "Call or send a request to confirm stock, price, delivery time and rental terms."
+        }
+      },
+      "checklist": {
+        "title": "Before you rent or buy medical equipment",
+        "items": {
+          "i1": "Know exactly what you need: model, size or settings, ideally from your prescription.",
+          "i2": "Decide between rental and purchase depending on how long the equipment will be used.",
+          "i3": "Confirm delivery, installation and a demonstration of how to use it safely.",
+          "i4": "Ask about maintenance, after-sales support and replacement if the equipment fails."
+        },
+        "noteTitle": "A directory, not an online shop",
+        "noteBody": "Annuaire Santé lists companies and the services they offer. Prices, stock and delivery are confirmed directly with each company. This page does not replace medical advice."
+      },
+      "citiesDescription": "Browse providers by city, then check each company’s delivery and service areas on its profile.",
+      "faqTitle": "Questions about medical equipment",
+      "faq": {
+        "q1": {
+          "question": "Can I buy equipment directly on the site?",
+          "answer": "No. Annuaire Santé is not an online shop. It helps you find companies, which you then contact directly to confirm price, stock and delivery."
+        },
+        "q2": {
+          "question": "Should I rent or buy?",
+          "answer": "Rental usually suits short-term needs, such as recovery after surgery or temporary reduced mobility. Purchase is often better for long-term use. Ask about deposits, minimum rental periods and maintenance."
+        },
+        "q3": {
+          "question": "Do companies deliver and install the equipment?",
+          "answer": "Many do, especially for hospital beds and oxygen concentrators. The services offered by each company, such as delivery, installation and maintenance, are shown on its profile."
+        },
+        "q4": {
+          "question": "Do I need a prescription?",
+          "answer": "Some equipment, such as oxygen therapy or CPAP and BiPAP machines, is usually prescribed and adjusted by a doctor. A prescription may also be required for reimbursement by your health insurance."
+        },
+        "q5": {
+          "question": "How do I choose a reliable company?",
+          "answer": "Look for the verification badge, check the services and areas listed, and ask about warranty, after-sales service and how quickly faulty equipment is replaced."
+        }
+      },
+      "providerTitle": "Do you sell or rent medical equipment?"
     }
   }
 }
