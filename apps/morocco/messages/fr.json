@@ -2833,7 +2833,15 @@
       "clearSearch": "Effacer la recherche",
       "noMatches": "Aucun résultat pour « {query} ».",
       "selected": "Sélectionné : {name}",
-      "resultsCount": "{count, plural, =0 {Aucune option} one {# option} other {# options}}"
+      "resultsCount": "{count, plural, =0 {Aucune option} one {# option} other {# options}}",
+      "selectedCount": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
+      "clearSelection": "Effacer la sélection",
+      "removeSelected": "Désélectionner {name}",
+      "multiHint": "Sélectionnez un ou plusieurs éléments à ajouter en une seule fois.",
+      "primaryChoice": "Profession principale",
+      "addProfessionsCount": "Ajouter {count, plural, one {la profession} other {# professions}}",
+      "addSpecialtiesCount": "Ajouter {count, plural, one {la spécialité} other {# spécialités}}",
+      "limitHint": "Limite atteinte ({max, number} maximum)."
     },
     "errors": {
       "duplicateEquipment": "Ce type de matériel figure déjà sur votre fiche.",

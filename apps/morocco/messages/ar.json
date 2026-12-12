@@ -2833,7 +2833,15 @@
       "clearSearch": "مسح البحث",
       "noMatches": "لا توجد نتائج لـ «{query}».",
       "selected": "المختار: {name}",
-      "resultsCount": "{count, plural, =0 {لا توجد خيارات} one {خيار واحد} two {خياران} few {# خيارات} many {# خيارًا} other {# خيار}}"
+      "resultsCount": "{count, plural, =0 {لا توجد خيارات} one {خيار واحد} two {خياران} few {# خيارات} many {# خيارًا} other {# خيار}}",
+      "selectedCount": "{count, plural, one {عنصر واحد مختار} two {عنصران مختاران} few {# عناصر مختارة} many {# عنصرًا مختارًا} other {# عنصر مختار}}",
+      "clearSelection": "مسح الاختيار",
+      "removeSelected": "إلغاء اختيار {name}",
+      "multiHint": "اختر عنصرًا واحدًا أو أكثر لإضافتها دفعة واحدة.",
+      "primaryChoice": "المهنة الأساسية",
+      "addProfessionsCount": "إضافة {count, plural, one {المهنة} two {مهنتين} few {# مهن} many {# مهنة} other {# مهنة}}",
+      "addSpecialtiesCount": "إضافة {count, plural, one {التخصّص} two {تخصّصين} few {# تخصّصات} many {# تخصّصًا} other {# تخصّص}}",
+      "limitHint": "تم بلوغ الحد الأقصى للاختيار ({max, number})."
     },
     "errors": {
       "duplicateEquipment": "هذا النوع من المعدات موجود في صفحتك بالفعل.",

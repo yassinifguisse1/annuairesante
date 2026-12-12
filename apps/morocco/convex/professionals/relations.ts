@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 
+import type { Id } from "../_generated/dataModel";
 import { mutation } from "../listingQuality/trackedMutation";
 import { withPrimaryProfessionGuard } from "../verification/identityEdit";
 import { requireProfession } from "../taxonomies/helpers";
@@ -98,6 +99,137 @@ export const assignProfession = mutation({
       }
       return assignmentId;
     });
+  },
+});
+
+export const assignProfessions = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    professionIds: v.array(v.id("professions")),
+    primaryProfessionId: v.optional(v.id("professions")),
+  },
+  returns: v.array(v.id("professionalProfessions")),
+  handler: async (ctx, args) => {
+    const { professional, countryUser } = await requireProfessionalManageAccess(
+      ctx,
+      args.professionalId,
+    );
+    assertProfessionalMutable(professional);
+    return await withPrimaryProfessionGuard(
+      ctx,
+      args.professionalId,
+      countryUser._id,
+      async () => {
+        const uniqueIds = [...new Set(args.professionIds)];
+        if (uniqueIds.length === 0) {
+          professionalError(
+            "INVALID_PROFESSION_SELECTION",
+            "Select at least one profession to assign.",
+          );
+        }
+        if (uniqueIds.length > MAXIMUM_PROFESSIONAL_PROFESSIONS) {
+          professionalError(
+            "PROFESSIONAL_PROFESSION_LIMIT",
+            "This Professional has too many profession assignments.",
+          );
+        }
+        if (
+          args.primaryProfessionId !== undefined &&
+          !uniqueIds.includes(args.primaryProfessionId)
+        ) {
+          professionalError(
+            "INVALID_PROFESSION_SELECTION",
+            "The selected primary profession must be part of the selection.",
+          );
+        }
+
+        const current = await ctx.db
+          .query("professionalProfessions")
+          .withIndex("by_professional", (index) =>
+            index.eq("professionalId", args.professionalId),
+          )
+          .take(MAXIMUM_PROFESSIONAL_PROFESSIONS + 1);
+
+        const existingByProfession = new Map(
+          current.map((row) => [row.professionId, row]),
+        );
+
+        let newInsertCount = 0;
+        for (const professionId of uniqueIds) {
+          const profession = await requireProfession(ctx, professionId);
+          if (profession.status !== "active") {
+            professionalError(
+              "INACTIVE_PROFESSION",
+              "Only an active profession can be assigned to a Professional.",
+            );
+          }
+          const existing =
+            existingByProfession.get(professionId) ??
+            (await findProfessionAssignment(
+              ctx,
+              args.professionalId,
+              professionId,
+            ));
+          if (existing !== null) {
+            if (existing.status === "active") {
+              professionalError(
+                "DUPLICATE_PROFESSIONAL_PROFESSION",
+                "This profession is already assigned to the Professional.",
+              );
+            }
+            existingByProfession.set(professionId, existing);
+          } else {
+            newInsertCount += 1;
+          }
+        }
+
+        if (current.length + newInsertCount > MAXIMUM_PROFESSIONAL_PROFESSIONS) {
+          professionalError(
+            "PROFESSIONAL_PROFESSION_LIMIT",
+            "This Professional has too many profession assignments.",
+          );
+        }
+
+        const now = Date.now();
+        const assignedIds: Id<"professionalProfessions">[] = [];
+        let primaryAssignmentId: Id<"professionalProfessions"> | null = null;
+
+        for (const professionId of uniqueIds) {
+          const existing = existingByProfession.get(professionId) ?? null;
+          const isPrimary = args.primaryProfessionId === professionId;
+
+          if (existing !== null) {
+            await ctx.db.patch("professionalProfessions", existing._id, {
+              status: "active",
+              isPrimary,
+              updatedAt: Math.max(now, existing.updatedAt + 1),
+            });
+            assignedIds.push(existing._id);
+            if (isPrimary) primaryAssignmentId = existing._id;
+          } else {
+            const assignmentId = await ctx.db.insert("professionalProfessions", {
+              professionalId: args.professionalId,
+              professionId,
+              isPrimary,
+              status: "active",
+              updatedAt: now,
+            });
+            assignedIds.push(assignmentId);
+            if (isPrimary) primaryAssignmentId = assignmentId;
+          }
+        }
+
+        if (primaryAssignmentId !== null) {
+          await clearOtherPrimaryProfessions(
+            ctx,
+            args.professionalId,
+            primaryAssignmentId,
+          );
+        }
+
+        return assignedIds;
+      },
+    );
   },
 });
 
@@ -283,6 +415,106 @@ export const assignSpecialty = mutation({
       status: "active",
       updatedAt: now,
     });
+  },
+});
+
+export const assignSpecialties = mutation({
+  args: {
+    professionalId: v.id("professionals"),
+    professionId: v.id("professions"),
+    specialtyIds: v.array(v.id("specialties")),
+  },
+  returns: v.array(v.id("professionalSpecialties")),
+  handler: async (ctx, args) => {
+    const { professional } = await requireProfessionalManageAccess(
+      ctx,
+      args.professionalId,
+    );
+    assertProfessionalMutable(professional);
+    await requireActiveProfessionalProfession(
+      ctx,
+      args.professionalId,
+      args.professionId,
+    );
+
+    const uniqueIds = [...new Set(args.specialtyIds)];
+    if (uniqueIds.length === 0) {
+      professionalError(
+        "INVALID_SPECIALTY_SELECTION",
+        "Select at least one specialty to assign.",
+      );
+    }
+    if (uniqueIds.length > MAXIMUM_PROFESSIONAL_SPECIALTIES) {
+      professionalError(
+        "PROFESSIONAL_SPECIALTY_LIMIT",
+        "This Professional has too many specialty assignments.",
+      );
+    }
+
+    const current = await ctx.db
+      .query("professionalSpecialties")
+      .withIndex("by_professional", (index) =>
+        index.eq("professionalId", args.professionalId),
+      )
+      .take(MAXIMUM_PROFESSIONAL_SPECIALTIES + 1);
+    const existingBySpecialty = new Map(
+      current.map((row) => [row.specialtyId, row]),
+    );
+
+    let newInsertCount = 0;
+    for (const specialtyId of uniqueIds) {
+      await requireCompatibleProfessionSpecialty(
+        ctx,
+        args.professionId,
+        specialtyId,
+      );
+      const existing =
+        existingBySpecialty.get(specialtyId) ??
+        (await findSpecialtyAssignment(ctx, args.professionalId, specialtyId));
+      if (existing !== null) {
+        if (existing.status === "active") {
+          professionalError(
+            "DUPLICATE_PROFESSIONAL_SPECIALTY",
+            "This specialty is already assigned to the Professional.",
+          );
+        }
+        existingBySpecialty.set(specialtyId, existing);
+      } else {
+        newInsertCount += 1;
+      }
+    }
+
+    if (current.length + newInsertCount > MAXIMUM_PROFESSIONAL_SPECIALTIES) {
+      professionalError(
+        "PROFESSIONAL_SPECIALTY_LIMIT",
+        "This Professional has too many specialty assignments.",
+      );
+    }
+
+    const now = Date.now();
+    const assignedIds: Id<"professionalSpecialties">[] = [];
+    for (const specialtyId of uniqueIds) {
+      const existing = existingBySpecialty.get(specialtyId) ?? null;
+      if (existing !== null) {
+        await ctx.db.patch("professionalSpecialties", existing._id, {
+          professionId: args.professionId,
+          status: "active",
+          updatedAt: Math.max(now, existing.updatedAt + 1),
+        });
+        assignedIds.push(existing._id);
+      } else {
+        const assignmentId = await ctx.db.insert("professionalSpecialties", {
+          professionalId: args.professionalId,
+          professionId: args.professionId,
+          specialtyId,
+          status: "active",
+          updatedAt: now,
+        });
+        assignedIds.push(assignmentId);
+      }
+    }
+
+    return assignedIds;
   },
 });
 

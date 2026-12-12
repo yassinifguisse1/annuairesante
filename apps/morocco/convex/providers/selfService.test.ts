@@ -2303,4 +2303,87 @@ describe("Professional primary actions and affiliation company search", () => {
       "chinese",
     ]);
   });
+
+  it("assigns multiple professions and multiple specialties atomically in one action", async () => {
+    const t = createConvexTest(schema);
+    await t.mutation(internal.taxonomies.seed.seedTaxonomies, {});
+    const owner = await createAuthenticatedCountryUser(
+      t,
+      "batch-prof-spec@example.ma",
+    );
+    const pro = await owner.authenticated.mutation(
+      api.professionals.selfService.createMyProfessionalProfile,
+      { displayName: "Dr Batch Select", slug: "dr-batch-select" },
+    );
+
+    const professions = await t.query(
+      api.taxonomies.queries.listActiveProfessions,
+      {},
+    );
+    const doctor = professions.find((entry) => entry.key === "doctor");
+    const physio = professions.find((entry) => entry.key === "physiotherapist");
+    const osteopath = professions.find((entry) => entry.key === "osteopath");
+    if (!doctor || !physio || !osteopath) {
+      throw new Error("Expected seeded professions");
+    }
+
+    const assignedProfIds = await owner.authenticated.mutation(
+      api.professionals.relations.assignProfessions,
+      {
+        professionalId: pro.professionalId,
+        professionIds: [doctor._id, physio._id, osteopath._id, doctor._id],
+        primaryProfessionId: physio._id,
+      },
+    );
+    expect(assignedProfIds).toHaveLength(3);
+
+    const doctorSpecialties = await t.query(
+      api.taxonomies.queries.listSpecialtiesForProfession,
+      { professionId: doctor._id, paginationOpts: { numItems: 20, cursor: null } },
+    );
+    const selectedSpecs = doctorSpecialties.page.slice(0, 3);
+    expect(selectedSpecs).toHaveLength(3);
+
+    const assignedSpecIds = await owner.authenticated.mutation(
+      api.professionals.relations.assignSpecialties,
+      {
+        professionalId: pro.professionalId,
+        professionId: doctor._id,
+        specialtyIds: selectedSpecs.map((spec) => spec._id),
+      },
+    );
+    expect(assignedSpecIds).toHaveLength(3);
+
+    const workspace = await owner.authenticated.query(
+      api.professionals.selfService.getProfessionalWorkspaceBySlug,
+      { slug: pro.slug },
+    );
+    expect(workspace?.professions).toHaveLength(3);
+    expect(
+      workspace?.professions.find((row) => row.professionId === physio._id)
+        ?.isPrimary,
+    ).toBe(true);
+    expect(workspace?.specialties).toHaveLength(3);
+
+    // Rejects atomically if any item in the batch is already assigned
+    await expect(
+      owner.authenticated.mutation(
+        api.professionals.relations.assignSpecialties,
+        {
+          professionalId: pro.professionalId,
+          professionId: doctor._id,
+          specialtyIds: [
+            selectedSpecs[0]!._id,
+            doctorSpecialties.page[3]!._id,
+          ],
+        },
+      ),
+    ).rejects.toThrow("DUPLICATE_PROFESSIONAL_SPECIALTY");
+
+    const afterRejected = await owner.authenticated.query(
+      api.professionals.selfService.getProfessionalWorkspaceBySlug,
+      { slug: pro.slug },
+    );
+    expect(afterRejected?.specialties).toHaveLength(3);
+  });
 });

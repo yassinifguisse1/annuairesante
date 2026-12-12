@@ -30,6 +30,8 @@ import {
 } from "@/lib/provider-errors";
 
 const MIN_CUSTOM_LABEL_LENGTH = 2;
+const MAXIMUM_PROFESSIONAL_PROFESSIONS = 16;
+const MAXIMUM_PROFESSIONAL_SPECIALTIES = 32;
 const MAXIMUM_CUSTOM_PROFESSIONS = 6;
 const MAX_CUSTOM_PROFESSION_LENGTH = 80;
 const MAXIMUM_CUSTOM_SPECIALTIES = 12;
@@ -37,11 +39,24 @@ const MAX_CUSTOM_SPECIALTY_LENGTH = 100;
 
 type Profession = ProfessionalWorkspace["professions"][number];
 type Specialty = ProfessionalWorkspace["specialties"][number];
-type ProfessionDraft = { professionId: Id<"professions">; isPrimary: boolean };
-type SpecialtyDraft = {
-  professionId: Id<"professions">;
-  specialtyId: Id<"specialties">;
-};
+type ProfessionDraft =
+  | {
+      mode: "add";
+      professionIds: Id<"professions">[];
+      primaryProfessionId?: Id<"professions"> | undefined;
+    }
+  | { mode: "edit"; professionId: Id<"professions">; isPrimary: boolean };
+type SpecialtyDraft =
+  | {
+      mode: "add";
+      professionId: Id<"professions">;
+      specialtyIds: Id<"specialties">[];
+    }
+  | {
+      mode: "edit";
+      professionId: Id<"professions">;
+      specialtyId: Id<"specialties">;
+    };
 
 type EditorProps<Draft> = {
   pending: boolean;
@@ -60,9 +75,10 @@ export function ProfessionSettings({
   const t = useTranslations("provider");
   const relations = api.professionals.relations;
   const addProfession = useMutation(relations.assignProfession);
+  const addProfessions = useMutation(relations.assignProfessions);
   const editProfession = useMutation(relations.updateProfessionAssignment);
   const removeProfession = useMutation(relations.removeProfession);
-  const addSpecialty = useMutation(relations.assignSpecialty);
+  const addSpecialties = useMutation(relations.assignSpecialties);
   const editSpecialty = useMutation(relations.updateSpecialtyAssignment);
   const removeSpecialty = useMutation(relations.removeSpecialty);
   const setPrimarySpecialty = useMutation(
@@ -116,17 +132,26 @@ export function ProfessionSettings({
           ]}
           empty={t("settings.emptyProfessions")}
           label={t("settings.professions")}
-          onAdd={(draft: ProfessionDraft) =>
-            addProfession({ professionalId, ...draft })
-          }
-          onEdit={(row, draft) =>
-            editProfession({
+          onAdd={(draft: ProfessionDraft) => {
+            if (draft.mode !== "add") return Promise.resolve();
+            return addProfessions({
+              professionalId,
+              professionIds: draft.professionIds,
+              ...(draft.primaryProfessionId
+                ? { primaryProfessionId: draft.primaryProfessionId }
+                : {}),
+            });
+          }}
+          onEdit={(row, draft) => {
+            if (draft.mode !== "edit") return Promise.resolve();
+            return editProfession({
               professionalId,
               assignmentId: row.assignmentId,
               expectedUpdatedAt: row.updatedAt,
-              ...draft,
-            })
-          }
+              professionId: draft.professionId,
+              isPrimary: draft.isPrimary,
+            });
+          }}
           onRemove={({ professionId }) =>
             removeProfession({ professionalId, professionId })
           }
@@ -218,17 +243,24 @@ export function ProfessionSettings({
               : "settings.addProfessionFirst",
           )}
           label={t("settings.specialties")}
-          onAdd={(draft: SpecialtyDraft) =>
-            addSpecialty({ professionalId, ...draft })
-          }
-          onEdit={(row, draft) =>
-            editSpecialty({
+          onAdd={(draft: SpecialtyDraft) => {
+            if (draft.mode !== "add") return Promise.resolve();
+            return addSpecialties({
+              professionalId,
+              professionId: draft.professionId,
+              specialtyIds: draft.specialtyIds,
+            });
+          }}
+          onEdit={(row, draft) => {
+            if (draft.mode !== "edit") return Promise.resolve();
+            return editSpecialty({
               professionalId,
               assignmentId: row.assignmentId,
               expectedUpdatedAt: row.updatedAt,
-              ...draft,
-            })
-          }
+              professionId: draft.professionId,
+              specialtyId: draft.specialtyId,
+            });
+          }}
           onRemove={({ specialtyId }) =>
             removeSpecialty({ professionalId, specialtyId })
           }
@@ -331,6 +363,7 @@ function ProfessionEditor({
   typeVerified: boolean;
 }) {
   const t = useTranslations("provider");
+  const isEditing = initial !== null;
   const professions = useQuery(
     api.taxonomies.queries.listActiveProfessions,
     {},
@@ -338,81 +371,178 @@ function ProfessionEditor({
   const [professionId, setProfessionId] = useState<Id<"professions"> | "">(
     initial?.professionId ?? "",
   );
+  const [selectedIds, setSelectedIds] = useState<Id<"professions">[]>([]);
   const [isPrimary, setIsPrimary] = useState(
     initial?.isPrimary ?? assigned.length === 0,
   );
+  const [primaryChoice, setPrimaryChoice] = useState<Id<"professions"> | "">("");
+
   const options = professions?.filter(
     ({ _id }) =>
       _id === initial?.professionId ||
       !assigned.some(({ professionId }) => professionId === _id),
   );
-  const canSave = Boolean(
-    professionId &&
-    options?.some(({ _id }) => _id === professionId) &&
-    (!initial ||
-      professionId !== initial.professionId ||
-      isPrimary !== initial.isPrimary),
+  const availableIdSet = new Set((options ?? []).map(({ _id }) => _id));
+  const validSelectedIds = selectedIds.filter((id) => availableIdSet.has(id));
+  const remainingSlots = Math.max(
+    0,
+    MAXIMUM_PROFESSIONAL_PROFESSIONS - assigned.length,
   );
+
+  const effectivePrimaryForMulti: Id<"professions"> | undefined =
+    !isEditing && assigned.length === 0 && validSelectedIds.length > 1
+      ? validSelectedIds.includes(primaryChoice as Id<"professions">)
+        ? (primaryChoice as Id<"professions">)
+        : validSelectedIds[0]
+      : undefined;
+
+  const canSave = isEditing
+    ? Boolean(
+        professionId &&
+        availableIdSet.has(professionId) &&
+        (professionId !== initial.professionId ||
+          isPrimary !== initial.isPrimary),
+      )
+    : validSelectedIds.length > 0 && validSelectedIds.length <= remainingSlots;
+
   // A different primary Profession lowers `professional_verified` (B4).
-  const primaryChanges = initial
-    ? isPrimary !== initial.isPrimary || (isPrimary && professionId !== initial.professionId)
-    : isPrimary;
+  const primaryChanges = isEditing
+    ? isPrimary !== initial.isPrimary ||
+      (isPrimary && professionId !== initial.professionId)
+    : validSelectedIds.length === 1 && isPrimary;
+
   const pickerOptions: CatalogOption[] = [
     ...(initial && !options?.some(({ _id }) => _id === initial.professionId)
       ? [toCatalogOption(initial.professionId, initial)]
       : []),
     ...(options ?? []).map((row) => toCatalogOption(row._id, row)),
   ];
+  const optionById = new Map(pickerOptions.map((option) => [option.id, option]));
+
+  const addButtonLabel =
+    !isEditing && validSelectedIds.length > 1
+      ? t("professionPicker.addProfessionsCount", {
+          count: validSelectedIds.length,
+        })
+      : t("addProfession");
 
   return (
     <AssignmentForm
       {...props}
-      addLabel={t("addProfession")}
-      editing={initial !== null}
+      addLabel={addButtonLabel}
+      editing={isEditing}
       canSave={canSave}
       onSubmit={() => {
-        if (professionId) void onSubmit({ professionId, isPrimary });
+        if (isEditing) {
+          if (professionId) {
+            void onSubmit({ mode: "edit", professionId, isPrimary });
+          }
+          return;
+        }
+        if (validSelectedIds.length === 0) return;
+        const primaryProfessionId =
+          validSelectedIds.length === 1
+            ? isPrimary
+              ? validSelectedIds[0]
+              : undefined
+            : effectivePrimaryForMulti;
+        void onSubmit({
+          mode: "add",
+          professionIds: validSelectedIds,
+          ...(primaryProfessionId ? { primaryProfessionId } : {}),
+        });
       }}
     >
-      <SearchableCatalogPicker
-        customOption={
-          onAddCustom
-            ? {
-                assignedCatalog: assigned,
-                existingLabels: customProfessions,
-                maxItems: MAXIMUM_CUSTOM_PROFESSIONS,
-                maxLength: MAX_CUSTOM_PROFESSION_LENGTH,
-                buttonLabel: (name) =>
-                  t("customProfessions.addCustomButton", { name }),
-                onAddCustom,
-              }
-            : undefined
-        }
-        disabled={props.pending || hasSpecialties}
-        empty={options?.length === 0 && !initial}
-        label={t("settings.profession")}
-        loading={professions === undefined}
-        locale={locale}
-        onSelect={(nextId) => {
-          setProfessionId(nextId as Id<"professions">);
-          props.onChange();
-        }}
-        options={pickerOptions}
-        searchPlaceholder={t("professionPicker.searchProfession")}
-        value={professionId}
-      />
+      {isEditing ? (
+        <SearchableCatalogPicker
+          disabled={props.pending || hasSpecialties}
+          empty={options?.length === 0 && !initial}
+          label={t("settings.profession")}
+          loading={professions === undefined}
+          locale={locale}
+          mode="single"
+          onSelect={(nextId) => {
+            setProfessionId(nextId as Id<"professions">);
+            props.onChange();
+          }}
+          options={pickerOptions}
+          searchPlaceholder={t("professionPicker.searchProfession")}
+          value={professionId}
+        />
+      ) : (
+        <SearchableCatalogPicker
+          customOption={
+            onAddCustom
+              ? {
+                  assignedCatalog: assigned,
+                  existingLabels: customProfessions,
+                  maxItems: MAXIMUM_CUSTOM_PROFESSIONS,
+                  maxLength: MAX_CUSTOM_PROFESSION_LENGTH,
+                  buttonLabel: (name) =>
+                    t("customProfessions.addCustomButton", { name }),
+                  onAddCustom,
+                }
+              : undefined
+          }
+          disabled={props.pending}
+          empty={options?.length === 0}
+          label={t("settings.profession")}
+          loading={professions === undefined}
+          locale={locale}
+          maxSelectable={remainingSlots}
+          mode="multiple"
+          onClearSelection={() => {
+            setSelectedIds([]);
+            setPrimaryChoice("");
+            props.onChange();
+          }}
+          onToggle={(id) => {
+            const nextId = id as Id<"professions">;
+            setSelectedIds((prev) =>
+              prev.includes(nextId)
+                ? prev.filter((item) => item !== nextId)
+                : [...prev, nextId],
+            );
+            props.onChange();
+          }}
+          options={pickerOptions}
+          searchPlaceholder={t("professionPicker.searchProfession")}
+          selectedValues={validSelectedIds}
+        />
+      )}
       {hasSpecialties && (
         <p className="text-sm text-[#50676b]">{t("errors.specialtyDepends")}</p>
       )}
-      <label className="flex min-h-10 items-center gap-2 text-sm text-[#29464b]">
-        <input
-          checked={isPrimary}
+      {(isEditing || validSelectedIds.length <= 1) && (
+        <label className="flex min-h-10 items-center gap-2 text-sm text-[#29464b]">
+          <input
+            checked={isPrimary}
+            disabled={props.pending}
+            onChange={(event) => setIsPrimary(event.target.checked)}
+            type="checkbox"
+          />
+          {t("isPrimary")}
+        </label>
+      )}
+      {!isEditing && assigned.length === 0 && validSelectedIds.length > 1 && (
+        <SettingsSelect
           disabled={props.pending}
-          onChange={(event) => setIsPrimary(event.target.checked)}
-          type="checkbox"
-        />
-        {t("isPrimary")}
-      </label>
+          label={t("professionPicker.primaryChoice")}
+          onChange={(event) =>
+            setPrimaryChoice(event.target.value as Id<"professions"> | "")
+          }
+          value={effectivePrimaryForMulti ?? ""}
+        >
+          {validSelectedIds.map((id) => {
+            const option = optionById.get(id);
+            return (
+              <option key={id} value={id}>
+                {option ? catalogLabel(option, locale) : id}
+              </option>
+            );
+          })}
+        </SettingsSelect>
+      )}
       {typeVerified && primaryChanges && (
         <p className="rounded-lg border border-[#e7c98f] bg-[#fff8ea] p-2.5 text-sm text-[#5b3d0f]" role="alert">
           {t("listingControl.primaryProfessionWarning")}
@@ -442,6 +572,7 @@ function SpecialtyEditor({
   professions: Profession[];
 }) {
   const t = useTranslations("provider");
+  const isEditing = initial !== null;
   const [professionId, setProfessionId] = useState<Id<"professions"> | "">(
     initial?.professionId ??
       (professions.length === 1 ? (professions[0]?.professionId ?? "") : ""),
@@ -449,6 +580,7 @@ function SpecialtyEditor({
   const [specialtyId, setSpecialtyId] = useState<Id<"specialties"> | "">(
     initial?.specialtyId ?? "",
   );
+  const [selectedIds, setSelectedIds] = useState<Id<"specialties">[]>([]);
   const assignedProfession = professions.some(
     (row) => row.professionId === professionId,
   );
@@ -472,31 +604,62 @@ function SpecialtyEditor({
           locale,
         ),
     );
+  const availableIdSet = new Set(options.map(({ _id }) => _id));
+  const validSelectedIds = selectedIds.filter((id) => availableIdSet.has(id));
+  const remainingSlots = Math.max(
+    0,
+    MAXIMUM_PROFESSIONAL_SPECIALTIES - assigned.length,
+  );
   const showCurrent =
     initial &&
     initial.professionId === professionId &&
     !options.some(({ _id }) => _id === initial.specialtyId);
-  const canSave = Boolean(
-    assignedProfession &&
-    specialtyId &&
-    options.some(({ _id }) => _id === specialtyId) &&
-    (professionId !== initial?.professionId ||
-      specialtyId !== initial.specialtyId),
-  );
+  const canSave = isEditing
+    ? Boolean(
+        assignedProfession &&
+        specialtyId &&
+        availableIdSet.has(specialtyId) &&
+        (professionId !== initial.professionId ||
+          specialtyId !== initial.specialtyId),
+      )
+    : Boolean(
+        assignedProfession &&
+        validSelectedIds.length > 0 &&
+        validSelectedIds.length <= remainingSlots,
+      );
   const pickerOptions: CatalogOption[] = [
     ...(showCurrent ? [toCatalogOption(initial.specialtyId, initial)] : []),
     ...options.map((row) => toCatalogOption(row._id, row)),
   ];
 
+  const addButtonLabel =
+    !isEditing && validSelectedIds.length > 1
+      ? t("professionPicker.addSpecialtiesCount", {
+          count: validSelectedIds.length,
+        })
+      : t("addSpecialty");
+
   return (
     <AssignmentForm
       {...props}
-      addLabel={t("addSpecialty")}
-      editing={initial !== null}
+      addLabel={addButtonLabel}
+      editing={isEditing}
       canSave={canSave}
       onSubmit={() => {
-        if (professionId && specialtyId)
-          void onSubmit({ professionId, specialtyId });
+        if (!professionId) return;
+        if (isEditing) {
+          if (specialtyId) {
+            void onSubmit({ mode: "edit", professionId, specialtyId });
+          }
+          return;
+        }
+        if (validSelectedIds.length > 0) {
+          void onSubmit({
+            mode: "add",
+            professionId,
+            specialtyIds: validSelectedIds,
+          });
+        }
       }}
     >
       <div className="grid gap-3">
@@ -506,6 +669,7 @@ function SpecialtyEditor({
           onChange={(event) => {
             setProfessionId(event.target.value as Id<"professions"> | "");
             setSpecialtyId("");
+            setSelectedIds([]);
           }}
           placeholder={
             professions.length === 0
@@ -520,43 +684,86 @@ function SpecialtyEditor({
             </option>
           ))}
         </SettingsSelect>
-        <SearchableCatalogPicker
-          customOption={
-            onAddCustom
-              ? {
-                  assignedCatalog: assigned,
-                  existingLabels: customSpecialties,
-                  maxItems: MAXIMUM_CUSTOM_SPECIALTIES,
-                  maxLength: MAX_CUSTOM_SPECIALTY_LENGTH,
-                  buttonLabel: (name) =>
-                    t("customSpecialties.addCustomButton", { name }),
-                  onAddCustom,
-                }
-              : undefined
-          }
-          disabled={props.pending || !assignedProfession}
-          disabledMessage={
-            !assignedProfession ? t("settings.chooseProfessionFirst") : undefined
-          }
-          empty={
-            options.length === 0 &&
-            specialties.status === "Exhausted" &&
-            !showCurrent
-          }
-          key={professionId || "none"}
-          label={t("settings.specialty")}
-          loading={
-            assignedProfession && specialties.status === "LoadingFirstPage"
-          }
-          locale={locale}
-          onSelect={(nextId) => {
-            setSpecialtyId(nextId as Id<"specialties">);
-            props.onChange();
-          }}
-          options={pickerOptions}
-          searchPlaceholder={t("professionPicker.searchSpecialty")}
-          value={assignedProfession ? specialtyId : ""}
-        />
+        {isEditing ? (
+          <SearchableCatalogPicker
+            disabled={props.pending || !assignedProfession}
+            disabledMessage={
+              !assignedProfession
+                ? t("settings.chooseProfessionFirst")
+                : undefined
+            }
+            empty={
+              options.length === 0 &&
+              specialties.status === "Exhausted" &&
+              !showCurrent
+            }
+            key={professionId || "none"}
+            label={t("settings.specialty")}
+            loading={
+              assignedProfession && specialties.status === "LoadingFirstPage"
+            }
+            locale={locale}
+            mode="single"
+            onSelect={(nextId) => {
+              setSpecialtyId(nextId as Id<"specialties">);
+              props.onChange();
+            }}
+            options={pickerOptions}
+            searchPlaceholder={t("professionPicker.searchSpecialty")}
+            value={assignedProfession ? specialtyId : ""}
+          />
+        ) : (
+          <SearchableCatalogPicker
+            customOption={
+              onAddCustom
+                ? {
+                    assignedCatalog: assigned,
+                    existingLabels: customSpecialties,
+                    maxItems: MAXIMUM_CUSTOM_SPECIALTIES,
+                    maxLength: MAX_CUSTOM_SPECIALTY_LENGTH,
+                    buttonLabel: (name) =>
+                      t("customSpecialties.addCustomButton", { name }),
+                    onAddCustom,
+                  }
+                : undefined
+            }
+            disabled={props.pending || !assignedProfession}
+            disabledMessage={
+              !assignedProfession
+                ? t("settings.chooseProfessionFirst")
+                : undefined
+            }
+            empty={
+              options.length === 0 &&
+              specialties.status === "Exhausted" &&
+              !showCurrent
+            }
+            key={professionId || "none"}
+            label={t("settings.specialty")}
+            loading={
+              assignedProfession && specialties.status === "LoadingFirstPage"
+            }
+            locale={locale}
+            maxSelectable={remainingSlots}
+            mode="multiple"
+            onClearSelection={() => {
+              setSelectedIds([]);
+              props.onChange();
+            }}
+            onToggle={(id) => {
+              const nextId = id as Id<"specialties">;
+              setSelectedIds((prev) =>
+                prev.includes(nextId)
+                  ? prev.filter((item) => item !== nextId)
+                  : [...prev, nextId],
+              );
+              props.onChange();
+            }}
+            options={pickerOptions}
+            searchPlaceholder={t("professionPicker.searchSpecialty")}
+            selectedValues={assignedProfession ? validSelectedIds : []}
+          />
+        )}
       </div>
       {(specialties.status === "CanLoadMore" ||
         specialties.status === "LoadingMore") && (
@@ -639,19 +846,7 @@ type PickerCustomOption = {
   onAddCustom: (label: string) => Promise<void>;
 };
 
-function SearchableCatalogPicker({
-  customOption,
-  disabled,
-  disabledMessage,
-  empty,
-  label,
-  loading,
-  locale,
-  onSelect,
-  options,
-  searchPlaceholder,
-  value,
-}: {
+type SearchableCatalogPickerCommonProps = {
   customOption?: PickerCustomOption | undefined;
   disabled?: boolean | undefined;
   disabledMessage?: string | undefined;
@@ -659,11 +854,37 @@ function SearchableCatalogPicker({
   label: string;
   loading?: boolean | undefined;
   locale: AppLocale;
-  onSelect: (id: string) => void;
   options: CatalogOption[];
   searchPlaceholder: string;
-  value: string;
-}) {
+};
+
+type SearchableCatalogPickerProps =
+  | (SearchableCatalogPickerCommonProps & {
+      mode: "single";
+      value: string;
+      onSelect: (id: string) => void;
+    })
+  | (SearchableCatalogPickerCommonProps & {
+      mode: "multiple";
+      selectedValues: readonly string[];
+      maxSelectable?: number | undefined;
+      onToggle: (id: string) => void;
+      onClearSelection: () => void;
+    });
+
+function SearchableCatalogPicker(props: SearchableCatalogPickerProps) {
+  const {
+    customOption,
+    disabled,
+    disabledMessage,
+    empty,
+    label,
+    loading,
+    locale,
+    options,
+    searchPlaceholder,
+  } = props;
+  const isMultiple = props.mode === "multiple";
   const t = useTranslations("provider");
   const labelId = useId();
   const searchId = useId();
@@ -676,7 +897,22 @@ function SearchableCatalogPicker({
   const filtered = normalizedQuery
     ? options.filter((option) => matchesCatalogOption(option, normalizedQuery))
     : options;
-  const selectedOption = options.find((option) => option.id === value);
+
+  const selectedSet = new Set(
+    isMultiple ? props.selectedValues : props.value ? [props.value] : [],
+  );
+  const optionById = new Map(options.map((option) => [option.id, option]));
+  const selectedOptions = (
+    isMultiple ? props.selectedValues : props.value ? [props.value] : []
+  )
+    .map((id) => optionById.get(id))
+    .filter((option): option is CatalogOption => option !== undefined);
+
+  const selectionLimitReached =
+    isMultiple &&
+    props.maxSelectable !== undefined &&
+    selectedSet.size >= props.maxSelectable;
+
   const isInteractive =
     !disabled &&
     !loading &&
@@ -720,24 +956,88 @@ function SearchableCatalogPicker({
           {label}
         </label>
         {!loading && !disabledMessage && options.length > 0 && (
-          <span className="text-xs font-medium text-[#50676b]">
+          <span className="text-xs font-medium tabular-nums text-[#50676b]">
             {t("professionPicker.resultsCount", { count: filtered.length })}
           </span>
         )}
       </div>
-      {selectedOption && (
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-[#09645f]">
-          <Check
-            aria-hidden="true"
-            className="shrink-0 text-[#087f78]"
-            size={14}
-          />
-          <span className="wrap-anywhere">
-            {t("professionPicker.selected", {
-              name: catalogLabel(selectedOption, locale),
-            })}
-          </span>
-        </p>
+      {isMultiple ? (
+        selectedOptions.length > 0 ? (
+          <div className="grid gap-1.5 rounded-xl border border-[#bddfd5] bg-[#edf8f4]/70 p-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-[#09645f]">
+                <Check
+                  aria-hidden="true"
+                  className="shrink-0 text-[#087f78]"
+                  size={14}
+                />
+                {t("professionPicker.selectedCount", {
+                  count: selectedOptions.length,
+                })}
+              </span>
+              <button
+                className="text-xs font-semibold text-[#316863] underline-offset-2 transition-colors hover:text-[#142d32] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78] disabled:opacity-50"
+                disabled={disabled}
+                onClick={props.onClearSelection}
+                type="button"
+              >
+                {t("professionPicker.clearSelection")}
+              </button>
+            </div>
+            <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+              {selectedOptions.map((option) => {
+                const optionName = catalogLabel(option, locale);
+                return (
+                  <li
+                    className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#087f7835] bg-white ps-2.5 pe-1 py-0.5 text-xs font-semibold text-[#09645f]"
+                    key={option.id}
+                  >
+                    <span className="wrap-anywhere">{optionName}</span>
+                    <button
+                      aria-label={t("professionPicker.removeSelected", {
+                        name: optionName,
+                      })}
+                      className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[#316863] transition-colors hover:bg-[#edf8f4] hover:text-[#142d32] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#087f78] disabled:opacity-50"
+                      disabled={disabled}
+                      onClick={() => props.onToggle(option.id)}
+                      type="button"
+                    >
+                      <X aria-hidden="true" size={12} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {selectionLimitReached && props.maxSelectable !== undefined && (
+              <p className="text-xs font-medium text-[#50676b]">
+                {t("professionPicker.limitHint", { max: props.maxSelectable })}
+              </p>
+            )}
+          </div>
+        ) : (
+          !loading &&
+          !disabledMessage &&
+          options.length > 0 && (
+            <p className="text-xs text-[#50676b]">
+              {t("professionPicker.multiHint")}
+            </p>
+          )
+        )
+      ) : (
+        selectedOptions[0] && (
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-[#09645f]">
+            <Check
+              aria-hidden="true"
+              className="shrink-0 text-[#087f78]"
+              size={14}
+            />
+            <span className="wrap-anywhere">
+              {t("professionPicker.selected", {
+                name: catalogLabel(selectedOptions[0], locale),
+              })}
+            </span>
+          </p>
+        )
       )}
       {disabledMessage ? (
         <div
@@ -787,7 +1087,7 @@ function SearchableCatalogPicker({
             aria-labelledby={labelId}
             className="max-h-60 overflow-y-auto rounded-xl border border-[#142d3220] bg-white p-1.5"
             ref={listRef}
-            role="radiogroup"
+            role={isMultiple ? "group" : "radiogroup"}
           >
             {loading ? (
               <div className="flex items-center justify-center gap-2 px-3 py-6 text-sm text-[#50676b]">
@@ -841,18 +1141,27 @@ function SearchableCatalogPicker({
             ) : (
               <div className="grid gap-1">
                 {filtered.map((option, index) => {
-                  const isSelected = option.id === value;
+                  const isSelected = selectedSet.has(option.id);
+                  const optionDisabled =
+                    Boolean(disabled) ||
+                    (isMultiple && !isSelected && selectionLimitReached);
                   return (
                     <button
                       aria-checked={isSelected}
-                      className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087f78] disabled:cursor-not-allowed disabled:opacity-60 ${
+                      className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087f78] disabled:cursor-not-allowed disabled:opacity-50 ${
                         isSelected
                           ? "bg-[#edf8f4] font-semibold text-[#09645f] ring-1 ring-inset ring-[#087f7845]"
                           : "font-medium text-[#142d32] hover:bg-[#f5f9f7]"
                       }`}
-                      disabled={disabled}
+                      disabled={optionDisabled}
                       key={option.id}
-                      onClick={() => onSelect(option.id)}
+                      onClick={() => {
+                        if (isMultiple) {
+                          props.onToggle(option.id);
+                        } else {
+                          props.onSelect(option.id);
+                        }
+                      }}
                       onKeyDown={(event) => {
                         if (
                           event.key !== "ArrowDown" &&
@@ -863,22 +1172,30 @@ function SearchableCatalogPicker({
                           return;
                         }
                         event.preventDefault();
+                        const selector = isMultiple
+                          ? 'button[role="checkbox"]:not(:disabled)'
+                          : 'button[role="radio"]:not(:disabled)';
                         const buttons =
                           listRef.current?.querySelectorAll<HTMLButtonElement>(
-                            'button[role="radio"]:not(:disabled)',
+                            selector,
                           );
                         if (!buttons || buttons.length === 0) return;
+                        const currentPos = Array.from(buttons).indexOf(
+                          event.currentTarget,
+                        );
+                        const activeIndex = currentPos >= 0 ? currentPos : index;
                         const nextIndex =
                           event.key === "ArrowDown"
-                            ? (index + 1) % buttons.length
+                            ? (activeIndex + 1) % buttons.length
                             : event.key === "ArrowUp"
-                              ? (index - 1 + buttons.length) % buttons.length
+                              ? (activeIndex - 1 + buttons.length) %
+                                buttons.length
                               : event.key === "Home"
                                 ? 0
                                 : buttons.length - 1;
                         buttons[nextIndex]?.focus();
                       }}
-                      role="radio"
+                      role={isMultiple ? "checkbox" : "radio"}
                       type="button"
                     >
                       <span className="min-w-0 wrap-anywhere">
@@ -886,7 +1203,9 @@ function SearchableCatalogPicker({
                       </span>
                       <span
                         aria-hidden="true"
-                        className={`flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                        className={`flex size-5 shrink-0 items-center justify-center border transition-colors ${
+                          isMultiple ? "rounded-md" : "rounded-full"
+                        } ${
                           isSelected
                             ? "border-[#087f78] bg-[#087f78] text-white"
                             : "border-[#142d3230] bg-white"
