@@ -32,6 +32,12 @@ export type AccountNavItem = {
   exact?: boolean;
 };
 
+export type AccountNavActivityImage = {
+  url: string;
+  width: number;
+  height: number;
+};
+
 export type AccountNavActivityItem = {
   key: string;
   entityId?: string;
@@ -42,6 +48,7 @@ export type AccountNavActivityItem = {
   type: ProviderActivityType;
   role: string;
   profileStatus?: ProviderProfileStatus;
+  profileImage?: AccountNavActivityImage | null;
   canManageListing: boolean;
   canEditListing: boolean;
   canSubmitListing: boolean;
@@ -67,6 +74,7 @@ type ActivityInput = {
   slug: string;
   displayName: string;
   profileStatus?: ProviderProfileStatus;
+  profileImage?: AccountNavActivityImage | null;
   role: string;
   permissions?: readonly string[];
 };
@@ -90,6 +98,8 @@ export const providerEditorSections = {
 } as const;
 
 export const professionalSidebarDetailSections = [
+  "profile",
+  "practical",
   "profession",
   "services",
   "languages",
@@ -232,7 +242,7 @@ export function buildAccountNavigation(options: {
   activities: readonly ActivityInput[];
 }): AccountNavModel {
   const activities = options.activities
-    .map((activity) => {
+    .map((activity): AccountNavActivityItem | null => {
       const capabilities = resolveActivityCapabilities(activity);
       if (
         !capabilities.canManageListing &&
@@ -253,6 +263,7 @@ export function buildAccountNavigation(options: {
         type: activity.type,
         role: activity.role,
         ...(activity.profileStatus ? { profileStatus: activity.profileStatus } : {}),
+        ...(activity.profileImage ? { profileImage: activity.profileImage } : {}),
         ...capabilities,
       };
     })

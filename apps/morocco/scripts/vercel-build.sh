@@ -36,14 +36,28 @@ if [[ -n "$deploy_key" ]]; then
     fail "A ${vercel_env} build must not deploy to the Morocco production Convex deployment. Scope the production key to Production only."
   fi
 
-  if [[ "$vercel_env" == "production" ]]; then
-    exec pnpm exec convex deploy --cmd "pnpm build"
+  if [[ "$target" == preview:*:* ]]; then
+    exec pnpm exec convex deploy --preview-run "catalogs/sync:syncReviewedCatalogs" --cmd "pnpm build"
   fi
 
-  # The Morocco staging deployment is a Convex "prod"-type deployment, so
-  # convex deploy's own non-production-build check would reject it. The guard
-  # above already ensures this key is not the production deployment's.
-  exec pnpm exec convex deploy --check-build-environment disable --cmd "pnpm build"
+  if [[ "$vercel_env" == "production" ]]; then
+    pnpm exec convex deploy -y
+  else
+    # The Morocco staging deployment is a Convex "prod"-type deployment, so
+    # convex deploy's own non-production-build check would reject it. The guard
+    # above already ensures this key is not the production deployment's.
+    pnpm exec convex deploy -y --check-build-environment disable
+  fi
+
+  echo "vercel-build: syncing reviewed Morocco catalogs (non-destructive)"
+  pnpm exec convex run catalogs/sync:syncReviewedCatalogs '{}'
+
+  # Match `convex deploy --cmd` by pointing Next.js at the deployed instance.
+  deployment_name="${target#*:}"
+  if [[ "$deployment_name" != *:* && -n "$deployment_name" ]]; then
+    export NEXT_PUBLIC_CONVEX_URL="https://${deployment_name}.convex.cloud"
+  fi
+  exec pnpm build
 fi
 
 if [[ "$vercel_env" == "production" ]]; then

@@ -17,6 +17,8 @@ import {
   professionalMemberStatusValidator,
   professionalProfileStatusValidator,
 } from "../professionals/validators";
+import { presentProfileImage } from "../listingMedia/helpers";
+import { publicProfileImageValidator } from "../listingMedia/validators";
 import {
   canAccessCompanyCrm,
   canAccessCompanyWorkspace,
@@ -43,6 +45,7 @@ const professionalActivityValidator = v.object({
   slug: v.string(),
   displayName: v.string(),
   profileStatus: professionalProfileStatusValidator,
+  profileImage: v.union(publicProfileImageValidator, v.null()),
   role: professionalMemberRoleValidator,
   permissions: v.array(professionalMemberPermissionValidator),
   status: professionalMemberStatusValidator,
@@ -55,6 +58,7 @@ const companyActivityValidator = v.object({
   slug: v.string(),
   displayName: v.string(),
   profileStatus: companyProfileStatusValidator,
+  profileImage: v.union(publicProfileImageValidator, v.null()),
   role: companyMemberRoleValidator,
   permissions: v.array(companyMemberPermissionValidator),
   status: companyMemberStatusValidator,
@@ -143,6 +147,7 @@ export const getMyProviderActivities = query({
             slug: professional.slug,
             displayName: professional.displayName,
             profileStatus: professional.profileStatus,
+            profileImage: await presentProfileImage(ctx, professional.profileImage),
             role: membership.role,
             permissions: resolveProfessionalPermissions(
               membership.role,
@@ -166,6 +171,7 @@ export const getMyProviderActivities = query({
             slug: company.slug,
             displayName: company.displayName,
             profileStatus: company.profileStatus,
+            profileImage: await presentProfileImage(ctx, company.profileImage),
             role: membership.role,
             permissions: resolveCompanyPermissions(
               membership.role,

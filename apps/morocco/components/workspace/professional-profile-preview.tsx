@@ -315,20 +315,44 @@ export function ProfessionalProfilePreviewContent({
   const headline = localizedHeadline(managed, locale);
   const bio = localizedBio(managed, locale);
 
-  const professions = [...workspace.professions]
-    .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
-    .map((item) => ({ key: item.key, name: catalogLabel(item, locale) }));
-  const specialties = [...workspace.specialties]
-    .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
-    .map((item) => ({ key: item.key, name: catalogLabel(item, locale) }));
-  const services = workspace.services.map((item) => ({
-    key: item.key,
-    name: catalogLabel(item, locale),
-  }));
-  const languages = workspace.languages.map((item) => ({
-    key: item.key,
-    name: catalogLabel(item, locale),
-  }));
+  const professions = [
+    ...[...workspace.professions]
+      .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
+      .map((item) => ({ key: `catalog:${item.key}`, name: catalogLabel(item, locale) })),
+    ...(managed.customProfessions ?? []).map((name, index) => ({
+      key: `custom:${index}:${name}`,
+      name,
+    })),
+  ];
+  const specialties = [
+    ...[...workspace.specialties]
+      .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
+      .map((item) => ({ key: `catalog:${item.key}`, name: catalogLabel(item, locale) })),
+    ...(managed.customSpecialties ?? []).map((name, index) => ({
+      key: `custom:${index}:${name}`,
+      name,
+    })),
+  ];
+  const services = [
+    ...workspace.services.map((item) => ({
+      key: `catalog:${item.key}`,
+      name: catalogLabel(item, locale),
+    })),
+    ...(managed.customServices ?? []).map((name, index) => ({
+      key: `custom:${index}:${name}`,
+      name,
+    })),
+  ];
+  const languages = [
+    ...workspace.languages.map((item) => ({
+      key: `catalog:${item.key}`,
+      name: catalogLabel(item, locale),
+    })),
+    ...(managed.customLanguages ?? []).map((name, index) => ({
+      key: `custom:${index}:${name}`,
+      name,
+    })),
+  ];
 
   const locations = workspace.locations.map((loc) => ({
     isPrimary: loc.isPrimary,
@@ -593,7 +617,7 @@ export function ProfessionalProfilePreviewContent({
               <ul className="m-0 grid list-none gap-x-6 gap-y-3 p-0 min-[640px]:grid-cols-2">
                 {services.map((service) => (
                   <li
-                    className="flex items-start gap-2.5 text-[0.95rem] text-[#29464b]"
+                    className="flex items-start gap-2.5 text-[0.95rem] text-[#29464b] [overflow-wrap:anywhere]"
                     key={service.key}
                   >
                     <CircleCheck

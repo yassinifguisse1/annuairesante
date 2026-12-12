@@ -2414,6 +2414,8 @@
     "findHomeCare": "الخدمات المنزلية",
     "openDashboardMenu": "فتح قائمة الحساب",
     "closeDashboardMenu": "إغلاق قائمة الحساب",
+    "openSidebar": "فتح الشريط الجانبي",
+    "closeSidebar": "إغلاق الشريط الجانبي",
     "emptyTitle": "أضف نشاطًا عندما تكون مستعدًا",
     "emptyDescription": "أضف نشاطك عندما ترغب في إنشاء وإدارة ملف مهني صحي أو مؤسسة على دليل الصحة.",
     "iAmProfessional": "أنا مهني صحي",
@@ -2421,6 +2423,9 @@
     "addProfessionalProfile": "إضافة ملفي المهني",
     "addCompany": "إضافة مؤسستي",
     "myActivities": "أنشطتي",
+    "filterActivities": "تصفية الأنشطة…",
+    "clearActivityFilter": "مسح التصفية",
+    "noMatchingActivities": "لا توجد أنشطة مطابقة.",
     "professionalProfiles": "الملفات المهنية",
     "companyProfiles": "ملفات المؤسسات",
     "typeProfessional": "مهني صحي",
@@ -2536,6 +2541,10 @@
       "practical": "معلومات عملية",
       "companyPractical": "معلومات عملية",
       "listingDetails": "تفاصيل الملف"
+    },
+    "tabsNav": {
+      "scrollPrevious": "التمرير إلى الأقسام السابقة",
+      "scrollNext": "التمرير إلى الأقسام التالية"
     },
     "status": {
       "draft": "مسودة",
@@ -2818,6 +2827,14 @@
       "contactVisibilityPrivate": "خاص (للاستخدام الداخلي فقط)",
       "contactPrivateWarning": "لن يرى الزوار وسيلة التواصل هذه على صفحتك العامة."
     },
+    "professionPicker": {
+      "searchProfession": "ابحث عن مهنة…",
+      "searchSpecialty": "ابحث عن تخصص…",
+      "clearSearch": "مسح البحث",
+      "noMatches": "لا توجد نتائج لـ «{query}».",
+      "selected": "المختار: {name}",
+      "resultsCount": "{count, plural, =0 {لا توجد خيارات} one {خيار واحد} two {خياران} few {# خيارات} many {# خيارًا} other {# خيار}}"
+    },
     "errors": {
       "duplicateEquipment": "هذا النوع من المعدات موجود في صفحتك بالفعل.",
       "settingsEntryChanged": "تغيّر هذا العنصر أثناء التعديل. أغلق النموذج ثم افتحه مجددًا لعرض أحدث القيم.",
@@ -3015,6 +3032,84 @@
           "companyDescription": "دعوة وتعديل وتعليق أو إزالة الأعضاء غير المالكين وعرض بريدهم الإلكتروني."
         }
       }
+    },
+    "customServices": {
+      "description": "ابحث ضمن خدمات الدليل أو أضف خدماتك الخاصة.",
+      "catalogOnlyDescription": "ابحث عن الخدمات التي تقدمها مؤسستك وأضفها بنقرة واحدة.",
+      "selectedHeading": "الخدمات المختارة",
+      "searchLabel": "ابحث عن خدمة أو أضفها",
+      "searchCatalogLabel": "ابحث عن خدمة",
+      "searchPlaceholder": "مثال: ممرض في المنزل، فحص بالصدى، متابعة بعد العملية…",
+      "searchCatalogPlaceholder": "تصفية الخدمات حسب الاسم…",
+      "clearSearch": "مسح البحث",
+      "categoryFilterLabel": "تصفية حسب الفئة",
+      "allCategories": "الكل",
+      "catalogHeading": "خدمات الدليل",
+      "customBadge": "مخصّص",
+      "addCustomButton": "إضافة «{name}» كخدمة مخصّصة",
+      "noCatalogMatch": "لا توجد خدمة في الدليل تطابق هذا البحث.",
+      "allCatalogAdded": "تمت إضافة جميع خدمات هذه الفئة بالفعل.",
+      "alreadyAdded": "هذه الخدمة مضافة بالفعل إلى ملفك.",
+      "duplicate": "هذه الخدمة المخصّصة مضافة بالفعل.",
+      "invalidLength": "أدخل ما بين حرفين و100 حرف.",
+      "tooLong": "يجب ألا يتجاوز اسم الخدمة 100 حرف.",
+      "limitReached": "بلغت الحد الأقصى البالغ 24 خدمة مخصّصة.",
+      "addedCustom": "تمت إضافة الخدمة المخصّصة.",
+      "removedItem": "تمت إزالة الخدمة."
+    },
+    "customLanguages": {
+      "description": "اختر اللغات التي تتحدث بها أو أضف أي لغة أخرى.",
+      "selectedHeading": "اللغات المختارة",
+      "inputLabel": "ابحث عن لغة أو اكتبها",
+      "inputPlaceholder": "مثال: الأمازيغية، الإسبانية، اليابانية، الولوفية…",
+      "clearSearch": "مسح البحث",
+      "addButton": "إضافة",
+      "addCustomButton": "إضافة «{name}»",
+      "catalogHeading": "اللغات الشائعة",
+      "customBadge": "مخصّصة",
+      "noCatalogMatch": "اضغط على إضافة لحفظ «{name}» كلغة محكية.",
+      "allCatalogAdded": "تمت إضافة جميع لغات الدليل بالفعل. يمكنك كتابة أي لغة أخرى أعلاه.",
+      "alreadyAdded": "هذه اللغة مضافة بالفعل إلى ملفك.",
+      "duplicate": "هذه اللغة المخصّصة مضافة بالفعل.",
+      "invalidLength": "أدخل ما بين حرفين و60 حرفًا.",
+      "tooLong": "يجب ألا يتجاوز اسم اللغة 60 حرفًا.",
+      "limitReached": "بلغت الحد الأقصى البالغ 12 لغة مخصّصة.",
+      "addedCustom": "تمت إضافة اللغة.",
+      "removedItem": "تمت إزالة اللغة."
+    },
+    "customProfessions": {
+      "heading": "مهن أخرى",
+      "description": "مهنتك غير موجودة في الدليل؟ أضف أي مهنة صحية أخرى تمارسها.",
+      "inputLabel": "إضافة مهنة أخرى",
+      "inputPlaceholder": "مثال: أخصائي تقويم العظام للأطفال، معالج بالتنويم الإيحائي، أخصائي الأجهزة التقويمية…",
+      "addButton": "إضافة",
+      "addCustomButton": "إضافة «{name}» كمهنة أخرى",
+      "customBadge": "مخصّصة",
+      "removeAria": "إزالة {name}",
+      "alreadyAdded": "هذه المهنة مضافة بالفعل إلى ملفك.",
+      "duplicate": "هذه المهنة المخصّصة مضافة بالفعل.",
+      "invalidLength": "أدخل ما بين حرفين و80 حرفًا.",
+      "tooLong": "يجب ألا يتجاوز اسم المهنة 80 حرفًا.",
+      "limitReached": "بلغت الحد الأقصى البالغ 6 مهن مخصّصة.",
+      "addedCustom": "تمت إضافة المهنة.",
+      "removedItem": "تمت إزالة المهنة."
+    },
+    "customSpecialties": {
+      "heading": "تخصّصات أخرى",
+      "description": "أضف أي تخصّص أو تخصّص دقيق أو مجال سريري غير مدرج في الدليل.",
+      "inputLabel": "إضافة تخصّص آخر",
+      "inputPlaceholder": "مثال: تخطيط صدى القلب للأطفال، تأهيل قاع الحوض، زراعة الأسنان…",
+      "addButton": "إضافة",
+      "addCustomButton": "إضافة «{name}» كتخصّص آخر",
+      "customBadge": "مخصّص",
+      "removeAria": "إزالة {name}",
+      "alreadyAdded": "هذا التخصّص مضاف بالفعل إلى ملفك.",
+      "duplicate": "هذا التخصّص المخصّص مضاف بالفعل.",
+      "invalidLength": "أدخل ما بين حرفين و100 حرف.",
+      "tooLong": "يجب ألا يتجاوز اسم التخصّص 100 حرف.",
+      "limitReached": "بلغت الحد الأقصى البالغ 12 تخصّصًا مخصّصًا.",
+      "addedCustom": "تمت إضافة التخصّص.",
+      "removedItem": "تمت إزالة التخصّص."
     }
   },
   "leadForm": {

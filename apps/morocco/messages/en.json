@@ -2414,6 +2414,8 @@
     "findHomeCare": "Home care services",
     "openDashboardMenu": "Open account menu",
     "closeDashboardMenu": "Close account menu",
+    "openSidebar": "Open sidebar",
+    "closeSidebar": "Close sidebar",
     "emptyTitle": "Add an activity whenever you’re ready",
     "emptyDescription": "Add your activity when you want to create and manage a healthcare professional profile or company on Annuaire Santé.",
     "iAmProfessional": "I am a healthcare professional",
@@ -2421,6 +2423,9 @@
     "addProfessionalProfile": "Add my profile",
     "addCompany": "Add my company",
     "myActivities": "My activities",
+    "filterActivities": "Filter activities…",
+    "clearActivityFilter": "Clear filter",
+    "noMatchingActivities": "No matching activities.",
     "professionalProfiles": "Professional profiles",
     "companyProfiles": "Company profiles",
     "typeProfessional": "Healthcare professional",
@@ -2536,6 +2541,10 @@
       "practical": "Practical info",
       "companyPractical": "Practical info",
       "listingDetails": "Listing details"
+    },
+    "tabsNav": {
+      "scrollPrevious": "Scroll to previous sections",
+      "scrollNext": "Scroll to next sections"
     },
     "status": {
       "draft": "Draft",
@@ -2818,6 +2827,14 @@
       "contactVisibilityPrivate": "Private (internal only)",
       "contactPrivateWarning": "Visitors will not see this contact on your public profile."
     },
+    "professionPicker": {
+      "searchProfession": "Search professions…",
+      "searchSpecialty": "Search specialties…",
+      "clearSearch": "Clear search",
+      "noMatches": "No results for “{query}”.",
+      "selected": "Selected: {name}",
+      "resultsCount": "{count, plural, =0 {No options} one {# option} other {# options}}"
+    },
     "errors": {
       "duplicateEquipment": "This equipment type is already on your listing.",
       "settingsEntryChanged": "This entry changed while you were editing. Close the form and reopen it to see the latest values.",
@@ -3015,6 +3032,84 @@
           "companyDescription": "Invite, edit, suspend, or remove non-owner members and view member emails."
         }
       }
+    },
+    "customServices": {
+      "description": "Search the service catalog or add your own services.",
+      "catalogOnlyDescription": "Search and add the services your company offers in one click.",
+      "selectedHeading": "Selected services",
+      "searchLabel": "Search or add a service",
+      "searchCatalogLabel": "Search for a service",
+      "searchPlaceholder": "e.g. Home nursing, ultrasound, post-operative follow-up…",
+      "searchCatalogPlaceholder": "Filter services by name…",
+      "clearSearch": "Clear search",
+      "categoryFilterLabel": "Filter by category",
+      "allCategories": "All",
+      "catalogHeading": "Catalog services",
+      "customBadge": "Custom",
+      "addCustomButton": "Add “{name}” as custom service",
+      "noCatalogMatch": "No catalog service matches this search.",
+      "allCatalogAdded": "All catalog services in this view are already added.",
+      "alreadyAdded": "This service is already on your profile.",
+      "duplicate": "This custom service is already added.",
+      "invalidLength": "Enter between 2 and 100 characters.",
+      "tooLong": "Service name must be 100 characters or fewer.",
+      "limitReached": "You have reached the limit of 24 custom services.",
+      "addedCustom": "Custom service added.",
+      "removedItem": "Service removed."
+    },
+    "customLanguages": {
+      "description": "Select the languages you speak or add any other language.",
+      "selectedHeading": "Selected languages",
+      "inputLabel": "Search or enter a language",
+      "inputPlaceholder": "e.g. Amazigh, Spanish, Japanese, Wolof…",
+      "clearSearch": "Clear search",
+      "addButton": "Add",
+      "addCustomButton": "Add “{name}”",
+      "catalogHeading": "Common languages",
+      "customBadge": "Custom",
+      "noCatalogMatch": "Click Add to save “{name}” as a spoken language.",
+      "allCatalogAdded": "All catalog languages are already added. You can enter any other language above.",
+      "alreadyAdded": "This language is already on your profile.",
+      "duplicate": "This custom language is already added.",
+      "invalidLength": "Enter between 2 and 60 characters.",
+      "tooLong": "Language name must be 60 characters or fewer.",
+      "limitReached": "You have reached the limit of 12 custom languages.",
+      "addedCustom": "Language added.",
+      "removedItem": "Language removed."
+    },
+    "customProfessions": {
+      "heading": "Other professions",
+      "description": "Not in the catalog? Add any other healthcare profession you practice.",
+      "inputLabel": "Add another profession",
+      "inputPlaceholder": "e.g. Pediatric osteopath, hypnotherapist, orthotist…",
+      "addButton": "Add",
+      "addCustomButton": "Add “{name}” as another profession",
+      "customBadge": "Custom",
+      "removeAria": "Remove {name}",
+      "alreadyAdded": "This profession is already on your profile.",
+      "duplicate": "This custom profession is already added.",
+      "invalidLength": "Enter between 2 and 80 characters.",
+      "tooLong": "Profession name must be 80 characters or fewer.",
+      "limitReached": "You have reached the limit of 6 custom professions.",
+      "addedCustom": "Profession added.",
+      "removedItem": "Profession removed."
+    },
+    "customSpecialties": {
+      "heading": "Other specialties",
+      "description": "Add any specialty, subspecialty, or clinical focus not listed in the catalog.",
+      "inputLabel": "Add another specialty",
+      "inputPlaceholder": "e.g. Pediatric echocardiography, pelvic floor rehabilitation, implantology…",
+      "addButton": "Add",
+      "addCustomButton": "Add “{name}” as another specialty",
+      "customBadge": "Custom",
+      "removeAria": "Remove {name}",
+      "alreadyAdded": "This specialty is already on your profile.",
+      "duplicate": "This custom specialty is already added.",
+      "invalidLength": "Enter between 2 and 100 characters.",
+      "tooLong": "Specialty name must be 100 characters or fewer.",
+      "limitReached": "You have reached the limit of 12 custom specialties.",
+      "addedCustom": "Specialty added.",
+      "removedItem": "Specialty removed."
     }
   },
   "leadForm": {

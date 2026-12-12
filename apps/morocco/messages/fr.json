@@ -2414,6 +2414,8 @@
     "findHomeCare": "Services à domicile",
     "openDashboardMenu": "Ouvrir le menu du compte",
     "closeDashboardMenu": "Fermer le menu du compte",
+    "openSidebar": "Ouvrir la barre latérale",
+    "closeSidebar": "Fermer la barre latérale",
     "emptyTitle": "Ajoutez une activité quand vous le souhaitez",
     "emptyDescription": "Ajoutez votre activité lorsque vous souhaitez créer et gérer un profil professionnel ou une entreprise sur Annuaire Santé.",
     "iAmProfessional": "Je suis professionnel de santé",
@@ -2421,6 +2423,9 @@
     "addProfessionalProfile": "Ajouter mon profil",
     "addCompany": "Ajouter mon entreprise",
     "myActivities": "Mes activités",
+    "filterActivities": "Filtrer les activités…",
+    "clearActivityFilter": "Effacer le filtre",
+    "noMatchingActivities": "Aucune activité correspondante.",
     "professionalProfiles": "Profils professionnels",
     "companyProfiles": "Profils entreprise",
     "typeProfessional": "Professionnel de santé",
@@ -2536,6 +2541,10 @@
       "practical": "Infos pratiques",
       "companyPractical": "Infos pratiques",
       "listingDetails": "Détails de la fiche"
+    },
+    "tabsNav": {
+      "scrollPrevious": "Faire défiler vers les sections précédentes",
+      "scrollNext": "Faire défiler vers les sections suivantes"
     },
     "status": {
       "draft": "Brouillon",
@@ -2818,6 +2827,14 @@
       "contactVisibilityPrivate": "Privé (usage interne uniquement)",
       "contactPrivateWarning": "Les visiteurs ne verront pas ce contact sur votre fiche publique."
     },
+    "professionPicker": {
+      "searchProfession": "Rechercher une profession…",
+      "searchSpecialty": "Rechercher une spécialité…",
+      "clearSearch": "Effacer la recherche",
+      "noMatches": "Aucun résultat pour « {query} ».",
+      "selected": "Sélectionné : {name}",
+      "resultsCount": "{count, plural, =0 {Aucune option} one {# option} other {# options}}"
+    },
     "errors": {
       "duplicateEquipment": "Ce type de matériel figure déjà sur votre fiche.",
       "settingsEntryChanged": "Cet élément a changé pendant votre modification. Fermez puis rouvrez le formulaire pour voir les dernières valeurs.",
@@ -3015,6 +3032,84 @@
           "companyDescription": "Inviter, modifier, suspendre ou retirer des membres non propriétaires et voir leurs e-mails."
         }
       }
+    },
+    "customServices": {
+      "description": "Recherchez parmi les services du catalogue ou ajoutez vos propres prestations.",
+      "catalogOnlyDescription": "Recherchez et ajoutez les services proposés par votre entreprise en un clic.",
+      "selectedHeading": "Services sélectionnés",
+      "searchLabel": "Rechercher ou ajouter un service",
+      "searchCatalogLabel": "Rechercher un service",
+      "searchPlaceholder": "Ex. Infirmier à domicile, échographie, suivi post-opératoire…",
+      "searchCatalogPlaceholder": "Filtrer les services par nom…",
+      "clearSearch": "Effacer la recherche",
+      "categoryFilterLabel": "Filtrer par catégorie",
+      "allCategories": "Toutes",
+      "catalogHeading": "Services du catalogue",
+      "customBadge": "Personnalisé",
+      "addCustomButton": "Ajouter « {name} » comme service personnalisé",
+      "noCatalogMatch": "Aucun service du catalogue ne correspond à cette recherche.",
+      "allCatalogAdded": "Tous les services de cette catégorie sont déjà ajoutés.",
+      "alreadyAdded": "Ce service figure déjà sur votre fiche.",
+      "duplicate": "Ce service personnalisé est déjà ajouté.",
+      "invalidLength": "Saisissez entre 2 et 100 caractères.",
+      "tooLong": "Le nom du service ne doit pas dépasser 100 caractères.",
+      "limitReached": "Vous avez atteint la limite de 24 services personnalisés.",
+      "addedCustom": "Service personnalisé ajouté.",
+      "removedItem": "Service retiré."
+    },
+    "customLanguages": {
+      "description": "Sélectionnez les langues que vous parlez ou ajoutez toute autre langue.",
+      "selectedHeading": "Langues sélectionnées",
+      "inputLabel": "Rechercher ou saisir une langue",
+      "inputPlaceholder": "Ex. Amazigh, Espagnol, Japonais, Wolof…",
+      "clearSearch": "Effacer la recherche",
+      "addButton": "Ajouter",
+      "addCustomButton": "Ajouter « {name} »",
+      "catalogHeading": "Langues courantes",
+      "customBadge": "Personnalisée",
+      "noCatalogMatch": "Appuyez sur Ajouter pour enregistrer « {name} » comme langue parlée.",
+      "allCatalogAdded": "Toutes les langues du catalogue sont déjà ajoutées. Vous pouvez saisir une autre langue ci-dessus.",
+      "alreadyAdded": "Cette langue figure déjà sur votre fiche.",
+      "duplicate": "Cette langue personnalisée est déjà ajoutée.",
+      "invalidLength": "Saisissez entre 2 et 60 caractères.",
+      "tooLong": "Le nom de la langue ne doit pas dépasser 60 caractères.",
+      "limitReached": "Vous avez atteint la limite de 12 langues personnalisées.",
+      "addedCustom": "Langue ajoutée.",
+      "removedItem": "Langue retirée."
+    },
+    "customProfessions": {
+      "heading": "Autres professions",
+      "description": "Votre profession ne figure pas dans le catalogue ? Ajoutez toute autre profession de santé que vous exercez.",
+      "inputLabel": "Ajouter une autre profession",
+      "inputPlaceholder": "Ex. Ostéopathe pédiatrique, hypnothérapeute, orthopédiste-orthésiste…",
+      "addButton": "Ajouter",
+      "addCustomButton": "Ajouter « {name} » comme autre profession",
+      "customBadge": "Personnalisée",
+      "removeAria": "Retirer {name}",
+      "alreadyAdded": "Cette profession figure déjà sur votre fiche.",
+      "duplicate": "Cette profession personnalisée est déjà ajoutée.",
+      "invalidLength": "Saisissez entre 2 et 80 caractères.",
+      "tooLong": "Le nom de la profession ne doit pas dépasser 80 caractères.",
+      "limitReached": "Vous avez atteint la limite de 6 professions personnalisées.",
+      "addedCustom": "Profession ajoutée.",
+      "removedItem": "Profession retirée."
+    },
+    "customSpecialties": {
+      "heading": "Autres spécialités",
+      "description": "Ajoutez toute spécialité, surspécialité ou domaine clinique absent du catalogue.",
+      "inputLabel": "Ajouter une autre spécialité",
+      "inputPlaceholder": "Ex. Échographie cardiaque pédiatrique, rééducation périnéale, implantologie…",
+      "addButton": "Ajouter",
+      "addCustomButton": "Ajouter « {name} » comme autre spécialité",
+      "customBadge": "Personnalisée",
+      "removeAria": "Retirer {name}",
+      "alreadyAdded": "Cette spécialité figure déjà sur votre fiche.",
+      "duplicate": "Cette spécialité personnalisée est déjà ajoutée.",
+      "invalidLength": "Saisissez entre 2 et 100 caractères.",
+      "tooLong": "Le nom de la spécialité ne doit pas dépasser 100 caractères.",
+      "limitReached": "Vous avez atteint la limite de 12 spécialités personnalisées.",
+      "addedCustom": "Spécialité ajoutée.",
+      "removedItem": "Spécialité retirée."
     }
   },
   "leadForm": {

@@ -6,9 +6,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccountSidebar } from "@/components/workspace/account-sidebar";
 import { CompanyOverview } from "@/components/workspace/company-overview";
+import { CompanyProfileEditor } from "@/components/workspace/company-profile-editor";
 import { ListingLeadActivity, NewLeadMetric } from "@/components/workspace/listing-lead-overview";
 import { ProfessionalDashboard } from "@/components/workspace/professional-dashboard";
 import { ProfessionalOverview, type ProfessionalWorkspace } from "@/components/workspace/professional-overview";
+import { ProfessionalProfileEditor } from "@/components/workspace/professional-profile-editor";
+import { ProviderProfileNavigation } from "@/components/workspace/provider-profile-navigation";
 import type { Id } from "@/convex/_generated/dataModel";
 import { buildAccountNavigation, type AccountNavActivityItem } from "@/domain/account-navigation";
 import {
@@ -339,8 +342,8 @@ describe("AccountSidebar Professional Navigation", () => {
     state.useQuery.mockReset();
   });
 
-  it("renders inline professional sections, auto-expands Listing details, shows lead badge and switcher statuses", () => {
-    state.searchParams = new URLSearchParams({ section: "locations" });
+  it("groups profile, practical info, and listing sections inside Listing details and auto-expands when active", () => {
+    state.searchParams = new URLSearchParams({ section: "profile" });
     state.useQuery.mockReturnValue({
       newLeads: { count: 4, capped: false },
       months: [],
@@ -378,11 +381,12 @@ describe("AccountSidebar Professional Navigation", () => {
       />,
     );
 
-    expect(html).toContain('href="/espace/professionnel/dr-test?section=profile"');
-    expect(html).toContain('href="/espace/professionnel/dr-test?section=practical"');
-    expect(html).toContain('href="/espace/professionnel/dr-test?section=locations"');
     expect(html).toContain("Listing details");
     expect(html).toContain('<details class="group/account-section" open=""');
+    const listingDetailsGroup = html.match(/<details class="group\/account-section" open="">.*?<\/details>/)?.[0] ?? "";
+    expect(listingDetailsGroup).toContain('href="/espace/professionnel/dr-test?section=profile"');
+    expect(listingDetailsGroup).toContain('href="/espace/professionnel/dr-test?section=practical"');
+    expect(listingDetailsGroup).toContain('href="/espace/professionnel/dr-test?section=locations"');
     expect(html).toContain('data-testid="sidebar-new-leads-badge"');
     expect(html).toContain(">4<");
     expect(html).toContain("Draft");
@@ -390,6 +394,91 @@ describe("AccountSidebar Professional Navigation", () => {
     expect(html).toContain("Owner");
     expect(html).toContain("Manager");
     expect(html).toContain("opacity-65");
+  });
+
+  it("renders grouped professional and company switcher sections, avatars, empty CTA, and search threshold", () => {
+    const mixed = buildAccountNavigation({
+      activities: [
+        {
+          type: "professional",
+          membershipId: "m1",
+          professionalId: "prof-1",
+          slug: "dr-amina",
+          displayName: "Dr Amina Benali",
+          profileStatus: "published",
+          profileImage: { url: "https://cdn.example.ma/amina.webp", width: 200, height: 200 },
+          role: "owner",
+        },
+        {
+          type: "company",
+          membershipId: "m2",
+          companyId: "comp-1",
+          slug: "atlas-medical",
+          displayName: "Atlas Medical",
+          profileStatus: "draft",
+          role: "owner",
+        },
+      ],
+    });
+
+    const mixedHtml = renderWithIntl(
+      <AccountSidebar
+        activityRoute={{ type: "professional", slug: "dr-amina", href: "/espace/professionnel/dr-amina" }}
+        currentPath="/espace/professionnel/dr-amina"
+        displayName="Amina"
+        model={mixed}
+        selectedActivity={mixed.activities[0]}
+      />,
+    );
+
+    expect(mixedHtml).toContain('data-testid="activity-switcher-trigger"');
+    expect(mixedHtml).toContain('aria-expanded="false"');
+    expect(mixedHtml).toContain('data-testid="activity-switcher-panel"');
+    expect(mixedHtml).toContain("Professional profiles");
+    expect(mixedHtml).toContain("Company profiles");
+    expect(mixedHtml).toContain("AM");
+    expect(mixedHtml).toContain("amina.webp");
+    expect(mixedHtml).not.toContain("Filter activities…");
+
+    const emptyModel = buildAccountNavigation({ activities: [] });
+    const emptyHtml = renderWithIntl(
+      <AccountSidebar
+        activityRoute={undefined}
+        currentPath="/espace/compte"
+        displayName="Visitor"
+        model={emptyModel}
+        onCloseSidebar={() => undefined}
+        selectedActivity={undefined}
+        sidebarId="test-sidebar"
+      />,
+    );
+    expect(emptyHtml).toContain("Add an activity");
+    expect(emptyHtml).toContain('data-testid="workspace-sidebar-close"');
+    expect(emptyHtml).toContain('aria-controls="test-sidebar"');
+    expect(emptyHtml).toContain('aria-label="Close sidebar"');
+    expect(emptyHtml).not.toContain('data-testid="activity-switcher-panel"');
+
+    const manyModel = buildAccountNavigation({
+      activities: Array.from({ length: 6 }, (_, index) => ({
+        type: "professional" as const,
+        membershipId: `m-${index}`,
+        professionalId: `prof-${index}`,
+        slug: `dr-${index}`,
+        displayName: `Dr Activity ${index}`,
+        profileStatus: "published" as const,
+        role: "owner",
+      })),
+    });
+    const manyHtml = renderWithIntl(
+      <AccountSidebar
+        activityRoute={{ type: "professional", slug: "dr-0", href: "/espace/professionnel/dr-0" }}
+        currentPath="/espace/professionnel/dr-0"
+        displayName="Owner"
+        model={manyModel}
+        selectedActivity={manyModel.activities[0]}
+      />,
+    );
+    expect(manyHtml).toContain("Filter activities…");
   });
 });
 
@@ -424,5 +513,122 @@ describe("ProfessionalDashboard Inline Editing", () => {
     expect(html).toContain('href="/espace/professionnel/dr-test?section=practical"');
     expect(html).toContain('href="/espace/professionnel/dr-test?section=locations"');
     expect(html).not.toContain("/espace/compte?professional=");
+  });
+});
+
+describe("ProviderProfileNavigation & Editor Toolbar", () => {
+  beforeEach(() => {
+    state.searchParams = new URLSearchParams();
+    state.useQuery.mockReset();
+  });
+
+  it("renders single-row non-wrapping tabs, active aria-current, section counts, integrated actions, and custom hrefs", () => {
+    const html = renderWithIntl(
+      <ProviderProfileNavigation
+        actions={
+          <button aria-haspopup="dialog" type="button">
+            Preview profile
+          </button>
+        }
+        counts={{
+          profession: 2,
+          services: 0,
+          locations: 3,
+          contacts: 1,
+        }}
+        getSectionHref={(item) => `/espace/admin/fiches/professionnel/dr-test?section=${item}`}
+        section="locations"
+        slug="dr-test"
+        type="professional"
+      />,
+    );
+
+    expect(html).toMatch(/<nav[^>]*aria-label="Edit profile"[^>]*class="[^"]*flex-nowrap[^"]*"/);
+    expect(html).not.toMatch(/<nav[^>]*class="[^"]*flex-wrap[^"]*"/);
+    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/espace\/admin\/fiches\/professionnel\/dr-test\?section=locations"/);
+    expect(html).toContain('href="/espace/admin/fiches/professionnel/dr-test?section=practical"');
+    expect(html).toContain('href="/espace/admin/fiches/professionnel/dr-test?section=contacts"');
+    expect(html).toContain('data-slot="provider-tab-count"');
+    expect(html).toContain("tabular-nums");
+    expect(html).toMatch(/Locations<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>3<\/span>/);
+    expect(html).toMatch(/Contacts<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>1<\/span>/);
+    expect(html).toMatch(/Profession &amp; specialties<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>2<\/span>/);
+    // Zero counts are omitted to avoid cluttering empty tabs.
+    expect(html).not.toMatch(/Services<\/span>\s*<span[^>]*data-slot="provider-tab-count"/);
+    expect(html).toContain('data-slot="provider-profile-navigation-actions"');
+    expect(html).toMatch(/data-slot="provider-profile-navigation-actions"[\s\S]*aria-haspopup="dialog"[^>]*>Preview profile<\/button>/);
+  });
+
+  it("wires live workspace counts and integrated Preview profile action in ProfessionalProfileEditor", () => {
+    const populatedWorkspace = makeProfessionalWorkspace({
+      professions: [{ isPrimary: true, nameFr: "Médecin", nameAr: "طبيب", nameEn: "Doctor" }] as unknown as ProfessionalWorkspace["professions"],
+      specialties: [
+        { isPrimary: true, nameFr: "Cardiologie", nameAr: "أمراض القلب", nameEn: "Cardiology" },
+        { isPrimary: false, nameFr: "Médecine interne", nameAr: "الطب الباطني", nameEn: "Internal medicine" },
+      ] as unknown as ProfessionalWorkspace["specialties"],
+      services: [{ nameFr: "Consultation", nameAr: "استشارة", nameEn: "Consultation" }] as unknown as ProfessionalWorkspace["services"],
+      languages: [
+        { nameFr: "Français", nameAr: "الفرنسية", nameEn: "French" },
+        { nameFr: "Arabe", nameAr: "العربية", nameEn: "Arabic" },
+      ] as unknown as ProfessionalWorkspace["languages"],
+      locations: [{ city: { nameFr: "Casablanca", nameAr: "الدار البيضاء", nameEn: "Casablanca" } }] as unknown as ProfessionalWorkspace["locations"],
+      serviceAreas: [{ region: { nameFr: "Casablanca-Settat", nameAr: "الدار البيضاء-سطات", nameEn: "Casablanca-Settat" } }] as unknown as ProfessionalWorkspace["serviceAreas"],
+      contactMethods: [
+        { status: "active", isPublic: true },
+        { status: "archived", isPublic: false },
+      ] as unknown as ProfessionalWorkspace["contactMethods"],
+    });
+
+    const html = renderWithIntl(
+      <ProfessionalProfileEditor
+        locale="en"
+        section="profile"
+        workspace={populatedWorkspace}
+      />,
+    );
+
+    expect(html).toContain('data-slot="provider-profile-navigation"');
+    expect(html).toContain('data-slot="provider-profile-navigation-actions"');
+    expect(html).toMatch(/aria-haspopup="dialog"[\s\S]*Preview profile/);
+    // Profession count sums professions (1) + specialties (2) = 3.
+    expect(html).toMatch(/Profession &amp; specialties<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>3<\/span>/);
+    // Contacts count includes only active contacts (1), excluding archived.
+    expect(html).toMatch(/Contacts<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>1<\/span>/);
+    expect(html).toMatch(/Languages<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>2<\/span>/);
+  });
+
+  it("wires live company counts and company-specific labels in CompanyProfileEditor", () => {
+    const populatedCompanyWorkspace: ComponentProps<typeof CompanyProfileEditor>["workspace"] = {
+      ...workspace,
+      categories: [{ assignmentId: "c1" }] as unknown as ComponentProps<typeof CompanyProfileEditor>["workspace"]["categories"],
+      services: [{ assignmentId: "s1" }, { assignmentId: "s2" }] as unknown as ComponentProps<typeof CompanyProfileEditor>["workspace"]["services"],
+      equipment: [{ equipmentId: "e1" }] as unknown as ComponentProps<typeof CompanyProfileEditor>["workspace"]["equipment"],
+      branches: [
+        { _id: "b1", status: "active" },
+        { _id: "b2", status: "inactive" },
+      ] as unknown as ComponentProps<typeof CompanyProfileEditor>["workspace"]["branches"],
+      serviceAreas: [{ serviceAreaId: "a1" }] as unknown as ComponentProps<typeof CompanyProfileEditor>["workspace"]["serviceAreas"],
+      contactMethods: [
+        { _id: "ct1", status: "active" },
+        { _id: "ct2", status: "active" },
+        { _id: "ct3", status: "archived" },
+      ] as unknown as ComponentProps<typeof CompanyProfileEditor>["workspace"]["contactMethods"],
+    };
+
+    const html = renderWithIntl(
+      <CompanyProfileEditor
+        locale="en"
+        section="profile"
+        workspace={populatedCompanyWorkspace}
+      />,
+    );
+
+    expect(html).toMatch(/<nav[^>]*aria-label="Edit profile"[^>]*class="[^"]*flex-nowrap[^"]*"/);
+    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>[\s\S]*Company profile<\/span>/);
+    expect(html).toMatch(/Categories<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>1<\/span>/);
+    expect(html).toMatch(/Services<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>2<\/span>/);
+    expect(html).toMatch(/Equipment<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>1<\/span>/);
+    expect(html).toMatch(/Branches<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>1<\/span>/);
+    expect(html).toMatch(/Contacts<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>2<\/span>/);
   });
 });

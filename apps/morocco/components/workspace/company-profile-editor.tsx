@@ -61,9 +61,21 @@ export function CompanyProfileEditor({
     );
   }
 
+  const sectionCounts = {
+    categories: workspace.categories.length,
+    services: workspace.services.length,
+    equipment: workspace.equipment.length,
+    branches: workspace.branches.filter((branch) => branch.status === "active").length,
+    coverage: workspace.serviceAreas.length,
+    contacts: workspace.contactMethods.filter(
+      (contact) => contact.status === "active",
+    ).length,
+  };
+
   return (
     <div className="grid min-w-0 gap-4">
       <ProviderProfileNavigation
+        counts={sectionCounts}
         section={section}
         slug={workspace.managed.slug}
         type="company"

@@ -39,18 +39,23 @@ function emptyCounts(): UpsertCounts {
 }
 
 export const seedGeography = internalMutation({
-  args: {},
+  args: {
+    preserveExisting: v.optional(v.boolean()),
+  },
   returns: seedResultValidator,
-  handler: async (ctx) => {
+  handler: async (ctx, args) => {
+    const preserveExisting = args.preserveExisting === true;
     const now = Date.now();
     const regions = emptyCounts();
     const provincesPrefectures = emptyCounts();
     const cities = emptyCounts();
     const regionIds = new Map<string, Id<"regions">>();
+    const regionStatuses = new Map<string, "active" | "inactive" | "archived">();
     const provincePrefectureIds = new Map<
       string,
       Id<"provincesPrefectures">
     >();
+    const provinceStatuses = new Map<string, "active" | "inactive" | "archived">();
 
     for (const definition of REVIEWED_REGIONS) {
       const slug = sanitizeSlug(definition.slug);
@@ -74,12 +79,26 @@ export const seedGeography = internalMutation({
           updatedAt: now,
         });
         regionIds.set(slug, regionId);
+        regionStatuses.set(slug, "active");
         regions.created += 1;
         continue;
       }
 
       regionIds.set(slug, existing._id);
-      if (
+      regionStatuses.set(slug, existing.status);
+      if (preserveExisting) {
+        const patch: { nameEn?: string; sortOrder?: number; updatedAt: number } = {
+          updatedAt: now,
+        };
+        if (existing.nameEn === undefined) patch.nameEn = nameEn;
+        if (existing.sortOrder === undefined) patch.sortOrder = sortOrder;
+        if (patch.nameEn !== undefined || patch.sortOrder !== undefined) {
+          await ctx.db.patch("regions", existing._id, patch);
+          regions.updated += 1;
+        } else {
+          regions.skipped += 1;
+        }
+      } else if (
         existing.nameEn !== nameEn ||
         existing.sortOrder !== sortOrder
       ) {
@@ -113,6 +132,13 @@ export const seedGeography = internalMutation({
         .unique();
 
       if (existing === null) {
+        if (
+          preserveExisting &&
+          regionStatuses.get(definition.regionSlug) !== "active"
+        ) {
+          provincesPrefectures.skipped += 1;
+          continue;
+        }
         await validateProvincePrefectureParent(ctx, regionId, "active");
         const provincePrefectureId = await ctx.db.insert(
           "provincesPrefectures",
@@ -129,6 +155,7 @@ export const seedGeography = internalMutation({
           },
         );
         provincePrefectureIds.set(slug, provincePrefectureId);
+        provinceStatuses.set(slug, "active");
         provincesPrefectures.created += 1;
         continue;
       }
@@ -141,7 +168,20 @@ export const seedGeography = internalMutation({
       }
 
       provincePrefectureIds.set(slug, existing._id);
-      if (
+      provinceStatuses.set(slug, existing.status);
+      if (preserveExisting) {
+        const patch: { nameEn?: string; sortOrder?: number; updatedAt: number } = {
+          updatedAt: now,
+        };
+        if (existing.nameEn === undefined) patch.nameEn = nameEn;
+        if (existing.sortOrder === undefined) patch.sortOrder = sortOrder;
+        if (patch.nameEn !== undefined || patch.sortOrder !== undefined) {
+          await ctx.db.patch("provincesPrefectures", existing._id, patch);
+          provincesPrefectures.updated += 1;
+        } else {
+          provincesPrefectures.skipped += 1;
+        }
+      } else if (
         existing.type !== definition.type ||
         existing.nameEn !== nameEn ||
         existing.sortOrder !== sortOrder
@@ -164,6 +204,10 @@ export const seedGeography = internalMutation({
         definition.provincePrefectureSlug,
       );
       if (regionId === undefined || provincePrefectureId === undefined) {
+        if (preserveExisting) {
+          cities.skipped += 1;
+          continue;
+        }
         geographyError(
           "INVALID_GEOGRAPHY_SEED",
           `Seed parents for city ${definition.slug} are missing.`,
@@ -181,6 +225,14 @@ export const seedGeography = internalMutation({
         .unique();
 
       if (existing === null) {
+        if (
+          preserveExisting &&
+          (regionStatuses.get(definition.regionSlug) !== "active" ||
+            provinceStatuses.get(definition.provincePrefectureSlug) !== "active")
+        ) {
+          cities.skipped += 1;
+          continue;
+        }
         await validateCityHierarchy(ctx, {
           regionId,
           provincePrefectureId,
@@ -211,7 +263,19 @@ export const seedGeography = internalMutation({
         );
       }
 
-      if (
+      if (preserveExisting) {
+        const patch: { nameEn?: string; sortOrder?: number; updatedAt: number } = {
+          updatedAt: now,
+        };
+        if (existing.nameEn === undefined) patch.nameEn = nameEn;
+        if (existing.sortOrder === undefined) patch.sortOrder = sortOrder;
+        if (patch.nameEn !== undefined || patch.sortOrder !== undefined) {
+          await ctx.db.patch("cities", existing._id, patch);
+          cities.updated += 1;
+        } else {
+          cities.skipped += 1;
+        }
+      } else if (
         existing.nameEn !== nameEn ||
         existing.sortOrder !== sortOrder
       ) {

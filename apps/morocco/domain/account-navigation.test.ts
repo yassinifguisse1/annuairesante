@@ -60,8 +60,9 @@ describe("buildAccountNavigation", () => {
   });
 
   it("lists each provider membership once, without duplicates", () => {
+    const photo = { url: "https://cdn.example.ma/dr.jpg", width: 240, height: 240 };
     const model = buildAccountNavigation({
-      activities: [professional, company],
+      activities: [{ ...professional, profileImage: photo }, { ...company, profileImage: null }],
     });
     assert.deepEqual(
       model.activities.map((item) => [item.label, item.href]),
@@ -79,11 +80,12 @@ describe("buildAccountNavigation", () => {
       model.activities.map((item) => ({
         entityId: item.entityId,
         profileStatus: item.profileStatus,
+        profileImage: item.profileImage,
         role: item.role,
       })),
       [
-        { entityId: "prof-1", profileStatus: "draft", role: "owner" },
-        { entityId: "comp-1", profileStatus: "published", role: "manager" },
+        { entityId: "prof-1", profileStatus: "draft", profileImage: photo, role: "owner" },
+        { entityId: "comp-1", profileStatus: "published", profileImage: undefined, role: "manager" },
       ],
     );
   });
@@ -204,6 +206,8 @@ describe("activity navigation", () => {
       },
     );
     assert.deepEqual(professionalSidebarDetailSections, [
+      "profile",
+      "practical",
       "profession",
       "services",
       "languages",
@@ -293,12 +297,19 @@ describe("sidebar copy", () => {
       "overview",
       "myClaims",
       "myActivities",
+      "filterActivities",
+      "clearActivityFilter",
+      "noMatchingActivities",
+      "professionalProfiles",
+      "companyProfiles",
       "navPersonal",
       "navDiscover",
       "quickAccess",
       "findProfessional",
       "findCompany",
       "openDashboardMenu",
+      "openSidebar",
+      "closeSidebar",
       "accountOverview",
       "selectActivity",
       "editActivityProfile",
@@ -322,6 +333,10 @@ describe("sidebar copy", () => {
     assert.notEqual(en.myClaims, fr.myClaims);
     assert.notEqual(en.myActivities, fr.myActivities);
     assert.notEqual(ar.myActivities, fr.myActivities);
+    assert.notEqual(en.openSidebar, fr.openSidebar);
+    assert.notEqual(ar.openSidebar, fr.openSidebar);
+    assert.notEqual(en.closeSidebar, fr.closeSidebar);
+    assert.notEqual(ar.closeSidebar, fr.closeSidebar);
     assert.notEqual(en.nav.listingDetails, fr.nav.listingDetails);
     assert.notEqual(ar.nav.listingDetails, fr.nav.listingDetails);
   });

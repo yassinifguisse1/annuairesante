@@ -53,6 +53,7 @@ test("adds geography and keeps a reviewed City URL after a label change", async 
   await createProvince.getByLabel(m.slug).fill("e2e-plains-province");
   await createProvince.getByRole("button", { name: m.create, exact: true }).click();
   await expect(createProvince).toHaveCount(0);
+  await page.getByLabel(en.adminConfiguration.common.search).fill("e2e-plains-province");
   await expect(page.getByText("Plains test province", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: m.sections.regions, exact: true }).click();

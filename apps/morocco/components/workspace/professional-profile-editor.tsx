@@ -25,7 +25,6 @@ import {
   ProviderProfileNavigation,
   type ProviderSectionHref,
 } from "@/components/workspace/provider-profile-navigation";
-import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import {
   providerEditorHref,
@@ -116,28 +115,44 @@ export function ProfessionalProfileEditor({
     ? getSectionHref("profession")
     : providerEditorHref("professional", workspace.managed.slug, "profession");
 
+  const sectionCounts = {
+    profession:
+      workspace.professions.length +
+      (workspace.managed.customProfessions?.length ?? 0) +
+      workspace.specialties.length +
+      (workspace.managed.customSpecialties?.length ?? 0),
+    services:
+      workspace.services.length + (workspace.managed.customServices?.length ?? 0),
+    languages:
+      workspace.languages.length + (workspace.managed.customLanguages?.length ?? 0),
+    locations: workspace.locations.length,
+    coverage: workspace.serviceAreas.length,
+    contacts: workspace.contactMethods.filter(
+      (contact) => contact.status === "active",
+    ).length,
+  };
+
   return (
     <div className="grid min-w-0 gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <ProviderProfileNavigation
-            section={section}
-            slug={workspace.managed.slug}
-            type="professional"
-            sections={permittedSections}
-            {...(getSectionHref ? { getSectionHref } : {})}
-          />
-        </div>
-        <button
-          aria-haspopup="dialog"
-          className={`${secondaryButtonClassName} shrink-0`}
-          onClick={() => setPreviewOpen(true)}
-          type="button"
-        >
-          <Eye aria-hidden="true" size={16} strokeWidth={2} />
-          {previewT("openButton")}
-        </button>
-      </div>
+      <ProviderProfileNavigation
+        actions={
+          <button
+            aria-haspopup="dialog"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-white ps-3 pe-3.5 text-sm font-semibold text-[#29464b] shadow-[0_0_0_1px_rgba(20,45,50,0.12),0_1px_2px_rgba(20,45,50,0.06)] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-[#eefaf7] hover:text-[#085c57] hover:shadow-[0_0_0_1px_rgba(8,127,120,0.34),0_2px_4px_rgba(8,127,120,0.08)] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100 sm:min-h-9"
+            onClick={() => setPreviewOpen(true)}
+            type="button"
+          >
+            <Eye aria-hidden="true" className="shrink-0" size={15} strokeWidth={1.85} />
+            <span>{previewT("openButton")}</span>
+          </button>
+        }
+        counts={sectionCounts}
+        section={section}
+        sections={permittedSections}
+        slug={workspace.managed.slug}
+        type="professional"
+        {...(getSectionHref ? { getSectionHref } : {})}
+      />
 
       {section === "profile" ? <ProfileForm workspace={workspace} /> : null}
       {section === "practical" ? (
