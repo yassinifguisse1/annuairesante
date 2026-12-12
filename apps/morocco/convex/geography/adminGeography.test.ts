@@ -1,9 +1,15 @@
+import { isValidSlug } from "@annuaire-sante/seo/slug";
 import { describe, expect, it } from "vitest";
 
 import { api, internal } from "../_generated/api";
 import type { PermissionKey } from "../authorization/catalog";
 import schema from "../schema";
 import { createConvexTest } from "../test.setup";
+import {
+  REVIEWED_CITIES,
+  REVIEWED_PROVINCES_PREFECTURES,
+  REVIEWED_REGIONS,
+} from "./data/reviewed";
 
 type TestBackend = ReturnType<typeof createConvexTest<typeof schema.tables>>;
 
@@ -223,5 +229,263 @@ describe("Admin Geography", () => {
       .resolves.toMatchObject({ protectedPublicUrl: true });
     await expect(admin.mutation(mutations.updateCity, { cityId: reviewed, status: "inactive" })).rejects.toThrow(/protected public/i);
     await expect(t.query(queries.getCityBySlug, { slug: "casablanca" })).resolves.toMatchObject({ _id: reviewed });
+  });
+});
+
+const EXPECTED_PROVINCE_COUNTS_BY_REGION = {
+  "casablanca-settat": 9,
+  "rabat-sale-kenitra": 7,
+  "marrakech-safi": 8,
+  "souss-massa": 6,
+  "tanger-tetouan-al-hoceima": 8,
+  "fes-meknes": 9,
+  oriental: 8,
+  "beni-mellal-khenifra": 5,
+  "draa-tafilalet": 5,
+  "guelmim-oued-noun": 4,
+  "laayoune-sakia-el-hamra": 4,
+  "dakhla-oued-ed-dahab": 2,
+} as const;
+
+const SOUSS_MASSA_PROVINCE_SLUGS = [
+  "agadir-ida-ou-tanane",
+  "inezgane-ait-melloul",
+  "chtouka-ait-baha",
+  "taroudannt",
+  "tiznit",
+  "tata",
+] as const;
+
+describe("Morocco reviewed geography dataset", () => {
+  it("contains all 12 official Moroccan regions and preserves existing slugs", () => {
+    expect(REVIEWED_REGIONS).toHaveLength(12);
+
+    const regionSlugs = REVIEWED_REGIONS.map((region) => region.slug);
+    expect(new Set(regionSlugs).size).toBe(12);
+    for (const region of REVIEWED_REGIONS) {
+      expect(isValidSlug(region.slug)).toBe(true);
+      expect(region.nameFr.trim().length).toBeGreaterThan(0);
+      expect(region.nameAr.trim().length).toBeGreaterThan(0);
+      expect(region.nameEn.trim().length).toBeGreaterThan(0);
+    }
+
+    expect(regionSlugs).toEqual(
+      expect.arrayContaining([
+        "casablanca-settat",
+        "rabat-sale-kenitra",
+        "marrakech-safi",
+        "souss-massa",
+        "tanger-tetouan-al-hoceima",
+        "fes-meknes",
+        "oriental",
+        "beni-mellal-khenifra",
+        "draa-tafilalet",
+        "guelmim-oued-noun",
+        "laayoune-sakia-el-hamra",
+        "dakhla-oued-ed-dahab",
+      ]),
+    );
+  });
+
+  it("contains all 75 provinces and prefectures (13 prefectures, 62 provinces)", () => {
+    expect(REVIEWED_PROVINCES_PREFECTURES).toHaveLength(75);
+
+    const prefectures = REVIEWED_PROVINCES_PREFECTURES.filter(
+      (entry) => entry.type === "prefecture",
+    );
+    const provinces = REVIEWED_PROVINCES_PREFECTURES.filter(
+      (entry) => entry.type === "province",
+    );
+    expect(prefectures).toHaveLength(13);
+    expect(provinces).toHaveLength(62);
+
+    const regionSlugs = new Set<string>(
+      REVIEWED_REGIONS.map((region) => region.slug),
+    );
+    const provinceSlugs = REVIEWED_PROVINCES_PREFECTURES.map(
+      (entry) => entry.slug,
+    );
+    expect(new Set(provinceSlugs).size).toBe(75);
+
+    const countsByRegion = new Map<string, number>();
+    for (const entry of REVIEWED_PROVINCES_PREFECTURES) {
+      expect(isValidSlug(entry.slug)).toBe(true);
+      expect(regionSlugs.has(entry.regionSlug)).toBe(true);
+      expect(entry.nameFr.trim().length).toBeGreaterThan(0);
+      expect(entry.nameAr.trim().length).toBeGreaterThan(0);
+      expect(entry.nameEn.trim().length).toBeGreaterThan(0);
+      countsByRegion.set(
+        entry.regionSlug,
+        (countsByRegion.get(entry.regionSlug) ?? 0) + 1,
+      );
+    }
+
+    for (const [regionSlug, expectedCount] of Object.entries(
+      EXPECTED_PROVINCE_COUNTS_BY_REGION,
+    )) {
+      expect(countsByRegion.get(regionSlug)).toBe(expectedCount);
+    }
+
+    expect(provinceSlugs).toEqual(
+      expect.arrayContaining([
+        "casablanca",
+        "rabat",
+        "marrakech",
+        "agadir-ida-ou-tanane",
+        "tanger-assilah",
+        "fes",
+      ]),
+    );
+
+    const soussMassaProvinces = REVIEWED_PROVINCES_PREFECTURES.filter(
+      (entry) => entry.regionSlug === "souss-massa",
+    ).map((entry) => entry.slug);
+    expect(soussMassaProvinces).toEqual([...SOUSS_MASSA_PROVINCE_SLUGS]);
+  });
+
+  it("covers every province and prefecture with at least one valid unique city", () => {
+    expect(REVIEWED_CITIES.length).toBeGreaterThanOrEqual(75);
+    expect(REVIEWED_CITIES.length).toBeLessThan(512);
+
+    const provinceRegionBySlug = new Map<string, string>(
+      REVIEWED_PROVINCES_PREFECTURES.map((entry) => [
+        entry.slug,
+        entry.regionSlug,
+      ]),
+    );
+    const citySlugs = REVIEWED_CITIES.map((city) => city.slug);
+    expect(new Set(citySlugs).size).toBe(REVIEWED_CITIES.length);
+
+    const cityCountByProvince = new Map<string, number>();
+    for (const city of REVIEWED_CITIES) {
+      expect(isValidSlug(city.slug)).toBe(true);
+      expect(provinceRegionBySlug.get(city.provincePrefectureSlug)).toBe(
+        city.regionSlug,
+      );
+      expect(city.nameFr.trim().length).toBeGreaterThan(0);
+      expect(city.nameAr.trim().length).toBeGreaterThan(0);
+      expect(city.nameEn.trim().length).toBeGreaterThan(0);
+      cityCountByProvince.set(
+        city.provincePrefectureSlug,
+        (cityCountByProvince.get(city.provincePrefectureSlug) ?? 0) + 1,
+      );
+    }
+
+    for (const province of REVIEWED_PROVINCES_PREFECTURES) {
+      expect(
+        cityCountByProvince.get(province.slug) ?? 0,
+        `Province ${province.slug} must have at least one city`,
+      ).toBeGreaterThanOrEqual(1);
+    }
+
+    expect(REVIEWED_CITIES).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ slug: "casablanca", nameEn: "Casablanca" }),
+        expect.objectContaining({ slug: "rabat", nameEn: "Rabat" }),
+        expect.objectContaining({ slug: "marrakech", nameEn: "Marrakech" }),
+        expect.objectContaining({ slug: "agadir", nameEn: "Agadir" }),
+        expect.objectContaining({ slug: "tanger", nameEn: "Tangier" }),
+        expect.objectContaining({ slug: "fes", nameEn: "Fez" }),
+      ]),
+    );
+  });
+});
+
+describe("Morocco geography seeding and queries", () => {
+  it("seeds all regions, provinces/prefectures, and cities idempotently without duplicates", async () => {
+    const t = createConvexTest(schema);
+
+    const first = await t.mutation(internal.geography.seed.seedGeography, {});
+    expect(first).toEqual({
+      regions: { created: 12, updated: 0, skipped: 0 },
+      provincesPrefectures: { created: 75, updated: 0, skipped: 0 },
+      cities: { created: REVIEWED_CITIES.length, updated: 0, skipped: 0 },
+    });
+
+    const second = await t.mutation(internal.geography.seed.seedGeography, {});
+    expect(second).toEqual({
+      regions: { created: 0, updated: 0, skipped: 12 },
+      provincesPrefectures: { created: 0, updated: 0, skipped: 75 },
+      cities: { created: 0, updated: 0, skipped: REVIEWED_CITIES.length },
+    });
+
+    const counts = await t.run(async (ctx) => {
+      const [regions, provincesPrefectures, cities] = await Promise.all([
+        ctx.db.query("regions").collect(),
+        ctx.db.query("provincesPrefectures").collect(),
+        ctx.db.query("cities").collect(),
+      ]);
+      return {
+        regions: regions.length,
+        provincesPrefectures: provincesPrefectures.length,
+        cities: cities.length,
+      };
+    });
+
+    expect(counts).toEqual({
+      regions: 12,
+      provincesPrefectures: 75,
+      cities: REVIEWED_CITIES.length,
+    });
+  });
+
+  it("returns all 6 Souss-Massa provinces/prefectures and active cities for every province/prefecture", async () => {
+    const t = createConvexTest(schema);
+    await t.mutation(internal.geography.seed.seedGeography, {});
+
+    const activeRegions = await t.query(api.geography.queries.listActiveRegions, {});
+    expect(activeRegions).toHaveLength(12);
+
+    const soussMassa = await t.query(api.geography.queries.getRegionBySlug, {
+      slug: "souss-massa",
+    });
+    expect(soussMassa).not.toBeNull();
+    if (!soussMassa) throw new Error("Expected souss-massa region");
+
+    const soussMassaProvinces = await t.query(
+      api.geography.queries.listProvincesByRegion,
+      {
+        regionId: soussMassa._id,
+        paginationOpts: { numItems: 100, cursor: null },
+      },
+    );
+    expect(soussMassaProvinces.isDone).toBe(true);
+    expect(soussMassaProvinces.page).toHaveLength(6);
+    expect(soussMassaProvinces.page.map((entry) => entry.slug).sort()).toEqual(
+      [...SOUSS_MASSA_PROVINCE_SLUGS].sort(),
+    );
+
+    const allProvinces = await Promise.all(
+      activeRegions.map((region) =>
+        t.query(api.geography.queries.listProvincesByRegion, {
+          regionId: region._id,
+          paginationOpts: { numItems: 100, cursor: null },
+        }),
+      ),
+    );
+    const flatProvinces = allProvinces.flatMap((result) => {
+      expect(result.isDone).toBe(true);
+      return result.page;
+    });
+    expect(flatProvinces).toHaveLength(75);
+
+    const citiesByProvince = await Promise.all(
+      flatProvinces.map((province) =>
+        t.query(api.geography.queries.listCitiesByProvincePrefecture, {
+          provincePrefectureId: province._id,
+          paginationOpts: { numItems: 100, cursor: null },
+        }),
+      ),
+    );
+    for (const [index, result] of citiesByProvince.entries()) {
+      expect(result.isDone).toBe(true);
+      expect(
+        result.page.length,
+        `Seeded province ${flatProvinces[index]?.slug} must have at least one active city`,
+      ).toBeGreaterThanOrEqual(1);
+    }
+
+    const activeCities = await t.query(api.geography.queries.listActiveCities, {});
+    expect(activeCities).toHaveLength(REVIEWED_CITIES.length);
   });
 });
