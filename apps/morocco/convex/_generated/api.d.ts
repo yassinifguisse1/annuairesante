@@ -132,6 +132,7 @@ import type * as providers_deleteDraftListing from "../providers/deleteDraftList
 import type * as providers_listingStatus from "../providers/listingStatus.js";
 import type * as providers_memberCandidates from "../providers/memberCandidates.js";
 import type * as providers_onboardingLookup from "../providers/onboardingLookup.js";
+import type * as providers_permissions from "../providers/permissions.js";
 import type * as providers_practical from "../providers/practical.js";
 import type * as providers_practicalValidators from "../providers/practicalValidators.js";
 import type * as providers_registration from "../providers/registration.js";
@@ -305,6 +306,7 @@ declare const fullApi: ApiFromModules<{
   "providers/listingStatus": typeof providers_listingStatus;
   "providers/memberCandidates": typeof providers_memberCandidates;
   "providers/onboardingLookup": typeof providers_onboardingLookup;
+  "providers/permissions": typeof providers_permissions;
   "providers/practical": typeof providers_practical;
   "providers/practicalValidators": typeof providers_practicalValidators;
   "providers/registration": typeof providers_registration;

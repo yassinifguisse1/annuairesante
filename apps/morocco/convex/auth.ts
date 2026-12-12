@@ -12,7 +12,7 @@ import {
 import type { Id } from "./_generated/dataModel";
 import type { ActionCtx, MutationCtx } from "./_generated/server";
 import {
-  canSendEmail,
+  canSendAuthEmail,
   digestEmailSecret,
   normalizeEmail,
   reserveEmailSend,
@@ -111,7 +111,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       if (type === "email") {
         // Every code email (sign-in, sign-up confirmation, password reset)
         // shares the same per-address and global limits.
-        if (!canSendEmail()) throw new ConvexError({ code: "EMAIL_UNAVAILABLE", message: "Email delivery is unavailable." });
+        if (!canSendAuthEmail()) throw new ConvexError({ code: "EMAIL_UNAVAILABLE", message: "Email delivery is unavailable." });
         if (normalizeEmail(email) !== email) {
           throw new ConvexError({ code: "INVALID_EMAIL", message: "Enter a normalized email address." });
         }
@@ -122,7 +122,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         await reserveEmailSend(ctx, "code-global-hour", 3_600_000, 200);
       }
 
-      if (type === "credentials" && !canSendEmail()) {
+      if (type === "credentials" && !canSendAuthEmail()) {
         // Password sign-up must confirm the address by email.
         throw new ConvexError({ code: "EMAIL_UNAVAILABLE", message: "Email delivery is unavailable." });
       }

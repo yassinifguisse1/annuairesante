@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import en from "../messages/en.json";
 import { createListing, registerProvider, signInWithEmailCode } from "./fixtures";
-import { assertAnonymousLoopbackConvex, readLatestEmail } from "./local-convex";
+import { assertAnonymousLoopbackConvex, readLatestEmail, readLatestEmailCode } from "./local-convex";
 
 const slug = "e2e-professional-team";
 const listing = "Dr Team Browser Test";
@@ -108,9 +108,16 @@ test("a Professional Owner invites a manager who accepts, then removes them", as
       const editorContext = await browser.newContext();
       try {
         const editor = await editorContext.newPage();
-        await signInWithEmailCode(editor, editorEmail);
-        await expect(editor).toHaveURL(/\/en\/espace/);
+        // Open the invitation link while signed out and sign in directly on /invitation.
         await editor.goto(`${pathname}${hash}`);
+        await expect(editor.getByRole("heading", { name: invitation.acceptTitle })).toBeVisible();
+        await expect(editor.getByRole("button", { name: en.companyInvitation.sendCode, exact: true })).toBeVisible();
+        await editor.getByLabel(en.companyInvitation.email, { exact: true }).fill(editorEmail);
+        const before = readLatestEmail(editorEmail)?.text;
+        await editor.getByRole("button", { name: en.companyInvitation.sendCode, exact: true }).click();
+        await expect.poll(() => readLatestEmail(editorEmail)?.text !== before).toBe(true);
+        await editor.getByLabel(en.companyInvitation.code, { exact: true }).fill(readLatestEmailCode(editorEmail));
+        await editor.getByRole("button", { name: en.companyInvitation.verifyCode, exact: true }).click();
         await expect(editor.getByText(fill(invitation.invitedAs, {
           professional: listing,
           role: en.provider.role.editor,

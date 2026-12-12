@@ -405,7 +405,12 @@
     "copyLink": "Copier le lien",
     "copiedLink": "Copié",
     "dismissLink": "Fermer le lien d’invitation",
-    "ownerRequired": "Seul un propriétaire actif peut accorder ou gérer cette invitation."
+    "ownerRequired": "Seul un propriétaire actif peut accorder ou gérer cette invitation.",
+    "emailCodeUnavailable": "Les codes de connexion par e-mail sont temporairement indisponibles. Utilisez un compte existant avec mot de passe et e-mail vérifié, ou réessayez plus tard.",
+    "emailCodeUnavailableFallback": "La connexion par code e-mail est actuellement indisponible. Connectez-vous ci-dessous avec votre compte existant (mot de passe et e-mail vérifié) correspondant à l’adresse invitée.",
+    "passwordSignInExplanation": "Connectez-vous avec le compte vérifié (mot de passe) associé à l’adresse e-mail qui a reçu cette invitation.",
+    "emailVerificationRequired": "L’adresse e-mail de votre compte actuel n’a pas encore été confirmée. Changez de compte et connectez-vous avec un code e-mail vérifié ou confirmez votre adresse pour accepter cette invitation.",
+    "signedInAs": "Connecté actuellement en tant que {email}."
   },
   "auth": {
     "metaTitle": "Connexion | Annuaire Santé Maroc",

@@ -111,8 +111,22 @@ describe("one identity per verified email", () => {
   it("refuses password sign-up when confirmation email cannot be sent", async () => {
     const t = createConvexTest(schema);
     vi.stubEnv("EMAIL_DEV_OUTBOX", "");
+    expect(await t.query(api.users.emailCode.isAvailable, {})).toBe(false);
     await expect(t.action(api.auth.signIn, {
       provider: "password", params: { email: "nomail@example.test", password, flow: "signUp" },
+    })).rejects.toThrow("EMAIL_UNAVAILABLE");
+    expect(await t.run((ctx) => ctx.db.query("users").take(1))).toEqual([]);
+  });
+
+  it("refuses email-code and password sign-up with EMAIL_UNAVAILABLE when SITE_URL is missing", async () => {
+    const t = createConvexTest(schema);
+    vi.stubEnv("SITE_URL", "");
+    expect(await t.query(api.users.emailCode.isAvailable, {})).toBe(false);
+    await expect(t.action(api.auth.signIn, {
+      provider: "email-code", params: { email: "nosite@example.test" },
+    })).rejects.toThrow("EMAIL_UNAVAILABLE");
+    await expect(t.action(api.auth.signIn, {
+      provider: "password", params: { email: "nosite@example.test", password, flow: "signUp" },
     })).rejects.toThrow("EMAIL_UNAVAILABLE");
     expect(await t.run((ctx) => ctx.db.query("users").take(1))).toEqual([]);
   });

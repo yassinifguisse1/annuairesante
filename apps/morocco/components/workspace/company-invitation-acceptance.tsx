@@ -2,8 +2,10 @@
 
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
+import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useId, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 import { AccountSuspendedNotice } from "@/components/auth/account-suspended-notice";
 import { EmailCodeForm } from "@/components/auth/email-code-form";
@@ -27,7 +29,7 @@ import {
   canViewProfessionalTeam,
 } from "@/domain/provider-team-permissions";
 import { Link } from "@/i18n/navigation";
-import { passwordProviderId } from "@/lib/email-code";
+import { emailCodeLength, passwordProviderId } from "@/lib/email-code";
 import { type InvitationLinkKind, parseInvitationFragment } from "@/lib/invitation-link";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 import { pathnames } from "@/routing/pathnames";
@@ -79,6 +81,11 @@ export function CompanyInvitationAcceptance() {
   );
 }
 
+/** Keeps an LTR address readable inside Arabic text. */
+function isolateEmail(email: string) {
+  return `\u2068${email}\u2069`;
+}
+
 function InvitationPasswordSignInForm() {
   const t = useTranslations("companyInvitation");
   const authT = useTranslations("auth");
@@ -86,42 +93,184 @@ function InvitationPasswordSignInForm() {
   const id = useId();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmCredentials, setConfirmCredentials] = useState<{
+    email: string;
+    password: string;
+  } | null>(null);
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submitCredentials(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
     setError(null);
+    setNotice(null);
+    const normalizedEmail = email.trim().toLowerCase();
     try {
-      await signIn(passwordProviderId, {
-        email: email.trim().toLowerCase(),
+      const result = await signIn(passwordProviderId, {
+        email: normalizedEmail,
         password,
         flow: "signIn",
       });
+      if (!result.signingIn) {
+        setConfirmCredentials({ email: normalizedEmail, password });
+        setCode("");
+        setBusy(false);
+      }
+    } catch (failure) {
+      const failureCode = getConvexErrorCode(failure);
+      setError(
+        failureCode === "EMAIL_UNAVAILABLE"
+          ? t("emailCodeUnavailable")
+          : failureCode === "EMAIL_RATE_LIMITED"
+            ? authT("rateLimited")
+            : authT("authError"),
+      );
+      setBusy(false);
+    }
+  }
+
+  async function submitConfirmation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || confirmCredentials === null) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await signIn(passwordProviderId, {
+        email: confirmCredentials.email,
+        code: code.trim().toUpperCase(),
+        flow: "email-verification",
+      });
+      if (!result.signingIn) {
+        setError(authT("codeError"));
+        setBusy(false);
+      }
     } catch {
-      setError(authT("authError"));
+      setError(authT("codeError"));
+      setBusy(false);
+    }
+  }
+
+  async function resendConfirmation() {
+    if (busy || confirmCredentials === null) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await signIn(passwordProviderId, {
+        email: confirmCredentials.email,
+        password: confirmCredentials.password,
+        flow: "signIn",
+      });
+      setNotice(authT("codeResent"));
+    } catch (failure) {
+      const failureCode = getConvexErrorCode(failure);
+      setError(
+        failureCode === "EMAIL_UNAVAILABLE"
+          ? t("emailCodeUnavailable")
+          : failureCode === "EMAIL_RATE_LIMITED"
+            ? authT("rateLimited")
+            : authT("codeError"),
+      );
     } finally {
       setBusy(false);
     }
   }
 
+  if (confirmCredentials !== null) {
+    return (
+      <form className="grid gap-4" onSubmit={submitConfirmation}>
+        <p className="text-sm text-[#50676b]">
+          {authT("verifyLead", { email: isolateEmail(confirmCredentials.email) })}
+        </p>
+        <div className="grid gap-1.5">
+          <label className="text-sm font-semibold text-[#29464b]" htmlFor={`${id}-code`}>
+            {authT("confirmationCode")}
+          </label>
+          <input
+            autoCapitalize="characters"
+            autoComplete="one-time-code"
+            className={fieldClassName}
+            dir="ltr"
+            disabled={busy}
+            id={`${id}-code`}
+            maxLength={emailCodeLength}
+            minLength={emailCodeLength}
+            onChange={(event) => {
+              setCode(event.currentTarget.value.replace(/\s+/g, "").slice(0, emailCodeLength));
+              if (error) setError(null);
+            }}
+            pattern={`[0-9a-fA-F]{${emailCodeLength}}`}
+            required
+            spellCheck={false}
+            type="text"
+            value={code}
+          />
+        </div>
+        {notice && (
+          <p className="text-sm text-[#38524f]" role="status">
+            {notice}
+          </p>
+        )}
+        {error && (
+          <p className="text-sm text-[#942529]" role="alert">
+            {error}
+          </p>
+        )}
+        <Button disabled={busy} type="submit">
+          {authT("confirm")}
+        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            disabled={busy}
+            onClick={() => void resendConfirmation()}
+            type="button"
+            variant="ghost"
+          >
+            {authT("resendCode")}
+          </Button>
+          <Button
+            disabled={busy}
+            onClick={() => {
+              setConfirmCredentials(null);
+              setCode("");
+              setError(null);
+              setNotice(null);
+            }}
+            type="button"
+            variant="ghost"
+          >
+            {authT("useDifferentEmail")}
+          </Button>
+        </div>
+      </form>
+    );
+  }
+
   return (
-    <form className="grid gap-4" onSubmit={submit}>
+    <form className="grid gap-4" onSubmit={submitCredentials}>
       <div className="grid gap-1.5">
         <label className="text-sm font-semibold text-[#29464b]" htmlFor={`${id}-email`}>
           {t("email")}
         </label>
         <input
+          autoCapitalize="none"
           autoComplete="email"
           className={fieldClassName}
           dir="ltr"
           disabled={busy}
           id={`${id}-email`}
           maxLength={254}
-          onChange={(event) => setEmail(event.currentTarget.value)}
+          onChange={(event) => {
+            setEmail(event.currentTarget.value);
+            if (error) setError(null);
+          }}
           required
+          spellCheck={false}
           type="email"
           value={email}
         />
@@ -136,7 +285,10 @@ function InvitationPasswordSignInForm() {
           disabled={busy}
           id={`${id}-password`}
           maxLength={128}
-          onChange={(event) => setPassword(event.currentTarget.value)}
+          onChange={(event) => {
+            setPassword(event.currentTarget.value);
+            if (error) setError(null);
+          }}
           required
           type="password"
           value={password}
@@ -167,19 +319,24 @@ function InvitationAcceptanceForm({
   const roleLabel = useTranslations("provider.role");
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { signOut } = useAuthActions();
+  const [switching, setSwitching] = useState(false);
+  const emailCodeAvailable = useQuery(
+    api.users.emailCode.isAvailable,
+    !isAuthenticated && token && !switching ? {} : "skip",
+  );
   const currentUser = useQuery(
     api.users.queries.getCurrentUser,
-    isAuthenticated && token ? {} : "skip",
+    isAuthenticated && token && !switching ? {} : "skip",
   );
   const suspended = currentUser?.status === "suspended";
-  const ready = token && currentUser && !suspended;
+  const ready = Boolean(token && currentUser && !suspended && !switching);
   const companyDetails = useQuery(
     api.companies.invitations.getForRecipient,
-    ready && kind === "company" ? { token } : "skip",
+    ready && token && kind === "company" ? { token } : "skip",
   );
   const professionalDetails = useQuery(
     api.professionals.invitations.getForRecipient,
-    ready && kind === "professional" ? { token } : "skip",
+    ready && token && kind === "professional" ? { token } : "skip",
   );
   const details = kind === "company" ? companyDetails : professionalDetails;
   const acceptCompany = useMutation(api.companies.invitations.accept);
@@ -261,11 +418,13 @@ function InvitationAcceptanceForm({
   async function switchAccount() {
     setError(null);
     setBusy(true);
+    flushSync(() => setSwitching(true));
     try {
       await signOut();
     } catch {
       setError(t("operationError"));
     } finally {
+      setSwitching(false);
       setBusy(false);
     }
   }
@@ -282,29 +441,46 @@ function InvitationAcceptanceForm({
       </>
     );
   }
-  if (token === null || isLoading) return <InvitationDetailsSkeleton />;
+  if (token === null || isLoading || switching) return <InvitationDetailsSkeleton />;
   if (!token) return <p>{t("unavailable")}</p>;
   if (!isAuthenticated) {
+    if (emailCodeAvailable === undefined) return <InvitationDetailsSkeleton />;
+    const effectiveAuthMode = emailCodeAvailable ? authMode : "password";
     return (
       <>
-        <p className="text-sm text-[#50676b]">{t("signInExplanation")}</p>
-        {authMode === "emailCode" ? (
+        {!emailCodeAvailable ? (
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#d6e4df] bg-[#f4f8f6] px-3.5 py-3 text-sm text-[#355459]">
+            <Info aria-hidden="true" className="mt-0.5 shrink-0 text-[#09645f]" size={16} />
+            <p>{t("emailCodeUnavailableFallback")}</p>
+          </div>
+        ) : (
+          <p className="text-sm text-[#50676b]">
+            {t(
+              effectiveAuthMode === "emailCode"
+                ? "signInExplanation"
+                : "passwordSignInExplanation",
+            )}
+          </p>
+        )}
+        {effectiveAuthMode === "emailCode" ? (
           <EmailCodeForm />
         ) : (
           <InvitationPasswordSignInForm />
         )}
-        <Button
-          className="justify-self-start"
-          onClick={() =>
-            setAuthMode((mode) =>
-              mode === "emailCode" ? "password" : "emailCode",
-            )
-          }
-          type="button"
-          variant="ghost"
-        >
-          {t(authMode === "emailCode" ? "usePassword" : "useEmailCode")}
-        </Button>
+        {emailCodeAvailable && (
+          <Button
+            className="justify-self-start"
+            onClick={() =>
+              setAuthMode((mode) =>
+                mode === "emailCode" ? "password" : "emailCode",
+              )
+            }
+            type="button"
+            variant="ghost"
+          >
+            {t(effectiveAuthMode === "emailCode" ? "usePassword" : "useEmailCode")}
+          </Button>
+        )}
       </>
     );
   }
@@ -340,13 +516,20 @@ function InvitationAcceptanceForm({
           </Button>
         </div>
       ) : (
-        <p>
-          {details.status === "email_required"
-            ? t("signInExplanation")
-            : kind === "professional"
-              ? pt("unavailable")
-              : t("unavailable")}
-        </p>
+        <div className="grid gap-2">
+          <p>
+            {details.status === "email_required"
+              ? t("emailVerificationRequired")
+              : kind === "professional"
+                ? pt("unavailable")
+                : t("unavailable")}
+          </p>
+          {currentUser?.email && (
+            <p className="text-sm text-[#50676b]">
+              {t("signedInAs", { email: isolateEmail(currentUser.email) })}
+            </p>
+          )}
+        </div>
       )}
       {error && (
         <p className="text-sm text-[#942529]" role="alert">
