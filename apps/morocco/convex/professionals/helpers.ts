@@ -20,6 +20,13 @@ import {
   sanitizeProviderWebsiteUrl,
 } from "../providers/contactValidation";
 import {
+  canAccessProfessionalWorkspace,
+  canManageProfessionalTeam,
+  hasProfessionalPermission,
+  type ProfessionalMemberPermission,
+} from "../providers/permissions";
+import { isProfessionalMemberRole } from "../../domain/provider-team-permissions";
+import {
   requireProfession,
   requireService,
   requireSpecialty,
@@ -29,6 +36,7 @@ import { requireActiveCountryUser } from "../users/helpers";
 import type {
   ProfessionalContactType,
   ProfessionalMemberRole,
+  ProfessionalMemberStatus,
   ServiceAreaScopeLevel,
 } from "./validators";
 
@@ -185,6 +193,35 @@ export async function ensureUniqueProfessionalSlug(
   }
 }
 
+/**
+ * Memberships that occupy a Professional Team seat: active and suspended.
+ * Removed (archived) rows are retained for history but neither occupy a seat
+ * nor block a new invitation.
+ */
+export async function listCurrentMemberships(
+  ctx: DatabaseCtx,
+  professionalId: Id<"professionals">,
+) {
+  const [active, suspended] = await Promise.all(
+    (["active", "suspended"] as const).map((status) =>
+      ctx.db
+        .query("professionalMembers")
+        .withIndex("by_professional_and_status", (index) =>
+          index.eq("professionalId", professionalId).eq("status", status),
+        )
+        .take(MAXIMUM_PROFESSIONAL_MEMBERS + 1),
+    ),
+  );
+  const rows = [...(active ?? []), ...(suspended ?? [])];
+  if (rows.length > MAXIMUM_PROFESSIONAL_MEMBERS) {
+    professionalError(
+      "PROFESSIONAL_MEMBER_LIMIT",
+      "This Professional has too many memberships.",
+    );
+  }
+  return rows;
+}
+
 export async function listActiveMemberships(
   ctx: DatabaseCtx,
   professionalId: Id<"professionals">,
@@ -245,7 +282,12 @@ export async function countActiveOwners(
       index.eq("professionalId", professionalId).eq("role", "owner"),
     )
     .take(MAXIMUM_PROFESSIONAL_MEMBERS + 1);
-  return owners.filter((membership) => membership.status === "active").length;
+  const accounts = await Promise.all(
+    owners
+      .filter((membership) => membership.status === "active")
+      .map((membership) => ctx.db.get("countryUsers", membership.countryUserId)),
+  );
+  return accounts.filter((account) => account?.status === "active").length;
 }
 
 export async function requireProfessionalMember(
@@ -280,9 +322,27 @@ export async function requireProfessionalOwner(
   return { countryUser, membership };
 }
 
-export async function requireProfessionalManageAccess(
+export async function requireProfessionalTeamManager(
   ctx: DatabaseCtx,
   professionalId: Id<"professionals">,
+) {
+  const { countryUser, membership } = await requireProfessionalMember(
+    ctx,
+    professionalId,
+  );
+  if (!canManageProfessionalTeam(membership)) {
+    professionalError(
+      "PROFESSIONAL_OWNER_REQUIRED",
+      "An active Professional owner or team manager membership is required.",
+    );
+  }
+  return { countryUser, membership };
+}
+
+export async function requireProfessionalPermissionAccess(
+  ctx: DatabaseCtx,
+  professionalId: Id<"professionals">,
+  permission: ProfessionalMemberPermission,
 ) {
   const professional = await requireProfessional(ctx, professionalId);
   const countryUser = await requireActiveCountryUser(ctx);
@@ -290,7 +350,7 @@ export async function requireProfessionalManageAccess(
   if (
     membership !== null &&
     membership.status === "active" &&
-    (membership.role === "owner" || membership.role === "manager")
+    hasProfessionalPermission(membership, permission)
   ) {
     return { professional, countryUser, via: "member" as const, membership };
   }
@@ -302,6 +362,45 @@ export async function requireProfessionalManageAccess(
   professionalError(
     "FORBIDDEN",
     "You do not have permission to manage this Professional.",
+  );
+}
+
+export async function requireProfessionalManageAccess(
+  ctx: DatabaseCtx,
+  professionalId: Id<"professionals">,
+) {
+  return await requireProfessionalPermissionAccess(ctx, professionalId, "listing.edit");
+}
+
+export async function requireProfessionalSubmitAccess(
+  ctx: DatabaseCtx,
+  professionalId: Id<"professionals">,
+) {
+  return await requireProfessionalPermissionAccess(ctx, professionalId, "listing.submit");
+}
+
+export async function requireProfessionalWorkspaceAccess(
+  ctx: DatabaseCtx,
+  professionalId: Id<"professionals">,
+) {
+  const professional = await requireProfessional(ctx, professionalId);
+  const countryUser = await requireActiveCountryUser(ctx);
+  const membership = await findActingMembership(ctx, professionalId, countryUser._id);
+  if (
+    membership !== null &&
+    membership.status === "active" &&
+    canAccessProfessionalWorkspace(membership)
+  ) {
+    return { professional, countryUser, via: "member" as const, membership };
+  }
+
+  if (await hasPermission(ctx, countryUser._id, "professionals.manage")) {
+    return { professional, countryUser, via: "admin" as const, membership: null };
+  }
+
+  professionalError(
+    "FORBIDDEN",
+    "You do not have permission to access this Professional workspace.",
   );
 }
 
@@ -664,7 +763,7 @@ export async function findDuplicateServiceArea(
 export { insertPhysicalLocation } from "../geography/helpers";
 
 export function assertMemberRole(role: ProfessionalMemberRole) {
-  if (role !== "owner" && role !== "manager") {
+  if (!isProfessionalMemberRole(role)) {
     professionalError("INVALID_MEMBER_ROLE", "Unsupported membership role.");
   }
 }
@@ -674,14 +773,19 @@ export async function assertNotRemovingLastOwner(
   professionalId: Id<"professionals">,
   membership: Doc<"professionalMembers">,
   nextRole?: ProfessionalMemberRole,
-  nextStatus?: "active" | "archived",
+  nextStatus?: ProfessionalMemberStatus,
 ) {
   const remainingOwner =
     membership.role === "owner" && membership.status === "active";
   if (!remainingOwner) return;
 
-  const demoting = nextRole === "manager" || nextStatus === "archived";
+  const demoting =
+    (nextRole !== undefined && nextRole !== "owner") ||
+    (nextStatus !== undefined && nextStatus !== "active");
   if (!demoting) return;
+
+  const account = await ctx.db.get("countryUsers", membership.countryUserId);
+  if (account?.status !== "active") return;
 
   if ((await countActiveOwners(ctx, professionalId)) <= 1) {
     professionalError(

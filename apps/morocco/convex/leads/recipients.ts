@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { MAXIMUM_COMPANY_MEMBERS, hasCompanyCrmRole } from "../companies/helpers";
+import { MAXIMUM_COMPANY_MEMBERS, hasCompanyCrmAccess } from "../companies/helpers";
+import { canManageAllCompanyLeads, canManageProfessionalLeads } from "../providers/permissions";
 import type { LeadProviderRef } from "./validators";
 
 type DatabaseCtx = QueryCtx | MutationCtx;
@@ -10,35 +11,39 @@ const MEMBERSHIP_SCAN = MAXIMUM_COMPANY_MEMBERS;
 
 export type LeadWorker = { countryUserId: Id<"countryUsers">; user: Doc<"countryUsers"> };
 
-function isManagerRole(role: string) {
-  return role === "owner" || role === "manager";
-}
-
 async function activeUser(ctx: DatabaseCtx, countryUserId: Id<"countryUsers">) {
   const user = await ctx.db.get("countryUsers", countryUserId);
   return user !== null && user.status === "active" ? user : null;
 }
 
 /**
- * Active owners and managers of a listing whose accounts are active. Archived
- * (removed) and suspended memberships, and suspended accounts, are left out.
- * `rolePredicate` narrows the roles (for example owners only).
+ * Active owners or full-CRM lead managers of a listing whose accounts are active.
+ * Archived (removed) and suspended memberships, and suspended accounts, are left out.
  */
 export async function listListingManagers(
   ctx: DatabaseCtx,
   provider: LeadProviderRef,
   { ownersOnly = false, limit = MEMBERSHIP_SCAN }: { ownersOnly?: boolean; limit?: number } = {},
 ): Promise<LeadWorker[]> {
-  const memberships = provider.kind === "professional"
-    ? await ctx.db.query("professionalMembers")
-        .withIndex("by_professional_and_status", (q) => q.eq("professionalId", provider.id).eq("status", "active"))
-        .take(MEMBERSHIP_SCAN)
-    : await ctx.db.query("companyMembers")
-        .withIndex("by_company_and_status", (q) => q.eq("companyId", provider.id).eq("status", "active"))
-        .take(MEMBERSHIP_SCAN);
   const workers: LeadWorker[] = [];
+  if (provider.kind === "professional") {
+    const memberships = await ctx.db.query("professionalMembers")
+      .withIndex("by_professional_and_status", (q) => q.eq("professionalId", provider.id).eq("status", "active"))
+      .take(MEMBERSHIP_SCAN);
+    for (const membership of memberships) {
+      if (ownersOnly ? membership.role !== "owner" : !canManageProfessionalLeads(membership)) continue;
+      const user = await activeUser(ctx, membership.countryUserId);
+      if (user === null) continue;
+      workers.push({ countryUserId: user._id, user });
+      if (workers.length >= limit) break;
+    }
+    return workers;
+  }
+  const memberships = await ctx.db.query("companyMembers")
+    .withIndex("by_company_and_status", (q) => q.eq("companyId", provider.id).eq("status", "active"))
+    .take(MEMBERSHIP_SCAN);
   for (const membership of memberships) {
-    if (ownersOnly ? membership.role !== "owner" : !isManagerRole(membership.role)) continue;
+    if (ownersOnly ? membership.role !== "owner" : !canManageAllCompanyLeads(membership)) continue;
     const user = await activeUser(ctx, membership.countryUserId);
     if (user === null) continue;
     workers.push({ countryUserId: user._id, user });
@@ -65,7 +70,7 @@ export async function activeCompanyAssignee(
   if (!memberId) return null;
   const membership = await ctx.db.get("companyMembers", memberId);
   if (membership === null || membership.companyId !== lead.companyId ||
-      membership.status !== "active" || !hasCompanyCrmRole(membership.role)) return null;
+      membership.status !== "active" || !hasCompanyCrmAccess(membership)) return null;
   const user = await activeUser(ctx, membership.countryUserId);
   return user === null ? null : { countryUserId: user._id, user };
 }

@@ -51,6 +51,15 @@ export function canSendEmail() {
   return Boolean(env.RESEND_API_KEY && env.RESEND_FROM_EMAIL) || usesDevEmailOutbox();
 }
 
+/**
+ * Auth code flows (email-code sign-in, password sign-up verification, and
+ * password reset) also require `SITE_URL` because Convex Auth builds callback
+ * URLs from it before invoking `sendVerificationRequest`.
+ */
+export function canSendAuthEmail() {
+  return canSendEmail() && Boolean(env.SITE_URL);
+}
+
 type EmailSenderCtx = Pick<ActionCtx, "runMutation">;
 
 export async function sendTransactionalEmail(

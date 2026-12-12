@@ -2,8 +2,12 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { findActingCompanyMembership, hasCompanyCrmRole } from "../companies/helpers";
+import { findActingCompanyMembership, hasCompanyCrmAccess } from "../companies/helpers";
 import { findActingMembership } from "../professionals/helpers";
+import {
+  canManageAllCompanyLeads,
+  canManageProfessionalLeads,
+} from "../providers/permissions";
 import { requireActiveCountryUser } from "../users/helpers";
 import type { CompanyLeadAssignmentScope, LeadProviderRef } from "./validators";
 
@@ -24,10 +28,6 @@ function forbidden(): never {
   leadError("FORBIDDEN", "You do not have access to these leads.");
 }
 
-function isLeadManagerRole(role: string): boolean {
-  return role === "owner" || role === "manager";
-}
-
 export type ProfessionalLeadAccess = {
   countryUser: Doc<"countryUsers">;
   professional: Doc<"professionals">;
@@ -35,11 +35,10 @@ export type ProfessionalLeadAccess = {
 };
 
 /**
- * Authorize the caller for a Professional's leads via an ACTIVE owner/manager
- * membership only. Global Admin capability never grants Provider CRM access,
- * and an account with administrative access never acts through a membership
- * (account separation), so an Admin is denied even if a membership recorded
- * before separation remains. Existence of the Professional is never revealed to a non-member.
+ * Authorize the caller for a Professional's leads via an ACTIVE membership
+ * holding `leads.manage` only. Global Admin capability never grants Provider
+ * CRM access, and an account with administrative access never acts through a
+ * membership (account separation). Existence of the Professional is never revealed.
  */
 export async function requireProfessionalLeadAccess(
   ctx: DatabaseCtx,
@@ -50,7 +49,7 @@ export async function requireProfessionalLeadAccess(
   if (
     membership === null ||
     membership.status !== "active" ||
-    !isLeadManagerRole(membership.role)
+    !canManageProfessionalLeads(membership)
   ) {
     forbidden();
   }
@@ -67,8 +66,9 @@ export type CompanyLeadAccess = {
 };
 
 /**
- * Active Company membership is authoritative. Sales access is checked again
- * against the assignment on a Lead or scoped to that membership in a list.
+ * Active Company membership + effective CRM permissions are authoritative.
+ * Members with `leads.manage` see and assign all Company leads; members with
+ * `leads.assigned` only see and work leads assigned to their membership.
  */
 export async function requireCompanyLeadAccess(
   ctx: DatabaseCtx,
@@ -81,16 +81,20 @@ export async function requireCompanyLeadAccess(
     companyId,
     countryUser._id,
   );
-  if (
-    membership === null ||
-    membership.status !== "active" ||
-    !(managersOnly ? isLeadManagerRole(membership.role) : hasCompanyCrmRole(membership.role))
-  ) {
+  const canAssign =
+    membership !== null &&
+    membership.status === "active" &&
+    canManageAllCompanyLeads(membership);
+  const hasAccess =
+    membership !== null &&
+    membership.status === "active" &&
+    (managersOnly ? canAssign : hasCompanyCrmAccess(membership));
+  if (!hasAccess || membership === null) {
     forbidden();
   }
   const company = await ctx.db.get("companies", companyId);
   if (company === null) forbidden();
-  return { countryUser, company, membership, canAssign: isLeadManagerRole(membership.role) };
+  return { countryUser, company, membership, canAssign };
 }
 
 /** An omitted scope defaults to the broadest scope the member may use. */
@@ -199,7 +203,7 @@ export async function resolveCompanyLeadMember(
   membership: Doc<"companyMembers"> | null,
 ) {
   if (membership === null || membership.companyId !== companyId ||
-      membership.status !== "active" || !hasCompanyCrmRole(membership.role)) {
+      membership.status !== "active" || !hasCompanyCrmAccess(membership)) {
     return null;
   }
   const user = await ctx.db.get("countryUsers", membership.countryUserId);

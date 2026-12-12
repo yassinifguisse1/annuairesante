@@ -51,6 +51,7 @@ import {
   languageFieldsValidator,
   professionalContactMethodFieldsValidator,
   professionalFieldsValidator,
+  professionalInvitationRoleValidator,
   professionalLanguageFieldsValidator,
   professionalLocationFieldsValidator,
   professionalMemberFieldsValidator,
@@ -59,6 +60,11 @@ import {
   professionalServiceFieldsValidator,
   professionalSpecialtyFieldsValidator,
 } from "./professionals/validators";
+import {
+  companyMemberPermissionValidator,
+  invitationDeliveryValidator,
+  professionalMemberPermissionValidator,
+} from "./providers/permissions";
 import {
   professionalAffiliationBranchFieldsValidator,
   professionalCompanyAffiliationFieldsValidator,
@@ -362,17 +368,18 @@ export default defineSchema({
     .index("by_professional_and_status", ["professionalId", "status"])
     .index("by_user_and_status", ["countryUserId", "status"]),
 
-  /** Professional Invitation: an Owner invites a manager (for example a secretary). */
+  /** Professional Invitation: an Owner (or Team Manager) invites a teammate with a role and permissions. */
   professionalInvitations: defineTable({
     professionalId: v.id("professionals"),
     email: v.string(),
-    role: v.literal("manager"),
+    role: professionalInvitationRoleValidator,
+    permissions: v.optional(v.array(professionalMemberPermissionValidator)),
     invitedBy: v.id("countryUsers"),
     tokenDigest: v.string(),
     sentAt: v.number(),
     expiresAt: v.number(),
     status: v.union(v.literal("pending"), v.literal("revoked"), v.literal("accepted")),
-    delivery: v.union(v.literal("sending"), v.literal("sent"), v.literal("failed")),
+    delivery: invitationDeliveryValidator,
   })
     .index("by_professional_and_email", ["professionalId", "email"])
     .index("by_professional_status_and_expiry", ["professionalId", "status", "expiresAt"])
@@ -477,12 +484,13 @@ export default defineSchema({
     companyId: v.id("companies"),
     email: v.string(),
     role: invitedCompanyMemberRoleValidator,
+    permissions: v.optional(v.array(companyMemberPermissionValidator)),
     invitedBy: v.id("countryUsers"),
     tokenDigest: v.string(),
     sentAt: v.number(),
     expiresAt: v.number(),
     status: v.union(v.literal("pending"), v.literal("revoked"), v.literal("accepted")),
-    delivery: v.union(v.literal("sending"), v.literal("sent"), v.literal("failed")),
+    delivery: invitationDeliveryValidator,
   })
     .index("by_company_and_email", ["companyId", "email"])
     .index("by_company_status_and_expiry", ["companyId", "status", "expiresAt"])

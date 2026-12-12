@@ -7,6 +7,7 @@ import { getConvexErrorCode } from "@/lib/provider-errors";
 
 const lastOwnerCodes = new Set(["LAST_COMPANY_OWNER_REQUIRED", "LAST_PROFESSIONAL_OWNER"]);
 const changedCodes = new Set(["COMPANY_TEAM_MEMBER_CHANGED", "PROFESSIONAL_TEAM_MEMBER_CHANGED"]);
+const ownerRequiredCodes = new Set(["COMPANY_OWNER_REQUIRED", "PROFESSIONAL_OWNER_REQUIRED"]);
 
 function useTeamErrorMessage() {
   const t = useTranslations("provider.companyTeam");
@@ -14,6 +15,7 @@ function useTeamErrorMessage() {
     const code = getConvexErrorCode(error) ?? "";
     if (lastOwnerCodes.has(code)) return t("lastOwner");
     if (changedCodes.has(code)) return t("changed");
+    if (ownerRequiredCodes.has(code)) return t("ownerRequired");
     return t("membershipActionError");
   };
 }

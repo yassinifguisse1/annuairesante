@@ -130,6 +130,35 @@ describe("buildAccountNavigation", () => {
     });
     assert.equal(withManageableListing.landingHref, "/espace/professionnel/dr-example");
   });
+
+  it("derives navigation capabilities from granular roles and custom permissions", () => {
+    const secretary = buildAccountNavigation({
+      activities: [{ ...professional, role: "secretary" }],
+    });
+    assert.equal(secretary.activities.length, 1);
+    assert.equal(secretary.activities[0]?.canManageListing, false);
+    assert.equal(secretary.activities[0]?.canViewLeads, true);
+    assert.equal(secretary.activities[0]?.canViewTeam, true);
+    assert.equal(secretary.landingHref, "/espace/professionnel/dr-example/leads");
+
+    const editor = buildAccountNavigation({
+      activities: [{ ...professional, role: "editor" }],
+    });
+    assert.equal(editor.activities[0]?.canManageListing, true);
+    assert.equal(editor.activities[0]?.canEditListing, true);
+    assert.equal(editor.activities[0]?.canViewLeads, false);
+    assert.equal(editor.activities[0]?.canViewTeam, false);
+    assert.equal(editor.landingHref, "/espace/professionnel/dr-example");
+
+    const customStaff = buildAccountNavigation({
+      activities: [{ ...company, role: "staff", permissions: ["team.view"] }],
+    });
+    assert.equal(customStaff.activities.length, 1);
+    assert.equal(customStaff.activities[0]?.canManageListing, false);
+    assert.equal(customStaff.activities[0]?.canViewLeads, false);
+    assert.equal(customStaff.activities[0]?.canViewTeam, true);
+    assert.equal(customStaff.landingHref, "/espace/entreprise/company-example/members");
+  });
 });
 
 describe("activity navigation", () => {

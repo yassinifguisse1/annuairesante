@@ -26,12 +26,34 @@ export function EmailCodeForm() {
     setError(null);
     try {
       const params = { email: email.trim().toLowerCase() };
-      await signIn(emailCodeProviderId, codeSent ? { ...params, code: code.trim().toUpperCase() } : params);
+      const result = await signIn(
+        emailCodeProviderId,
+        codeSent ? { ...params, code: code.trim().toUpperCase() } : params,
+      );
+      if (codeSent) {
+        if (!result.signingIn) {
+          setError(t("badCode"));
+          setBusy(false);
+        }
+        return;
+      }
       setCodeSent(true);
+      setBusy(false);
     } catch (failure) {
       const key = getConvexErrorCode(failure);
-      setError(t(key === "EMAIL_RATE_LIMITED" ? "rateLimited" : codeSent ? "badCode" : "sendCodeError"));
-    } finally {
+      setError(
+        t(
+          key === "EMAIL_UNAVAILABLE"
+            ? "emailCodeUnavailable"
+            : key === "EMAIL_RATE_LIMITED"
+              ? "rateLimited"
+              : key === "INVALID_EMAIL"
+                ? "invalidEmail"
+                : codeSent
+                  ? "badCode"
+                  : "sendCodeError",
+        ),
+      );
       setBusy(false);
     }
   }
@@ -41,14 +63,19 @@ export function EmailCodeForm() {
       <div className="grid gap-1.5">
         <label className="text-sm font-semibold text-[#29464b]" htmlFor={`${id}-email`}>{t("email")}</label>
         <input
+          autoCapitalize="none"
           autoComplete="email"
           className={fieldClassName}
           dir="ltr"
           disabled={busy || codeSent}
           id={`${id}-email`}
           maxLength={254}
-          onChange={(event) => setEmail(event.currentTarget.value)}
+          onChange={(event) => {
+            setEmail(event.currentTarget.value);
+            if (error) setError(null);
+          }}
           required
+          spellCheck={false}
           type="email"
           value={email}
         />
@@ -57,6 +84,7 @@ export function EmailCodeForm() {
         <div className="grid gap-1.5">
           <label className="text-sm font-semibold text-[#29464b]" htmlFor={`${id}-code`}>{t("code")}</label>
           <input
+            autoCapitalize="characters"
             autoComplete="one-time-code"
             className={fieldClassName}
             dir="ltr"
@@ -64,9 +92,13 @@ export function EmailCodeForm() {
             id={`${id}-code`}
             maxLength={emailCodeLength}
             minLength={emailCodeLength}
-            onChange={(event) => setCode(event.currentTarget.value)}
+            onChange={(event) => {
+              setCode(event.currentTarget.value.replace(/\s+/g, "").slice(0, emailCodeLength));
+              if (error) setError(null);
+            }}
             pattern={`[0-9a-fA-F]{${emailCodeLength}}`}
             required
+            spellCheck={false}
             type="text"
             value={code}
           />

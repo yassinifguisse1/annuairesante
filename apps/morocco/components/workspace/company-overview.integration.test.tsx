@@ -14,6 +14,10 @@ import { ProfessionalProfileEditor } from "@/components/workspace/professional-p
 import { ProviderProfileNavigation } from "@/components/workspace/provider-profile-navigation";
 import type { Id } from "@/convex/_generated/dataModel";
 import { buildAccountNavigation, type AccountNavActivityItem } from "@/domain/account-navigation";
+import {
+  DEFAULT_COMPANY_ROLE_PERMISSIONS,
+  DEFAULT_PROFESSIONAL_ROLE_PERMISSIONS,
+} from "@/domain/provider-team-permissions";
 import messages from "@/messages/en.json";
 
 const state = vi.hoisted(() => ({
@@ -72,6 +76,7 @@ vi.mock("@/i18n/navigation", () => ({
 const workspace: ComponentProps<typeof CompanyOverview>["workspace"] = {
   // Administrative manage access can report a null role even for a member.
   membershipRole: null,
+  membershipPermissions: [...DEFAULT_COMPANY_ROLE_PERMISSIONS.owner],
   managed: {
     _id: "test-company" as Id<"companies">,
     slug: "test-company",
@@ -108,6 +113,7 @@ function makeProfessionalWorkspace(
   const { managed: managedOverrides, ...restOverrides } = overrides;
   return {
     membershipRole: "owner",
+    membershipPermissions: [...DEFAULT_PROFESSIONAL_ROLE_PERMISSIONS.owner],
     managed: {
       _id: "test-professional" as Id<"professionals">,
       slug: "dr-test",

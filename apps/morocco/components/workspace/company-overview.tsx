@@ -31,8 +31,14 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
   const t = useTranslations("provider");
   const summarizeNames = useOverviewNameSummary(locale);
   const { activities } = useAccountWorkspace();
-  const { managed, membershipRole, categories, services, equipment, branches, serviceAreas, contactMethods } = workspace;
-  const canViewLeads = activities.some((activity) => activity.type === "company" && activity.slug === managed.slug && activity.canViewLeads && activity.canManageListing);
+  const { managed, membershipRole, membershipPermissions, categories, services, equipment, branches, serviceAreas, contactMethods } = workspace;
+  const hasCrmPermission =
+    membershipPermissions.includes("leads.manage") ||
+    membershipPermissions.includes("leads.assigned");
+  const canViewLeads =
+    hasCrmPermission &&
+    activities.some((activity) => activity.type === "company" && activity.slug === managed.slug && activity.canViewLeads && activity.canManageListing);
+  const canSubmit = membershipPermissions.includes("listing.submit");
   const leadsHref = pathnames.workspaceCompanyLeads(managed.slug);
   const submit = useMutation(api.companies.selfService.submitMyCompanyForReview);
   const withdraw = useMutation(api.companies.selfService.withdrawMyCompanyFromReview);
@@ -93,6 +99,7 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
   return (
     <div className="@container grid min-w-0 gap-4 sm:gap-5">
       <ListingPublicationCard
+        canSubmit={canSubmit}
         listing={managed}
         locale={locale}
         membershipRole={membershipRole}
@@ -125,7 +132,11 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
           <ListingChecklistCard items={items} locale={locale}>
             <RecommendedChecklist slug={managed.slug} target={{ kind: "company", companyId: managed._id }} />
           </ListingChecklistCard>
-          <ListingVerificationCard href={providerWorkspaceSectionHref(pathnames.workspaceCompany(managed.slug), "verification")} status={managed.verificationStatus} />
+          <ListingVerificationCard
+            href={providerWorkspaceSectionHref(pathnames.workspaceCompany(managed.slug), "verification")}
+            roleNote={membershipRole !== null && membershipRole !== "owner" ? t("listingOverview.verificationManagerNote") : undefined}
+            status={managed.verificationStatus}
+          />
           {membershipRole === "owner" && (
             <ListingOwnerControls
               everPublished={managed.publishedAt !== undefined}

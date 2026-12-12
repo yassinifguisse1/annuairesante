@@ -16,13 +16,17 @@ import {
 } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import type {
+  CompanyMemberRole,
+  ProfessionalMemberRole,
+} from "@/domain/provider-team-permissions";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 
 type Target =
   | { type: "professional"; id: Id<"professionals"> }
   | { type: "company"; id: Id<"companies"> };
-type Role = "owner" | "manager" | "sales" | "staff";
+type Role = ProfessionalMemberRole | CompanyMemberRole;
 type Member = {
   membershipId: Id<"professionalMembers"> | Id<"companyMembers">;
   countryUserId: Id<"countryUsers">;
@@ -33,9 +37,9 @@ type Member = {
 type Feedback = { kind: "success" | "error"; message: string };
 
 const rolesByType = {
-  professional: ["owner", "manager"],
-  company: ["owner", "manager", "sales", "staff"],
-} as const satisfies Record<Target["type"], readonly Role[]>;
+  professional: ["owner", "manager", "secretary", "editor"] as const satisfies readonly ProfessionalMemberRole[],
+  company: ["owner", "manager", "sales", "staff"] as const satisfies readonly CompanyMemberRole[],
+};
 
 function useMemberErrors() {
   const t = useTranslations("adminListingManagement.members.errors");
@@ -168,10 +172,14 @@ function AddMemberForm({ target, onFeedback }: Readonly<{ target: Target; onFeed
         await assignProfessional({
           professionalId: target.id,
           countryUserId: candidate.countryUserId,
-          role: role === "owner" ? "owner" : "manager",
+          role: (rolesByType.professional.find((entry) => entry === role) ?? "manager"),
         });
       } else {
-        await assignCompany({ companyId: target.id, countryUserId: candidate.countryUserId, role });
+        await assignCompany({
+          companyId: target.id,
+          countryUserId: candidate.countryUserId,
+          role: (rolesByType.company.find((entry) => entry === role) ?? "manager"),
+        });
       }
       onFeedback({ kind: "success", message: t("added", { name: candidate.displayName }) });
       setReference("");
@@ -267,10 +275,13 @@ function MemberRow({ member, target, isLastOwner, onFeedback }: Readonly<{
       if (target.type === "professional") {
         await updateProfessional({
           membershipId: member.membershipId as Id<"professionalMembers">,
-          role: role === "owner" ? "owner" : "manager",
+          role: (rolesByType.professional.find((entry) => entry === role) ?? "manager"),
         });
       } else {
-        await updateCompany({ membershipId: member.membershipId as Id<"companyMembers">, role });
+        await updateCompany({
+          membershipId: member.membershipId as Id<"companyMembers">,
+          role: (rolesByType.company.find((entry) => entry === role) ?? "manager"),
+        });
       }
       onFeedback({ kind: "success", message: t("roleChanged", { name, role: roleLabels(role) }) });
     } catch (error) {

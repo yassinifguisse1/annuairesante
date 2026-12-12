@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "convex/react";
+import { useTranslations } from "next-intl";
 
 import { AffiliationsPanel } from "@/components/workspace/affiliations-panel";
 import {
@@ -32,6 +33,34 @@ export function CompanyProfileEditor({
   sections?: readonly ProviderEditorSection<"company">[];
   getSectionHref?: ProviderSectionHref;
 }) {
+  const providerT = useTranslations("provider");
+  const canEditListing = workspace.membershipPermissions.includes("listing.edit");
+  const canManageAffiliations = workspace.membershipPermissions.includes("affiliations.manage");
+  const permittedSections = (sections ?? [
+    "profile",
+    "practical",
+    "categories",
+    "services",
+    "equipment",
+    "branches",
+    "coverage",
+    "contacts",
+    "affiliations",
+  ] as const).filter((item) =>
+    item === "affiliations" ? canManageAffiliations : canEditListing,
+  );
+  const canAccessSection =
+    section === "affiliations" ? canManageAffiliations : canEditListing;
+
+  if (!canAccessSection) {
+    return (
+      <div className="rounded-2xl border border-[#dce6e3] bg-white p-6">
+        <h2 className="text-lg font-semibold text-[#142d32]">{providerT("accessDenied")}</h2>
+        <p className="mt-2 text-sm text-[#50676b]">{providerT("accessDeniedDescription")}</p>
+      </div>
+    );
+  }
+
   const sectionCounts = {
     categories: workspace.categories.length,
     services: workspace.services.length,
@@ -50,7 +79,7 @@ export function CompanyProfileEditor({
         section={section}
         slug={workspace.managed.slug}
         type="company"
-        {...(sections ? { sections } : {})}
+        sections={permittedSections}
         {...(getSectionHref ? { getSectionHref } : {})}
       />
       {section === "profile" ? <ProfileForm workspace={workspace} /> : null}

@@ -3,6 +3,10 @@ import { v } from "convex/values";
 
 import { query } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
+import {
+  hasCompanyPermission,
+  hasProfessionalPermission,
+} from "../providers/permissions";
 import { requireActiveCountryUser } from "../users/helpers";
 import {
   callerCanManageCompany,
@@ -97,7 +101,11 @@ export const getProfessionalAffiliationWorkspace = query({
       loadProfessionalRows(ctx, args.professionalId),
       ctx.db.query("companyMembers").withIndex("by_user_and_status", (q) => q.eq("countryUserId", access.countryUser._id).eq("status", "active")).take(65),
     ]);
-    const companies = await Promise.all(memberships.filter((m) => m.role === "owner" || m.role === "manager").map((m) => ctx.db.get("companies", m.companyId)));
+    const companies = await Promise.all(
+      memberships
+        .filter((m) => hasCompanyPermission(m, "affiliations.manage"))
+        .map((m) => ctx.db.get("companies", m.companyId)),
+    );
     const presented = await Promise.all(rows.map(async (row) => presentWorkspaceRow(ctx, row, await callerCanManageCompany(ctx, row.companyId, access.countryUser._id))));
     return { rows: presented.filter((row) => row !== null), managedCandidates: companies.flatMap((company) => company === null ? [] : [{ id: company._id, slug: company.slug, displayName: company.displayName }]) };
   },
@@ -112,7 +120,11 @@ export const getCompanyAffiliationWorkspace = query({
       loadCompanyRows(ctx, args.companyId),
       ctx.db.query("professionalMembers").withIndex("by_user_and_status", (q) => q.eq("countryUserId", access.countryUser._id).eq("status", "active")).take(33),
     ]);
-    const professionals = await Promise.all(memberships.filter((m) => m.role === "owner" || m.role === "manager").map((m) => ctx.db.get("professionals", m.professionalId)));
+    const professionals = await Promise.all(
+      memberships
+        .filter((m) => hasProfessionalPermission(m, "affiliations.manage"))
+        .map((m) => ctx.db.get("professionals", m.professionalId)),
+    );
     const presented = await Promise.all(rows.map((row) => presentWorkspaceRow(ctx, row, true)));
     return { rows: presented.filter((row) => row !== null), managedCandidates: professionals.flatMap((professional) => professional === null ? [] : [{ id: professional._id, slug: professional.slug, displayName: professional.displayName }]) };
   },

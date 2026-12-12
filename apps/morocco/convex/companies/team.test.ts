@@ -111,7 +111,17 @@ describe("Company Team", () => {
     // A removed address can be invited again, and acceptance reactivates the retained row.
     await owner.client.action(invitations.send, { companyId, email: "sales@example.test", role: "manager", locale: "fr" });
     const token = tokenFromEmail(emails.at(-1)?.text);
-    await expect(sales.client.mutation(invitations.accept, { token })).resolves.toEqual({ companySlug: "team-clinic", role: "manager" });
+    await expect(sales.client.mutation(invitations.accept, { token })).resolves.toEqual({
+      companySlug: "team-clinic",
+      role: "manager",
+      permissions: [
+        "listing.edit",
+        "listing.submit",
+        "affiliations.manage",
+        "leads.manage",
+        "team.view",
+      ],
+    });
     const reactivated = await membershipOf(t, companyId, sales.user._id);
     expect(reactivated).toMatchObject({ _id: salesMembership._id, status: "active", role: "manager" });
   });
@@ -154,5 +164,70 @@ describe("Company Team", () => {
     await owner.client.mutation(team.leaveCompany, { companyId });
     expect(await owner.client.query(team.getCompanyTeam, { slug: "team-clinic" })).toBeNull();
     await expect(manager.client.mutation(team.leaveCompany, { companyId })).rejects.toThrow("LAST_COMPANY_OWNER_REQUIRED");
+  });
+
+  it("enforces customized Company member permissions and delegated team.manage boundaries", async () => {
+    const { t, owner, manager, sales, companyId } = await setup();
+    const managerRow = await membershipOf(t, companyId, manager.user._id);
+    const salesRow = await membershipOf(t, companyId, sales.user._id);
+    const ownerRow = await membershipOf(t, companyId, owner.user._id);
+
+    // Grant team.manage to manager and strip leads.manage.
+    await owner.client.mutation(team.updateCompanyTeamMember, {
+      companyId,
+      membershipId: managerRow!._id,
+      role: "manager",
+      status: "active",
+      permissions: ["listing.edit", "team.manage"],
+      expectedUpdatedAt: managerRow!.updatedAt,
+    });
+
+    // Manager now sees team with emails and can manage non-owners, but no longer accesses Leads.
+    const managerTeamView = await manager.client.query(team.getCompanyTeam, { slug: "team-clinic" });
+    expect(managerTeamView).toMatchObject({
+      canManage: true,
+      canManageOwners: false,
+      canGrantTeamManage: false,
+    });
+    expect(managerTeamView?.members.find((m) => m.membershipId === salesRow!._id)?.email).toBe("sales@example.test");
+    await expect(
+      manager.client.query(api.leads.queries.listCompanyLeads, {
+        companyId,
+        locale: "en",
+        paginationOpts: { cursor: null, numItems: 10 },
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+
+    // Delegated team manager cannot touch Owner or escalate Sales to owner / team.manage.
+    await expect(
+      manager.client.mutation(team.updateCompanyTeamMember, {
+        companyId,
+        membershipId: ownerRow!._id,
+        role: "manager",
+        status: "active",
+        expectedUpdatedAt: ownerRow!.updatedAt,
+      }),
+    ).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    await expect(
+      manager.client.mutation(team.updateCompanyTeamMember, {
+        companyId,
+        membershipId: salesRow!._id,
+        role: "sales",
+        status: "active",
+        permissions: ["leads.assigned", "team.manage"],
+        expectedUpdatedAt: salesRow!.updatedAt,
+      }),
+    ).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+
+    // Delegated team manager CAN grant custom permissions (e.g. leads.manage) to Sales.
+    await manager.client.mutation(team.updateCompanyTeamMember, {
+      companyId,
+      membershipId: salesRow!._id,
+      role: "sales",
+      status: "active",
+      permissions: ["leads.manage"],
+      expectedUpdatedAt: salesRow!.updatedAt,
+    });
+    expect(await sales.client.query(api.leads.assignment.listCompanyLeadAssignees, { companyId })).toHaveLength(2);
   });
 });

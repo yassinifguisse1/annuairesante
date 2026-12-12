@@ -2,23 +2,34 @@
 
 import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { UserRoundPlus } from "lucide-react";
+import { Info, Link2, Mail, UserRoundPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import {
+  CompanyPermissionsSelector,
+  GeneratedInviteLinkBanner,
+  PermissionChipList,
+} from "@/components/workspace/provider-team-controls";
 import { fieldClassName } from "@/components/workspace/workspace-styles";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import {
+  COMPANY_INVITATION_ROLES,
+  DEFAULT_COMPANY_ROLE_PERMISSIONS,
+  isCustomCompanyPermissions,
+  type CompanyInvitationRole,
+  type CompanyMemberPermission,
+} from "@/domain/provider-team-permissions";
 import { formatDate } from "@/i18n/format";
 import { isSupportedLocale } from "@/i18n/locales";
 import { getConvexErrorCode } from "@/lib/provider-errors";
 
-// Staff is no longer offered: it grants no workspace capability. Legacy Staff invitations stay listed.
-const roles = ["sales", "manager"] as const;
-type Invitation = FunctionReturnType<typeof api.companies.invitations.listPending>["invitations"][number];
-type InvitationRole = (typeof roles)[number];
+type Invitation = FunctionReturnType<
+  typeof api.companies.invitations.listPending
+>["invitations"][number];
 
 const errorMessages = {
   EMAIL_UNAVAILABLE: "deliveryUnavailable",
@@ -28,117 +39,364 @@ const errorMessages = {
   INVITATION_UNAVAILABLE: "unavailable",
   INVALID_EMAIL: "invalidEmail",
   COMPANY_MEMBER_LIMIT: "teamLimit",
+  COMPANY_OWNER_REQUIRED: "ownerRequired",
 } as const;
 
-function isOfferedRole(role: Invitation["role"]): role is InvitationRole {
-  return roles.some((value) => value === role);
+type GeneratedLink = {
+  email: string;
+  invitationPath: string;
+  expiresAt: number;
+};
+
+function isOfferedRole(role: Invitation["role"]): role is CompanyInvitationRole {
+  return COMPANY_INVITATION_ROLES.some((value) => value === role);
 }
 
-export function CompanyInvitations({ companyId }: { companyId: Id<"companies"> }) {
+export function CompanyInvitations({
+  companyId,
+  canGrantTeamManage,
+}: {
+  companyId: Id<"companies">;
+  canGrantTeamManage: boolean;
+}) {
   const t = useTranslations("companyInvitation");
   const roleLabel = useTranslations("provider.role");
   const localeValue = useLocale();
   const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
   const pending = useQuery(api.companies.invitations.listPending, { companyId });
   const send = useAction(api.companies.invitations.send);
+  const createLink = useAction(api.companies.invitations.createLink);
   const revoke = useMutation(api.companies.invitations.revoke);
   const id = useId();
   const [formOpen, setFormOpen] = useState(false);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<InvitationRole>("sales");
+  const [role, setRole] = useState<CompanyInvitationRole>("sales");
+  const [permissions, setPermissions] = useState<CompanyMemberPermission[]>(() => [
+    ...DEFAULT_COMPANY_ROLE_PERMISSIONS.sales,
+  ]);
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [generatedLink, setGeneratedLink] = useState<GeneratedLink | null>(null);
 
-  async function submit(operation: () => Promise<null>, successMessage: string) {
-    if (busy) return;
+  const deliveryAvailable = pending?.deliveryAvailable === true;
+
+  function handleRoleChange(nextRole: CompanyInvitationRole) {
+    setRole(nextRole);
+    setPermissions([...DEFAULT_COMPANY_ROLE_PERMISSIONS[nextRole]]);
+  }
+
+  async function runOperation<Result>(
+    operation: () => Promise<Result>,
+    successMessage: string,
+  ): Promise<Result | undefined> {
+    if (busy) return undefined;
     setError(null);
     setSuccess(null);
     setBusy(true);
     try {
-      await operation();
+      const result = await operation();
       setSuccess(successMessage);
+      return result;
     } catch (failure) {
       const code = getConvexErrorCode(failure);
-      const key = code && Object.hasOwn(errorMessages, code) ? errorMessages[code as keyof typeof errorMessages] : "operationError";
+      const key =
+        code && Object.hasOwn(errorMessages, code)
+          ? errorMessages[code as keyof typeof errorMessages]
+          : "operationError";
       setError(t(key));
+      return undefined;
     } finally {
       setBusy(false);
     }
   }
 
-  function invite(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void submit(async () => {
-      await send({ companyId, email, role, locale });
-      setEmail("");
-      setFormOpen(false);
+  function resetForm() {
+    setEmail("");
+    setRole("sales");
+    setPermissions([...DEFAULT_COMPANY_ROLE_PERMISSIONS.sales]);
+    setFormOpen(false);
+  }
+
+  async function submitEmailInvite() {
+    const trimmed = email.trim();
+    if (!trimmed) return;
+    await runOperation(async () => {
+      await send({
+        companyId,
+        email: trimmed,
+        role,
+        permissions,
+        locale,
+      });
+      setGeneratedLink(null);
+      resetForm();
       return null;
     }, t("sent"));
   }
 
+  async function submitLinkInvite() {
+    const trimmed = email.trim();
+    if (!trimmed) return;
+    await runOperation(async () => {
+      const result = await createLink({
+        companyId,
+        email: trimmed,
+        role,
+        permissions,
+        locale,
+      });
+      setGeneratedLink({
+        email: trimmed.toLowerCase(),
+        invitationPath: result.invitationPath,
+        expiresAt: result.expiresAt,
+      });
+      resetForm();
+      return result;
+    }, t("linkCreated"));
+  }
+
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (deliveryAvailable) {
+      void submitEmailInvite();
+    } else {
+      void submitLinkInvite();
+    }
+  }
+
   return (
     <div className="grid gap-3">
-      <Button aria-expanded={formOpen} className="justify-self-start" onClick={() => setFormOpen((value) => !value)} type="button">
+      <Button
+        aria-expanded={formOpen}
+        className="justify-self-start"
+        onClick={() => setFormOpen((value) => !value)}
+        type="button"
+      >
         <UserRoundPlus aria-hidden="true" size={17} />
         {t("invite")}
       </Button>
+
       {formOpen && (
         <Card>
-          <CardContent>
+          <CardContent className="grid gap-4">
             <CardTitle>{t("inviteTitle")}</CardTitle>
-            {pending?.deliveryAvailable === false ? (
-              <p className="mt-3 text-sm text-[#50676b]">{t("deliveryUnavailable")}</p>
-            ) : (
-              <form className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end" onSubmit={invite}>
+
+            {pending?.deliveryAvailable === false && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-[#d6e4df] bg-[#f4f8f6] px-3.5 py-3 text-sm text-[#355459]">
+                <Info aria-hidden="true" className="mt-0.5 shrink-0 text-[#09645f]" size={16} />
+                <p>{t("deliveryUnavailableFallback")}</p>
+              </div>
+            )}
+
+            <form aria-label={t("inviteTitle")} className="grid gap-4" onSubmit={handleFormSubmit}>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <div className="grid min-w-0 gap-1.5">
-                  <label className="text-sm font-semibold" htmlFor={`${id}-email`}>{t("email")}</label>
-                  <input className={fieldClassName} dir="ltr" id={`${id}-email`} maxLength={254} onChange={(event) => setEmail(event.currentTarget.value)} required type="email" value={email} />
+                  <label className="text-sm font-semibold text-[#142d32]" htmlFor={`${id}-email`}>
+                    {t("email")}
+                  </label>
+                  <input
+                    className={fieldClassName}
+                    dir="ltr"
+                    disabled={busy}
+                    id={`${id}-email`}
+                    maxLength={254}
+                    onChange={(event) => setEmail(event.currentTarget.value)}
+                    required
+                    type="email"
+                    value={email}
+                  />
                 </div>
                 <div className="grid min-w-0 gap-1.5">
-                  <label className="text-sm font-semibold" htmlFor={`${id}-role`}>{t("role")}</label>
-                  <select className={fieldClassName} id={`${id}-role`} onChange={(event) => {
-                    const selected = roles.find((value) => value === event.currentTarget.value);
-                    if (selected) setRole(selected);
-                  }} value={role}>
-                    {roles.map((value) => <option key={value} value={value}>{roleLabel(value)}</option>)}
+                  <label className="text-sm font-semibold text-[#142d32]" htmlFor={`${id}-role`}>
+                    {t("role")}
+                  </label>
+                  <select
+                    className={fieldClassName}
+                    disabled={busy}
+                    id={`${id}-role`}
+                    onChange={(event) => {
+                      const selected = COMPANY_INVITATION_ROLES.find(
+                        (value) => value === event.currentTarget.value,
+                      );
+                      if (selected) handleRoleChange(selected);
+                    }}
+                    value={role}
+                  >
+                    {COMPANY_INVITATION_ROLES.map((value) => (
+                      <option key={value} value={value}>
+                        {roleLabel(value)}
+                      </option>
+                    ))}
                   </select>
                 </div>
-                <Button disabled={busy || pending === undefined} type="submit">{t("sendInvitation")}</Button>
-                <p className="text-sm text-[#50676b] sm:col-span-full">{t(`access.${role}`)}</p>
-              </form>
-            )}
+              </div>
+
+              <p className="text-sm text-[#50676b]">{t(`access.${role}`)}</p>
+
+              <CompanyPermissionsSelector
+                canGrantTeamManage={canGrantTeamManage}
+                disabled={busy}
+                onChange={setPermissions}
+                onReset={() =>
+                  setPermissions([...DEFAULT_COMPANY_ROLE_PERMISSIONS[role]])
+                }
+                showReset={isCustomCompanyPermissions(role, permissions)}
+                value={permissions}
+              />
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                {deliveryAvailable ? (
+                  <>
+                    <Button disabled={busy || pending === undefined} type="submit">
+                      <Mail aria-hidden="true" size={16} />
+                      {t("sendInvitation")}
+                    </Button>
+                    <Button
+                      disabled={busy || pending === undefined || !email.trim()}
+                      onClick={() => void submitLinkInvite()}
+                      type="button"
+                      variant="outline"
+                    >
+                      <Link2 aria-hidden="true" size={16} />
+                      {t("createInviteLink")}
+                    </Button>
+                  </>
+                ) : (
+                  <Button disabled={busy || pending === undefined} type="submit">
+                    <Link2 aria-hidden="true" size={16} />
+                    {t("createInviteLink")}
+                  </Button>
+                )}
+              </div>
+            </form>
           </CardContent>
         </Card>
       )}
-      {success && <output className="text-sm text-[#09645f]">{success}</output>}
-      {error && <p className="text-sm text-[#942529]" role="alert">{error}</p>}
+
+      {generatedLink && (
+        <GeneratedInviteLinkBanner
+          email={generatedLink.email}
+          expiresAt={generatedLink.expiresAt}
+          invitationPath={generatedLink.invitationPath}
+          onDismiss={() => setGeneratedLink(null)}
+        />
+      )}
+
+      {success && <output className="text-sm font-medium text-[#09645f]">{success}</output>}
+      {error && (
+        <p className="text-sm font-medium text-[#942529]" role="alert">
+          {error}
+        </p>
+      )}
+
       {pending && pending.invitations.length > 0 && (
         <Card>
           <CardContent>
-            <h2 className="font-semibold">{t("pending")}</h2>
+            <h2 className="font-semibold text-[#142d32]">{t("pending")}</h2>
             <ul className="mt-3 divide-y divide-[#dce6e3]">
               {pending.invitations.map((invitation) => (
-                <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={invitation.id}>
-                  <div className="min-w-0 text-sm">
-                    <p className="wrap-anywhere font-semibold"><bdi>{invitation.email}</bdi></p>
-                    <p className="text-[#50676b]">{t("pendingSummary", { role: roleLabel(invitation.role), delivery: t(`delivery.${invitation.delivery}`) })}</p>
-                    <p className="text-[#50676b]">{t("expires", {
-                      date: formatDate(invitation.expiresAt, locale, { dateStyle: "medium", timeZone: "Africa/Casablanca" }),
-                    })}</p>
+                <li
+                  className="flex flex-wrap items-start justify-between gap-3 py-3.5"
+                  key={invitation.id}
+                >
+                  <div className="grid min-w-0 flex-1 gap-1.5 text-sm">
+                    <p className="wrap-anywhere font-semibold text-[#142d32]">
+                      <bdi dir="ltr">{invitation.email}</bdi>
+                    </p>
+                    <p className="text-[#50676b]">
+                      {t("pendingSummary", {
+                        role: roleLabel(invitation.role),
+                        delivery: t(`delivery.${invitation.delivery}`),
+                      })}
+                      {" · "}
+                      {t("expires", {
+                        date: formatDate(invitation.expiresAt, locale, {
+                          dateStyle: "medium",
+                          timeZone: "Africa/Casablanca",
+                        }),
+                      })}
+                    </p>
+                    <PermissionChipList
+                      custom={isCustomCompanyPermissions(
+                        invitation.role,
+                        invitation.permissions,
+                      )}
+                      permissions={invitation.permissions}
+                    />
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {isOfferedRole(invitation.role) && (
-                      <Button disabled={busy || !pending.deliveryAvailable} onClick={() => void submit(
-                        () => send({ companyId, email: invitation.email, role: invitation.role as InvitationRole, expectedSentAt: invitation.sentAt, locale }),
-                        t("sent"),
-                      )} type="button" variant="outline">{t("resend")}</Button>
-                    )}
-                    <Button disabled={busy} onClick={() => void submit(
-                      () => revoke({ companyId, invitationId: invitation.id }),
-                      t("revoked"),
-                    )} type="button" variant="ghost">{t("revoke")}</Button>
-                  </div>
+                  {invitation.canManage && (
+                    <div className="flex flex-wrap gap-2">
+                      {isOfferedRole(invitation.role) && pending.deliveryAvailable && (
+                        <Button
+                          disabled={busy}
+                          onClick={() =>
+                            void runOperation(
+                              () =>
+                                send({
+                                  companyId,
+                                  email: invitation.email,
+                                  role: invitation.role as CompanyInvitationRole,
+                                  permissions: invitation.permissions,
+                                  expectedSentAt: invitation.sentAt,
+                                  locale,
+                                }),
+                              t("sent"),
+                            )
+                          }
+                          type="button"
+                          variant="outline"
+                        >
+                          {t("resend")}
+                        </Button>
+                      )}
+                      {isOfferedRole(invitation.role) && (
+                        <Button
+                          disabled={busy}
+                          onClick={() =>
+                            void runOperation(async () => {
+                              const result = await createLink({
+                                companyId,
+                                email: invitation.email,
+                                role: invitation.role as CompanyInvitationRole,
+                                permissions: invitation.permissions,
+                                expectedSentAt: invitation.sentAt,
+                                locale,
+                              });
+                              setGeneratedLink({
+                                email: invitation.email,
+                                invitationPath: result.invitationPath,
+                                expiresAt: result.expiresAt,
+                              });
+                              return result;
+                            }, t("linkCreated"))
+                          }
+                          type="button"
+                          variant="outline"
+                        >
+                          <Link2 aria-hidden="true" size={15} />
+                          {t("newLink")}
+                        </Button>
+                      )}
+                      <Button
+                        disabled={busy}
+                        onClick={() =>
+                          void runOperation(
+                            () =>
+                              revoke({
+                                companyId,
+                                invitationId: invitation.id,
+                              }),
+                            t("revoked"),
+                          )
+                        }
+                        type="button"
+                        variant="ghost"
+                      >
+                        {t("revoke")}
+                      </Button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

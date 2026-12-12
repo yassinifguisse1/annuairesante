@@ -159,10 +159,13 @@ function ActivityNavigation({ activity, currentPath, isAccountEditor, section }:
   const teamHref = activity.type === "company"
     ? pathnames.workspaceCompanyMembers(activity.slug)
     : pathnames.workspaceProfessionalMembers(activity.slug);
+  const visibleDetailSections = professionalSidebarDetailSections.filter((detailSection) =>
+    detailSection === "affiliations" ? activity.canManageAffiliations : activity.canEditListing,
+  );
   const isProfessionalDetailActive =
     activity.type === "professional" &&
     activeSection !== null &&
-    professionalSidebarDetailSections.some((item) => item === activeSection);
+    visibleDetailSections.some((item) => item === activeSection);
 
   return (
     <div className="grid gap-0.5">
@@ -171,13 +174,13 @@ function ActivityNavigation({ activity, currentPath, isAccountEditor, section }:
           <SidebarLink active={activeSection === "overview"} href={activity.href} label={t("nav.overview")}>
             <LayoutDashboard aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
           </SidebarLink>
-          {activity.type === "professional" ? (
+          {activity.type === "professional" && visibleDetailSections.length > 0 ? (
             <SidebarGroup
               active={isProfessionalDetailActive}
               icon={ListChecks}
               label={t("nav.listingDetails")}
             >
-              {professionalSidebarDetailSections.map((detailSection) => (
+              {visibleDetailSections.map((detailSection) => (
                 <li key={detailSection}>
                   <SidebarLink
                     active={activeSection === detailSection}
@@ -203,7 +206,7 @@ function ActivityNavigation({ activity, currentPath, isAccountEditor, section }:
           <Inbox aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
         </SidebarLink>
       ) : null}
-      {activity.canManageListing && activity.canViewLeads && (
+      {activity.canViewTeam && (
         <SidebarLink active={isAccountNavItemActive(currentPath, { href: teamHref })} href={teamHref} label={t("companyTeam.title")}>
           <UsersRound aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
         </SidebarLink>

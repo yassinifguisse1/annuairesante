@@ -96,10 +96,24 @@ describe("Professional Invitations", () => {
     await expect(outsider.client.mutation(invitations.accept, { token })).rejects.toThrow("INVITATION_UNAVAILABLE");
 
     const secretary = await account(t, email);
+    const managerDefaults = [
+      "listing.edit",
+      "listing.submit",
+      "affiliations.manage",
+      "leads.manage",
+      "team.view",
+    ];
     expect(await secretary.client.query(invitations.getForRecipient, { token })).toEqual({
-      status: "ready", professionalName: "Dr Team", role: "manager",
+      status: "ready",
+      professionalName: "Dr Team",
+      role: "manager",
+      permissions: managerDefaults,
     });
-    expect(await secretary.client.mutation(invitations.accept, { token })).toEqual({ professionalSlug: "dr-team", role: "manager" });
+    expect(await secretary.client.mutation(invitations.accept, { token })).toEqual({
+      professionalSlug: "dr-team",
+      role: "manager",
+      permissions: managerDefaults,
+    });
     await expect(secretary.client.mutation(invitations.accept, { token })).rejects.toThrow("INVITATION_UNAVAILABLE");
     expect((await membershipOf(t, professionalId, secretary.user._id))).toMatchObject({ role: "manager", status: "active" });
 
@@ -239,5 +253,233 @@ describe("Professional Invitations", () => {
     await coOwner.client.mutation(team.leaveProfessional, { professionalId });
     expect(await owner.client.query(team.getProfessionalTeam, { slug: "dr-team" }))
       .toMatchObject({ canManage: true, canLeave: false });
+  });
+
+  it("creates one-time copyable invite links without Resend or SITE_URL and enforces granular role permissions", async () => {
+    const { t, owner, professionalId } = await setup();
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("RESEND_FROM_EMAIL", "");
+    vi.stubEnv("SITE_URL", "");
+
+    const pendingBefore = await owner.client.query(invitations.listPending, { professionalId });
+    expect(pendingBefore.deliveryAvailable).toBe(false);
+
+    // Email send fails cleanly when unavailable, while createLink succeeds with custom permissions.
+    await expect(
+      owner.client.action(invitations.send, {
+        professionalId,
+        email: "sec@example.test",
+        role: "secretary",
+        locale: "en",
+      }),
+    ).rejects.toThrow("EMAIL_UNAVAILABLE");
+
+    const { invitationPath, expiresAt } = await owner.client.action(invitations.createLink, {
+      professionalId,
+      email: "sec@example.test",
+      role: "secretary",
+      permissions: ["leads.manage", "team.view"],
+      locale: "en",
+    });
+    expect(invitationPath).toMatch(/^\/en\/invitation#professional-[a-f0-9]{64}$/);
+    expect(expiresAt).toBeGreaterThan(Date.now());
+    const token = tokenFromEmail(invitationPath);
+
+    const pendingAfter = await owner.client.query(invitations.listPending, { professionalId });
+    expect(pendingAfter.invitations).toHaveLength(1);
+    expect(pendingAfter.invitations[0]).toMatchObject({
+      email: "sec@example.test",
+      role: "secretary",
+      permissions: ["leads.manage", "team.view"],
+      delivery: "link_only",
+    });
+
+    // Rotating the link invalidates the first token immediately (without 60s email resend cooldown).
+    const rotated = await owner.client.action(invitations.createLink, {
+      professionalId,
+      email: "sec@example.test",
+      role: "secretary",
+      permissions: ["leads.manage", "team.view"],
+      expectedSentAt: pendingAfter.invitations[0]!.sentAt,
+      locale: "fr",
+    });
+    const nextToken = tokenFromEmail(rotated.invitationPath);
+    expect(nextToken).not.toBe(token);
+
+    const secretary = await account(t, "sec@example.test");
+    await expect(secretary.client.mutation(invitations.accept, { token })).rejects.toThrow("INVITATION_UNAVAILABLE");
+    expect(await secretary.client.mutation(invitations.accept, { token: nextToken })).toEqual({
+      professionalSlug: "dr-team",
+      role: "secretary",
+      permissions: ["leads.manage", "team.view"],
+    });
+
+    // Secretary can access Leads and read-only Team, but NOT profile edits, submission, or workspace overview.
+    expect(await secretary.client.query(api.leads.queries.listProfessionalLeads, {
+      professionalId,
+      locale: "en",
+      paginationOpts: { cursor: null, numItems: 10 },
+    })).toMatchObject({ page: [] });
+    expect(await secretary.client.query(team.getProfessionalTeam, { slug: "dr-team" }))
+      .toMatchObject({ canManage: false, viewerRole: "secretary" });
+    expect(await secretary.client.query(api.professionals.selfService.getProfessionalWorkspaceBySlug, { slug: "dr-team" }))
+      .toBeNull();
+    await expect(
+      secretary.client.mutation(api.professionals.mutations.updateProfessionalProfile, {
+        professionalId,
+        displayName: "Unauthorized Rename",
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+    await expect(
+      secretary.client.mutation(api.professionals.selfService.submitMyProfessionalForReview, {
+        professionalId,
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+
+    // Owner updates secretary to editor with listing.edit (no listing.submit, no leads.manage).
+    const secRow = await membershipOf(t, professionalId, secretary.user._id);
+    await owner.client.mutation(team.updateProfessionalTeamMember, {
+      professionalId,
+      membershipId: secRow!._id,
+      role: "editor",
+      status: "active",
+      permissions: ["listing.edit"],
+      expectedUpdatedAt: secRow!.updatedAt,
+    });
+
+    // Now they can edit the profile, but cannot submit for review, read leads, or view team.
+    await secretary.client.mutation(api.professionals.mutations.updateProfessionalProfile, {
+      professionalId,
+      displayName: "Dr Team Updated",
+    });
+    await expect(
+      secretary.client.mutation(api.professionals.selfService.submitMyProfessionalForReview, {
+        professionalId,
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+    await expect(
+      secretary.client.query(api.leads.queries.listProfessionalLeads, {
+        professionalId,
+        locale: "en",
+        paginationOpts: { cursor: null, numItems: 10 },
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+    expect(await secretary.client.query(team.getProfessionalTeam, { slug: "dr-team" })).toBeNull();
+
+    // Owner suspends editor -> access revoked immediately.
+    const updatedRow = await membershipOf(t, professionalId, secretary.user._id);
+    await owner.client.mutation(team.updateProfessionalTeamMember, {
+      professionalId,
+      membershipId: updatedRow!._id,
+      role: "editor",
+      status: "suspended",
+      permissions: ["listing.edit"],
+      expectedUpdatedAt: updatedRow!.updatedAt,
+    });
+    await expect(
+      secretary.client.mutation(api.professionals.mutations.updateProfessionalProfile, {
+        professionalId,
+        displayName: "Suspended Edit",
+      }),
+    ).rejects.toThrow("FORBIDDEN");
+  });
+
+  it("allows delegated team.manage members to manage non-owners without escalating privileges", async () => {
+    const { t, owner, professionalId } = await setup();
+    const teamAdmin = await account(t, "team-admin@example.test");
+    const helper = await account(t, "helper@example.test");
+    await t.run(async (ctx) => {
+      await ctx.db.insert("professionalMembers", {
+        professionalId,
+        countryUserId: teamAdmin.user._id,
+        role: "manager",
+        permissions: ["listing.edit", "team.view", "team.manage"],
+        status: "active",
+        updatedAt: Date.now(),
+      });
+    });
+
+    // Delegated team manager can invite a secretary via link, but cannot grant team.manage.
+    await expect(
+      teamAdmin.client.action(invitations.createLink, {
+        professionalId,
+        email: "helper@example.test",
+        role: "manager",
+        permissions: ["team.manage"],
+        locale: "en",
+      }),
+    ).rejects.toThrow("PROFESSIONAL_OWNER_REQUIRED");
+
+    const { invitationPath } = await teamAdmin.client.action(invitations.createLink, {
+      professionalId,
+      email: "helper@example.test",
+      role: "secretary",
+      permissions: ["leads.manage"],
+      locale: "en",
+    });
+    await helper.client.mutation(invitations.accept, { token: tokenFromEmail(invitationPath) });
+
+    const ownerRow = await membershipOf(t, professionalId, owner.user._id);
+    const teamAdminRow = await membershipOf(t, professionalId, teamAdmin.user._id);
+    const helperRow = await membershipOf(t, professionalId, helper.user._id);
+
+    // Cannot edit Owner, cannot edit self, cannot promote helper to owner or grant team.manage.
+    await expect(
+      teamAdmin.client.mutation(team.updateProfessionalTeamMember, {
+        professionalId,
+        membershipId: ownerRow!._id,
+        role: "manager",
+        status: "active",
+        expectedUpdatedAt: ownerRow!.updatedAt,
+      }),
+    ).rejects.toThrow("PROFESSIONAL_OWNER_REQUIRED");
+    await expect(
+      teamAdmin.client.mutation(team.updateProfessionalTeamMember, {
+        professionalId,
+        membershipId: teamAdminRow!._id,
+        role: "manager",
+        status: "active",
+        permissions: ["listing.edit", "leads.manage", "team.manage"],
+        expectedUpdatedAt: teamAdminRow!.updatedAt,
+      }),
+    ).rejects.toThrow("PROFESSIONAL_OWNER_REQUIRED");
+    await expect(
+      teamAdmin.client.mutation(team.updateProfessionalTeamMember, {
+        professionalId,
+        membershipId: helperRow!._id,
+        role: "owner",
+        status: "active",
+        expectedUpdatedAt: helperRow!.updatedAt,
+      }),
+    ).rejects.toThrow("PROFESSIONAL_OWNER_REQUIRED");
+    await expect(
+      teamAdmin.client.mutation(team.updateProfessionalTeamMember, {
+        professionalId,
+        membershipId: helperRow!._id,
+        role: "manager",
+        status: "active",
+        permissions: ["team.manage"],
+        expectedUpdatedAt: helperRow!.updatedAt,
+      }),
+    ).rejects.toThrow("PROFESSIONAL_OWNER_REQUIRED");
+
+    // Can update helper's non-owner role/permissions and remove helper.
+    await teamAdmin.client.mutation(team.updateProfessionalTeamMember, {
+      professionalId,
+      membershipId: helperRow!._id,
+      role: "editor",
+      status: "active",
+      permissions: ["listing.edit"],
+      expectedUpdatedAt: helperRow!.updatedAt,
+    });
+    const helperUpdated = await membershipOf(t, professionalId, helper.user._id);
+    expect(helperUpdated).toMatchObject({ role: "editor", permissions: ["listing.edit"] });
+
+    await teamAdmin.client.mutation(team.removeProfessionalTeamMember, {
+      professionalId,
+      membershipId: helperUpdated!._id,
+      expectedUpdatedAt: helperUpdated!.updatedAt,
+    });
+    expect((await membershipOf(t, professionalId, helper.user._id))?.status).toBe("archived");
   });
 });

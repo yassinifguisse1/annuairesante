@@ -31,7 +31,7 @@ const adminDestinations = [
 ] as const;
 
 type ProviderReturnTo =
-  | { kind: "professional"; path: string; slug: string; section?: "leads" }
+  | { kind: "professional"; path: string; slug: string; section?: "leads" | "members" }
   | { kind: "company"; path: string; slug: string; section?: "leads" | "members" };
 
 export type ClassifiedPostLoginReturnTo =
@@ -162,8 +162,8 @@ function getProviderReturnTo(path: string, relative: string): ProviderReturnTo |
   );
   const [, provider, slug, section] = privateProvider ?? [];
   if (slug && isValidSlug(slug)) {
-    if (section === "members" && provider === "entreprise") {
-      return { kind: "company", path, slug, section: "members" };
+    if (section === "members") {
+      return { kind: provider === "entreprise" ? "company" : "professional", path, slug, section: "members" };
     }
     if (section?.startsWith("leads")) {
       return { kind: provider === "entreprise" ? "company" : "professional", path, slug, section: "leads" };

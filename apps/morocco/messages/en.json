@@ -361,7 +361,8 @@
     "delivery": {
       "sending": "Sending",
       "sent": "Sent",
-      "failed": "Send failed"
+      "failed": "Send failed",
+      "link_only": "Invite link created"
     },
     "access": {
       "manager": "Can view the team and manage and assign all Company leads.",
@@ -393,7 +394,23 @@
     "switchAccount": "Switch accounts",
     "joined": "You’ve joined the Company team.",
     "openWorkspace": "Open workspace",
-    "adminAccount": "You are signed in with an administrative account, which cannot join a company team. Sign in with another account."
+    "adminAccount": "You are signed in with an administrative account, which cannot join a company team. Sign in with another account.",
+    "deliveryUnavailableFallback": "Email delivery is currently unavailable. You can still create a secure one-time invitation link below and share it directly with your teammate.",
+    "createInviteLink": "Create invite link",
+    "newLink": "New link",
+    "linkCreated": "One-time invitation link created.",
+    "linkReadyTitle": "Invitation link ready for {email}",
+    "linkReadyDescription": "Share this one-time link directly with {email}. For security it is shown only once and expires on {date}. They must sign in with that exact verified email address to accept.",
+    "invitationLink": "Invitation link",
+    "copyLink": "Copy link",
+    "copiedLink": "Copied",
+    "dismissLink": "Dismiss invitation link",
+    "ownerRequired": "Only an active Owner can grant or manage this invitation.",
+    "emailCodeUnavailable": "Email sign-in codes are temporarily unavailable. Use an existing verified password account, or try again later.",
+    "emailCodeUnavailableFallback": "Email-code sign-in is currently unavailable. Sign in below with your existing verified password account for the invited email address.",
+    "passwordSignInExplanation": "Sign in with the verified password account for the email address that received this invitation.",
+    "emailVerificationRequired": "Your current account’s email address has not been confirmed yet. Switch accounts and sign in with a verified email code or confirm your email to accept this invitation.",
+    "signedInAs": "Currently signed in as {email}."
   },
   "auth": {
     "metaTitle": "Sign In | Annuaire Santé Morocco",
@@ -2547,11 +2564,13 @@
       "owner": "Owner",
       "manager": "Manager",
       "sales": "Sales",
-      "staff": "Staff"
+      "staff": "Staff",
+      "secretary": "Secretary / Assistant",
+      "editor": "Listing editor"
     },
     "companyTeam": {
       "title": "Team",
-      "description": "View Company members, their roles, and their CRM access.",
+      "description": "Manage Company members, their roles, and their exact permissions.",
       "readOnly": "Read only",
       "role": "Role",
       "memberStatus": "Status",
@@ -2595,7 +2614,9 @@
       "cancel": "Cancel",
       "membershipActionError": "We couldn’t update this membership. Try again.",
       "myMemberships": "Your teams",
-      "myMembershipsDescription": "Listings you help manage. You can leave a team at any time, unless you are its last Owner."
+      "myMembershipsDescription": "Listings you help manage. You can leave a team at any time, unless you are its last Owner.",
+      "you": "You",
+      "ownerRequired": "Only an active Owner can perform this team change."
     },
     "listingOverview": {
       "leadActivity": "Lead activity",
@@ -2859,7 +2880,7 @@
       "openingHoursInvalid": "Some opening hours are not valid. Check the highlighted days."
     },
     "professionalTeam": {
-      "description": "View the people who manage this listing. Owners can invite a manager, such as a secretary, and remove members.",
+      "description": "Manage the people who work on this listing, their roles, and their exact permissions.",
       "accessDeniedDescription": "Only active Owners and managers of this listing can view its team.",
       "soleOwnerCannotLeave": "You are the sole active Owner of this listing and cannot leave it."
     },
@@ -2960,6 +2981,57 @@
       "loadingPractical": "Loading photo, opening hours and fees…",
       "archivedBannerTitle": "This profile is archived (read-only)",
       "archivedBannerDescription": "Archived profiles are permanently removed from the directory and can no longer be edited or republished."
+    },
+    "permissions": {
+      "heading": "Permissions",
+      "grantedHeading": "Included permissions",
+      "ownerFullAccess": "Full access (Owner)",
+      "ownerLockedDescription": "Owners automatically have all listing permissions, plus verification and listing lifecycle controls.",
+      "ownerOnlyNotice": "Verification requests, identity documents, and unpublishing, archiving, or deleting the listing always remain Owner-only.",
+      "ownerOnlyGrant": "Only Owners can grant team management access.",
+      "includedWithTeamManage": "Automatically included with Manage team.",
+      "includedWithLeadsManage": "Automatically included with Manage leads.",
+      "customBadge": "Custom",
+      "none": "No workspace permissions",
+      "resetDefaults": "Reset to role defaults",
+      "customizeToggle": "Customize permissions ({count})",
+      "items": {
+        "listingEdit": {
+          "label": "Edit listing",
+          "professionalDescription": "Update profile details, photo, hours, professions, services, locations, and contacts.",
+          "companyDescription": "Update company details, logo, hours, categories, services, equipment, branches, and contacts."
+        },
+        "listingSubmit": {
+          "label": "Submit for review",
+          "professionalDescription": "Submit draft listings for publication review or withdraw pending submissions.",
+          "companyDescription": "Submit draft listings for publication review or withdraw pending submissions."
+        },
+        "affiliationsManage": {
+          "label": "Manage affiliations",
+          "professionalDescription": "Request, accept, decline, or end affiliations with healthcare companies.",
+          "companyDescription": "Request, accept, decline, or end affiliations with healthcare professionals and branches."
+        },
+        "leadsManage": {
+          "label": "Manage leads",
+          "professionalDescription": "View, reply to, export, and manage all listing enquiries, notes, and follow-ups.",
+          "companyDescription": "View, manage, and assign all Company enquiries, notes, and follow-ups."
+        },
+        "leadsAssigned": {
+          "label": "Assigned leads only",
+          "professionalDescription": "Work only enquiries assigned to this member.",
+          "companyDescription": "View and work only Company enquiries assigned directly to this member."
+        },
+        "teamView": {
+          "label": "View team",
+          "professionalDescription": "View the team roster without member email addresses.",
+          "companyDescription": "View the team roster without member email addresses."
+        },
+        "teamManage": {
+          "label": "Manage team",
+          "professionalDescription": "Invite, edit, suspend, or remove non-owner members and view member emails.",
+          "companyDescription": "Invite, edit, suspend, or remove non-owner members and view member emails."
+        }
+      }
     },
     "customServices": {
       "description": "Search the service catalog or add your own services.",
@@ -4553,8 +4625,8 @@
     "hideLinkDetails": "Hide details"
   },
   "professionalInvitation": {
-    "invite": "Invite a manager",
-    "inviteTitle": "Invite a manager",
+    "invite": "Invite member",
+    "inviteTitle": "Invite a team member",
     "managerAccess": "A manager, such as a secretary, can edit the listing and manage its leads. Only Owners can invite or remove members.",
     "alreadyMember": "This email address already manages this listing.",
     "teamLimit": "This listing has reached its team or invitation limit.",
@@ -4562,7 +4634,13 @@
     "unavailable": "This invitation is unavailable. Check that you signed in with the invited email address or ask the listing Owner for a new link.",
     "acceptTitle": "Listing invitation",
     "invitedAs": "{professional} invited you to help manage their listing as {role}.",
-    "joined": "You now help manage this listing."
+    "joined": "You now help manage this listing.",
+    "role": "Role",
+    "access": {
+      "manager": "Full day-to-day operations: edit listing details, submit for review, manage affiliations, manage all leads, and view the team.",
+      "secretary": "Ideal for a secretary or practice assistant: manage all patient leads and view the team. You can also grant listing editing below.",
+      "editor": "Profile content management: edit listing details and submit updates for review without accessing private patient leads."
+    }
   },
   "workspacePending": {
     "title": "Pending items",

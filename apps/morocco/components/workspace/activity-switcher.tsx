@@ -40,7 +40,7 @@ import { isLoopbackImageUrl } from "@/lib/convex-image-host";
 import { isSameWindowLinkClick } from "@/lib/navigation-disclosure";
 import { cn } from "@/lib/utils";
 
-const KNOWN_ROLES = new Set(["owner", "manager", "sales", "staff"]);
+const KNOWN_ROLES = new Set(["owner", "manager", "secretary", "editor", "sales", "staff"]);
 const SEARCH_THRESHOLD = 6;
 
 const DARK_AVATAR_TINTS = [
@@ -155,7 +155,7 @@ function ActivityRow({
   const t = useTranslations("provider");
   const archived = activity.profileStatus === "archived";
   const roleText = KNOWN_ROLES.has(activity.role)
-    ? t(`role.${activity.role as "owner" | "manager" | "sales" | "staff"}`)
+    ? t(`role.${activity.role as "owner" | "manager" | "secretary" | "editor" | "sales" | "staff"}`)
     : null;
 
   return (
@@ -437,7 +437,7 @@ export function ActivitySwitcher({
 
   const selectedRole =
     selected && KNOWN_ROLES.has(selected.role)
-      ? t(`role.${selected.role as "owner" | "manager" | "sales" | "staff"}`)
+      ? t(`role.${selected.role as "owner" | "manager" | "secretary" | "editor" | "sales" | "staff"}`)
       : null;
 
   function activityHref(activity: AccountNavActivityItem) {

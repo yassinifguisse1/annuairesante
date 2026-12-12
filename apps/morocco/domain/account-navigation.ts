@@ -1,5 +1,19 @@
 import { pathnames } from "../routing/pathnames.ts";
 import type { ProviderProfileStatus } from "./provider-completeness.ts";
+import {
+  canAccessCompanyCrm,
+  canAccessCompanyWorkspace,
+  canAccessProfessionalWorkspace,
+  canManageProfessionalLeads,
+  canViewCompanyTeam,
+  canViewProfessionalTeam,
+  hasCompanyPermission,
+  hasProfessionalPermission,
+  isCompanyMemberRole,
+  isProfessionalMemberRole,
+  type CompanyMemberPermission,
+  type ProfessionalMemberPermission,
+} from "./provider-team-permissions.ts";
 
 /**
  * Navigation model for the universal account dashboard sidebar.
@@ -36,7 +50,11 @@ export type AccountNavActivityItem = {
   profileStatus?: ProviderProfileStatus;
   profileImage?: AccountNavActivityImage | null;
   canManageListing: boolean;
+  canEditListing: boolean;
+  canSubmitListing: boolean;
+  canManageAffiliations: boolean;
   canViewLeads: boolean;
+  canViewTeam: boolean;
 };
 
 export type AccountNavModel = {
@@ -58,6 +76,7 @@ type ActivityInput = {
   profileStatus?: ProviderProfileStatus;
   profileImage?: AccountNavActivityImage | null;
   role: string;
+  permissions?: readonly string[];
 };
 
 const providerActivityTypes = ["professional", "company"] as const;
@@ -158,17 +177,80 @@ export function canManageProviderActivity(role: string): boolean {
 }
 
 export function providerActivityEntryHref(activity: AccountNavActivityItem) {
-  return activity.canManageListing
-    ? activity.href
-    : providerWorkspaceInboxPaths[activity.type](activity.slug);
+  if (activity.canManageListing) return activity.href;
+  if (activity.canViewLeads) return providerWorkspaceInboxPaths[activity.type](activity.slug);
+  return activity.type === "company"
+    ? pathnames.workspaceCompanyMembers(activity.slug)
+    : pathnames.workspaceProfessionalMembers(activity.slug);
+}
+
+function resolveActivityCapabilities(activity: ActivityInput) {
+  if (activity.type === "professional") {
+    if (!isProfessionalMemberRole(activity.role)) {
+      return {
+        canManageListing: false,
+        canEditListing: false,
+        canSubmitListing: false,
+        canManageAffiliations: false,
+        canViewLeads: false,
+        canViewTeam: false,
+      };
+    }
+    const access = {
+      role: activity.role,
+      ...(activity.permissions !== undefined
+        ? { permissions: activity.permissions as readonly ProfessionalMemberPermission[] }
+        : {}),
+    };
+    return {
+      canManageListing: canAccessProfessionalWorkspace(access),
+      canEditListing: hasProfessionalPermission(access, "listing.edit"),
+      canSubmitListing: hasProfessionalPermission(access, "listing.submit"),
+      canManageAffiliations: hasProfessionalPermission(access, "affiliations.manage"),
+      canViewLeads: canManageProfessionalLeads(access),
+      canViewTeam: canViewProfessionalTeam(access),
+    };
+  }
+
+  if (!isCompanyMemberRole(activity.role)) {
+    return {
+      canManageListing: false,
+      canEditListing: false,
+      canSubmitListing: false,
+      canManageAffiliations: false,
+      canViewLeads: false,
+      canViewTeam: false,
+    };
+  }
+  const access = {
+    role: activity.role,
+    ...(activity.permissions !== undefined
+      ? { permissions: activity.permissions as readonly CompanyMemberPermission[] }
+      : {}),
+  };
+  return {
+    canManageListing: canAccessCompanyWorkspace(access),
+    canEditListing: hasCompanyPermission(access, "listing.edit"),
+    canSubmitListing: hasCompanyPermission(access, "listing.submit"),
+    canManageAffiliations: hasCompanyPermission(access, "affiliations.manage"),
+    canViewLeads: canAccessCompanyCrm(access),
+    canViewTeam: canViewCompanyTeam(access),
+  };
 }
 
 export function buildAccountNavigation(options: {
   activities: readonly ActivityInput[];
 }): AccountNavModel {
   const activities = options.activities
-    .filter(({ role, type }) => canManageProviderActivity(role) || (type === "company" && role === "sales"))
-    .map((activity) => {
+    .map((activity): AccountNavActivityItem | null => {
+      const capabilities = resolveActivityCapabilities(activity);
+      if (
+        !capabilities.canManageListing &&
+        !capabilities.canViewLeads &&
+        !capabilities.canViewTeam
+      ) {
+        return null;
+      }
       const entityId =
         activity.entityId ??
         (activity.type === "professional" ? activity.professionalId : activity.companyId);
@@ -182,11 +264,14 @@ export function buildAccountNavigation(options: {
         role: activity.role,
         ...(activity.profileStatus ? { profileStatus: activity.profileStatus } : {}),
         ...(activity.profileImage ? { profileImage: activity.profileImage } : {}),
-        canManageListing: canManageProviderActivity(activity.role),
-        canViewLeads: true,
+        ...capabilities,
       };
-    });
-  const landingActivity = activities.find((activity) => activity.canManageListing) ?? activities[0];
+    })
+    .filter((activity): activity is AccountNavActivityItem => activity !== null);
+  const landingActivity =
+    activities.find((activity) => activity.canManageListing) ??
+    activities.find((activity) => activity.canViewLeads) ??
+    activities[0];
 
   return {
     personal: [

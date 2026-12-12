@@ -345,6 +345,7 @@ export const assignCompanyMember = mutation({
       );
       await ctx.db.patch("companyMembers", existing._id, {
         role: args.role,
+        permissions: undefined,
         status: "active",
         updatedAt: Math.max(now, existing.updatedAt + 1),
       });
@@ -396,6 +397,7 @@ export const updateCompanyMember = mutation({
     );
     await ctx.db.patch("companyMembers", membership._id, {
       role: args.role,
+      permissions: undefined,
       updatedAt: Math.max(Date.now(), membership.updatedAt + 1),
     });
     return null;

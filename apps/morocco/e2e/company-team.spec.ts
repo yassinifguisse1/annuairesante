@@ -101,9 +101,16 @@ test("Company membership governs live lead assignment and mobile CRM access", as
       await expect(page).toHaveURL(new RegExp(`${roster}$`));
       await page.getByRole("button", { name: en.companyInvitation.invite, exact: true }).click();
       // The development outbox makes delivery available; Staff is no longer an invitation role.
-      const inviteRole = page.getByLabel(en.companyInvitation.role, { exact: true });
+      const inviteForm = page.getByRole("form", { name: en.companyInvitation.inviteTitle });
+      const inviteRole = inviteForm.getByLabel(en.companyInvitation.role, { exact: true });
       await expect(inviteRole).toBeVisible();
       await expect(inviteRole.locator("option")).toHaveText([en.provider.role.sales, en.provider.role.manager]);
+      // Selecting a role updates the granular permission checkboxes automatically.
+      await expect(inviteForm.getByRole("checkbox", { name: en.provider.permissions.items.leadsAssigned.label, exact: true })).toBeChecked();
+      await expect(inviteForm.getByRole("checkbox", { name: en.provider.permissions.items.listingEdit.label, exact: true })).not.toBeChecked();
+      await inviteRole.selectOption("manager");
+      await expect(inviteForm.getByRole("checkbox", { name: en.provider.permissions.items.listingEdit.label, exact: true })).toBeChecked();
+      await expect(inviteForm.getByRole("checkbox", { name: en.provider.permissions.items.leadsManage.label, exact: true })).toBeChecked();
       await page.getByRole("button", { name: en.companyInvitation.invite, exact: true }).click();
       // Owners see member emails; Managers do not.
       await expect(page.getByRole("listitem", { name: sales.name }).getByText(sales.email)).toBeVisible();

@@ -4,6 +4,12 @@ import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { hasAdministrativeAccess } from "../authorization/accountSeparation";
 import { MAXIMUM_COMPANY_MEMBERS } from "../companies/helpers";
+import {
+  canAccessCompanyWorkspace,
+  canAccessProfessionalWorkspace,
+  hasCompanyPermission,
+  hasProfessionalPermission,
+} from "../providers/permissions";
 import { requireActiveCountryUser } from "../users/helpers";
 
 /**
@@ -100,7 +106,11 @@ export const getMyPendingItems = query({
       if (changesRequested.length >= PER_LIST && affiliations.length >= PER_LIST) break;
       const professional = await ctx.db.get("professionals", membership.professionalId);
       if (professional === null) continue;
-      if (changesRequested.length < PER_LIST && professional.profileStatus === "draft") {
+      if (
+        changesRequested.length < PER_LIST &&
+        professional.profileStatus === "draft" &&
+        canAccessProfessionalWorkspace(membership)
+      ) {
         const latest = await ctx.db.query("professionalStatusEvents")
           .withIndex("by_professional", (q) => q.eq("professionalId", professional._id)).order("desc").first();
         if (latest?.action === "changes_requested") {
@@ -110,7 +120,7 @@ export const getMyPendingItems = query({
       if (
         affiliations.length < PER_LIST &&
         professional.profileStatus !== "archived" &&
-        (membership.role === "owner" || membership.role === "manager")
+        hasProfessionalPermission(membership, "affiliations.manage")
       ) {
         const incoming = await ctx.db
           .query("professionalCompanyAffiliations")
@@ -133,17 +143,19 @@ export const getMyPendingItems = query({
     }
     for (const membership of companyMemberships) {
       if (changesRequested.length >= PER_LIST && affiliations.length >= PER_LIST) break;
-      if (membership.role !== "owner" && membership.role !== "manager") continue;
+      const canWorkspace = canAccessCompanyWorkspace(membership);
+      const canAffiliations = hasCompanyPermission(membership, "affiliations.manage");
+      if (!canWorkspace && !canAffiliations) continue;
       const company = await ctx.db.get("companies", membership.companyId);
       if (company === null) continue;
-      if (changesRequested.length < PER_LIST && company.profileStatus === "draft") {
+      if (changesRequested.length < PER_LIST && company.profileStatus === "draft" && canWorkspace) {
         const latest = await ctx.db.query("companyStatusEvents")
           .withIndex("by_company", (q) => q.eq("companyId", company._id)).order("desc").first();
         if (latest?.action === "changes_requested") {
           changesRequested.push({ kind: "company", name: company.displayName, slug: company.slug });
         }
       }
-      if (affiliations.length < PER_LIST && company.profileStatus !== "archived") {
+      if (affiliations.length < PER_LIST && company.profileStatus !== "archived" && canAffiliations) {
         const incoming = await ctx.db
           .query("professionalCompanyAffiliations")
           .withIndex("by_company_and_status", (q) =>
