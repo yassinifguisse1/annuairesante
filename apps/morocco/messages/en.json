@@ -3476,6 +3476,16 @@
       }
     }
   },
+  "followUpBell": {
+    "title": "Overdue follow-ups",
+    "label": "Overdue follow-ups: {count}",
+    "labelEmpty": "Overdue follow-ups: none",
+    "countCapped": "{count}+",
+    "empty": "No overdue follow-ups. You’re up to date.",
+    "untitled": "Follow-up",
+    "overdueSince": "Due",
+    "more": "Showing the oldest. Open your Leads to see the rest."
+  },
   "studio": {
     "fixtureNotice": "Presentation data for the Step 11.3 UI foundation only — not connected to the editorial backend.",
     "breadcrumb": {

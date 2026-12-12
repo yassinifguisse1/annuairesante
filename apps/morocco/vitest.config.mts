@@ -49,6 +49,7 @@ export default defineConfig({
       "convex/listingQuality/listingQuality.test.ts",
       "convex/leads/leadSpam.test.ts",
       "convex/leads/professionalLeadAssignment.test.ts",
+      "convex/leads/followUpAlerts.test.ts",
       "convex/notifications/notifications.test.ts",
       "convex/providers/selfService.test.ts",
       "convex/providers/onboardingLookup.test.ts",

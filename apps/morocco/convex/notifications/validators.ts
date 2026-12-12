@@ -56,5 +56,7 @@ export const notificationMessageValidator = v.union(
     })),
   }),
   v.object({ type: v.literal("lead_confirmation"), listing: notificationListingValidator }),
+  /** One follow-up reached its due time. Carries no follow-up title or Lead contact data. */
+  v.object({ type: v.literal("follow_up_due"), listing: notificationListingValidator, leadId: v.id("leads") }),
 );
 export type NotificationMessage = Infer<typeof notificationMessageValidator>;

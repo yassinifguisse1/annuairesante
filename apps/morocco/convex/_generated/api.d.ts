@@ -72,6 +72,7 @@ import type * as leads_assignment from "../leads/assignment.js";
 import type * as leads_availability from "../leads/availability.js";
 import type * as leads_bulk from "../leads/bulk.js";
 import type * as leads_export from "../leads/export.js";
+import type * as leads_followUpAlerts from "../leads/followUpAlerts.js";
 import type * as leads_followUps from "../leads/followUps.js";
 import type * as leads_helpers from "../leads/helpers.js";
 import type * as leads_manual from "../leads/manual.js";
@@ -248,6 +249,7 @@ declare const fullApi: ApiFromModules<{
   "leads/availability": typeof leads_availability;
   "leads/bulk": typeof leads_bulk;
   "leads/export": typeof leads_export;
+  "leads/followUpAlerts": typeof leads_followUpAlerts;
   "leads/followUps": typeof leads_followUps;
   "leads/helpers": typeof leads_helpers;
   "leads/manual": typeof leads_manual;

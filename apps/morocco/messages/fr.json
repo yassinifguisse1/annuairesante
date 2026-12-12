@@ -3476,6 +3476,16 @@
       }
     }
   },
+  "followUpBell": {
+    "title": "Relances en retard",
+    "label": "Relances en retard : {count}",
+    "labelEmpty": "Relances en retard : aucune",
+    "countCapped": "{count}+",
+    "empty": "Aucune relance en retard. Vous êtes à jour.",
+    "untitled": "Relance",
+    "overdueSince": "Échéance",
+    "more": "Les plus anciennes sont affichées. Ouvrez vos demandes pour voir les autres."
+  },
   "studio": {
     "fixtureNotice": "Données de présentation pour la fondation UI de l’étape 11.3 uniquement — non connectées au backend éditorial.",
     "breadcrumb": {
