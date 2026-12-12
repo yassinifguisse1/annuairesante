@@ -9,7 +9,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { isSupportedLocale, type AppLocale } from "@/i18n/locales";
 import { fieldClassName } from "@/components/workspace/workspace-styles";
 
-const PAGE = { numItems: 64, cursor: null as string | null };
+const PAGE = { numItems: 100, cursor: null as string | null };
 
 export type GeographySelection = {
   scopeLevel: "region" | "province_prefecture" | "city" | "neighborhood";
@@ -20,7 +20,10 @@ export type GeographySelection = {
 };
 
 type PlaceName = { nameFr: string; nameAr: string; nameEn?: string };
-type GeographyOption = PlaceName & { _id: string };
+type GeographyOption = PlaceName & {
+  _id: string;
+  sortOrder?: number | undefined;
+};
 type CurrentGeographyOptions = {
   region: GeographyOption;
   province?: GeographyOption;
@@ -37,6 +40,22 @@ function selection(partial: GeographySelection): GeographySelection {
   if (partial.cityId) next.cityId = partial.cityId;
   if (partial.neighborhoodId) next.neighborhoodId = partial.neighborhoodId;
   return next;
+}
+
+function sortGeographyOptions(
+  options: readonly GeographyOption[] | undefined,
+  locale: AppLocale,
+): readonly GeographyOption[] | undefined {
+  if (options === undefined) return undefined;
+  return [...options].sort((left, right) => {
+    const leftOrder = left.sortOrder ?? Infinity;
+    const rightOrder = right.sortOrder ?? Infinity;
+    if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+    return catalogLabel(left, locale).localeCompare(
+      catalogLabel(right, locale),
+      locale,
+    );
+  });
 }
 
 function withCurrentOption(
@@ -65,7 +84,7 @@ const coverageScopes = [
 const labelClass =
   "text-[0.78rem] font-[740] tracking-[0.04em] text-[#567176] uppercase";
 
-function useGeographyOptions(value: GeographySelection) {
+function useGeographyOptions(value: GeographySelection, locale: AppLocale) {
   const regions = useQuery(api.geography.queries.listActiveRegions, {});
   const provinces = useQuery(
     api.geography.queries.listProvincesByRegion,
@@ -88,10 +107,10 @@ function useGeographyOptions(value: GeographySelection) {
   );
 
   return {
-    regions,
-    provinces: provinces?.page,
-    cities: cities?.page,
-    neighborhoods: neighborhoods?.page,
+    regions: sortGeographyOptions(regions, locale),
+    provinces: sortGeographyOptions(provinces?.page, locale),
+    cities: sortGeographyOptions(cities?.page, locale),
+    neighborhoods: sortGeographyOptions(neighborhoods?.page, locale),
   };
 }
 
@@ -159,7 +178,7 @@ export function GeographyScopeSelector({
   const t = useTranslations("provider");
   const localeValue = useLocale();
   const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
-  const options = useGeographyOptions(value);
+  const options = useGeographyOptions(value, locale);
   const scope = mode === "location" ? "city" : value.scopeLevel;
 
   return (
