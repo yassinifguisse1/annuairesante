@@ -2520,6 +2520,10 @@
       "companyPractical": "Practical info",
       "listingDetails": "Listing details"
     },
+    "tabsNav": {
+      "scrollPrevious": "Scroll to previous sections",
+      "scrollNext": "Scroll to next sections"
+    },
     "status": {
       "draft": "Draft",
       "pending_review": "Under review",

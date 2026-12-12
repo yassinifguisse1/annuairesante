@@ -2520,6 +2520,10 @@
       "companyPractical": "معلومات عملية",
       "listingDetails": "تفاصيل الملف"
     },
+    "tabsNav": {
+      "scrollPrevious": "التمرير إلى الأقسام السابقة",
+      "scrollNext": "التمرير إلى الأقسام التالية"
+    },
     "status": {
       "draft": "مسودة",
       "pending_review": "قيد التحقق",

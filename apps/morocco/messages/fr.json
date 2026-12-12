@@ -2520,6 +2520,10 @@
       "companyPractical": "Infos pratiques",
       "listingDetails": "Détails de la fiche"
     },
+    "tabsNav": {
+      "scrollPrevious": "Faire défiler vers les sections précédentes",
+      "scrollNext": "Faire défiler vers les sections suivantes"
+    },
     "status": {
       "draft": "Brouillon",
       "pending_review": "En validation",
