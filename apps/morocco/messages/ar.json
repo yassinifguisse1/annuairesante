@@ -2797,6 +2797,14 @@
       "contactVisibilityPrivate": "خاص (للاستخدام الداخلي فقط)",
       "contactPrivateWarning": "لن يرى الزوار وسيلة التواصل هذه على صفحتك العامة."
     },
+    "professionPicker": {
+      "searchProfession": "ابحث عن مهنة…",
+      "searchSpecialty": "ابحث عن تخصص…",
+      "clearSearch": "مسح البحث",
+      "noMatches": "لا توجد نتائج لـ «{query}».",
+      "selected": "المختار: {name}",
+      "resultsCount": "{count, plural, =0 {لا توجد خيارات} one {خيار واحد} two {خياران} few {# خيارات} many {# خيارًا} other {# خيار}}"
+    },
     "errors": {
       "duplicateEquipment": "هذا النوع من المعدات موجود في صفحتك بالفعل.",
       "settingsEntryChanged": "تغيّر هذا العنصر أثناء التعديل. أغلق النموذج ثم افتحه مجددًا لعرض أحدث القيم.",

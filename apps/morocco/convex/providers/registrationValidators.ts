@@ -34,8 +34,19 @@ const DEFAULT_PROFESSION_REGISTRATION: Readonly<
   Record<string, readonly ProfessionalRegistrationKey[]>
 > = {
   doctor: ["inpe", "ordreNumber"],
+  dentist: ["inpe", "ordreNumber"],
+  pharmacist: ["inpe", "ordreNumber"],
   nurse: ["inpe"],
   physiotherapist: ["inpe"],
+  midwife: ["inpe"],
+  "speech-therapist": ["inpe"],
+  orthoptist: ["inpe"],
+  psychomotrician: ["inpe"],
+  "occupational-therapist": ["inpe"],
+  podiatrist: ["inpe"],
+  optometrist: ["inpe"],
+  audioprosthetist: ["inpe"],
+  "medical-biologist": ["inpe"],
 };
 
 export function registrationKeysForProfession(profession: {

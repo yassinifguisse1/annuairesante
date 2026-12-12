@@ -2797,6 +2797,14 @@
       "contactVisibilityPrivate": "Private (internal only)",
       "contactPrivateWarning": "Visitors will not see this contact on your public profile."
     },
+    "professionPicker": {
+      "searchProfession": "Search professions…",
+      "searchSpecialty": "Search specialties…",
+      "clearSearch": "Clear search",
+      "noMatches": "No results for “{query}”.",
+      "selected": "Selected: {name}",
+      "resultsCount": "{count, plural, =0 {No options} one {# option} other {# options}}"
+    },
     "errors": {
       "duplicateEquipment": "This equipment type is already on your listing.",
       "settingsEntryChanged": "This entry changed while you were editing. Close the form and reopen it to see the latest values.",

@@ -2797,6 +2797,14 @@
       "contactVisibilityPrivate": "Privé (usage interne uniquement)",
       "contactPrivateWarning": "Les visiteurs ne verront pas ce contact sur votre fiche publique."
     },
+    "professionPicker": {
+      "searchProfession": "Rechercher une profession…",
+      "searchSpecialty": "Rechercher une spécialité…",
+      "clearSearch": "Effacer la recherche",
+      "noMatches": "Aucun résultat pour « {query} ».",
+      "selected": "Sélectionné : {name}",
+      "resultsCount": "{count, plural, =0 {Aucune option} one {# option} other {# options}}"
+    },
     "errors": {
       "duplicateEquipment": "Ce type de matériel figure déjà sur votre fiche.",
       "settingsEntryChanged": "Cet élément a changé pendant votre modification. Fermez puis rouvrez le formulaire pour voir les dernières valeurs.",
