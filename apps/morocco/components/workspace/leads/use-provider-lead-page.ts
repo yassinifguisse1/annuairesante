@@ -2,10 +2,11 @@
 
 import { usePaginatedQuery } from "convex/react";
 import { useLocale } from "next-intl";
+import { useEffect } from "react";
 
 import { api } from "@/convex/_generated/api";
 import type { LeadDto, LeadProviderRef, LeadStatus } from "@/convex/leads/validators";
-import type { LeadAssignmentScope } from "@/domain/lead-display";
+import type { LeadAssignmentScope, LeadSubject } from "@/domain/lead-display";
 import { isSupportedLocale } from "@/i18n/locales";
 
 export type LeadPage = {
@@ -20,6 +21,7 @@ export function useProviderLeadPage(
   search: string | undefined,
   pageSize: number,
   assignmentScope: LeadAssignmentScope | undefined,
+  subject: LeadSubject | undefined,
   spam = false,
 ): LeadPage {
   const activeLocale = useLocale();
@@ -38,11 +40,18 @@ export function useProviderLeadPage(
   );
   const companyPage = usePaginatedQuery(
     api.leads.queries.listCompanyLeads,
-    provider.kind === "company" ? { companyId: provider.id, ...filters } : "skip",
+    provider.kind === "company" ? { companyId: provider.id, ...filters, ...(subject === undefined ? {} : { subject }) } : "skip",
     { initialNumItems: pageSize },
   );
 
   const page = provider.kind === "professional" ? professionalPage : companyPage;
+  // A filtered page can come back empty while older matches remain.
+  const { loadMore } = page;
+  const searchOlder = page.status === "CanLoadMore" && page.results.length === 0;
+  useEffect(() => {
+    if (searchOlder) loadMore(pageSize);
+  }, [loadMore, pageSize, searchOlder]);
+
   return {
     leads: page.results,
     paginationStatus: page.status,

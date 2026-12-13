@@ -1,5 +1,6 @@
 import { v, type Infer } from "convex/values";
 
+import { publicProfileImageValidator } from "../listingMedia/validators";
 import { appLocaleValidator } from "../localization";
 
 /**
@@ -112,6 +113,10 @@ export const LEAD_SOURCES: readonly LeadSource[] = [
   "manual_walk_in",
   "other",
 ] as const;
+
+/** Splits Company Leads into requests about equipment and everything else. */
+export const leadSubjectValidator = v.union(v.literal("equipment"), v.literal("other"));
+export type LeadSubject = Infer<typeof leadSubjectValidator>;
 
 export const LEAD_NOTE_MAX_LENGTH = 2_000;
 
@@ -299,6 +304,10 @@ const leadSharedFields = {
   sourcePath: v.optional(v.string()),
   serviceId: v.optional(v.id("services")),
   equipmentTypeId: v.optional(v.id("equipmentTypes")),
+  /** The Company Equipment item whose page the request was sent from. */
+  companyEquipmentId: v.optional(v.id("companyEquipment")),
+  /** Its own name at that time, kept when the Company renames or removes it. */
+  equipmentName: v.optional(v.string()),
   cityId: v.optional(v.id("cities")),
   status: leadStatusValidator,
   /** Set only while the Lead is hidden from its Provider (confirmed spam, or a honeypot hit). */
@@ -405,6 +414,15 @@ export const leadDtoValidator = v.object({
     service: v.union(leadCatalogRefValidator, v.null()),
     equipmentType: v.union(leadCatalogRefValidator, v.null()),
     city: v.union(leadCatalogRefValidator, v.null()),
+    /** The requested item. `productSlug` and `image` are null once it is removed. */
+    product: v.union(
+      v.object({
+        name: v.union(v.string(), v.null()),
+        productSlug: v.union(v.string(), v.null()),
+        image: v.union(publicProfileImageValidator, v.null()),
+      }),
+      v.null(),
+    ),
   }),
   requesterIsAuthenticated: v.boolean(),
   assignment: v.optional(leadAssignmentDtoValidator),

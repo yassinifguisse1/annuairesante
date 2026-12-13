@@ -12,6 +12,7 @@ import { Card, CardFooter, CardTitle } from "@/components/ui/card";
 import { SelectField } from "@/components/ui/select";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
 import { LeadAssigneeName } from "@/components/workspace/leads/lead-assignment";
+import { LeadEquipmentBadge } from "@/components/workspace/leads/lead-equipment";
 import { LeadFollowUpSummary } from "@/components/workspace/leads/lead-follow-up-summary";
 import { LeadSpamBadge } from "@/components/workspace/leads/lead-spam-control";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
@@ -28,6 +29,7 @@ import {
   LEAD_STATUS_KEYS,
   type LeadAssignmentScope,
   type LeadStatusFilter,
+  type LeadSubject,
   leadSourceLabelKey,
 } from "@/domain/lead-display";
 import { formatDate, formatNumber } from "@/i18n/format";
@@ -58,6 +60,7 @@ type LeadInboxViewProps = {
   provider: LeadProviderRef;
   search: string | undefined;
   statusFilter: LeadStatusFilter;
+  subject: LeadSubject | undefined;
 };
 
 function LeadDate({ value, locale }: { value: number; locale: string }) {
@@ -74,6 +77,7 @@ export function LeadInboxView({
   provider,
   search,
   statusFilter,
+  subject,
 }: LeadInboxViewProps) {
   const t = useTranslations("leadsInbox");
   const locale = useLocale();
@@ -82,8 +86,8 @@ export function LeadInboxView({
   const [pageSize, setPageSize] = useState(10);
   const spamView = statusFilter === "spam";
   const selectedStatus = statusFilter === "all" || spamView ? undefined : statusFilter;
-  const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, selectedStatus, search, INBOX_FETCH_SIZE, assignmentScope, spamView);
-  const tableScope = JSON.stringify([provider.kind, provider.id, locale, statusFilter, search, pageSize, assignmentScope]);
+  const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, selectedStatus, search, INBOX_FETCH_SIZE, assignmentScope, subject, spamView);
+  const tableScope = JSON.stringify([provider.kind, provider.id, locale, statusFilter, search, pageSize, assignmentScope, subject]);
   const { rows, pagination } = useWorkspaceTablePages(
     { results: leads, status: paginationStatus, loadMore: onLoadMore },
     pageSize,
@@ -281,6 +285,7 @@ export function LeadInboxView({
             </p>
           )}
           <p className="mt-0.5 line-clamp-1 text-xs wrap-anywhere text-[#50676b]" dir="auto">{row.original.message}</p>
+          <LeadEquipmentBadge className="mt-1.5" lead={row.original} />
           {showAssignee && (
             <div className="mt-1.5 text-xs text-[#50676b] md:hidden">
               <span className="font-semibold">{t("assignment.assignee")}</span>{" · "}
@@ -366,8 +371,8 @@ export function LeadInboxView({
   if (loading) return <LeadInboxRowsSkeleton company={showAssignee} />;
 
   const EmptyIcon = search ? Search : Inbox;
-  const emptyTitle = search ? "emptySearchTitle" : spamView ? "spam.emptyTitle" : selectedStatus ? "emptyFilteredTitle" : "emptyTitle";
-  const emptyDescription = search ? "emptySearchDescription" : spamView ? "spam.emptyDescription" : selectedStatus ? "emptyFilteredDescription" : "emptyDescription";
+  const emptyTitle = search ? "emptySearchTitle" : spamView ? "spam.emptyTitle" : subject ? "subject.emptyTitle" : selectedStatus ? "emptyFilteredTitle" : "emptyTitle";
+  const emptyDescription = search ? "emptySearchDescription" : spamView ? "spam.emptyDescription" : subject ? "subject.emptyDescription" : selectedStatus ? "emptyFilteredDescription" : "emptyDescription";
 
   return (
     <Card className="overflow-hidden">

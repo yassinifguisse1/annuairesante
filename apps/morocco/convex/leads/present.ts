@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { equipmentSlug, presentEquipmentCover } from "../companies/equipmentHelpers";
 import { getLocalizedName, type AppLocale } from "../localization";
 import { getNextLeadFollowUp } from "./followUps";
 import { resolveCompanyLeadMember, resolveProfessionalLeadMember } from "./helpers";
@@ -28,6 +29,40 @@ async function catalogRef(
   );
   cache?.set(key, pending);
   return await pending;
+}
+
+/**
+ * Requests sent before the item was recorded name only its Equipment Type. They
+ * lead to the Company's item when it offers just one of that type; with several,
+ * which one was meant is unknown.
+ */
+async function presentOnlyItemOfType(ctx: DatabaseCtx, lead: Doc<"leads">): Promise<LeadDto["context"]["product"]> {
+  const { equipmentTypeId } = lead;
+  if (lead.targetType !== "company" || equipmentTypeId === undefined) return null;
+  const [item, another] = await ctx.db
+    .query("companyEquipment")
+    .withIndex("by_company_type_and_status", (index) =>
+      index.eq("companyId", lead.companyId).eq("equipmentTypeId", equipmentTypeId).eq("status", "active"),
+    )
+    .take(2);
+  if (item === undefined || another !== undefined) return null;
+  const type = await ctx.db.get("equipmentTypes", equipmentTypeId);
+  if (type === null) return null;
+  return { name: null, productSlug: equipmentSlug(item, type), image: await presentEquipmentCover(ctx, item._id) };
+}
+
+/** The requested Company Equipment item as it was named in the request, linked while it exists. */
+async function presentProduct(ctx: DatabaseCtx, lead: Doc<"leads">): Promise<LeadDto["context"]["product"]> {
+  if (lead.companyEquipmentId === undefined) return await presentOnlyItemOfType(ctx, lead);
+  const name = lead.equipmentName ?? null;
+  const item = await ctx.db.get("companyEquipment", lead.companyEquipmentId);
+  const type = item?.status === "active" ? await ctx.db.get("equipmentTypes", item.equipmentTypeId) : null;
+  if (item === null || type === null) return { name, productSlug: null, image: null };
+  return {
+    name,
+    productSlug: equipmentSlug(item, type),
+    image: await presentEquipmentCover(ctx, item._id),
+  };
 }
 
 async function presentAssignment(
@@ -74,7 +109,7 @@ export async function presentLead(
   locale: AppLocale,
   catalogCache?: CatalogRefCache,
 ): Promise<LeadDto> {
-  const [service, equipmentType, city, assignment, nextFollowUp] = await Promise.all([
+  const [service, equipmentType, city, product, assignment, nextFollowUp] = await Promise.all([
     catalogRef(ctx, "services", lead.serviceId, locale, catalogCache),
     catalogRef(
       ctx,
@@ -84,6 +119,7 @@ export async function presentLead(
       catalogCache,
     ),
     catalogRef(ctx, "cities", lead.cityId, locale, catalogCache),
+    presentProduct(ctx, lead),
     presentAssignment(ctx, lead),
     getNextLeadFollowUp(ctx, lead._id),
   ]);
@@ -98,7 +134,7 @@ export async function presentLead(
     message: lead.message,
     source: lead.source,
     sourcePath: lead.sourcePath ?? null,
-    context: { service, equipmentType, city },
+    context: { service, equipmentType, city, product },
     requesterIsAuthenticated: lead.requesterCountryUserId !== undefined,
     ...(assignment === undefined ? {} : { assignment }),
     ...(nextFollowUp === undefined ? {} : { nextFollowUp }),

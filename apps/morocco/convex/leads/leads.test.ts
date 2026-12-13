@@ -2864,6 +2864,7 @@ describe("Bounded CSV export (exportProviderLeads)", () => {
           source: "manual_phone",
           message: "Need home nursing",
           serviceName: "Home nursing",
+          equipmentName: null,
           cityName: "Rabat",
           createdAt: 1000,
           updatedAt: 1050,

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LeadAssigneeName, LeadAssignment } from "@/components/workspace/leads/lead-assignment";
 import { LeadActivityTimeline } from "@/components/workspace/leads/lead-activity-timeline";
+import { LeadEquipmentCard } from "@/components/workspace/leads/lead-equipment";
 import { LeadFollowUps } from "@/components/workspace/leads/lead-follow-ups";
 import { LeadNotes } from "@/components/workspace/leads/lead-notes";
 import { LeadQuickReplies } from "@/components/workspace/leads/lead-quick-replies";
@@ -37,9 +38,6 @@ export function LeadDetailView({
   const context = [
     lead.context.service
       ? { label: t("service"), value: lead.context.service.name }
-      : null,
-    lead.context.equipmentType
-      ? { label: t("equipment"), value: lead.context.equipmentType.name }
       : null,
     lead.context.city
       ? { label: t("city"), value: lead.context.city.name }
@@ -111,10 +109,11 @@ export function LeadDetailView({
               </p>
             </div>
           </LeadDetailCard>
+          <LeadEquipmentCard lead={lead} />
           <LeadQuickReplies key={`quick-replies-${lead.id}`} lead={lead} />
           <LeadSpamControl key={`spam-${lead.id}`} lead={lead} provider={provider} />
-          <LeadFollowUps key={lead.id} leadId={lead.id} nextFollowUpId={lead.nextFollowUp?.id} provider={provider} />
-          <LeadNotes key={lead.id} leadId={lead.id} provider={provider} />
+          <LeadFollowUps key={`follow-ups-${lead.id}`} leadId={lead.id} nextFollowUpId={lead.nextFollowUp?.id} provider={provider} />
+          <LeadNotes key={`notes-${lead.id}`} leadId={lead.id} provider={provider} />
         </div>
         <div className="grid min-w-0 gap-5">
           <LeadDetailCard icon={UserRound} title={t("contact")}>
@@ -137,7 +136,7 @@ export function LeadDetailView({
           {canAssign ? (
             <LeadAssignment
               assignment={lead.assignment}
-              key={lead.id}
+              key={`assignment-${lead.id}`}
               leadId={lead.id}
               provider={provider}
             />
@@ -150,7 +149,7 @@ export function LeadDetailView({
               </dl>
             </LeadDetailCard>
           )}
-          <LeadActivityTimeline key={lead.id} leadCreatedAt={lead.createdAt} leadId={lead.id} provider={provider} />
+          <LeadActivityTimeline key={`activity-${lead.id}`} leadCreatedAt={lead.createdAt} leadId={lead.id} provider={provider} />
         </div>
       </div>
     </div>

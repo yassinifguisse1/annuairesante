@@ -20,5 +20,6 @@ export function PublicFooter({ children }: { children: ReactNode }) {
     return null;
   }
 
-  return children;
+  // On a short page this rests on the bottom of the window instead of leaving a gap below.
+  return <div className="sticky top-[100vh]">{children}</div>;
 }

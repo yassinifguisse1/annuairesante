@@ -3267,6 +3267,20 @@
     "productMessage": "Bonjour, je suis intéressé(e) par : {product}. Pouvez-vous me donner plus d’informations ?"
   },
   "leadsInbox": {
+    "subject": {
+      "label": "Type de demande",
+      "all": "Toutes",
+      "equipment": "Matériel",
+      "other": "Autres",
+      "emptyTitle": "Aucune demande de ce type",
+      "emptyDescription": "Changez le type de demande ou le statut pour voir d’autres demandes."
+    },
+    "product": {
+      "title": "Matériel demandé",
+      "view": "Voir la page du produit",
+      "viewType": "Voir la page du matériel",
+      "removed": "Ce matériel n’est plus sur votre fiche."
+    },
     "assignment": {
       "title": "Attribution de la demande",
       "assignee": "Responsable",

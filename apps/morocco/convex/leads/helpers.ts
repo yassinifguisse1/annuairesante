@@ -9,7 +9,9 @@ import {
   canManageProfessionalLeads,
 } from "../providers/permissions";
 import { requireActiveCountryUser } from "../users/helpers";
-import type { CompanyLeadAssignmentScope, LeadAssignmentScope, LeadProviderRef } from "./validators";
+import type { CompanyLeadAssignmentScope, LeadAssignmentScope, LeadProviderRef,
+  LeadSubject,
+} from "./validators";
 
 type DatabaseCtx = QueryCtx | MutationCtx;
 
@@ -270,4 +272,13 @@ export async function listProfessionalLeadMembers(
     memberships.map((membership) => resolveProfessionalLeadMember(ctx, professionalId, membership)),
   );
   return candidates.filter((candidate) => candidate !== null);
+}
+
+/** A Lead is about equipment when it names an Equipment Type or came from an equipment page. */
+export function matchesLeadSubject(
+  lead: Pick<Doc<"leads">, "equipmentTypeId" | "source">,
+  subject: LeadSubject | undefined,
+) {
+  const equipment = lead.equipmentTypeId !== undefined || lead.source === "medical_equipment";
+  return subject === undefined || equipment === (subject === "equipment");
 }

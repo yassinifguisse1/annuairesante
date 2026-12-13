@@ -155,6 +155,73 @@ test("a company sells and rents products that visitors open and ask about", asyn
     await site.goto("/en/materiel-medical/lit-medicalise?rental=true");
     await expect(card).toHaveCount(1);
   });
+
+  await test.step("On a short page the footer rests on the bottom of the window", async () => {
+    await site.setViewportSize({ width: 1440, height: 1800 });
+    for (const path of [`/en/entreprise/${slug}/materiel`, `/ar/entreprise/${slug}/materiel`]) {
+      expect((await site.goto(path))?.status()).toBe(404);
+      const footer = site.locator("footer").last();
+      await expect(footer).toBeVisible();
+      const gap = await footer.evaluate((node) => window.innerHeight - node.getBoundingClientRect().bottom);
+      expect(Math.abs(gap)).toBeLessThanOrEqual(1);
+    }
+    await site.screenshot({ path: "test-results/not-found-footer.png" });
+    // On a long page it stays after the content.
+    await site.setViewportSize({ width: 1280, height: 600 });
+    await site.goto(wheelchairPage);
+    const top = await site.locator("footer").last().evaluate((node) => node.getBoundingClientRect().top - document.querySelector("article")!.getBoundingClientRect().bottom);
+    expect(top).toBeGreaterThanOrEqual(0);
+  });
+
+  await test.step("The company separates equipment requests from its other requests", async () => {
+    const leads = en.leadsInbox;
+    await site.goto(`/en/entreprise/${slug}`);
+    await site.getByLabel(en.leadForm.name, { exact: true }).fill("General visitor");
+    await site.getByLabel(en.leadForm.email, { exact: true }).fill("general@example.test");
+    await site.getByLabel(en.leadForm.message).fill("What are your opening hours?");
+    await site.getByRole("button", { name: en.leadForm.submit, exact: true }).click();
+    await expect(site.getByText(en.leadForm.success)).toBeVisible();
+
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`${workspace}/leads`);
+    const table = page.getByRole("table");
+    const productRow = table.getByRole("row").filter({ hasText: "visitor@example.test" });
+    const generalRow = table.getByRole("row").filter({ hasText: "general@example.test" });
+    const tag = productRow.getByTestId("lead-equipment");
+    await expect(tag).toContainText("Folding wheelchair X200");
+    const [opened] = await Promise.all([page.waitForEvent("popup"), tag.click()]);
+    await expect(opened).toHaveURL(new RegExp(`${wheelchairPage}$`));
+    await expect(opened.getByRole("heading", { level: 1, name: "Folding wheelchair X200" })).toBeVisible();
+    await opened.close();
+    await expect(generalRow).toBeVisible();
+    await expect(generalRow.getByTestId("lead-equipment")).toHaveCount(0);
+    await page.screenshot({ path: "test-results/leads-all.png" });
+    const openLink = await productRow.getByRole("link", { name: leads.openRequest }).boundingBox();
+    const tableBox = await table.locator("..").boundingBox();
+    expect(openLink!.x + openLink!.width).toBeLessThanOrEqual(tableBox!.x + tableBox!.width);
+    const type = page.getByLabel(leads.subject.label);
+    await type.selectOption("other");
+    await expect(page).toHaveURL(/subject=other/);
+    await expect(productRow).toHaveCount(0);
+    await expect(generalRow).toBeVisible();
+    await type.selectOption("equipment");
+    await expect(generalRow).toHaveCount(0);
+    await expect(productRow).toBeVisible();
+    await page.screenshot({ path: "test-results/leads-equipment.png" });
+    await page.getByRole("link", { name: leads.viewPipeline, exact: true }).click();
+    await expect(page).toHaveURL(/view=pipeline.*subject=equipment/);
+    await expect(page.getByRole("table")).toHaveCount(0);
+    await expect(page.getByTestId("lead-equipment")).toHaveCount(1);
+    await expect(page.getByText("General visitor")).toHaveCount(0);
+    const [fromCard] = await Promise.all([page.waitForEvent("popup"), page.getByTestId("lead-equipment").click()]);
+    await expect(fromCard).toHaveURL(new RegExp(`${wheelchairPage}$`));
+    await fromCard.close();
+    await page.screenshot({ path: "test-results/leads-pipeline.png" });
+    await page.getByRole("link", { name: "Visitor", exact: true }).click();
+    await expect(page.getByRole("heading", { name: leads.product.title })).toBeVisible();
+    await expect(page.getByRole("link", { name: leads.product.view })).toHaveAttribute("href", wheelchairPage);
+    await page.screenshot({ path: "test-results/lead-detail.png", fullPage: true });
+  });
   await visitor.close();
 
   await test.step("The company renames the product and removes a photo; its address stays", async () => {

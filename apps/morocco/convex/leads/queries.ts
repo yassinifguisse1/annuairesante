@@ -6,6 +6,7 @@ import {
 import { v } from "convex/values";
 
 import { leadMonthBoundary } from "../../lib/lead-calendar";
+import type { Doc } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { appLocaleValidator, type AppLocale } from "../localization";
 import { requireActiveCountryUser } from "../users/helpers";
@@ -14,6 +15,7 @@ import {
   companyLeadAssigneeFilter,
   leadAssigneeFilter,
   leadError,
+  matchesLeadSubject,
   listProfessionalLeadMembers,
   professionalLeadAssigneeFilter,
   requireCompanyLead,
@@ -35,8 +37,10 @@ import {
   leadProviderValidator,
   leadStatusEventDtoValidator,
   leadStatusValidator,
+  leadSubjectValidator,
   type LeadProviderRef,
   type LeadStatus,
+  type LeadSubject,
   professionalLeadContextValidator,
 } from "./validators";
 
@@ -202,6 +206,7 @@ async function listProviderLeadPage(
     status?: LeadStatus;
     search?: string;
     spam?: boolean;
+    subject?: LeadSubject;
     paginationOpts: PaginationOptions;
   },
   assignee?: LeadAssigneeFilter,
@@ -213,10 +218,17 @@ async function listProviderLeadPage(
   const rows = providerLeadRows(ctx, provider, args.status, search, assignee ?? undefined, hidden);
   // Keep the same chronological (or search relevance) order across Leads
   // created without an assignee and Leads with an explicit unassignment.
-  const result = assignee === null
-    ? await rows.filter((q) => q.or(
-        q.eq(q.field("assignment.memberId"), undefined),
-        q.eq(q.field("assignment.memberId"), null),
+  const { subject } = args;
+  const result = assignee === null || subject !== undefined
+    ? await rows.filter((q) => q.and(
+        assignee !== null || q.or(
+          q.eq(q.field("assignment.memberId"), undefined),
+          q.eq(q.field("assignment.memberId"), null),
+        ),
+        // Same rule as `matchesLeadSubject`.
+        subject === undefined || (subject === "equipment"
+          ? q.or(q.neq(q.field("equipmentTypeId"), undefined), q.eq(q.field("source"), "medical_equipment"))
+          : q.and(q.eq(q.field("equipmentTypeId"), undefined), q.neq(q.field("source"), "medical_equipment"))),
       )).paginate({
         ...args.paginationOpts,
         maximumRowsRead: Math.min(args.paginationOpts.maximumRowsRead ?? 240, 240),
@@ -234,31 +246,34 @@ export const getLeadCounts = query({
     provider: leadProviderValidator,
     search: v.optional(v.string()),
     assignmentScope: v.optional(leadAssignmentScopeValidator),
+    subject: v.optional(leadSubjectValidator),
   },
   returns: v.object({ counts: statusCountsValidator, total: leadCountValidator, spam: leadCountValidator }),
-  handler: async (ctx, { provider, search, assignmentScope }) => {
+  handler: async (ctx, { provider, search, assignmentScope, subject }) => {
     const access = await requireLeadProviderAccess(ctx, provider);
     const assignee = leadAssigneeFilter(access, assignmentScope);
     const term = normalizeLeadSearch(search);
+    const limit = statusCountLimit + 1;
+    // With a subject, only the latest rows are checked: a longer list shows a lower bound.
+    const tally = (pages: Doc<"leads">[][]) => {
+      const count = pages.flat().filter((lead) => matchesLeadSubject(lead, subject)).length;
+      const more = subject !== undefined && pages.some((page) => page.length === limit);
+      return { count: Math.min(count, statusCountLimit), capped: more || count > statusCountLimit };
+    };
     const entries = await Promise.all(
       LEAD_STATUSES.map(async (status) => {
-        const limit = statusCountLimit + 1;
-        let count = 0;
+        let pages: Doc<"leads">[][] = [];
         if (term !== "") {
           if (term !== undefined && assignee === null) {
-            const matches = await Promise.all([
+            pages = await Promise.all([
               searchLeadRows(ctx, provider, term, status, "missing").take(limit),
               searchLeadRows(ctx, provider, term, status, null).take(limit),
             ]);
-            count = matches[0].length + matches[1].length;
           } else {
-            count = (await providerLeadRows(ctx, provider, status, term, assignee).take(limit)).length;
+            pages = [await providerLeadRows(ctx, provider, status, term, assignee).take(limit)];
           }
         }
-        return [
-          status,
-          { count: Math.min(count, statusCountLimit), capped: count > statusCountLimit },
-        ] as const;
+        return [status, tally(pages)] as const;
       }),
     );
     const counts = Object.fromEntries(entries) as Record<
@@ -273,21 +288,18 @@ export const getLeadCounts = query({
       { count: 0, capped: false },
     );
     // Leads hidden as spam stay out of `counts` and `total`; they have their own tally.
-    const spamLimit = statusCountLimit + 1;
-    let spamCount = 0;
+    let spamPages: Doc<"leads">[][] = [];
     if (term !== "") {
       if (term !== undefined && assignee === null) {
-        const matches = await Promise.all([
-          searchLeadRows(ctx, provider, term, undefined, "missing", true).take(spamLimit),
-          searchLeadRows(ctx, provider, term, undefined, null, true).take(spamLimit),
+        spamPages = await Promise.all([
+          searchLeadRows(ctx, provider, term, undefined, "missing", true).take(limit),
+          searchLeadRows(ctx, provider, term, undefined, null, true).take(limit),
         ]);
-        spamCount = matches[0].length + matches[1].length;
       } else {
-        spamCount = (await providerLeadRows(ctx, provider, undefined, term, assignee, true).take(spamLimit)).length;
+        spamPages = [await providerLeadRows(ctx, provider, undefined, term, assignee, true).take(limit)];
       }
     }
-    const spam = { count: Math.min(spamCount, statusCountLimit), capped: spamCount > statusCountLimit };
-    return { counts, total, spam };
+    return { counts, total, spam: tally(spamPages) };
   },
 });
 
@@ -435,6 +447,8 @@ export const listCompanyLeads = query({
     search: v.optional(v.string()),
     spam: v.optional(v.boolean()),
     assignmentScope: v.optional(companyLeadAssignmentScopeValidator),
+    /** Only requests about equipment, or only the others. */
+    subject: v.optional(leadSubjectValidator),
     paginationOpts: paginationOptsValidator,
   },
   returns: paginationResultValidator(leadDtoValidator),

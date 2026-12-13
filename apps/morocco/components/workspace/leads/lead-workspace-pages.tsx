@@ -66,7 +66,9 @@ function useLeadWorkspaceContext(kind: ProviderKind, slug: string): LeadWorkspac
 }
 
 function allowedLeadSelection(selection: LeadRouteSelection, context: LeadWorkspaceContext): LeadRouteSelection {
-  const { assignmentScope, ...viewSelection } = selection;
+  const { assignmentScope, subject, ...view } = selection;
+  // Only Companies offer equipment.
+  const viewSelection = context.provider.kind === "company" && subject ? { ...view, subject } : view;
   if (context.canAssign) return { ...viewSelection, assignmentScope: assignmentScope ?? "all" };
   // A solo Professional has nobody to assign to; a Company Sales member works only their own Leads.
   if (context.provider.kind === "professional") return viewSelection;

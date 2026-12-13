@@ -21,6 +21,7 @@ import { LeadStageCardsSkeleton } from "@/components/loading/lead-skeletons";
 import { Card, CardContent } from "@/components/ui/card";
 import { AdminTablePagination } from "@/components/workspace/admin-table-pagination";
 import { LeadAssigneeName } from "@/components/workspace/leads/lead-assignment";
+import { LeadEquipmentBadge } from "@/components/workspace/leads/lead-equipment";
 import { LeadFollowUpSummary } from "@/components/workspace/leads/lead-follow-up-summary";
 import { LeadStatusBadge } from "@/components/workspace/leads/lead-status-badge";
 import { LeadStatusControl } from "@/components/workspace/leads/lead-status-control";
@@ -29,7 +30,7 @@ import { useProviderLeadPage } from "@/components/workspace/leads/use-provider-l
 import { useWorkspaceTablePages } from "@/components/workspace/use-workspace-table-pages";
 import { countryConfig } from "@/config/country";
 import type { LeadDto, LeadProviderRef, LeadStatus } from "@/convex/leads/validators";
-import { LEAD_STATUS_KEYS, type LeadAssignmentScope, type LeadStatusFilter } from "@/domain/lead-display";
+import { LEAD_STATUS_KEYS, type LeadAssignmentScope, type LeadStatusFilter, type LeadSubject } from "@/domain/lead-display";
 import { formatDate, formatNumber } from "@/i18n/format";
 import { getLocaleDirection } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
@@ -87,6 +88,7 @@ export function LeadPipelineView({
   provider,
   search,
   statusFilter,
+  subject,
 }: {
   assignmentScope: LeadAssignmentScope | undefined;
   buildDetailHref: (leadId: string) => string;
@@ -94,6 +96,7 @@ export function LeadPipelineView({
   provider: LeadProviderRef;
   search: string | undefined;
   statusFilter: Exclude<LeadStatusFilter, "spam">;
+  subject: LeadSubject | undefined;
 }) {
   const t = useTranslations("leadsInbox");
   const rtl = getLocaleDirection(useLocale()) === "rtl";
@@ -182,6 +185,7 @@ export function LeadPipelineView({
               provider={provider}
               search={search}
               stage={stage}
+              subject={subject}
             />
           ))}
         </section>
@@ -211,6 +215,7 @@ function LeadPipelineStage({
   provider,
   search,
   stage,
+  subject,
 }: {
   assignmentScope: LeadAssignmentScope | undefined;
   buildDetailHref: (leadId: string) => string;
@@ -222,6 +227,7 @@ function LeadPipelineStage({
   provider: LeadProviderRef;
   search: string | undefined;
   stage: LeadStatus;
+  subject: LeadSubject | undefined;
 }) {
   const t = useTranslations("leadsInbox");
   const locale = useLocale();
@@ -229,11 +235,11 @@ function LeadPipelineStage({
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const { isOver, setNodeRef } = useDroppable({ id: stage, disabled: expanded });
-  const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, stage, search, PIPELINE_PAGE_SIZE, assignmentScope);
+  const { leads, onLoadMore, paginationStatus } = useProviderLeadPage(provider, stage, search, PIPELINE_PAGE_SIZE, assignmentScope, subject);
   const { rows, pagination } = useWorkspaceTablePages(
     { results: leads, status: paginationStatus, loadMore: onLoadMore },
     PIPELINE_PAGE_SIZE,
-    JSON.stringify([search, assignmentScope]),
+    JSON.stringify([search, assignmentScope, subject]),
   );
   const loading = paginationStatus === "LoadingFirstPage";
   const countLabel = count === undefined ? undefined : formatNumber(count.count, locale);
@@ -241,7 +247,7 @@ function LeadPipelineStage({
 
   useEffect(() => {
     if (list.current) list.current.scrollTop = 0;
-  }, [assignmentScope, page, search]);
+  }, [assignmentScope, page, search, subject]);
 
   function handleMove(name: string, status: LeadStatus) {
     onMove(name, status);
@@ -375,6 +381,7 @@ function PipelineLeadCard({
           </Link>
         </div>
         <p className="line-clamp-2 min-w-0 text-sm leading-relaxed wrap-anywhere text-[#50676b]" dir="auto">{lead.message}</p>
+        <LeadEquipmentBadge lead={lead} />
         <time
           className="text-xs tabular-nums text-[#50676b]"
           dateTime={new Date(lead.createdAt).toISOString()}

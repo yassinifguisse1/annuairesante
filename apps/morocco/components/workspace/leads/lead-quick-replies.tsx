@@ -98,9 +98,7 @@ export function LeadQuickReplies({
           <Send aria-hidden="true" size={18} />
         </span>
         <div className="grid gap-1">
-          <CardTitle>
-            <h2 id={headingId}>{t("title")}</h2>
-          </CardTitle>
+          <CardTitle id={headingId}>{t("title")}</CardTitle>
           <CardDescription>{t("description")}</CardDescription>
         </div>
       </CardHeader>

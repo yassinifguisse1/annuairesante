@@ -346,7 +346,7 @@ The editorial identity credited on published guide articles inside one Country A
 _Avoid_: Merged professional/author profile, inferred qualification, empty indexable author page
 
 **Lead**:
-A private customer request directed at exactly one Provider target, either a Professional or a Company, enforced by a schema-level discriminated union. It carries a contact snapshot preserved as submitted (name, optional email, optional phone, message), typed source attribution with optional context (Service, Equipment Type, City), an optional authenticated requester reference, and a stable language-neutral CRM status (`new`, `contacted`, `qualified`, `in_progress`, `won`, `lost`, defaulting to `new`). Lead contact data stays out of public projections, sitemaps, metadata, JSON-LD, and discovery queries. Active Owners and Managers can manage Leads for their exact Provider. Active Company Sales members can manage Company Leads assigned to their membership.
+A private customer request directed at exactly one Provider target, either a Professional or a Company, enforced by a schema-level discriminated union. It carries a contact snapshot preserved as submitted (name, optional email, optional phone, message), typed source attribution with optional context (Service, Equipment Type, City, and the Company Equipment item whose page it was sent from, with the name it had then), an optional authenticated requester reference, and a stable language-neutral CRM status (`new`, `contacted`, `qualified`, `in_progress`, `won`, `lost`, defaulting to `new`). Lead contact data stays out of public projections, sitemaps, metadata, JSON-LD, and discovery queries. Active Owners and Managers can manage Leads for their exact Provider. Active Company Sales members can manage Company Leads assigned to their membership.
 _Avoid_: Both-target or target-less Lead, `providerId` string foreign key, email as account identity, storing `authSubject` on the Lead, Admin-capability bypass of membership, SKU/price/stock/inventory, public Lead exposure
 
 **Admin Lead Oversight**:
@@ -358,7 +358,7 @@ The Step 10.2 write path by which an anonymous or authenticated Visitor creates 
 _Avoid_: Client-set status/requester/timestamps, trusting a client `requesterCountryUserId`, submitting to unpublished targets, returning the private Lead, rendering the message as HTML, raw-IP storage, indexable submission endpoints
 
 **Provider Lead Inbox**:
-The private list of Leads addressed to one Provider, with search, status filters, and access to Lead Detail. Company Owners and Managers can filter by All Leads, My Leads, or Unassigned. Company Sales members see My Leads. Professional and Company inboxes stay isolated even when one Country User manages both.
+The private list of Leads addressed to one Provider, with search, status filters, and access to Lead Detail. Company Leads can be narrowed to equipment requests (they name an Equipment Type or came from an equipment page) or to the others. Company Owners and Managers can filter by All Leads, My Leads, or Unassigned. Company Sales members see My Leads. Professional and Company inboxes stay isolated even when one Country User manages both.
 _Avoid_: Global Lead inbox, public CRM, Admin fallback, Staff access, mixed-Provider feed
 
 **Provider Lead Pipeline**:

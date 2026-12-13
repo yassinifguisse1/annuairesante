@@ -10,6 +10,7 @@ import {
   MAXIMUM_COMPANY_SERVICE_AREAS,
 } from "../companies/helpers";
 import {
+  findCompanyEquipmentBySlug,
   equipmentSlug,
   hasOwnEquipmentContent,
   listActiveCompanyEquipment,
@@ -643,27 +644,24 @@ export async function loadPublicProduct(
   productSlug: string,
   locale: AppLocale,
 ): Promise<PublicProduct | null> {
-  for (const row of await listActiveCompanyEquipment(ctx, company._id)) {
-    if (row.slug !== undefined && row.slug !== productSlug) continue;
-    const type = await loadActiveKeyed(ctx, "equipmentTypes", row.equipmentTypeId);
-    if (type === null || equipmentSlug(row, type) !== productSlug) continue;
-    const [card, images] = await Promise.all([
-      presentProductCard(ctx, row, type, locale),
-      listEquipmentImages(ctx, row._id),
-    ]);
-    const presented = await Promise.all(images.map((image) => presentProfileImage(ctx, image)));
-    return {
-      ...card,
-      description: localizedNarrative(row, locale, {
-        fr: "descriptionFr",
-        ar: "descriptionAr",
-        en: "descriptionEn",
-      }),
-      images: presented.filter((image) => image !== null),
-      hasOwnContent: hasOwnEquipmentContent(row),
-    };
-  }
-  return null;
+  const found = await findCompanyEquipmentBySlug(ctx, company._id, productSlug);
+  if (found === null) return null;
+  const { row, type } = found;
+  const [card, images] = await Promise.all([
+    presentProductCard(ctx, row, type, locale),
+    listEquipmentImages(ctx, row._id),
+  ]);
+  const presented = await Promise.all(images.map((image) => presentProfileImage(ctx, image)));
+  return {
+    ...card,
+    description: localizedNarrative(row, locale, {
+      fr: "descriptionFr",
+      ar: "descriptionAr",
+      en: "descriptionEn",
+    }),
+    images: presented.filter((image) => image !== null),
+    hasOwnContent: hasOwnEquipmentContent(row),
+  };
 }
 
 const TYPE_PRODUCT_LIMIT = 8;
