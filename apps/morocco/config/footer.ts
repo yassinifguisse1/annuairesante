@@ -40,11 +40,12 @@ export function getFooterCityLinks(locale: AppLocale) {
 export function getFooterPathnames() {
   return {
     doctors: pathnames.specialty("medecin-generaliste"),
-    nurses: pathnames.specialty("infirmier"),
-    physiotherapists: pathnames.specialty("kinesitherapeute"),
+    nurses: pathnames.profession("infirmier"),
+    physiotherapists: pathnames.profession("kinesitherapeute"),
     professionalsHub: pathnames.professionalsHub,
     homeCareHub: pathnames.homeCareHub,
     equipmentHub: pathnames.equipmentHub,
+    equipmentRental: pathnames.companyCategory("location-materiel"),
     oxygen: pathnames.equipment("concentrateur-oxygene"),
     elderlyCare: pathnames.homeCareService("aide-personnes-agees"),
     ambulance: pathnames.homeCareService("ambulance-privee"),
@@ -52,6 +53,8 @@ export function getFooterPathnames() {
     citiesHub: pathnames.citiesHub,
     city: pathnames.city,
     guidesHub: pathnames.guidesHub,
+    about: pathnames.about,
+    contact: pathnames.contact,
     addActivity: pathnames.workspaceOnboarding,
     verification: `${pathnames.home}#confiance`,
   } as const;

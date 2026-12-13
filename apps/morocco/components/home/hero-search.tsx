@@ -59,7 +59,8 @@ export function HeroSearch({
         role="search"
       >
         {/* Result type as pills: one tap, always visible, no dropdown. */}
-        <fieldset className="-mx-1 m-0 flex gap-1.5 overflow-x-auto border-0 px-1 py-1 [scrollbar-width:none] min-[641px]:flex-wrap min-[641px]:overflow-visible">
+        {/* relative: keeps the visually hidden radios inside this scrolling row. */}
+        <fieldset className="relative -mx-1 m-0 flex min-w-0 gap-1.5 overflow-x-auto border-0 px-1 py-1 [scrollbar-width:none] min-[641px]:flex-wrap min-[641px]:overflow-visible">
           <legend className="sr-only">{t("typeAriaLabel")}</legend>
           {RESULT_TYPES.map(({ value, label }) => (
             <label className="shrink-0 cursor-pointer" key={value}>

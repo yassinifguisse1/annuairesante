@@ -136,4 +136,11 @@ describe("workspace pathnames", () => {
       }
     }
   });
+
+  it("opens a profession as a filter, not as a specialty page", () => {
+    assert.equal(
+      pathnames.profession("infirmier"),
+      "/professionnels-de-sante?profession=infirmier",
+    );
+  });
 });

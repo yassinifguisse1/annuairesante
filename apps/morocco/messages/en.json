@@ -415,6 +415,7 @@
   },
   "auth": {
     "metaTitle": "Sign In | Annuaire Santé Morocco",
+    "registerMetaTitle": "Create Account | Annuaire Santé Morocco",
     "metaDescription": "Sign in or create your Annuaire Santé Morocco account.",
     "workspaceCaption": "Manage your listings and track your claims.",
     "backHome": "Back to the directory",
@@ -1348,7 +1349,6 @@
     "publicContacts": "Public Contact Details",
     "primaryLocation": "Primary Location",
     "fallbackProfession": "Healthcare Professional",
-    "fallbackLocation": "Morocco",
     "sendRequest": "Send a request",
     "getDirections": "Get directions",
     "practicalInfo": "Practical information",
@@ -1513,7 +1513,6 @@
     "publicContacts": "Public Contact Details",
     "primaryBranch": "Primary Branch",
     "fallbackCategory": "Healthcare Company",
-    "fallbackLocation": "Morocco",
     "sendRequest": "Send a request",
     "getDirections": "Get directions",
     "practicalInfo": "Practical information",
@@ -1805,7 +1804,6 @@
         "doctors": "Doctors",
         "nurses": "Nurses",
         "physiotherapists": "Physiotherapists",
-        "physicalTherapists": "Physical Therapists",
         "homeProfessionals": "Home Care Professionals",
         "viewAll": "View All Professionals"
       },
@@ -1881,6 +1879,8 @@
     "professional": {
       "title": "{name}, {profession} in {city} | Annuaire Santé",
       "description": "{name}, {profession} in {city}. {details}",
+      "countryTitle": "{name}, {profession} in Morocco | Annuaire Santé",
+      "countryDescription": "{name}, {profession} in Morocco. {details}",
       "descriptionDetails": {
         "withFeatures": "View {features} on Annuaire Santé Morocco.",
         "withoutFeatures": "View this healthcare professional profile on Annuaire Santé Morocco.",
@@ -1905,6 +1905,8 @@
     "company": {
       "title": "{name} in {city} | {category} | Annuaire Santé",
       "description": "{name} in {city} — {category}. {details}",
+      "countryTitle": "{name} in Morocco | {category} | Annuaire Santé",
+      "countryDescription": "{name} in Morocco — {category}. {details}",
       "descriptionDetails": {
         "withFeatures": "View {features} on Annuaire Santé Morocco.",
         "withoutFeatures": "View this healthcare company profile on Annuaire Santé Morocco.",
@@ -1992,6 +1994,16 @@
         "description": "Cookies and local storage used by the Annuaire Santé Maroc website.",
         "breadcrumb": "Cookie policy"
       }
+    },
+    "about": {
+      "title": "About | Annuaire Santé",
+      "description": "What Annuaire Santé Morocco does, how listings are moderated and verified, and what the website does not do.",
+      "breadcrumb": "About"
+    },
+    "contact": {
+      "title": "Contact Us | Annuaire Santé",
+      "description": "Contact a provider, correct a listing, add your activity or reach Annuaire Santé Morocco.",
+      "breadcrumb": "Contact Us"
     }
   },
   "claims": {
@@ -5068,6 +5080,67 @@
         }
       },
       "providerTitle": "Do you sell or rent medical equipment?"
+    }
+  },
+  "sitePages": {
+    "about": {
+      "title": "About Annuaire Santé",
+      "intro": "Annuaire Santé Morocco helps patients and families find a healthcare professional, company, home care service or medical equipment anywhere in Morocco.",
+      "sections": {
+        "find": {
+          "title": "What You Can Find Here",
+          "text": "Healthcare professionals, companies, home care services, and medical equipment to buy or rent. Each listing shows the activity, the areas served and the contact details provided.",
+          "link": "View professionals"
+        },
+        "trust": {
+          "title": "Moderated and Verified Listings",
+          "text": "Listings are moderated and may be corrected or suspended. Verified status is separate: it is only given after information and supporting documents are reviewed.",
+          "link": "How verification works"
+        },
+        "providers": {
+          "title": "For Professionals and Companies",
+          "text": "Registration is free. You present your activity, services and service areas, then receive visitor requests in your workspace.",
+          "link": "List my activity"
+        },
+        "limits": {
+          "title": "What the Website Does Not Do",
+          "text": "Annuaire Santé is a listing and contact platform. It does not give diagnoses or medical advice, book appointments or sell equipment online. In an emergency, contact emergency services immediately."
+        },
+        "contact": {
+          "title": "Have a Question?",
+          "text": "To reach a provider, correct a listing or write to us, see the contact page.",
+          "link": "Contact us"
+        }
+      }
+    },
+    "contact": {
+      "title": "Contact Us",
+      "intro": "Choose what you need: most requests can be handled directly from a listing or your workspace.",
+      "sections": {
+        "provider": {
+          "title": "Contact a Professional or Company",
+          "text": "Open the listing and use “Send a request”. Your message goes to the listing’s account holder, not to Annuaire Santé.",
+          "link": "Find a provider"
+        },
+        "correction": {
+          "title": "Correct or Remove a Listing",
+          "text": "Open the listing and use the “Request a correction or removal” link below the contact form.",
+          "link": "Find the listing"
+        },
+        "listing": {
+          "title": "Add or Manage Your Activity",
+          "text": "Create an account to add a listing, or sign in to update it.",
+          "link": "List my activity"
+        },
+        "email": {
+          "title": "Write to Us",
+          "text": "For any other question about the website, write to us at this address:"
+        },
+        "emergency": {
+          "title": "Medical Emergency",
+          "text": "Annuaire Santé does not handle emergencies. Contact emergency services immediately."
+        }
+      }
     }
   }
 }

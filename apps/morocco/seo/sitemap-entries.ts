@@ -32,9 +32,11 @@ import {
   buildProfessionalsHubMetadata,
   buildServiceCityMetadata,
   buildServiceMetadata,
+  buildSitePageMetadata,
   buildSpecialtyCityMetadata,
   buildSpecialtyMetadata,
   LEGAL_PAGE_KEYS,
+  SITE_PAGE_KEYS,
 } from "@/seo/builders";
 
 export type SitemapEntry = {
@@ -143,6 +145,7 @@ async function baseDocuments(locale: AppLocale): Promise<SeoDocument[]> {
     buildHomeCareHubMetadata(locale),
     buildCitiesHubMetadata(locale),
     buildGuidesHubMetadata(locale),
+    ...SITE_PAGE_KEYS.map((page) => buildSitePageMetadata(locale, page)),
     ...LEGAL_PAGE_KEYS.map((page) => buildLegalPageMetadata(locale, page)),
   ];
   for (const article of (await listPublishedArticles(locale)).filter(
