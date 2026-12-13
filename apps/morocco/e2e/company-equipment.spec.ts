@@ -97,6 +97,17 @@ test("a company sells and rents products that visitors open and ask about", asyn
     await expect(bed).toBeHidden();
     await expect(page.getByRole("article").filter({ hasText: "Hospital Bed" })).toContainText("/ month");
     await page.screenshot({ path: "test-results/equipment-list.png", fullPage: true });
+
+    // Equipment missing from the catalogue only needs a name.
+    const own = await openNewProduct(page);
+    await own.getByLabel(en.provider.equipmentType).selectOption({ label: copy.notListed });
+    await own.getByRole("checkbox", { name: capability.offersRental }).check();
+    await expect(own.getByText(en.provider.errors.equipmentNameRequired)).toBeVisible();
+    await expect(own.getByRole("button", { name: en.provider.addEquipment, exact: true })).toBeDisabled();
+    await own.getByLabel(copy.name).fill("Electric tilt table");
+    await own.getByRole("button", { name: en.provider.addEquipment, exact: true }).click();
+    await expect(own).toBeHidden();
+    await expect(page.getByRole("article").filter({ hasText: "Electric tilt table" })).toBeVisible();
   });
 
   await test.step("A draft company's product page is not public, then an administrator publishes it", async () => {

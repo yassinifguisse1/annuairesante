@@ -274,11 +274,14 @@ export async function listProfessionalLeadMembers(
   return candidates.filter((candidate) => candidate !== null);
 }
 
-/** A Lead is about equipment when it names an Equipment Type or came from an equipment page. */
+/** A Lead is about equipment when it names an item or an Equipment Type, or came from an equipment page. */
 export function matchesLeadSubject(
-  lead: Pick<Doc<"leads">, "equipmentTypeId" | "source">,
+  lead: Pick<Doc<"leads">, "companyEquipmentId" | "equipmentTypeId" | "source">,
   subject: LeadSubject | undefined,
 ) {
-  const equipment = lead.equipmentTypeId !== undefined || lead.source === "medical_equipment";
+  const equipment =
+    lead.equipmentTypeId !== undefined ||
+    lead.companyEquipmentId !== undefined ||
+    lead.source === "medical_equipment";
   return subject === undefined || equipment === (subject === "equipment");
 }

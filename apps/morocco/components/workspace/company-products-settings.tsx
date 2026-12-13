@@ -49,6 +49,9 @@ const DESCRIPTION_KEYS = {
 /** Same limit as the server. */
 const MAXIMUM_PHOTOS = 8;
 
+/** Value of the choice for equipment missing from the catalogue; never an Equipment Type ID. */
+const NOT_LISTED = "not-listed";
+
 const labelClassName = "text-sm font-semibold text-[#29464b]";
 const hintClassName = "text-xs leading-5 text-[#50676b]";
 const photoButtonClassName =
@@ -56,7 +59,7 @@ const photoButtonClassName =
 
 /** A saved Company Equipment entry as its public card shows it. */
 export function equipmentCardData(entry: Equipment, locale: AppLocale): ProductCardData {
-  const typeName = catalogLabel(entry, locale);
+  const typeName = entry.equipmentTypeId ? catalogLabel(entry, locale) : null;
   return {
     typeName,
     productSlug: entry.productSlug,
@@ -219,7 +222,9 @@ function ProductEditor({
   const stored = useRef(
     entry ? { equipmentId: entry.equipmentId, updatedAt: entry.updatedAt } : null,
   );
-  const [typeId, setTypeId] = useState<Id<"equipmentTypes"> | "">(entry?.equipmentTypeId ?? "");
+  const [typeId, setTypeId] = useState<Id<"equipmentTypes"> | typeof NOT_LISTED | "">(
+    entry ? (entry.equipmentTypeId ?? NOT_LISTED) : "",
+  );
   // Nothing is ticked for a new item, so an offer is never published by accident.
   const [capabilities, setCapabilities] = useState<Capabilities>(() => ({
     offersSale: entry?.offersSale ?? false,
@@ -272,9 +277,11 @@ function ProductEditor({
   const listed = groups.some((group) => group.types.some(({ _id }) => _id === typeId));
   // The saved type stays selectable even if its category was since disabled.
   const keepsSaved = entry !== null && typeId === entry.equipmentTypeId;
-  const selectedType = typeId && (listed || keepsSaved) ? typeId : undefined;
+  const notListed = typeId === NOT_LISTED;
+  const selectedType = !notListed && typeId && (listed || keepsSaved) ? typeId : undefined;
+  const missingName = notListed && text.name.trim() === "";
   const hasCapability = CAPABILITIES.some((key) => capabilities[key]);
-  const ready = Boolean(selectedType) && hasCapability;
+  const ready = (notListed || Boolean(selectedType)) && !missingName && hasCapability;
 
   async function choosePhotos(files: File[]) {
     setPhotoError(null);
@@ -335,13 +342,13 @@ function ProductEditor({
   }
 
   async function save() {
-    if (!selectedType || !hasCapability || action.busy) return;
+    if (!ready || action.busy) return;
     const price = (value: string) => (value.trim() === "" ? undefined : Number(value));
     const salePrice = capabilities.offersSale ? price(text.salePrice) : undefined;
     const rentalPrice = capabilities.offersRental ? price(text.rentalPrice) : undefined;
     const fields = {
       companyId,
-      equipmentTypeId: selectedType,
+      ...(selectedType ? { equipmentTypeId: selectedType } : {}),
       capabilities,
       details: {
         name: text.name,
@@ -513,31 +520,37 @@ function ProductEditor({
             </section>
 
             <div className="grid items-start gap-4 min-[760px]:grid-cols-2">
-              <SettingsSelect
-                disabled={action.busy}
-                empty={!loading && groups.length === 0}
-                label={t("equipmentType")}
-                loading={loading}
-                onChange={(event) =>
-                  setTypeId(event.target.value as Id<"equipmentTypes"> | "")
-                }
-                placeholder={copy("choose")}
-                required
-                value={selectedType ?? ""}
-              >
-                {entry && keepsSaved && !listed ? (
-                  <option value={entry.equipmentTypeId}>{catalogLabel(entry, locale)}</option>
+              <div className="grid min-w-0 gap-1.5">
+                <SettingsSelect
+                  aria-describedby={notListed ? `${id}-type-hint` : undefined}
+                  disabled={action.busy}
+                  label={t("equipmentType")}
+                  loading={loading}
+                  onChange={(event) => setTypeId(event.target.value as typeof typeId)}
+                  placeholder={copy("choose")}
+                  required
+                  value={notListed ? NOT_LISTED : (selectedType ?? "")}
+                >
+                  <option value={NOT_LISTED}>{copy("notListed")}</option>
+                  {entry && keepsSaved && !listed ? (
+                    <option value={entry.equipmentTypeId}>{catalogLabel(entry, locale)}</option>
+                  ) : null}
+                  {groups.map(({ category, types: options }) => (
+                    <optgroup key={category._id} label={catalogLabel(category, locale)}>
+                      {options.map((type) => (
+                        <option key={type._id} value={type._id}>
+                          {catalogLabel(type, locale)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </SettingsSelect>
+                {notListed ? (
+                  <p className={hintClassName} id={`${id}-type-hint`}>
+                    {copy("notListedHint")}
+                  </p>
                 ) : null}
-                {groups.map(({ category, types: options }) => (
-                  <optgroup key={category._id} label={catalogLabel(category, locale)}>
-                    {options.map((type) => (
-                      <option key={type._id} value={type._id}>
-                        {catalogLabel(type, locale)}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </SettingsSelect>
+              </div>
               <label className="grid min-w-0 gap-1.5">
                 <span className={labelClassName}>{copy("brand")}</span>
                 <input
@@ -559,10 +572,11 @@ function ProductEditor({
                   id={`${id}-name`}
                   maxLength={120}
                   onChange={(event) => setText({ ...text, name: event.target.value })}
+                  required={notListed}
                   value={text.name}
                 />
                 <p className={hintClassName} id={`${id}-name-hint`}>
-                  {copy("nameHint")}
+                  {copy(notListed ? "nameRequiredHint" : "nameHint")}
                 </p>
               </div>
             </div>
@@ -656,9 +670,9 @@ function ProductEditor({
             </section>
           </fieldset>
 
-          {selectedType && !hasCapability ? (
+          {missingName || (typeId && !hasCapability) ? (
             <p className="text-sm text-[#50676b]" role="status">
-              {t("errors.equipmentCapability")}
+              {t(missingName ? "errors.equipmentNameRequired" : "errors.equipmentCapability")}
             </p>
           ) : null}
           <SettingsFeedback feedback={action.feedback} />

@@ -186,6 +186,10 @@ describe("new Lead notifications (B1, S12)", () => {
           offersSale: true, offersRental: false, offersDelivery: false, offersInstallation: false, offersMaintenance: false,
         });
       }
+      await ctx.db.insert("companyEquipment", {
+        companyId, slug: "custom", name: "Table sur mesure", status: "active", updatedAt: 1,
+        offersSale: true, offersRental: false, offersDelivery: false, offersInstallation: false, offersMaintenance: false,
+      });
     });
     const send = async (productSlug?: string) => {
       await clearOutbox(t);
@@ -217,6 +221,10 @@ describe("new Lead notifications (B1, S12)", () => {
       expect(mail.subject).toContain(name);
       expect(mail.text).toContain(name);
     }
+
+    // Equipment missing from the catalogue has only the name its Company gave it.
+    const custom = await send("custom");
+    for (const mail of Object.values(custom)) expect(mail.subject).toContain("Table sur mesure");
 
     const long = await send("long");
     expect(long.fr.subject).toMatch(/^Nouvelle demande pour « Lit X1 Bcc: intrus@example\.ma .*… » · Annuaire Santé Maroc$/);

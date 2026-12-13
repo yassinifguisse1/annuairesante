@@ -28,7 +28,10 @@ export const refreshEquipmentSearchText = internalMutation({
       : table.withIndex("by_equipment_type", (index) => index.eq("equipmentTypeId", equipmentTypeId))
     ).paginate({ numItems: REFRESH_PAGE_SIZE, cursor: cursor ?? null });
     for (const row of result.page) {
-      const type = await ctx.db.get("equipmentTypes", row.equipmentTypeId);
+      const type =
+        row.equipmentTypeId === undefined
+          ? null
+          : await ctx.db.get("equipmentTypes", row.equipmentTypeId);
       const searchText = productSearchText(row, type);
       // `updatedAt` stays: it guards the Company's own edits, and nothing it wrote has changed.
       if (row.searchText !== searchText) {

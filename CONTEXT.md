@@ -129,11 +129,11 @@ The normalized assignment of a canonical Company Category to a Company. A Compan
 _Avoid_: Free-text category on Company, Company Category equals Service
 
 **Company Service**:
-The normalized assignment of a canonical Service to a Company. In V1 it is Company-level capability, independent from Service Areas and Branches.
+The normalized assignment of a canonical Service to a Company. In V1 it is Company-level capability, independent from Service Areas and Branches. A Company may also list Custom Services: short labels of its own for services the catalogue lacks. They appear on its Company Profile but are not canonical Services, so they never feed service pages or filters.
 _Avoid_: Service label arrays, nullable branchId, Service-specific coverage
 
 **Company Equipment**:
-The normalized assignment of an Equipment Type to a Company together with typed sale, rental, delivery, installation, and maintenance capabilities. At least one capability is required. Equipment Type says what the equipment is; Company Equipment says how one Company offers it. A Company may offer several items of the same Equipment Type, and may present each one as a product with its own name, brand, description, photos, and indicative sale or rental price. All of these are optional. It is managed from its own workspace page, not among the listing details.
+The normalized assignment of an Equipment Type to a Company together with typed sale, rental, delivery, installation, and maintenance capabilities. At least one capability is required. Equipment Type says what the equipment is; Company Equipment says how one Company offers it. A Company may offer several items of the same Equipment Type, and may present each one as a product with its own name, brand, description, photos, and indicative sale or rental price. All of these are optional. Equipment missing from the catalogue has no Equipment Type and must have a name; it has its own Company Product Page but never appears on a Medical Equipment Page. It is managed from its own workspace page, not among the listing details.
 _Avoid_: Stock, SKU, cart, online payment, capabilities on Equipment Type, nullable branchId
 
 **Company Product Page**:

@@ -16,6 +16,7 @@ import {
   hasOwnEquipmentContent,
   listActiveCompanyEquipment,
   listEquipmentImages,
+  loadItemEquipmentType,
   presentEquipmentCover,
 } from "../companies/equipmentHelpers";
 import { loadPublicCompany } from "../companies/present";
@@ -336,6 +337,7 @@ export async function loadPublicCompanyProfile(
       isPrimary: item.isPrimary,
     })),
     services: source.services.map((item) => catalogItem(item, locale)),
+    customServices: source.customServices,
     equipment: products,
     contactMethods: source.contactMethods
       .filter((item) => isSafeProviderContactValue(item.type, item.value))
@@ -362,7 +364,7 @@ export async function loadPublicCompanyProfile(
   };
 }
 
-async function loadActiveKeyed<T extends "professions" | "specialties" | "services" | "companyCategories" | "equipmentTypes">(
+async function loadActiveKeyed<T extends "professions" | "specialties" | "services" | "companyCategories">(
   ctx: DatabaseCtx,
   table: T,
   id: Id<T>,
@@ -543,11 +545,7 @@ export async function loadPublicCompanyCard(
       Promise.all(
         equipmentRows.map(async (row) => ({
           row,
-          equipment: await loadActiveKeyed(
-            ctx,
-            "equipmentTypes",
-            row.equipmentTypeId,
-          ),
+          equipment: await loadItemEquipmentType(ctx, row),
         })),
       ),
       primaryBranch ? locationCity(ctx, primaryBranch.locationId, locale) : null,
@@ -577,17 +575,24 @@ export async function loadPublicCompanyCard(
   };
 }
 
-/** Directory cards list kinds of equipment: several products of one type become one entry. */
+/**
+ * Directory cards list kinds of equipment: several products of one type become one
+ * entry. Equipment missing from the catalogue stands for itself, under an identifier
+ * that never matches an Equipment Type.
+ */
 function mergeEquipmentByType(
-  pairs: { row: Doc<"companyEquipment">; equipment: Doc<"equipmentTypes"> | null }[],
+  pairs: { row: Doc<"companyEquipment">; equipment: Doc<"equipmentTypes"> | null | undefined }[],
   locale: AppLocale,
 ) {
   const byType = new Map<string, PublicCompanyCard["equipment"][number]>();
   for (const { row, equipment } of pairs) {
-    if (equipment === null) continue;
-    const seen = byType.get(equipment._id);
-    byType.set(equipment._id, {
-      ...catalogItem(equipment, locale),
+    if (equipment === undefined) continue;
+    const id = equipment?._id ?? row._id;
+    const seen = byType.get(id);
+    byType.set(id, {
+      ...(equipment === null
+        ? { key: row._id, slug: row._id, name: row.name ?? null }
+        : catalogItem(equipment, locale)),
       offersSale: row.offersSale || (seen?.offersSale ?? false),
       offersRental: row.offersRental || (seen?.offersRental ?? false),
       offersDelivery: row.offersDelivery || (seen?.offersDelivery ?? false),
@@ -601,13 +606,13 @@ function mergeEquipmentByType(
 async function presentProductCard(
   ctx: DatabaseCtx,
   row: Doc<"companyEquipment">,
-  type: Doc<"equipmentTypes">,
+  type: Doc<"equipmentTypes"> | null,
   locale: AppLocale,
 ): Promise<PublicProductCard> {
-  const typeName = getLocalizedName(type, locale);
+  const typeName = type === null ? null : getLocalizedName(type, locale);
   return {
-    key: type.key,
-    slug: type.slug,
+    key: type?.key ?? null,
+    slug: type?.slug ?? null,
     typeName,
     productSlug: equipmentSlug(row, type),
     name: row.name ?? typeName,
@@ -627,7 +632,7 @@ async function presentProductCard(
 async function presentProductWithCompany(
   ctx: DatabaseCtx,
   row: Doc<"companyEquipment">,
-  type: Doc<"equipmentTypes">,
+  type: Doc<"equipmentTypes"> | null,
   company: Doc<"companies">,
   locale: AppLocale,
 ): Promise<PublicProductWithCompany> {
@@ -649,8 +654,8 @@ async function loadPublicProducts(
   const rows = await listActiveCompanyEquipment(ctx, companyId);
   const products = await Promise.all(
     rows.map(async (row) => {
-      const type = await loadActiveKeyed(ctx, "equipmentTypes", row.equipmentTypeId);
-      return type === null ? null : await presentProductCard(ctx, row, type, locale);
+      const type = await loadItemEquipmentType(ctx, row);
+      return type === undefined ? null : await presentProductCard(ctx, row, type, locale);
     }),
   );
   return products.filter((product) => product !== null);
@@ -742,8 +747,8 @@ export async function searchPublicProducts(
       companies.set(row.companyId, company);
     }
     if (company === null) continue;
-    const type = await loadActiveKeyed(ctx, "equipmentTypes", row.equipmentTypeId);
-    if (type === null) continue;
+    const type = await loadItemEquipmentType(ctx, row);
+    if (type === undefined) continue;
     if (items.length >= PRODUCT_SEARCH_LIMIT) return { items, hasMore: true };
     items.push(await presentProductWithCompany(ctx, row, type, company, locale));
   }

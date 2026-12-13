@@ -351,6 +351,8 @@ export async function getPublishedCompanyCards(options: {
 const MAXIMUM_SITEMAP_PROVIDERS = 50_000;
 const MAXIMUM_REFILL_READS = 10;
 const INDEXABILITY_PAGE_SIZE = 24;
+/** A public page view must stay cheap: past about 950 candidates it stays out of search engines. */
+const MAXIMUM_INDEXABILITY_READS = 40;
 
 /**
  * One indexed read can be underfilled, even empty, when its candidates are
@@ -399,8 +401,8 @@ export async function getLandingCompanyCards(options: {
 
 /**
  * Whether a Company Category (in one city, if given) has `minimum` published
- * Companies. It reads as far as the sitemap does, so that page robots and
- * sitemap always agree.
+ * Companies. It reads far enough for page robots to agree with the sitemap,
+ * up to MAXIMUM_INDEXABILITY_READS.
  */
 export async function hasPublishedCompaniesInCategory(options: {
   locale: AppLocale;
@@ -423,9 +425,7 @@ export async function hasPublishedCompaniesInCategory(options: {
     pageSize: options.minimum,
     minimum: options.minimum,
     refillSize: INDEXABILITY_PAGE_SIZE,
-    maximumReads: Math.ceil(
-      MAXIMUM_SITEMAP_PROVIDERS / INDEXABILITY_PAGE_SIZE,
-    ),
+    maximumReads: MAXIMUM_INDEXABILITY_READS,
   });
   return items.length >= options.minimum;
 }

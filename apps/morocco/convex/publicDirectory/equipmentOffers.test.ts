@@ -38,6 +38,8 @@ async function setup() {
     await ctx.db.insert("companyEquipment", { ...offer, companyId: seller, equipmentTypeId: bed, offersRental: true });
     const renter = await company("rents-wheelchairs");
     await ctx.db.insert("companyEquipment", { ...offer, companyId: renter, equipmentTypeId: wheelchair, offersRental: true });
+    const own = await company("maintains-own-equipment");
+    await ctx.db.insert("companyEquipment", { ...offer, companyId: own, name: "Fauteuil roulant", slug: "fauteuil-roulant", offersMaintenance: true });
   });
   return async (capabilities: Partial<typeof none>, equipmentTypeSlug?: string) => {
     const result = await t.query(api.publicDirectory.queries.listPublishedCompanyCards, {
@@ -61,5 +63,11 @@ describe("equipment sale and rental filters", () => {
   it("match any equipment when none is chosen", async () => {
     const search = await setup();
     expect(await search({ rental: true })).toEqual(["rents-wheelchairs", "sells-wheelchairs-rents-beds"]);
+  });
+
+  it("count equipment missing from the catalogue, but never as an equipment type", async () => {
+    const search = await setup();
+    expect(await search({ maintenance: true })).toEqual(["maintains-own-equipment"]);
+    expect(await search({ maintenance: true }, "fauteuil-roulant")).toEqual([]);
   });
 });

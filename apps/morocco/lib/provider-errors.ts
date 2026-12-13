@@ -94,6 +94,7 @@ const PROVIDER_ERROR_MESSAGE_KEYS = {
   PROFILE_IMAGE_INVALID_DIMENSIONS: "errors.imageDimensions",
   PROFILE_IMAGE_RATE_LIMITED: "errors.imageRateLimited",
   PROFILE_IMAGE_UPLOAD_NOT_FOUND: "errors.imageUploadFailed",
+  EQUIPMENT_NAME_REQUIRED: "errors.equipmentNameRequired",
   INVALID_EQUIPMENT_PRICE: "errors.equipmentPrice",
   EQUIPMENT_IMAGE_LIMIT: "errors.equipmentImageLimit",
   OPENING_HOURS_INVALID: "errors.openingHoursInvalid",

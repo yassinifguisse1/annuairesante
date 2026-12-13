@@ -51,6 +51,10 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
   );
   const leads = useListingLeadOverview(canViewLeads ? { kind: "company", id: managed._id } : null);
 
+  const serviceNames = [
+    ...services.map((service) => catalogLabel(service, locale)),
+    ...(managed.customServices ?? []),
+  ];
   const activeBranches = branches.filter(({ status }) => status === "active");
   const publicContacts = contactMethods.filter(({ status, isPublic }) => status === "active" && isPublic).length;
   const primaryCategory = categories.find(({ isPrimary }) => isPrimary) ?? categories[0];
@@ -58,7 +62,7 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
   const checklist = companyCompleteness({
     hasProfile: hasIntro,
     hasCategory: categories.length > 0,
-    hasOffer: services.length > 0 || equipment.length > 0,
+    hasOffer: serviceNames.length > 0 || equipment.length > 0,
     hasContact: publicContacts > 0,
     hasPlace: activeBranches.length > 0 || serviceAreas.length > 0,
   });
@@ -74,9 +78,9 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
     profile: { section: "profile", detail: t(hasIntro ? "companyOverview.introAdded" : "companyOverview.addIntro") },
     category: { section: "categories", detail: primaryCategory ? catalogLabel(primaryCategory, locale) : t("emptyCategories") },
     offer: {
-      section: equipment.length && !services.length ? "equipment" : "services",
-      detail: services.length || equipment.length
-        ? t("companyOverview.offerSummary", { services: services.length, equipment: equipment.length })
+      section: equipment.length && !serviceNames.length ? "equipment" : "services",
+      detail: serviceNames.length || equipment.length
+        ? t("companyOverview.offerSummary", { services: serviceNames.length, equipment: equipment.length })
         : t("companyOverview.addOffer"),
     },
     contact: { section: "contacts", detail: t("companyOverview.publicContacts", { count: publicContacts }) },
@@ -91,7 +95,7 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
     href: providerEditorHref("company", managed.slug, rows[id].section),
   }));
   const operations = [
-    { section: "services", icon: BriefcaseMedical, count: services.length, detail: summarizeNames(services.map((service) => catalogLabel(service, locale))) ?? t("emptyServices") },
+    { section: "services", icon: BriefcaseMedical, count: serviceNames.length, detail: summarizeNames(serviceNames) ?? t("emptyServices") },
     { section: "equipment", icon: Package, count: equipment.length, detail: summarizeNames(equipment.map((entry) => catalogLabel(entry, locale))) ?? t("emptyEquipment"), accent: "bg-[#eeeaf7] text-[#554274]" },
     { section: "branches", icon: MapPin, count: activeBranches.length, detail: summarizeNames(branchNames) ?? t("companyOverview.emptyActiveBranches"), accent: "bg-[#eaf0fb] text-[#334e7a]" },
   ] as const;

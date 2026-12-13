@@ -9,7 +9,7 @@ import { productSearchTerms } from "../../domain/product-search.ts";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
-import { equipmentSlug, hasOwnEquipmentContent } from "../companies/equipmentHelpers";
+import { equipmentSlug, hasOwnEquipmentContent, loadItemEquipmentType } from "../companies/equipmentHelpers";
 import {
   MAXIMUM_COMPANY_BRANCHES,
   MAXIMUM_COMPANY_CATEGORIES,
@@ -706,7 +706,7 @@ async function companyCandidates(
     // be listed once per product, on this page or a later one.
     const rows = await Promise.all(
       result.page.map(async (row) =>
-        (await firstActiveEquipment(ctx, row.companyId, row.equipmentTypeId))?._id === row._id
+        (await firstActiveEquipment(ctx, row.companyId, args.equipment!._id))?._id === row._id
           ? await ctx.db.get("companies", row.companyId)
           : null,
       ),
@@ -1109,9 +1109,7 @@ export const listPublishedCompanySitemapEntries = query({
               serviceLinks.map((link) => ctx.db.get("services", link.serviceId)),
             ),
             Promise.all(
-              equipmentLinks.map((link) =>
-                ctx.db.get("equipmentTypes", link.equipmentTypeId),
-              ),
+              equipmentLinks.map((link) => loadItemEquipmentType(ctx, link)),
             ),
             Promise.all(
               branches
@@ -1134,14 +1132,12 @@ export const listPublishedCompanySitemapEntries = query({
               .map((item) => item!.slug),
             equipmentTypeSlugs: [
               ...new Set(
-                equipment
-                  .filter((item) => item?.status === "active")
-                  .map((item) => item!.slug),
+                equipment.flatMap((item) => (item ? [item.slug] : [])),
               ),
             ],
             productSlugs: equipmentLinks.flatMap((link, index) => {
               const type = equipment[index];
-              return type?.status === "active" && hasOwnEquipmentContent(link)
+              return type !== undefined && hasOwnEquipmentContent(link)
                 ? [equipmentSlug(link, type)]
                 : [];
             }),

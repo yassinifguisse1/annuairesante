@@ -1,5 +1,6 @@
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { customEquipmentLabel, loadItemEquipmentType } from "./equipmentHelpers";
 import {
   MAXIMUM_BRANCH_CONTACTS,
   MAXIMUM_COMPANY_BRANCHES,
@@ -253,15 +254,12 @@ export async function loadPublicCompany(
   const equipment = (
     await Promise.all(
       equipmentRows.map(async (row) => {
-        const equipmentType = await ctx.db.get(
-          "equipmentTypes",
-          row.equipmentTypeId,
-        );
-        if (equipmentType === null || equipmentType.status !== "active") {
-          return null;
-        }
+        const equipmentType = await loadItemEquipmentType(ctx, row);
+        if (equipmentType === undefined) return null;
         return {
-          ...keyedCatalogName(equipmentType),
+          ...(equipmentType === null
+            ? { key: row._id, ...customEquipmentLabel(row) }
+            : keyedCatalogName(equipmentType)),
           offersSale: row.offersSale,
           offersRental: row.offersRental,
           offersDelivery: row.offersDelivery,
@@ -316,6 +314,7 @@ export async function loadPublicCompany(
     ...presentPublicCompanyIdentity(company),
     categories,
     services,
+    customServices: company.customServices ?? [],
     equipment,
     contactMethods: contacts,
     branches,
@@ -351,6 +350,9 @@ export function presentManagedCompany(company: Doc<"companies">) {
     ...(company.publishedAt === undefined
       ? {}
       : { publishedAt: company.publishedAt }),
+    ...(company.customServices === undefined
+      ? {}
+      : { customServices: company.customServices }),
     updatedAt: company.updatedAt,
   };
 }

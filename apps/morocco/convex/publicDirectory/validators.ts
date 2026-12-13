@@ -118,10 +118,15 @@ export const publicEquipmentCapabilityValidator =
     offersMaintenance: v.boolean(),
   });
 
-/** One product of a Company: its card on public pages. `key`, `slug` and `typeName` describe the Equipment Type. */
+/**
+ * One product of a Company: its card on public pages. `key`, `slug` and `typeName`
+ * describe the Equipment Type; they are null on equipment missing from the catalogue.
+ */
 export const publicProductCardValidator = publicEquipmentCapabilityValidator
-  .omit("name")
+  .omit("key", "slug", "name")
   .extend({
+    key: v.union(v.string(), v.null()),
+    slug: v.union(v.string(), v.null()),
     typeName: v.union(v.string(), v.null()),
     productSlug: v.string(),
     /** The Company's own product name, else the Equipment Type name. */
@@ -170,6 +175,7 @@ export const publicCompanyProfileValidator = v.object({
   verified: v.boolean(),
   categories: v.array(publicAssignedCatalogItemValidator),
   services: v.array(publicCatalogItemValidator),
+  customServices: v.array(v.string()),
   equipment: v.array(publicProductCardValidator),
   contactMethods: v.array(publicContactMethodValidator),
   branches: v.array(publicBranchValidator),

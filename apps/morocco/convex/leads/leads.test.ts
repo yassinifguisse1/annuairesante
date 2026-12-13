@@ -2547,6 +2547,10 @@ describe("Manual lead entry", () => {
         archived: await item(companyId, "bed-old", { name: "Old bed" }, "archived"),
         retired: await item(companyId, "bed-retired", { name: "Retired bed" }, "active", retired),
         foreign: await item(otherCompanyId, "bed-foreign", { name: "Foreign bed" }),
+        custom: await ctx.db.insert("companyEquipment", {
+          companyId, slug: "tilt-table", name: "Tilt table", status: "active", updatedAt: 1,
+          offersSale: true, offersRental: false, offersDelivery: false, offersInstallation: false, offersMaintenance: false,
+        }),
       };
     });
 
@@ -2555,6 +2559,7 @@ describe("Manual lead entry", () => {
     expect(await list(worker)).toEqual([
       { id: products.named, name: "Bed X1", brand: "Invacare" },
       { id: products.unnamed, name: "Lit", brand: null },
+      { id: products.custom, name: "Tilt table", brand: null },
     ]);
     for (const caller of [sales, editor, otherOwner]) await expect(list(caller)).rejects.toThrow("FORBIDDEN");
     await expect(list(worker, otherCompanyId)).rejects.toThrow("FORBIDDEN");
@@ -2576,6 +2581,7 @@ describe("Manual lead entry", () => {
 
     const { leadId } = await create(products.named, "Named");
     const { leadId: unnamedId } = await create(products.unnamed, "Unnamed");
+    const { leadId: customId } = await create(products.custom, "Custom");
     const { leadId: plainId } = await create(undefined, "Plain");
     const read = (id: Id<"leads">) => t.run((ctx) => ctx.db.get("leads", id));
     expect(await read(leadId)).toMatchObject({
@@ -2583,19 +2589,21 @@ describe("Manual lead entry", () => {
     });
     expect(await read(unnamedId)).toMatchObject({ equipmentTypeId: products.bed, companyEquipmentId: products.unnamed });
     expect(await read(unnamedId)).not.toHaveProperty("equipmentName");
+    expect(await read(customId)).toMatchObject({ companyEquipmentId: products.custom, equipmentName: "Tilt table" });
+    expect(await read(customId)).not.toHaveProperty("equipmentTypeId");
     expect(await read(plainId)).not.toHaveProperty("companyEquipmentId");
 
     // The inbox, its subject filter, and the export treat it like a public equipment request.
     const { page } = await worker.authenticated.query(api.leads.queries.listCompanyLeads, {
       companyId, locale: "fr", subject: "equipment", paginationOpts: { numItems: 10, cursor: null },
     });
-    expect(page.map((lead) => lead.contactName).sort()).toEqual(["Named", "Unnamed"]);
+    expect(page.map((lead) => lead.contactName).sort()).toEqual(["Custom", "Named", "Unnamed"]);
     expect(page.find((lead) => lead.contactName === "Named")!.context.product)
       .toEqual({ name: "Bed X1", productSlug: "bed-x1", image: null });
     const exported = await worker.authenticated.query(api.leads.export.exportProviderLeads, {
       provider, locale: "fr", subject: "equipment",
     });
-    expect(exported.rows.map((row) => row.equipmentName).sort()).toEqual(["Bed X1", "Lit"]);
+    expect(exported.rows.map((row) => row.equipmentName).sort()).toEqual(["Bed X1", "Lit", "Tilt table"]);
   });
 });
 

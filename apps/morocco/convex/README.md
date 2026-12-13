@@ -407,6 +407,7 @@ valid. A Company membership role of `owner` is entity-scoped and never grants
 - `companyCategoryLinks` — canonical Company Category assignments with at most
   one active primary.
 - `companyServices` — active canonical Services offered at Company level.
+  Services the catalogue lacks are free labels in `companies.customServices`.
 - `companyEquipment` — canonical Equipment Type plus typed sale, rental,
   delivery, installation, and maintenance flags. At least one flag is required.
   Its `searchText` (name, brand, and Equipment Type names, built by
@@ -414,6 +415,7 @@ valid. A Company membership role of `owner` is entity-scoped and never grants
   search, fill existing rows once; the job reschedules itself and is safe to
   repeat, for example after a catalog seed adds missing names:
   `pnpm --filter @annuaire-sante/morocco exec convex run companies/equipmentSearch:refreshEquipmentSearchText`
+  Equipment the catalogue lacks has no `equipmentTypeId` and must have a name.
 - `companyBranches` — optional physical establishments linked to validated
   Geography `locations`; active/inactive/archived, public/private, with at most
   one active primary. Branches have no public slug or standalone route.
