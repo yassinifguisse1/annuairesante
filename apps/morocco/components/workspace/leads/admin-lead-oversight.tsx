@@ -445,7 +445,7 @@ function SpamStatistics({ locale, stats }: { locale: AppLocale; stats: LeadStats
   return (
     <Card aria-labelledby="admin-lead-spam-title" role="region">
       <CardHeader>
-        <CardTitle><h3 id="admin-lead-spam-title">{t("spam.title")}</h3></CardTitle>
+        <CardTitle id="admin-lead-spam-title">{t("spam.title")}</CardTitle>
         <CardDescription>{t("spam.description")}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">

@@ -73,7 +73,7 @@ export function LeadSpamControl({ lead, provider }: { lead: LeadDto; provider: L
       <CardHeader className="flex items-center gap-3">
         <span className={overviewIconClass}><ShieldAlert aria-hidden="true" size={18} /></span>
         <div className="grid gap-1">
-          <CardTitle><h2 id={`${reasonId}-title`}>{t("spam.title")}</h2></CardTitle>
+          <CardTitle id={`${reasonId}-title`}>{t("spam.title")}</CardTitle>
           <CardDescription>{t(`spam.stateHelp.${state ?? "none"}`)}</CardDescription>
         </div>
       </CardHeader>

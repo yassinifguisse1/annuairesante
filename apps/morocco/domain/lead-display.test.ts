@@ -86,6 +86,8 @@ describe("Lead inbox display model", () => {
     assert.equal(leadRouteHref(route, resolveLeadRouteSelection({ scope: "unassigned" })), route + "?scope=unassigned");
     assert.equal(leadRouteHref(route, resolveLeadRouteSelection({ scope: "all" })), route);
     assert.equal(leadRouteHref(route, resolveLeadRouteSelection({ scope: "other-person" })), route);
+    assert.equal(leadRouteHref(route, resolveLeadRouteSelection({ subject: "equipment", status: "new" })), route + "?status=new&subject=equipment");
+    assert.equal(leadRouteHref(route, resolveLeadRouteSelection({ subject: "forged" })), route);
   });
 
   it("provides complete localized status, source, navigation and empty-state copy", () => {
@@ -252,6 +254,7 @@ describe("Lead CSV export builder", () => {
           source: "manual_phone",
           message: 'Demande urgente, "soins à domicile"\nMerci',
           serviceName: "Soins infirmiers",
+          equipmentName: null,
           cityName: "الرباط",
           createdAt: Date.UTC(2026, 4, 10, 9, 30),
           updatedAt: Date.UTC(2026, 4, 10, 10, 0),
@@ -264,6 +267,7 @@ describe("Lead CSV export builder", () => {
           source: "manual_walk_in",
           message: "@alert",
           serviceName: null,
+          equipmentName: "Fauteuil X200",
           cityName: null,
           createdAt: Date.UTC(2026, 4, 11, 8, 0),
           updatedAt: Date.UTC(2026, 4, 11, 8, 0),
@@ -283,6 +287,7 @@ describe("Lead CSV export builder", () => {
     assert.ok(body.includes('"Demande urgente, ""soins à domicile""\nMerci"'));
     assert.ok(body.includes("STATUS:new,SOURCE:manual_phone"));
     assert.ok(body.includes("الرباط"));
+    assert.ok(body.includes("Fauteuil X200"));
     assert.equal(
       buildLeadExportFilename("Dr Élodie — Clinique Santé", new Date("2026-05-10T12:00:00Z")),
       "leads-dr-elodie-clinique-sante-2026-05-10.csv",

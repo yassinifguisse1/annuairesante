@@ -3,12 +3,13 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { appLocaleValidator, getLocalizedName, type AppLocale } from "../localization";
-import { leadAssigneeFilter, requireLeadProviderAccess, type LeadAssigneeFilter } from "./helpers";
+import { leadAssigneeFilter, matchesLeadSubject, requireLeadProviderAccess, type LeadAssigneeFilter } from "./helpers";
 import {
   leadAssignmentScopeValidator,
   leadProviderValidator,
   leadSourceValidator,
   leadStatusValidator,
+  leadSubjectValidator,
   type LeadProviderRef,
   type LeadStatus,
 } from "./validators";
@@ -24,6 +25,7 @@ export const leadExportRowValidator = v.object({
   source: leadSourceValidator,
   message: v.string(),
   serviceName: v.union(v.string(), v.null()),
+  equipmentName: v.union(v.string(), v.null()),
   cityName: v.union(v.string(), v.null()),
   createdAt: v.number(),
   updatedAt: v.number(),
@@ -166,8 +168,8 @@ async function takeProviderLeadsByVisibility(
 
 async function resolveLocalizedCatalogName(
   ctx: QueryCtx,
-  table: "services" | "cities",
-  id: Id<"services" | "cities"> | undefined,
+  table: "services" | "equipmentTypes" | "cities",
+  id: Id<"services" | "equipmentTypes" | "cities"> | undefined,
   locale: AppLocale,
   cache: Map<string, Promise<string | null>>,
 ): Promise<string | null> {
@@ -197,6 +199,7 @@ export const exportProviderLeads = query({
     includeSpam: v.optional(v.boolean()),
     /** Export only Leads hidden as spam (matches the Spam filter view). */
     spamOnly: v.optional(v.boolean()),
+    subject: v.optional(leadSubjectValidator),
   },
   returns: v.object({
     rows: v.array(leadExportRowValidator),
@@ -204,7 +207,7 @@ export const exportProviderLeads = query({
   }),
   handler: async (
     ctx,
-    { provider, locale, status, assignmentScope, includeSpam, spamOnly },
+    { provider, locale, status, assignmentScope, includeSpam, spamOnly, subject },
   ) => {
     const access = await requireLeadProviderAccess(ctx, provider);
     const assignee = leadAssigneeFilter(access, assignmentScope);
@@ -238,13 +241,16 @@ export const exportProviderLeads = query({
     }
 
     const truncated = candidates.length > MAXIMUM_EXPORT_LEADS;
-    const selected = candidates.slice(0, MAXIMUM_EXPORT_LEADS);
+    const selected = candidates
+      .slice(0, MAXIMUM_EXPORT_LEADS)
+      .filter((lead) => matchesLeadSubject(lead, subject));
     const catalogCache = new Map<string, Promise<string | null>>();
 
     const rows = await Promise.all(
       selected.map(async (lead) => {
-        const [serviceName, cityName] = await Promise.all([
+        const [serviceName, equipmentTypeName, cityName] = await Promise.all([
           resolveLocalizedCatalogName(ctx, "services", lead.serviceId, locale, catalogCache),
+          resolveLocalizedCatalogName(ctx, "equipmentTypes", lead.equipmentTypeId, locale, catalogCache),
           resolveLocalizedCatalogName(ctx, "cities", lead.cityId, locale, catalogCache),
         ]);
         return {
@@ -255,6 +261,7 @@ export const exportProviderLeads = query({
           source: lead.source,
           message: lead.message,
           serviceName,
+          equipmentName: lead.equipmentName ?? equipmentTypeName,
           cityName,
           createdAt: lead.createdAt,
           updatedAt: lead.updatedAt,

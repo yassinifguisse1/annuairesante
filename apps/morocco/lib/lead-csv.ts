@@ -44,6 +44,7 @@ export type LeadCsvRow = {
   source: string;
   message: string;
   serviceName: string | null;
+  equipmentName: string | null;
   cityName: string | null;
   createdAt: number;
   updatedAt: number;
@@ -57,6 +58,7 @@ export type LeadCsvHeaders = {
   source: string;
   message: string;
   serviceName: string;
+  equipmentName: string;
   cityName: string;
   createdAt: string;
   updatedAt: string;
@@ -70,6 +72,7 @@ const DEFAULT_HEADERS: LeadCsvHeaders = {
   source: "Source",
   message: "Message",
   serviceName: "Service",
+  equipmentName: "Equipment",
   cityName: "City",
   createdAt: "Created at",
   updatedAt: "Updated at",
@@ -100,6 +103,7 @@ export function buildLeadsCsv(
     headers.source,
     headers.message,
     headers.serviceName,
+    headers.equipmentName,
     headers.cityName,
     headers.createdAt,
     headers.updatedAt,
@@ -113,6 +117,7 @@ export function buildLeadsCsv(
     formatSource(row.source),
     row.message,
     row.serviceName ?? "",
+    row.equipmentName ?? "",
     row.cityName ?? "",
     formatDate(row.createdAt),
     formatDate(row.updatedAt),

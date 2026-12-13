@@ -19,8 +19,10 @@ import type { LeadProviderRef, LeadStatus } from "@/convex/leads/validators";
 import {
   isLeadAssignmentScope,
   isLeadStatusFilter,
+  isLeadSubject,
   LEAD_ASSIGNMENT_SCOPES,
   LEAD_STATUS_FILTERS,
+  LEAD_SUBJECTS,
   leadRouteHref,
   type LeadRouteSelection,
   type LeadStatusFilter,
@@ -76,17 +78,20 @@ export function LeadWorkspaceView({
     setSearchValue("");
   }
 
-  const { assignmentScope, statusFilter, view } = selection;
+  const { assignmentScope, statusFilter, subject, view } = selection;
   const counts = useQuery(api.leads.queries.getLeadCounts, {
     provider,
     ...(search === undefined ? {} : { search }),
     ...(assignmentScope === undefined ? {} : { assignmentScope }),
+    ...(subject === undefined ? {} : { subject }),
   });
   const buildDetailHref = useCallback(
     (leadId: string) => leadRouteHref(detailHref(leadId), {
-      ...(assignmentScope === undefined ? {} : { assignmentScope }), statusFilter, view,
+      ...(assignmentScope === undefined ? {} : { assignmentScope }),
+      ...(subject === undefined ? {} : { subject }),
+      statusFilter, view,
     }),
-    [assignmentScope, detailHref, statusFilter, view],
+    [assignmentScope, detailHref, statusFilter, subject, view],
   );
 
   return (
@@ -110,6 +115,7 @@ export function LeadWorkspaceView({
               provider={provider}
               providerName={providerName}
               statusFilter={statusFilter}
+              subject={subject}
             />
             {(provider.kind === "professional" || canAssign) && (
               <ManualLeadDialog
@@ -147,6 +153,7 @@ export function LeadWorkspaceView({
         onSearchChange={setSearchDraft}
         searchDraft={searchDraft}
         selection={selection}
+        showSubject={provider.kind === "company"}
       />
 
       {view === "pipeline" && statusFilter !== "spam" ? (
@@ -157,6 +164,7 @@ export function LeadWorkspaceView({
           provider={provider}
           search={search}
           statusFilter={statusFilter}
+          subject={subject}
         />
       ) : (
         <LeadInboxView
@@ -165,6 +173,7 @@ export function LeadWorkspaceView({
           provider={provider}
           search={search}
           statusFilter={statusFilter}
+          subject={subject}
         />
       )}
     </div>
@@ -179,6 +188,7 @@ function LeadWorkspaceToolbar({
   onSearchChange,
   searchDraft,
   selection,
+  showSubject,
 }: {
   canAssign: boolean;
   counts: LeadCounts | undefined;
@@ -187,6 +197,7 @@ function LeadWorkspaceToolbar({
   onSearchChange: (value: string) => void;
   searchDraft: string;
   selection: LeadRouteSelection;
+  showSubject: boolean;
 }) {
   const t = useTranslations("leadsInbox");
   const locale = useLocale();
@@ -194,6 +205,7 @@ function LeadWorkspaceToolbar({
   const searchId = useId();
   const filterId = useId();
   const scopeId = useId();
+  const subjectId = useId();
   const searchInput = useRef<HTMLInputElement>(null);
 
   function viewHref(view: LeadView) {
@@ -245,6 +257,28 @@ function LeadWorkspaceToolbar({
         </div>
 
         <div className="grid min-w-0 gap-3 sm:flex sm:items-end lg:justify-end">
+          {showSubject && (
+            <div className="grid min-w-0 gap-1.5 text-sm font-semibold text-[#29464b] sm:w-44">
+              <label htmlFor={subjectId}>{t("subject.label")}</label>
+              <select
+                className={cn(fieldClassName, "min-h-11 bg-white")}
+                id={subjectId}
+                onChange={(event) => {
+                  const { value } = event.currentTarget;
+                  router.push(leadRouteHref(inboxHref, {
+                    ...(selection.assignmentScope === undefined ? {} : { assignmentScope: selection.assignmentScope }),
+                    ...(isLeadSubject(value) ? { subject: value } : {}),
+                    statusFilter: selection.statusFilter,
+                    view: selection.view,
+                  }), { scroll: false });
+                }}
+                value={selection.subject ?? "all"}
+              >
+                <option value="all">{t("subject.all")}</option>
+                {LEAD_SUBJECTS.map((value) => <option key={value} value={value}>{t(`subject.${value}`)}</option>)}
+              </select>
+            </div>
+          )}
           {selection.assignmentScope !== undefined && (canAssign ? (
             <div className="grid min-w-0 gap-1.5 text-sm font-semibold text-[#29464b] sm:w-36">
               <label htmlFor={scopeId}>{t("scope.label")}</label>

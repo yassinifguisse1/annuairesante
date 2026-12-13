@@ -33,7 +33,7 @@ type LeadFormProps = {
   contactLabels: PublicContactListProps["labels"];
   className?: string | undefined;
   /** Set on a product page: the request then says which equipment it is about. */
-  product?: { name: string; equipmentTypeSlug: string };
+  product?: { name: string; productSlug: string };
 };
 
 /**
@@ -182,10 +182,12 @@ function LeadContactFormContent({
         source:
           targetType === "professional"
             ? "professional_profile"
-            : "company_profile",
+            : product
+              ? "medical_equipment"
+              : "company_profile",
         submissionToken: tokenRef.current,
         hpField: String(data.get(LEAD_HONEYPOT_FIELD_NAME) ?? ""),
-        ...(product ? { equipmentTypeSlug: product.equipmentTypeSlug } : {}),
+        ...(product ? { productSlug: product.productSlug } : {}),
         ...(locale ? { locale } : {}),
       });
       form.reset();

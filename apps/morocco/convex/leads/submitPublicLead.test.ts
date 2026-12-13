@@ -567,3 +567,86 @@ describe("Public lead submission — privacy and Step 10.1 regression", () => {
     }
   });
 });
+
+describe("Public lead submission — equipment", () => {
+  async function createProduct(t: TestBackend, companyId: Id<"companies">, slug: string, name?: string) {
+    return await t.run(async (ctx) => {
+      const names = { nameFr: "Lit", nameAr: "سرير", nameEn: "Bed", status: "active" as const, updatedAt: 1 };
+      const equipmentCategoryId = await ctx.db.insert("equipmentCategories", { key: `cat_${slug}`, slug: `cat-${slug}`, ...names });
+      const equipmentTypeId = await ctx.db.insert("equipmentTypes", {
+        key: `type_${slug}`, slug: `type-${slug}`, equipmentCategoryId, ...names,
+      });
+      return await ctx.db.insert("companyEquipment", {
+        companyId, equipmentTypeId, slug, ...(name === undefined ? {} : { name }),
+        offersSale: true, offersRental: false, offersDelivery: false, offersInstallation: false, offersMaintenance: false,
+        status: "active", updatedAt: 1,
+      });
+    });
+  }
+
+  it("keeps the requested item and separates equipment requests from the others", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "equipment-co");
+    const owner = await createUser(t, "equipment-owner@example.ma");
+    await t.run((ctx) => ctx.db.insert("companyMembers", {
+      companyId, countryUserId: owner.countryUser._id, role: "owner", status: "active", updatedAt: 1,
+    }));
+    const companyEquipmentId = await createProduct(t, companyId, "bed-x1", "Bed X1");
+
+    const submit = (overrides: Record<string, unknown>) =>
+      t.mutation(api.leads.mutations.submitPublicLead, baseArgs("company", "equipment-co", overrides) as never);
+    await submit({ contactName: "Product visitor", productSlug: "bed-x1", source: "medical_equipment" });
+    await submit({ contactName: "Profile visitor" });
+    // Sent from a product page before requests recorded the item.
+    await submit({ contactName: "Earlier visitor", equipmentTypeSlug: "type-bed-x1" });
+
+    const list = async (subject?: "equipment" | "other") =>
+      (await owner.authenticated.query(api.leads.queries.listCompanyLeads, {
+        companyId, locale: "en", ...(subject ? { subject } : {}), paginationOpts: { numItems: 10, cursor: null },
+      })).page;
+    expect(await list()).toHaveLength(3);
+    expect((await list("other")).map((lead) => lead.contactName)).toEqual(["Profile visitor"]);
+    const equipment = await list("equipment");
+    expect(equipment.map((lead) => lead.contactName).sort()).toEqual(["Earlier visitor", "Product visitor"]);
+    const product = equipment.find((lead) => lead.contactName === "Product visitor")!;
+    expect(product.context.product).toEqual({ name: "Bed X1", productSlug: "bed-x1", image: null });
+    expect(product.context.equipmentType).toEqual({ slug: "type-bed-x1", name: "Bed" });
+
+    // The Company has one item of that type, so the earlier request leads to it.
+    const earlier = () => list("equipment").then((leads) => leads.find((lead) => lead.contactName === "Earlier visitor")!);
+    expect((await earlier()).context.product).toEqual({ name: null, productSlug: "bed-x1", image: null });
+    await t.run(async (ctx) => {
+      const { _id, _creationTime, ...item } = (await ctx.db.get("companyEquipment", companyEquipmentId))!;
+      const second = await ctx.db.insert("companyEquipment", { ...item, slug: "bed-x9" });
+      expect([_id, _creationTime]).not.toContain(second);
+    });
+    expect((await earlier()).context.product).toBeNull();
+
+    const provider = { kind: "company", id: companyId } as const;
+    const counts = await owner.authenticated.query(api.leads.queries.getLeadCounts, { provider, subject: "equipment" });
+    expect(counts.total).toEqual({ count: 2, capped: false });
+    const exported = await owner.authenticated.query(api.leads.export.exportProviderLeads, {
+      provider, locale: "en", subject: "equipment",
+    });
+    expect(exported.rows.map((row) => row.equipmentName).sort()).toEqual(["Bed", "Bed X1"]);
+
+    // A renamed, then removed item leaves the request as it was sent.
+    await t.run((ctx) => ctx.db.patch("companyEquipment", companyEquipmentId, { name: "Bed X2", status: "archived" }));
+    const after = (await list("equipment")).find((lead) => lead.contactName === "Product visitor")!;
+    expect(after.context.product).toEqual({ name: "Bed X1", productSlug: null, image: null });
+  });
+
+  it("never attaches another Company's item, and keeps the request", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "asked-co");
+    await createProduct(t, await createCompany(t, "other-co"), "foreign-bed", "Foreign bed");
+    await t.mutation(
+      api.leads.mutations.submitPublicLead,
+      baseArgs("company", "asked-co", { productSlug: "foreign-bed", source: "medical_equipment" }) as never,
+    );
+    const [lead] = await companyLeads(t, companyId);
+    expect(lead).toBeDefined();
+    expect(lead!.companyEquipmentId).toBeUndefined();
+    expect(lead!.equipmentName).toBeUndefined();
+  });
+});

@@ -67,8 +67,17 @@ export function isLeadAssignmentScope(value: string): value is LeadAssignmentSco
   return (LEAD_ASSIGNMENT_SCOPES as readonly string[]).includes(value);
 }
 
+/** Company Leads about equipment, or all the others. No value means both. */
+export const LEAD_SUBJECTS = ["equipment", "other"] as const;
+export type LeadSubject = (typeof LEAD_SUBJECTS)[number];
+
+export function isLeadSubject(value: string): value is LeadSubject {
+  return (LEAD_SUBJECTS as readonly string[]).includes(value);
+}
+
 export type LeadRouteSelection = {
   assignmentScope?: LeadAssignmentScope;
+  subject?: LeadSubject;
   statusFilter: LeadStatusFilter;
   view: LeadView;
 };
@@ -76,28 +85,32 @@ export type LeadRouteSelection = {
 export type LeadRouteSearchParams = {
   scope?: string | string[] | undefined;
   status?: string | string[] | undefined;
+  subject?: string | string[] | undefined;
   view?: string | string[] | undefined;
 };
 
 export function resolveLeadRouteSelection(
   searchParams: LeadRouteSearchParams,
 ): LeadRouteSelection {
-  const { scope, status, view } = searchParams;
+  const { scope, status, subject, view } = searchParams;
+  const subjectValue = Array.isArray(subject) ? subject[0] : subject;
   const scopeValue = Array.isArray(scope) ? scope[0] : scope;
   const viewValue = Array.isArray(view) ? view[0] : view;
   return {
     ...(scopeValue !== undefined && isLeadAssignmentScope(scopeValue) ? { assignmentScope: scopeValue } : {}),
+    ...(subjectValue !== undefined && isLeadSubject(subjectValue) ? { subject: subjectValue } : {}),
     statusFilter: resolveLeadStatusFilter(status),
     // Spam Leads have no pipeline stage: the spam filter always uses the inbox.
     view: viewValue === "pipeline" && resolveLeadStatusFilter(status) !== "spam" ? "pipeline" : "inbox",
   };
 }
 
-export function leadRouteHref(path: string, { assignmentScope, statusFilter, view }: LeadRouteSelection): string {
+export function leadRouteHref(path: string, { assignmentScope, statusFilter, subject, view }: LeadRouteSelection): string {
   const searchParams = new URLSearchParams();
   if (view === "pipeline") searchParams.set("view", view);
   if (statusFilter !== "all") searchParams.set("status", statusFilter);
   if (assignmentScope !== undefined && assignmentScope !== "all") searchParams.set("scope", assignmentScope);
+  if (subject !== undefined) searchParams.set("subject", subject);
   const query = searchParams.toString();
   return query ? path + "?" + query : path;
 }

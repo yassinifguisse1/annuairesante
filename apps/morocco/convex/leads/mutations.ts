@@ -5,6 +5,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { findCompanyEquipmentBySlug } from "../companies/equipmentHelpers";
 import { mutation } from "../_generated/server";
 import { appLocaleValidator } from "../localization";
 import { digestEmailSecret } from "../users/email";
@@ -198,6 +199,8 @@ export const submitPublicLead = mutation({
     sourcePath: v.optional(v.string()),
     serviceSlug: v.optional(v.string()),
     equipmentTypeSlug: v.optional(v.string()),
+    /** Product page the request comes from; only for a Company. */
+    productSlug: v.optional(v.string()),
     citySlug: v.optional(v.string()),
     submissionToken: v.string(),
     /** Non-semantic honeypot; see `LEAD_HONEYPOT_FIELD_NAME` / form `hp_chk`. */
@@ -326,10 +329,19 @@ export const submitPublicLead = mutation({
         LEAD_TARGET_RATE_LIMIT_WINDOW_MS,
         now,
       ));
+      // A product removed while the visitor was writing does not lose the request.
+      const product = args.productSlug === undefined
+        ? null
+        : await findCompanyEquipmentBySlug(ctx, company._id, args.productSlug);
       leadId = await ctx.db.insert("leads", {
         targetType: "company",
         companyId: company._id,
         ...shared,
+        ...(product === null ? {} : {
+          equipmentTypeId: product.type._id,
+          companyEquipmentId: product.row._id,
+          ...(product.row.name === undefined ? {} : { equipmentName: product.row.name }),
+        }),
         ...spamFields(),
       });
     }

@@ -3267,6 +3267,20 @@
     "productMessage": "Hello, I am interested in: {product}. Could you send me more information?"
   },
   "leadsInbox": {
+    "subject": {
+      "label": "Request type",
+      "all": "All",
+      "equipment": "Equipment",
+      "other": "Other",
+      "emptyTitle": "No requests of this type",
+      "emptyDescription": "Change the request type or the status to see other requests."
+    },
+    "product": {
+      "title": "Equipment requested",
+      "view": "View product page",
+      "viewType": "View equipment page",
+      "removed": "This equipment is no longer on your listing."
+    },
     "assignment": {
       "title": "Lead assignment",
       "assignee": "Assignee",

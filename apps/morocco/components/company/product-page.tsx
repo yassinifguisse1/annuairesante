@@ -185,7 +185,7 @@ export function ProductPage({
               website: profile("website"),
             }}
             contacts={contacts}
-            product={{ name, equipmentTypeSlug: product.slug }}
+            product={{ name, productSlug: product.productSlug }}
             slug={company.slug}
             targetType="company"
           />

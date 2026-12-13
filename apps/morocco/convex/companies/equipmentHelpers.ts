@@ -72,6 +72,20 @@ export function equipmentSlug(
   return row.slug ?? type.slug;
 }
 
+/** The Company's active item behind a product page, with its active Equipment Type. */
+export async function findCompanyEquipmentBySlug(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+  productSlug: string,
+) {
+  for (const row of await listActiveCompanyEquipment(ctx, companyId)) {
+    if (row.slug !== undefined && row.slug !== productSlug) continue;
+    const type = await ctx.db.get("equipmentTypes", row.equipmentTypeId);
+    if (type?.status === "active" && equipmentSlug(row, type) === productSlug) return { row, type };
+  }
+  return null;
+}
+
 /** Only the product details that are set. */
 export function pickEquipmentDetails(row: {
   [Key in keyof EquipmentDetails]?: EquipmentDetails[Key] | undefined;

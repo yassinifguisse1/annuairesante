@@ -15,6 +15,7 @@ import {
   resolveLeadExportFilters,
   type LeadAssignmentScope,
   type LeadStatusFilter,
+  type LeadSubject,
 } from "@/domain/lead-display";
 import { formatDate, formatNumber } from "@/i18n/format";
 import { isSupportedLocale } from "@/i18n/locales";
@@ -31,12 +32,14 @@ export function LeadExportButton({
   provider,
   providerName,
   statusFilter,
+  subject,
 }: {
   assignmentScope: LeadAssignmentScope | undefined;
   onFeedback?: (feedback: LeadExportFeedback) => void;
   provider: LeadProviderRef;
   providerName: string;
   statusFilter: LeadStatusFilter;
+  subject: LeadSubject | undefined;
 }) {
   const convex = useConvex();
   const t = useTranslations("leadsInbox");
@@ -59,6 +62,7 @@ export function LeadExportButton({
         locale,
         ...exportFilters,
         ...(assignmentScope === undefined ? {} : { assignmentScope }),
+        ...(subject === undefined ? {} : { subject }),
       });
 
       if (result.rows.length === 0) {
@@ -75,6 +79,7 @@ export function LeadExportButton({
           source: t("export.columns.source"),
           message: t("export.columns.message"),
           serviceName: t("export.columns.serviceName"),
+          equipmentName: t("equipment"),
           cityName: t("export.columns.cityName"),
           createdAt: t("export.columns.createdAt"),
           updatedAt: t("export.columns.updatedAt"),
