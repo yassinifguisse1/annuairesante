@@ -237,4 +237,76 @@ describe("Company invitations", () => {
       specialist.client.query(api.leads.assignment.listCompanyLeadAssignees, { companyId }),
     ).rejects.toThrow("FORBIDDEN");
   });
+
+  it("invites with a custom role and grants what the role allows at acceptance", async () => {
+    const t = createConvexTest(schema);
+    const { emails } = stubResend();
+    const customRoles = api.companies.customRoles;
+    const owner = await account(t, "owner@example.test");
+    const recipient = await account(t, "employee@example.test", emailProvider);
+    const { companyId } = await owner.client.mutation(api.companies.selfService.createMyCompanyProfile, {
+      slug: "custom-role-clinic", displayName: "Custom role clinic",
+    });
+    const customRoleId = await owner.client.mutation(customRoles.create, {
+      companyId, name: "Receptionist", permissions: ["leads.manage"],
+    });
+    const invite = { companyId, email: "employee@example.test", locale: "en" } as const;
+    await expect(owner.client.action(invitations.send, invite)).rejects.toThrow("COMPANY_INVITATION_ROLE_REQUIRED");
+    // Client permissions sent next to a custom role are ignored.
+    await owner.client.action(invitations.send, { ...invite, customRoleId, permissions: ["team.manage"] });
+    expect(emails.at(-1)?.text).toContain("Your role: Receptionist.");
+    const token = tokenFromEmail(emails.at(-1)!.text);
+    expect(await recipient.client.query(invitations.getForRecipient, { token })).toEqual({
+      status: "ready", companyName: "Custom role clinic", role: "staff", customRoleName: "Receptionist", permissions: ["leads.manage"],
+    });
+
+    const role = await t.run((ctx) => ctx.db.get("companyCustomRoles", customRoleId));
+    await owner.client.mutation(customRoles.update, {
+      companyId, customRoleId, name: "Front desk", permissions: ["listing.edit", "leads.assigned"], expectedUpdatedAt: role!.updatedAt,
+    });
+    expect(await recipient.client.mutation(invitations.accept, { token })).toEqual({
+      companySlug: "custom-role-clinic", role: "staff", permissions: ["listing.edit", "leads.assigned"],
+    });
+    const membership = () => t.run((ctx) => ctx.db.query("companyMembers")
+      .withIndex("by_company_and_user", (q) => q.eq("companyId", companyId).eq("countryUserId", recipient.user._id)).unique());
+    expect(await membership()).toMatchObject({ role: "staff", customRoleId, permissions: ["listing.edit", "leads.assigned"] });
+
+    // A removed member re-invited with a built-in role does not get the custom role back.
+    await recipient.client.mutation(api.companies.team.leaveCompany, { companyId });
+    const { invitationPath } = await owner.client.action(invitations.createLink, { ...invite, role: "sales" });
+    await recipient.client.mutation(invitations.accept, { token: tokenFromEmail(invitationPath) });
+    const reactivated = await membership();
+    expect(reactivated).toMatchObject({ role: "sales", status: "active", permissions: ["leads.assigned"] });
+    expect(reactivated?.customRoleId).toBeUndefined();
+  });
+
+  it("renews a custom-role invitation only for the same role and keeps a delegate's link valid after an Owner's edit", async () => {
+    const t = createConvexTest(schema);
+    const customRoles = api.companies.customRoles;
+    const owner = await account(t, "owner@example.test");
+    const delegate = await account(t, "delegate@example.test");
+    const recipient = await account(t, "employee@example.test", emailProvider);
+    const { companyId } = await owner.client.mutation(api.companies.selfService.createMyCompanyProfile, {
+      slug: "renewal-clinic", displayName: "Renewal clinic",
+    });
+    await t.run((ctx) => ctx.db.insert("companyMembers", {
+      companyId, countryUserId: delegate.user._id, role: "manager", permissions: ["team.view", "team.manage"], status: "active", updatedAt: Date.now(),
+    }));
+    const customRoleId = await owner.client.mutation(customRoles.create, { companyId, name: "Receptionist", permissions: ["leads.manage"] });
+    const invite = { companyId, email: "employee@example.test", locale: "en" } as const;
+    await delegate.client.action(invitations.createLink, { ...invite, customRoleId });
+    const [pending] = (await delegate.client.query(invitations.listPending, { companyId })).invitations;
+    await expect(delegate.client.action(invitations.createLink, { ...invite, role: "sales", expectedSentAt: pending!.sentAt }))
+      .rejects.toThrow("INVITATION_UNAVAILABLE");
+    const { invitationPath } = await delegate.client.action(invitations.createLink, { ...invite, customRoleId, expectedSentAt: pending!.sentAt });
+
+    const role = await t.run((ctx) => ctx.db.get("companyCustomRoles", customRoleId));
+    await owner.client.mutation(customRoles.update, {
+      companyId, customRoleId, name: "Receptionist", permissions: ["team.manage"], expectedUpdatedAt: role!.updatedAt,
+    });
+    // The delegate can no longer act on it, but the Owner who widened the role stands behind it.
+    await expect(delegate.client.mutation(invitations.revoke, { companyId, invitationId: pending!.id })).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    expect(await recipient.client.mutation(invitations.accept, { token: tokenFromEmail(invitationPath) }))
+      .toMatchObject({ role: "staff", permissions: ["team.view", "team.manage"] });
+  });
 });

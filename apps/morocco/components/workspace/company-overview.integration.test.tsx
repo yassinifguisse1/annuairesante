@@ -5,8 +5,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccountSidebar } from "@/components/workspace/account-sidebar";
+import { CompanyDashboard } from "@/components/workspace/company-dashboard";
 import { CompanyOverview } from "@/components/workspace/company-overview";
 import { CompanyProfileEditor } from "@/components/workspace/company-profile-editor";
+import { CompanyProfilePreviewContent } from "@/components/workspace/company-profile-preview";
 import { ListingLeadActivity, NewLeadMetric } from "@/components/workspace/listing-lead-overview";
 import { ProfessionalDashboard } from "@/components/workspace/professional-dashboard";
 import { ProfessionalOverview, type ProfessionalWorkspace } from "@/components/workspace/professional-overview";
@@ -513,6 +515,181 @@ describe("ProfessionalDashboard Inline Editing", () => {
     expect(html).toContain('href="/espace/professionnel/dr-test?section=practical"');
     expect(html).toContain('href="/espace/professionnel/dr-test?section=locations"');
     expect(html).not.toContain("/espace/compte?professional=");
+  });
+});
+
+describe("Company workspace Listing details", () => {
+  const companyHref = "/espace/entreprise/test-company";
+
+  beforeEach(() => {
+    state.activities = [];
+    state.searchParams = new URLSearchParams();
+    state.useQuery.mockReset();
+  });
+
+  function renderSidebar(
+    permissions?: readonly string[],
+    currentPath = companyHref,
+    role = "owner",
+  ) {
+    const model = buildAccountNavigation({
+      activities: [{
+        type: "company", membershipId: "m1", companyId: "test-company", slug: "test-company",
+        displayName: "Test Company", role, ...(permissions ? { permissions } : {}),
+      }],
+    });
+    return renderWithIntl(
+      <AccountSidebar
+        activityRoute={{ type: "company", slug: "test-company", href: companyHref }}
+        currentPath={currentPath}
+        displayName="Owner"
+        model={model}
+        selectedActivity={model.activities[0]}
+      />,
+    );
+  }
+
+  it("groups every company section in the sidebar and expands it on an active one", () => {
+    state.searchParams = new URLSearchParams({ section: "equipment" });
+    const group = renderSidebar().match(/<details class="group\/account-section" open="">.*?<\/details>/)?.[0] ?? "";
+    expect(group).toContain("Listing details");
+    for (const section of ["profile", "practical", "categories", "services", "equipment", "branches", "coverage", "contacts", "affiliations"]) {
+      expect(group).toContain(`href="${companyHref}?section=${section}"`);
+    }
+    expect(group).toMatch(/<a aria-current="page"[^>]*section=equipment"/);
+    expect(group).not.toContain("section=profession");
+
+    state.searchParams = new URLSearchParams();
+    expect(renderSidebar()).not.toContain('<details class="group/account-section" open=""');
+  });
+
+  it("shows only the sections a member may open", () => {
+    const html = renderSidebar(["affiliations.manage"], companyHref, "manager");
+    expect(html).toContain(`${companyHref}?section=affiliations`);
+    expect(html).not.toContain(`${companyHref}?section=profile`);
+    expect(renderSidebar(["leads.assigned"], companyHref, "sales")).not.toContain("Listing details");
+  });
+
+  it("keeps the section active on a legacy account editor link without highlighting the personal profile", () => {
+    state.searchParams = new URLSearchParams({ company: "test-company", section: "branches" });
+    const html = renderSidebar(undefined, "/espace/compte");
+    expect(html).toMatch(/<a aria-current="page"[^>]*section=branches"/);
+    expect(html).not.toMatch(/<a aria-current="page"[^>]*href="\/espace\/compte"/);
+  });
+
+  it("shows the editor skeleton, then the editor with workspace section links", () => {
+    state.searchParams = new URLSearchParams({ section: "branches" });
+    state.useQuery.mockReturnValue(undefined);
+    expect(renderWithIntl(<CompanyDashboard slug="test-company" />)).toContain('data-loading="provider-settings-editor"');
+
+    state.searchParams = new URLSearchParams({ section: "profile" });
+    state.useQuery.mockReturnValue(workspace);
+    const html = renderWithIntl(<CompanyDashboard slug="test-company" />);
+    expect(html).toContain(">Test Company<");
+    expect(html).toMatch(/<h1[^>]*><bdi>Company profile<\/bdi><\/h1>/);
+    expect(html).toContain(`href="${companyHref}?section=equipment"`);
+    expect(html).toMatch(/aria-haspopup="dialog"[\s\S]*Preview profile/);
+    expect(html).not.toContain("/espace/compte?company=");
+  });
+
+  it("replaces the editor of an archived company with a read-only preview", () => {
+    state.useQuery.mockReturnValue(null);
+    const html = renderWithIntl(
+      <CompanyProfileEditor
+        locale="en"
+        section="profile"
+        workspace={{ ...workspace, managed: { ...workspace.managed, profileStatus: "archived" } }}
+      />,
+    );
+    expect(html).toContain('data-testid="archived-profile-banner"');
+    expect(html).toContain("Test Company");
+    expect(html).not.toContain('data-slot="provider-profile-navigation"');
+    expect(html).not.toContain("<form");
+    // Archived hours cannot be read, so the preview does not claim there are none.
+    expect(html).not.toContain("Opening hours");
+  });
+
+  const geography = (name: string) => ({ slug: name.toLowerCase(), nameFr: name, nameAr: name, nameEn: name });
+  const contact = (id: string, value: string, overrides = {}) => ({
+    _id: id, type: "email", value, isPrimary: false, isPublic: true, status: "active", ...overrides,
+  });
+  const branch = (id: string, overrides = {}) => ({
+    _id: id, branchLabel: `Label ${id}`, isPrimary: false, isPublic: true, status: "active",
+    addressLine1: `Street ${id}`, region: geography("Region"), provincePrefecture: geography("Province"),
+    city: geography("Rabat"), contactMethods: [], ...overrides,
+  });
+  const populated = {
+    ...workspace,
+    managed: { ...workspace.managed, headlineEn: "Care equipment", descriptionFr: "Texte français" },
+    categories: [{ ...geography("Supplier"), key: "supplier", isPrimary: true }],
+    services: [
+      { ...geography("Repairs"), key: "repairs" },
+      { key: "untranslated", slug: "untranslated", nameFr: "Sans anglais", nameAr: "x" },
+    ],
+    equipment: [{
+      ...geography("Wheelchair"), key: "wheelchair", offersSale: true, offersRental: false,
+      offersDelivery: true, offersInstallation: false, offersMaintenance: false,
+    }],
+    serviceAreas: [{ region: geography("Souss"), city: geography("Agadir") }],
+    contactMethods: [
+      contact("c1", "public@example.test"),
+      contact("c2", "private@example.test", { isPublic: false }),
+      contact("c3", "archived@example.test", { status: "archived" }),
+    ],
+    branches: [
+      branch("main", { isPrimary: true, contactMethods: [contact("b1", "main@example.test")] }),
+      branch("second", { contactMethods: [contact("b2", "hidden@example.test", { isPublic: false })] }),
+      branch("secret", { isPublic: false }),
+      branch("closed", { status: "inactive" }),
+    ],
+  } as unknown as ComponentProps<typeof CompanyProfilePreviewContent>["workspace"];
+
+  it("previews only what the public company page would show", () => {
+    const html = renderWithIntl(<CompanyProfilePreviewContent locale="en" workspace={populated} />);
+    for (const shown of [
+      "Care equipment", "Supplier", "Repairs", "Wheelchair", "1 item for sale", "Delivery", "Agadir",
+      "Street main", "Label second", "public@example.test", "main@example.test",
+      "No description added in this language yet.", "1 private contact hidden from visitors",
+    ]) expect(html).toContain(shown);
+    for (const hidden of [
+      "Texte français", "Sans anglais", "Street secret", "Street closed",
+      "private@example.test", "archived@example.test", "hidden@example.test",
+    ]) expect(html).not.toContain(hidden);
+    expect(html).toContain('dir="ltr"');
+    expect(renderWithIntl(<CompanyProfilePreviewContent locale="ar" workspace={populated} />)).toMatch(/^<div[^>]*dir="rtl"/);
+  });
+
+  it("uses saved hours of public branches and the listing default", () => {
+    const closed = { kind: "closed" };
+    const weekly = Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((day) => [day, closed]));
+    state.useQuery.mockImplementation((_query, args) =>
+      args === "skip" || "id" in args.target
+        ? undefined
+        : {
+            image: null,
+            listing: { weekly, noteFr: "Default note" },
+            places: [
+              { place: { kind: "companyBranch", id: "main" }, hours: { weekly, noteFr: "Main note" } },
+              { place: { kind: "companyBranch", id: "secret" }, hours: { weekly, noteFr: "Secret note" } },
+            ],
+          },
+    );
+    const html = renderWithIntl(<CompanyProfilePreviewContent locale="en" workspace={populated} />);
+    expect(html).toContain("Main note");
+    expect(html).toContain("Default note");
+    expect(html).not.toContain("Secret note");
+  });
+
+  it("does not request practical details for a member who cannot edit the listing", () => {
+    state.useQuery.mockReturnValue(null);
+    renderWithIntl(
+      <CompanyProfilePreviewContent
+        locale="en"
+        workspace={{ ...workspace, membershipPermissions: ["affiliations.manage"] }}
+      />,
+    );
+    expect(state.useQuery.mock.calls.map((call) => call[1])).toContain("skip");
+    expect(state.useQuery.mock.calls.map((call) => call[1])).not.toContainEqual({ target: { kind: "company", id: "test-company" } });
   });
 });
 

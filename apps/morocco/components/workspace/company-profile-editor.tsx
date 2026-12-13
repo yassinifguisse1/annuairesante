@@ -2,8 +2,13 @@
 
 import { useMutation } from "convex/react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { AffiliationsPanel } from "@/components/workspace/affiliations-panel";
+import {
+  CompanyProfilePreviewContent,
+  CompanyProfilePreviewDialog,
+} from "@/components/workspace/company-profile-preview";
 import {
   CompanyBranchesSettings,
   CompanyCategoriesSettings,
@@ -13,11 +18,15 @@ import {
   CompanyServicesSettings,
   type CompanyWorkspace,
 } from "@/components/workspace/company-settings-tables";
+import {
+  ArchivedListingPreview,
+  ProfilePreviewButton,
+} from "@/components/workspace/listing-profile-preview";
 import { PracticalDetailsSettings } from "@/components/workspace/practical-details-settings";
 import { ProviderProfileNavigation, type ProviderSectionHref } from "@/components/workspace/provider-profile-navigation";
 import { ProviderProfileForm } from "@/components/workspace/provider-profile-form";
 import { api } from "@/convex/_generated/api";
-import type { ProviderEditorSection } from "@/domain/account-navigation";
+import { providerEditorSections, type ProviderEditorSection } from "@/domain/account-navigation";
 import type { AppLocale } from "@/i18n/locales";
 
 export function CompanyProfileEditor({
@@ -34,23 +43,22 @@ export function CompanyProfileEditor({
   getSectionHref?: ProviderSectionHref;
 }) {
   const providerT = useTranslations("provider");
+  const [previewOpen, setPreviewOpen] = useState(false);
   const canEditListing = workspace.membershipPermissions.includes("listing.edit");
   const canManageAffiliations = workspace.membershipPermissions.includes("affiliations.manage");
-  const permittedSections = (sections ?? [
-    "profile",
-    "practical",
-    "categories",
-    "services",
-    "equipment",
-    "branches",
-    "coverage",
-    "contacts",
-    "affiliations",
-  ] as const).filter((item) =>
+  const permittedSections = (sections ?? providerEditorSections.company).filter((item) =>
     item === "affiliations" ? canManageAffiliations : canEditListing,
   );
   const canAccessSection =
     section === "affiliations" ? canManageAffiliations : canEditListing;
+
+  if (workspace.managed.profileStatus === "archived") {
+    return (
+      <ArchivedListingPreview>
+        <CompanyProfilePreviewContent locale={locale} workspace={workspace} />
+      </ArchivedListingPreview>
+    );
+  }
 
   if (!canAccessSection) {
     return (
@@ -75,6 +83,9 @@ export function CompanyProfileEditor({
   return (
     <div className="grid min-w-0 gap-4">
       <ProviderProfileNavigation
+        actions={
+          <ProfilePreviewButton onClick={() => setPreviewOpen(true)} />
+        }
         counts={sectionCounts}
         section={section}
         slug={workspace.managed.slug}
@@ -109,6 +120,13 @@ export function CompanyProfileEditor({
       {section === "affiliations" ? (
         <AffiliationsPanel side="company" companyId={workspace.managed._id} />
       ) : null}
+
+      <CompanyProfilePreviewDialog
+        locale={locale}
+        onClose={() => setPreviewOpen(false)}
+        open={previewOpen}
+        workspace={workspace}
+      />
     </div>
   );
 }

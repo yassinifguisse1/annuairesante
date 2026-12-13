@@ -37,11 +37,12 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
   isAccountNavItemActive,
-  professionalSidebarDetailSections,
+  providerSectionLabelKey,
   providerWorkspaceInboxPaths,
   providerWorkspaceSectionHref,
   resolveProviderEditorSection,
   resolveProviderWorkspaceSection,
+  visibleProviderEditorSections,
   type AccountNavActivityItem,
   type AccountNavModel,
   type getProviderWorkspaceRoute,
@@ -159,11 +160,8 @@ function ActivityNavigation({ activity, currentPath, isAccountEditor, section }:
   const teamHref = activity.type === "company"
     ? pathnames.workspaceCompanyMembers(activity.slug)
     : pathnames.workspaceProfessionalMembers(activity.slug);
-  const visibleDetailSections = professionalSidebarDetailSections.filter((detailSection) =>
-    detailSection === "affiliations" ? activity.canManageAffiliations : activity.canEditListing,
-  );
-  const isProfessionalDetailActive =
-    activity.type === "professional" &&
+  const visibleDetailSections = visibleProviderEditorSections(activity);
+  const isDetailActive =
     activeSection !== null &&
     visibleDetailSections.some((item) => item === activeSection);
 
@@ -174,9 +172,9 @@ function ActivityNavigation({ activity, currentPath, isAccountEditor, section }:
           <SidebarLink active={activeSection === "overview"} href={activity.href} label={t("nav.overview")}>
             <LayoutDashboard aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
           </SidebarLink>
-          {activity.type === "professional" && visibleDetailSections.length > 0 ? (
+          {visibleDetailSections.length > 0 ? (
             <SidebarGroup
-              active={isProfessionalDetailActive}
+              active={isDetailActive}
               icon={ListChecks}
               label={t("nav.listingDetails")}
             >
@@ -185,7 +183,7 @@ function ActivityNavigation({ activity, currentPath, isAccountEditor, section }:
                   <SidebarLink
                     active={activeSection === detailSection}
                     href={providerWorkspaceSectionHref(activity.href, detailSection)}
-                    label={t(`nav.${detailSection}`)}
+                    label={t(providerSectionLabelKey(activity.type, detailSection))}
                   />
                 </li>
               ))}
@@ -248,8 +246,6 @@ export function AccountSidebar({
   const menuId = useId();
   const profileActive = isAccountNavItemActive(currentPath, { href: pathnames.workspaceAccount });
   const personalProfileActive = profileActive && !activityRoute;
-  const profileLinkHighlighted =
-    personalProfileActive || (profileActive && activityRoute?.type === "company");
   const isAddingActivity = isAccountNavItemActive(currentPath, { href: model.addActivityHref });
   const attachMobileMenu = useCallback((node: HTMLElement | null) => {
     if (!node) return;
@@ -381,7 +377,7 @@ export function AccountSidebar({
           ))}
           <Link
             aria-current={personalProfileActive ? "page" : undefined}
-            className={cn(itemBase, profileLinkHighlighted ? itemActive : itemIdle, "min-w-0")}
+            className={cn(itemBase, personalProfileActive ? itemActive : itemIdle, "min-w-0")}
             href={pathnames.workspaceAccount}
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#21504f] text-[#a0eadb]">

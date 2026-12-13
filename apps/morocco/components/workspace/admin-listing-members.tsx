@@ -22,6 +22,7 @@ import type {
 } from "@/domain/provider-team-permissions";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 import { getConvexErrorCode } from "@/lib/provider-errors";
+import { useTeamRoleLabel } from "@/lib/team-role-label";
 
 type Target =
   | { type: "professional"; id: Id<"professionals"> }
@@ -32,8 +33,11 @@ type Member = {
   countryUserId: Id<"countryUsers">;
   displayName: string | null;
   role: Role;
+  customRoleName?: string;
   status: "active" | "archived" | "suspended";
 };
+/** Select value standing for a member's current Custom Company Role. */
+const customRoleValue = "custom";
 type Feedback = { kind: "success" | "error"; message: string };
 
 const rolesByType = {
@@ -257,6 +261,7 @@ function MemberRow({ member, target, isLastOwner, onFeedback }: Readonly<{
 }>) {
   const t = useTranslations("adminListingManagement.members");
   const roleLabels = useTranslations("provider.role");
+  const memberRoleLabel = useTeamRoleLabel();
   const errorMessage = useMemberErrors();
   const roleId = useId();
   const [busy, setBusy] = useState(false);
@@ -268,7 +273,7 @@ function MemberRow({ member, target, isLastOwner, onFeedback }: Readonly<{
   const removed = member.status === "archived";
 
   async function changeRole(role: Role) {
-    if (busy || role === member.role) return;
+    if (busy || (role === member.role && member.customRoleName === undefined)) return;
     setBusy(true);
     onFeedback(null);
     try {
@@ -309,7 +314,7 @@ function MemberRow({ member, target, isLastOwner, onFeedback }: Readonly<{
         <code className="text-xs text-[#50676b] wrap-anywhere" dir="ltr">{member.countryUserId}</code>
       </TableCell>
       <TableCell>
-        {removed ? roleLabels(member.role) : (
+        {removed ? memberRoleLabel(member) : (
           <>
             <label className="sr-only" htmlFor={roleId}>{t("changeRole", { name })}</label>
             <select
@@ -317,8 +322,12 @@ function MemberRow({ member, target, isLastOwner, onFeedback }: Readonly<{
               disabled={busy}
               id={roleId}
               onChange={(event) => void changeRole(event.currentTarget.value as Role)}
-              value={member.role}
+              value={member.customRoleName === undefined ? member.role : customRoleValue}
             >
+              {/* Only the Company's Owners assign custom roles; an administrator can replace one. */}
+              {member.customRoleName !== undefined && (
+                <option disabled value={customRoleValue}>{member.customRoleName}</option>
+              )}
               {rolesByType[target.type].map((entry) => (
                 <option key={entry} value={entry}>{roleLabels(entry)}</option>
               ))}

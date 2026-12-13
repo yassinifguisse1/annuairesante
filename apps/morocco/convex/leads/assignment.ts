@@ -24,6 +24,7 @@ export const listCompanyLeadAssignees = query({
     memberId: v.id("companyMembers"),
     displayName: v.string(),
     role: companyMemberRoleValidator,
+    customRoleName: v.optional(v.string()),
   })),
   handler: async (ctx, { companyId }) => {
     await requireCompanyLeadAccess(ctx, companyId, true);

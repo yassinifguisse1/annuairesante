@@ -429,6 +429,21 @@ describe("administrator member management", () => {
     const salesId = await admin.authenticated.mutation(mutations.assignCompanyMember, {
       companyId, countryUserId: visitor.countryUser._id, role: "sales",
     });
+    await t.run(async (ctx) => {
+      const customRoleId = await ctx.db.insert("companyCustomRoles", {
+        companyId, name: "Receptionist", permissions: ["leads.manage"], createdBy: provider.countryUser._id, updatedAt: 1,
+      });
+      await ctx.db.patch("companyMembers", salesId, { role: "staff", customRoleId, permissions: ["leads.manage"] });
+    });
+    const customRoster = await admin.authenticated.query(api.companies.queries.listCompanyMembers, { companyId });
+    expect(customRoster.find(({ membershipId }) => membershipId === salesId)?.customRoleName).toBe("Receptionist");
+    // Replacing a custom role with plain Staff is a real change, not a duplicate membership.
+    await admin.authenticated.mutation(mutations.assignCompanyMember, {
+      companyId, countryUserId: visitor.countryUser._id, role: "staff",
+    });
+    const plainStaff = await t.run((ctx) => ctx.db.get("companyMembers", salesId));
+    expect(plainStaff?.customRoleId).toBeUndefined();
+    expect(plainStaff?.permissions).toBeUndefined();
     await admin.authenticated.mutation(mutations.updateCompanyMember, { membershipId: salesId, role: "staff" });
     await expect(admin.authenticated.mutation(mutations.assignCompanyMember, {
       companyId, countryUserId: admin.countryUser._id, role: "manager",

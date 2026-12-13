@@ -92,7 +92,18 @@ export const companyMemberFieldsValidator = v.object({
   countryUserId: v.id("countryUsers"),
   role: companyMemberRoleValidator,
   permissions: v.optional(v.array(companyMemberPermissionValidator)),
+  /** Set when the member holds a Custom Company Role; `role` is then "staff". */
+  customRoleId: v.optional(v.id("companyCustomRoles")),
   status: companyMemberStatusValidator,
+  updatedAt: v.number(),
+});
+
+/** A named permission set the Owners of one Company define for their team. */
+export const companyCustomRoleFieldsValidator = v.object({
+  companyId: v.id("companies"),
+  name: v.string(),
+  permissions: v.array(companyMemberPermissionValidator),
+  createdBy: v.id("countryUsers"),
   updatedAt: v.number(),
 });
 

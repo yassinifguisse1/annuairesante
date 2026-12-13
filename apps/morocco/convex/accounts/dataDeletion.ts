@@ -306,6 +306,8 @@ async function purgeCompany(ctx: Ctx, budget: Budget, company: Doc<"companies">)
       ctx.db.query("listingNameKeys").withIndex("by_company", (q) => q.eq("companyId", id)).take(n)),
     () => drain(ctx, budget, "companyMembers", (n) =>
       ctx.db.query("companyMembers").withIndex("by_company", (q) => q.eq("companyId", id)).take(n)),
+    () => drain(ctx, budget, "companyCustomRoles", (n) =>
+      ctx.db.query("companyCustomRoles").withIndex("by_company", (q) => q.eq("companyId", id)).take(n)),
   ];
   for (const step of steps) {
     if (!(await step())) return false;

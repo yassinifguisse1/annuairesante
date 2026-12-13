@@ -32,6 +32,7 @@ import { Link } from "@/i18n/navigation";
 import { emailCodeLength, passwordProviderId } from "@/lib/email-code";
 import { type InvitationLinkKind, parseInvitationFragment } from "@/lib/invitation-link";
 import { getConvexErrorCode } from "@/lib/provider-errors";
+import { useTeamRoleLabel } from "@/lib/team-role-label";
 import { pathnames } from "@/routing/pathnames";
 
 function subscribeToInvitationHash(callback: () => void) {
@@ -316,7 +317,7 @@ function InvitationAcceptanceForm({
   const t = useTranslations("companyInvitation");
   const pt = useTranslations("professionalInvitation");
   const permT = useTranslations("provider.permissions");
-  const roleLabel = useTranslations("provider.role");
+  const roleLabel = useTeamRoleLabel();
   const { isAuthenticated, isLoading } = useResolvedConvexAuth();
   const { signOut } = useAuthActions();
   const [switching, setSwitching] = useState(false);
@@ -494,11 +495,11 @@ function InvitationAcceptanceForm({
             {"professionalName" in details
               ? pt("invitedAs", {
                   professional: details.professionalName,
-                  role: roleLabel(details.role),
+                  role: roleLabel(details),
                 })
               : t("invitedAs", {
                   company: details.companyName,
-                  role: roleLabel(details.role),
+                  role: roleLabel(details),
                 })}
           </p>
           <div className="grid gap-1.5 rounded-xl border border-[#dce6e3] bg-[#f7faf9] p-3.5">

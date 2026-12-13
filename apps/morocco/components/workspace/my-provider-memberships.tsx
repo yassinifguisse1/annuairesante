@@ -7,6 +7,7 @@ import { useId } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LeaveTeamButton } from "@/components/workspace/team-membership-actions";
 import { api } from "@/convex/_generated/api";
+import { useTeamRoleLabel } from "@/lib/team-role-label";
 
 /**
  * Every Professional and Company membership of the signed-in account, each with
@@ -16,7 +17,7 @@ import { api } from "@/convex/_generated/api";
 export function MyProviderMemberships() {
   const t = useTranslations("provider.companyTeam");
   const provider = useTranslations("provider");
-  const roleLabel = useTranslations("provider.role");
+  const roleLabel = useTeamRoleLabel();
   const activities = useQuery(api.workspace.queries.getMyProviderActivities, {});
   const leaveCompany = useMutation(api.companies.team.leaveCompany);
   const leaveProfessional = useMutation(api.professionals.team.leaveProfessional);
@@ -36,7 +37,7 @@ export function MyProviderMemberships() {
               <div className="min-w-0 text-sm">
                 <p className="wrap-anywhere font-semibold"><bdi>{activity.displayName}</bdi></p>
                 <p className="text-[#50676b]">
-                  {provider(activity.type === "professional" ? "typeProfessional" : "typeCompany")} · {roleLabel(activity.role)}
+                  {provider(activity.type === "professional" ? "typeProfessional" : "typeCompany")} · {roleLabel(activity)}
                 </p>
               </div>
               <LeaveTeamButton listingName={activity.displayName} onConfirm={() => activity.type === "professional"

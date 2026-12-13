@@ -17,6 +17,7 @@ import { api } from "@/convex/_generated/api";
 import { formatDate } from "@/i18n/format";
 import { Link } from "@/i18n/navigation";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
+import { useTeamRoleLabel } from "@/lib/team-role-label";
 import { pathnames } from "@/routing/pathnames";
 
 type ProfessionalHistoryArgs = FunctionArgs<typeof api.professionals.queries.listProfessionalHistoryAdmin>;
@@ -62,6 +63,7 @@ function ProviderHistoryTable({ target, kind }: Readonly<{ target: HistoryTarget
   const claims = useTranslations("claims.status");
   const verification = useTranslations("verification");
   const provider = useTranslations("provider");
+  const roleLabel = useTeamRoleLabel();
   const activity = useTranslations("workspace.admin.activity");
   const statusActions = useTranslations("adminListingManagement.history");
   const locale = useLocale();
@@ -127,7 +129,7 @@ function ProviderHistoryTable({ target, kind }: Readonly<{ target: HistoryTarget
                   status = provider(`affiliations.status.${row.status}`);
                   break;
                 case "members":
-                  record = `${row.name ?? table("notRecorded")} · ${provider(`role.${row.role}`)}`;
+                  record = `${row.name ?? table("notRecorded")} · ${roleLabel(row)}`;
                   status = row.status === "suspended" ? provider("companyTeam.status.suspended") : t(row.status);
                   break;
                 case "status":

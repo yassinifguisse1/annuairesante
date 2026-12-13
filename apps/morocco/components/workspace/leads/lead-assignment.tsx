@@ -14,6 +14,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import type { LeadAssignmentDto, LeadProviderRef } from "@/convex/leads/validators";
 import type { CompanyMemberRole, ProfessionalMemberRole } from "@/domain/provider-team-permissions";
 import { getConvexErrorCode } from "@/lib/provider-errors";
+import { useTeamRoleLabel } from "@/lib/team-role-label";
 import { cn } from "@/lib/utils";
 
 const errorKeys = {
@@ -36,6 +37,7 @@ type LeadAssignee = {
   memberId: Id<"professionalMembers"> | Id<"companyMembers">;
   displayName: string;
   role: ProfessionalMemberRole | CompanyMemberRole;
+  customRoleName?: string;
 };
 
 /** Team members who can be given a Lead, for either listing type. */
@@ -57,7 +59,7 @@ export function LeadAssignment({ assignment, leadId, provider }: {
   provider: LeadProviderRef;
 }) {
   const t = useTranslations("leadsInbox.assignment");
-  const roles = useTranslations("provider.role");
+  const roleLabel = useTeamRoleLabel();
   const locale = useLocale();
   const assigneeId = useId();
   const helpId = useId();
@@ -147,7 +149,7 @@ export function LeadAssignment({ assignment, leadId, provider }: {
               )}
               {[...(members ?? [])].sort((a, b) => a.displayName.localeCompare(b.displayName, locale)).map((member) => (
                 <option key={member.memberId} value={member.memberId}>
-                  {t("teamMember", { name: member.displayName, role: roles(member.role) })}
+                  {t("teamMember", { name: member.displayName, role: roleLabel(member) })}
                 </option>
               ))}
             </select>

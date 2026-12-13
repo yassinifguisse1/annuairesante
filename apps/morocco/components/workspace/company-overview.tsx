@@ -102,6 +102,7 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
         canSubmit={canSubmit}
         listing={managed}
         locale={locale}
+        membershipCustomRoleName={workspace.membershipCustomRoleName}
         membershipRole={membershipRole}
         onReviewChange={(action) => (action === "submit" ? submit : withdraw)({ companyId: managed._id })}
         publicHref={pathnames.company(managed.slug)}

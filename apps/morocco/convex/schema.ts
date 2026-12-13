@@ -39,6 +39,7 @@ import {
   branchContactMethodFieldsValidator,
   companyBranchFieldsValidator,
   companyCategoryLinkFieldsValidator,
+  companyCustomRoleFieldsValidator,
   companyContactMethodFieldsValidator,
   companyEquipmentFieldsValidator,
   companyFieldsValidator,
@@ -478,13 +479,18 @@ export default defineSchema({
     .index("by_company", ["companyId"])
     .index("by_company_and_user", ["companyId", "countryUserId"])
     .index("by_company_and_role", ["companyId", "role"])
-    .index("by_company_and_status", ["companyId", "status"]),
+    .index("by_company_and_status", ["companyId", "status"])
+    .index("by_custom_role_and_status", ["customRoleId", "status"]),
+
+  companyCustomRoles: defineTable(companyCustomRoleFieldsValidator.fields)
+    .index("by_company", ["companyId"]),
 
   companyInvitations: defineTable({
     companyId: v.id("companies"),
     email: v.string(),
     role: invitedCompanyMemberRoleValidator,
     permissions: v.optional(v.array(companyMemberPermissionValidator)),
+    customRoleId: v.optional(v.id("companyCustomRoles")),
     invitedBy: v.id("countryUsers"),
     tokenDigest: v.string(),
     sentAt: v.number(),
@@ -494,6 +500,7 @@ export default defineSchema({
   })
     .index("by_company_and_email", ["companyId", "email"])
     .index("by_company_status_and_expiry", ["companyId", "status", "expiresAt"])
+    .index("by_custom_role_status_and_expiry", ["customRoleId", "status", "expiresAt"])
     .index("by_token_digest", ["tokenDigest"]),
 
   companyCategoryLinks: defineTable(companyCategoryLinkFieldsValidator.fields)

@@ -42,6 +42,52 @@ export const COMPANY_INVITATION_ROLES = ["sales", "manager"] as const;
 
 export type CompanyInvitationRole = (typeof COMPANY_INVITATION_ROLES)[number];
 
+/**
+ * Custom Company Roles: named permission sets an Owner defines for one Company.
+ * A member or invitation using one stores this built-in role, whose preset is
+ * empty, so access comes only from the stored permissions.
+ */
+export const CUSTOM_COMPANY_ROLE_BASE = "staff" as const satisfies CompanyMemberRole;
+
+export const MAXIMUM_COMPANY_CUSTOM_ROLES = 20;
+export const MAXIMUM_COMPANY_CUSTOM_ROLE_NAME_LENGTH = 40;
+
+/**
+ * Built-in Company role labels in every supported language (`provider.role` in
+ * the message catalogs; a test keeps them in step). A Custom Company Role may
+ * not reuse one, so a member is never shown as "Owner" without being one.
+ */
+export const BUILT_IN_COMPANY_ROLE_LABELS: Readonly<
+  Record<CompanyMemberRole, readonly string[]>
+> = {
+  owner: ["Propriétaire", "مالك", "Owner"],
+  manager: ["Gestionnaire", "مدير", "Manager"],
+  sales: ["Commercial", "مبيعات", "Sales"],
+  staff: ["Équipe", "فريق", "Staff"],
+};
+
+/** Display form of a Custom Company Role name: visible characters, single spaces. */
+export function normalizeCompanyRoleName(value: string): string {
+  return value
+    .normalize("NFC")
+    .replace(/\p{Cf}/gu, "")
+    .replace(/[\s\p{Cc}]+/gu, " ")
+    .trim();
+}
+
+/** Comparison form of a role name: case and compatibility variants are equal. */
+export function companyRoleNameKey(value: string): string {
+  return normalizeCompanyRoleName(value.normalize("NFKC")).toLowerCase();
+}
+
+const builtInCompanyRoleNameKeys = new Set(
+  Object.values(BUILT_IN_COMPANY_ROLE_LABELS).flat().map(companyRoleNameKey),
+);
+
+export function isBuiltInCompanyRoleName(value: string): boolean {
+  return builtInCompanyRoleNameKeys.has(companyRoleNameKey(value));
+}
+
 export const PROFESSIONAL_MEMBER_PERMISSIONS = [
   "listing.edit",
   "listing.submit",

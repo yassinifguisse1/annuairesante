@@ -6,6 +6,7 @@ import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { hasAdministrativeAccess } from "../authorization/accountSeparation";
 import { requirePermission } from "../authorization/helpers";
+import { presentCustomRoleName } from "../companies/helpers";
 import {
   companyMemberRoleValidator,
   companyMemberStatusValidator,
@@ -43,6 +44,7 @@ const membershipValidator = v.union(
     displayName: v.string(),
     profileStatus: companyProfileStatusValidator,
     role: companyMemberRoleValidator,
+    customRoleName: v.optional(v.string()),
     status: companyMemberStatusValidator,
   }),
 );
@@ -93,6 +95,7 @@ async function listMemberships(ctx: QueryCtx, countryUserId: Id<"countryUsers">)
         displayName: listing.displayName,
         profileStatus: listing.profileStatus,
         role: row.role,
+        ...(await presentCustomRoleName(ctx, row)),
         status: row.status,
       };
     }),

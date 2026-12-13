@@ -51,6 +51,7 @@ convex/devQa.ts
 !seo/profile-description.test.ts
 !components/studio/studio.integration.test.tsx
 !components/navigation/public-navbar.integration.test.tsx
+!components/workspace/company-custom-roles.integration.test.tsx
 !components/workspace/company-overview.integration.test.tsx
 !vitest.config.mts
 !convex/verification/verification.test.ts

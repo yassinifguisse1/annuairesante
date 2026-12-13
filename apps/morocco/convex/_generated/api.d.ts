@@ -37,6 +37,7 @@ import type * as claims_validators from "../claims/validators.js";
 import type * as companies_branches from "../companies/branches.js";
 import type * as companies_contacts from "../companies/contacts.js";
 import type * as companies_coverage from "../companies/coverage.js";
+import type * as companies_customRoles from "../companies/customRoles.js";
 import type * as companies_equipment from "../companies/equipment.js";
 import type * as companies_helpers from "../companies/helpers.js";
 import type * as companies_invitations from "../companies/invitations.js";
@@ -214,6 +215,7 @@ declare const fullApi: ApiFromModules<{
   "companies/branches": typeof companies_branches;
   "companies/contacts": typeof companies_contacts;
   "companies/coverage": typeof companies_coverage;
+  "companies/customRoles": typeof companies_customRoles;
   "companies/equipment": typeof companies_equipment;
   "companies/helpers": typeof companies_helpers;
   "companies/invitations": typeof companies_invitations;

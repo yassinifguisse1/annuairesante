@@ -29,6 +29,7 @@ import {
   assertCompanyMutable,
   clearOtherPrimaryCompanyBranches,
   companyError,
+  presentCustomRoleName,
   requireCompanyBranchForCompany,
   requireCompanyManageAccess,
   requireCompanySubmitAccess,
@@ -389,6 +390,7 @@ export const getCompanyWorkspaceBySlug = query({
   returns: v.union(
     v.object({
       membershipRole: v.union(companyMemberRoleValidator, v.null()),
+      membershipCustomRoleName: v.optional(v.string()),
       membershipPermissions: v.array(companyMemberPermissionValidator),
       managed: v.object({
         _id: v.id("companies"),
@@ -488,6 +490,7 @@ export const getCompanyWorkspaceBySlug = query({
     if (company === null) return null;
 
     let membershipRole: CompanyMemberRole | null = null;
+    let membershipCustomRoleName: string | undefined;
     let membershipPermissions: CompanyMemberPermission[] = [];
     try {
       const access = await requireCompanyWorkspaceAccess(ctx, company._id);
@@ -498,6 +501,9 @@ export const getCompanyWorkspaceBySlug = query({
             access.membership.permissions,
           )
         : [...DEFAULT_COMPANY_ROLE_PERMISSIONS.owner];
+      if (access.membership) {
+        ({ customRoleName: membershipCustomRoleName } = await presentCustomRoleName(ctx, access.membership));
+      }
     } catch {
       return null;
     }
@@ -798,6 +804,7 @@ export const getCompanyWorkspaceBySlug = query({
 
     return {
       membershipRole,
+      ...(membershipCustomRoleName === undefined ? {} : { membershipCustomRoleName }),
       membershipPermissions,
       managed: presentManagedCompany(company),
       categories,

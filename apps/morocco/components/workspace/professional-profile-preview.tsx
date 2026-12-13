@@ -4,28 +4,18 @@ import { useQuery } from "convex/react";
 import {
   BadgeCheck,
   Banknote,
-  CircleCheck,
   ClipboardList,
-  Eye,
-  Globe2,
   IdCard,
   Languages,
-  LoaderCircle,
-  Mail,
   MapPin,
   MapPinned,
-  MessageCircle,
-  MessageSquareText,
-  Phone,
   ScrollText,
   ShieldQuestion,
   Stethoscope,
   Truck,
   UserRound,
-  X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
 
 import { ProfessionalVerifiedBadge } from "@/components/professional/professional-verified-badge";
 import { OpeningHoursCard } from "@/components/public-profile/opening-hours-card";
@@ -34,7 +24,6 @@ import {
   type OpeningHoursPlace,
 } from "@/components/public-profile/opening-hours-places";
 import {
-  contactDisplayValue,
   formatAddress,
   ProfileAddressCard,
   ProfileFacts,
@@ -44,74 +33,21 @@ import {
   type ProfileHeroMeta,
 } from "@/components/public-profile/profile-layout";
 import { formatConsultationFee } from "@/components/public-profile/profile-links";
-import { Badge } from "@/components/ui/badge";
 import { catalogLabel } from "@/components/workspace/catalog-label";
+import {
+  ListingPreviewDialog,
+  PreviewContactCard,
+  PreviewHeroActions,
+  PreviewLoading,
+  PreviewServiceList,
+  previewText,
+  resolvePreviewOpeningHours,
+} from "@/components/workspace/listing-profile-preview";
 import type { ProfessionalWorkspace } from "@/components/workspace/professional-overview";
-import { secondaryButtonClassName } from "@/components/workspace/workspace-styles";
 import { countryConfig } from "@/config/country";
 import { api } from "@/convex/_generated/api";
 import type { PublicOpeningHours } from "@/convex/openingHours/validators";
 import type { AppLocale } from "@/i18n/locales";
-import { cn } from "@/lib/utils";
-
-const PREVIEW_LOCALES: readonly AppLocale[] = ["fr", "ar", "en"];
-
-function resolvePreviewOpeningHours(
-  hours:
-    | {
-        weekly: PublicOpeningHours["weekly"];
-        noteFr?: string;
-        noteAr?: string;
-        noteEn?: string;
-      }
-    | null
-    | undefined,
-  locale: AppLocale,
-): PublicOpeningHours | null {
-  if (!hours) return null;
-  const note =
-    (locale === "ar"
-      ? hours.noteAr
-      : locale === "en"
-        ? hours.noteEn
-        : hours.noteFr) ??
-    hours.noteFr ??
-    null;
-  return { weekly: hours.weekly, note };
-}
-
-function localizedHeadline(
-  managed: ProfessionalWorkspace["managed"],
-  locale: AppLocale,
-): string | null {
-  const value =
-    locale === "ar"
-      ? managed.headlineAr
-      : locale === "en"
-        ? managed.headlineEn
-        : managed.headlineFr;
-  return value && value.trim().length > 0 ? value.trim() : null;
-}
-
-function localizedBio(
-  managed: ProfessionalWorkspace["managed"],
-  locale: AppLocale,
-): string | null {
-  const value =
-    locale === "ar"
-      ? managed.bioAr
-      : locale === "en"
-        ? managed.bioEn
-        : managed.bioFr;
-  return value && value.trim().length > 0 ? value.trim() : null;
-}
-
-const CONTACT_ICON = {
-  phone: Phone,
-  whatsapp: MessageCircle,
-  email: Mail,
-  website: Globe2,
-} as const;
 
 export function ProfessionalProfilePreviewDialog({
   workspace,
@@ -124,118 +60,20 @@ export function ProfessionalProfilePreviewDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const descriptionId = useId();
-  const providerT = useTranslations("provider");
-  const t = useTranslations("provider.profilePreview");
-  const [previewLocale, setPreviewLocale] = useState<AppLocale>(locale);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open) {
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  const status = workspace.managed.profileStatus;
-  const noticeKey =
-    status === "archived"
-      ? "noticeArchived"
-      : status === "published"
-        ? "noticePublished"
-        : "noticeDraft";
-
   return (
-    <dialog
-      aria-describedby={descriptionId}
-      aria-labelledby={titleId}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none place-items-center overflow-hidden bg-transparent p-2 text-[#142d32] sm:p-5 open:grid backdrop:bg-[#142d3275]"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      ref={dialogRef}
+    <ListingPreviewDialog
+      locale={locale}
+      onClose={onClose}
+      open={open}
+      profileStatus={workspace.managed.profileStatus}
     >
-      <div className="relative z-10 flex max-h-[calc(100dvh-1rem)] w-full max-w-6xl flex-col overflow-hidden rounded-[1.5rem] border border-[#142d3220] bg-[#f4f7f6] shadow-[0_28px_90px_rgba(20,45,50,0.3)] sm:max-h-[calc(100dvh-2.5rem)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dce6e3] bg-white px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <Badge className="border-[#087f7833] bg-[#eefaf7] text-[#09645f]">
-              <Eye aria-hidden="true" size={13} />
-              {t("badge")}
-            </Badge>
-            <Badge className="border-[#dce6e3] bg-[#f4f8f7] text-[#345459]">
-              {providerT(`status.${status}`)}
-            </Badge>
-            <h2
-              className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-base font-semibold text-[#171d1f] sm:text-lg"
-              id={titleId}
-            >
-              {t("title")}
-            </h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              aria-label={t("previewLanguage")}
-              className="inline-flex rounded-full border border-[#142d3214] bg-[#f4f7f6] p-0.5"
-              role="group"
-            >
-              {PREVIEW_LOCALES.map((item) => (
-                <button
-                  aria-pressed={previewLocale === item}
-                  className={cn(
-                    "min-h-8 rounded-full px-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78]",
-                    previewLocale === item
-                      ? "bg-white text-[#09645f] shadow-xs"
-                      : "text-[#567176] hover:text-[#142d32]",
-                  )}
-                  key={item}
-                  onClick={() => setPreviewLocale(item)}
-                  type="button"
-                >
-                  {providerT(`locale.${item}`)}
-                </button>
-              ))}
-            </div>
-            <button
-              aria-label={t("close")}
-              className={cn(secondaryButtonClassName, "min-h-9 px-3 text-xs")}
-              onClick={onClose}
-              type="button"
-            >
-              <X aria-hidden="true" size={15} />
-              <span className="hidden sm:inline">{t("close")}</span>
-            </button>
-          </div>
-        </div>
-
-        <p
-          className="border-b border-[#ead1ac] bg-[#fff8ec] px-4 py-2.5 text-xs leading-5 font-medium text-[#5c3b0d] sm:px-6"
-          id={descriptionId}
-        >
-          {t(noticeKey)}
-        </p>
-
-        <div className="overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-6">
-          {open ? (
-            <ProfessionalProfilePreviewContent
-              locale={previewLocale}
-              workspace={workspace}
-            />
-          ) : null}
-        </div>
-      </div>
-      <button
-        aria-label={t("close")}
-        className="absolute inset-0 size-full bg-transparent"
-        onClick={onClose}
-        tabIndex={-1}
-        type="button"
-      />
-    </dialog>
+      {(previewLocale) => (
+        <ProfessionalProfilePreviewContent
+          locale={previewLocale}
+          workspace={workspace}
+        />
+      )}
+    </ListingPreviewDialog>
   );
 }
 
@@ -312,8 +150,14 @@ export function ProfessionalProfilePreviewContent({
 
   const { managed } = workspace;
   const verified = managed.verificationStatus === "professional_verified";
-  const headline = localizedHeadline(managed, locale);
-  const bio = localizedBio(managed, locale);
+  const headline = previewText(
+    { fr: managed.headlineFr, ar: managed.headlineAr, en: managed.headlineEn },
+    locale,
+  );
+  const bio = previewText(
+    { fr: managed.bioFr, ar: managed.bioAr, en: managed.bioEn },
+    locale,
+  );
 
   const professions = [
     ...[...workspace.professions]
@@ -401,8 +245,6 @@ export function ProfessionalProfilePreviewContent({
     .filter((contact) => contact.isPublic)
     .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
   const privateContactCount = activeContacts.length - publicContacts.length;
-  const primaryPhone = publicContacts.find((c) => c.type === "phone");
-  const primaryWhatsapp = publicContacts.find((c) => c.type === "whatsapp");
 
   const meta: ProfileHeroMeta[] = [];
   if (primaryLocation?.city.name) {
@@ -459,39 +301,19 @@ export function ProfessionalProfilePreviewContent({
       {details === undefined ||
       profileImage === undefined ||
       managedHours === undefined ? (
-        <p className="flex items-center gap-2 text-xs font-medium text-[#567176]">
-          <LoaderCircle
-            aria-hidden="true"
-            className="animate-spin motion-reduce:animate-none"
-            size={14}
-          />
-          {previewT("loadingPractical")}
-        </p>
+        <PreviewLoading>{previewT("loadingPractical")}</PreviewLoading>
       ) : null}
 
       <ProfileHero
         actions={
-          <>
-            {primaryPhone ? (
-              <span className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#087f78] px-5 text-[0.86rem] font-bold text-white opacity-90">
-                <Phone aria-hidden="true" size={16} strokeWidth={2} />
-                {t("call")}
-                <span className="font-semibold opacity-85" dir="ltr">
-                  {contactDisplayValue(primaryPhone)}
-                </span>
-              </span>
-            ) : null}
-            {primaryWhatsapp ? (
-              <span className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#128c4a] px-5 text-[0.86rem] font-bold text-white opacity-90">
-                <MessageCircle aria-hidden="true" size={16} strokeWidth={2} />
-                {t("whatsapp")}
-              </span>
-            ) : null}
-            <span className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white/85 px-5 text-[0.86rem] font-bold text-[#142d32] shadow-[0_0_0_1px_rgba(20,45,50,0.12)]">
-              <MessageSquareText aria-hidden="true" size={17} strokeWidth={2} />
-              {t("sendRequest")}
-            </span>
-          </>
+          <PreviewHeroActions
+            contacts={publicContacts}
+            labels={{
+              call: t("call"),
+              whatsapp: t("whatsapp"),
+              sendRequest: t("sendRequest"),
+            }}
+          />
         }
         badge={
           verified ? (
@@ -614,22 +436,7 @@ export function ProfessionalProfilePreviewContent({
               id="preview-professional-services"
               title={t("services")}
             >
-              <ul className="m-0 grid list-none gap-x-6 gap-y-3 p-0 min-[640px]:grid-cols-2">
-                {services.map((service) => (
-                  <li
-                    className="flex items-start gap-2.5 text-[0.95rem] text-[#29464b] [overflow-wrap:anywhere]"
-                    key={service.key}
-                  >
-                    <CircleCheck
-                      aria-hidden="true"
-                      className="mt-0.5 shrink-0 text-[#087f78]"
-                      size={18}
-                      strokeWidth={2}
-                    />
-                    {service.name}
-                  </li>
-                ))}
-              </ul>
+              <PreviewServiceList services={services} />
             </ProfileSection>
           ) : null}
 
@@ -655,68 +462,21 @@ export function ProfessionalProfilePreviewContent({
         </div>
 
         <aside className="grid min-w-0 gap-5">
-          <section
-            aria-labelledby="preview-professional-contacts"
-            className="relative isolate min-w-0 overflow-hidden rounded-[1.75rem] bg-[linear-gradient(160deg,#0c524d_0%,#083b38_100%)] p-3 text-white shadow-[0_24px_48px_-28px_rgba(8,59,56,0.7)]"
-          >
-            <div className="px-3 pt-3 pb-4">
-              <h3
-                className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.2rem] font-semibold tracking-[-0.03em]"
-                id="preview-professional-contacts"
-              >
-                {t("contactTitle")}
-              </h3>
-              <p className="mt-1.5 text-[0.88rem] leading-6 text-white/75">
-                {t("contactDescription", { name: managed.displayName })}
-              </p>
-            </div>
-            {publicContacts.length > 0 ? (
-              <ul className="m-0 grid min-w-0 list-none gap-1.5 p-0">
-                {publicContacts.map((contact) => {
-                  const Icon = CONTACT_ICON[contact.type];
-                  return (
-                    <li
-                      className="flex min-h-14 min-w-0 items-center gap-3 rounded-2xl bg-white/[0.08] p-2 pe-3 text-white"
-                      key={contact._id}
-                    >
-                      <span
-                        className={cn(
-                          "grid size-10 shrink-0 place-items-center rounded-xl",
-                          contact.type === "whatsapp"
-                            ? "bg-[#25d366] text-[#083b38]"
-                            : "bg-white/[0.12] text-[#9fe7d8]",
-                        )}
-                      >
-                        <Icon aria-hidden="true" size={18} strokeWidth={2} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-xs font-semibold text-white/65">
-                          {t(contact.type)}
-                        </span>
-                        <span
-                          className="block truncate text-[0.95rem] font-semibold rtl:text-end"
-                          dir="ltr"
-                        >
-                          {contactDisplayValue(contact)}
-                        </span>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="mx-3 mb-2 rounded-xl bg-white/[0.08] px-3 py-2.5 text-xs leading-5 text-white/80">
-                {previewT("noPublicContacts")}
-              </p>
-            )}
-            {privateContactCount > 0 ? (
-              <p className="mx-3 mt-3 mb-1 text-xs leading-5 text-white/65">
-                {previewT("privateContactsHidden", {
-                  count: privateContactCount,
-                })}
-              </p>
-            ) : null}
-          </section>
+          <PreviewContactCard
+            contacts={publicContacts}
+            copy={{
+              title: t("contactTitle"),
+              description: t("contactDescription", { name: managed.displayName }),
+              labels: {
+                phone: t("phone"),
+                whatsapp: t("whatsapp"),
+                email: t("email"),
+                website: t("website"),
+              },
+            }}
+            id="preview-professional-contacts"
+            privateContactCount={privateContactCount}
+          />
 
           <OpeningHoursCard
             headingId="preview-professional-opening-hours"

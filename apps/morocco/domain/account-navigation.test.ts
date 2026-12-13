@@ -7,13 +7,15 @@ import {
   getAccountEditorActivity,
   getProviderWorkspaceRoute,
   isAccountNavItemActive,
-  professionalSidebarDetailSections,
   providerActivityEntryHref,
   providerEditorHref,
+  providerEditorSections,
+  providerSectionLabelKey,
   providerWorkspaceSectionHref,
   resolveAdministrativeAccountRoute,
   resolveProviderEditorSection,
   resolveProviderWorkspaceSection,
+  visibleProviderEditorSections,
 } from "./account-navigation.ts";
 
 const professional = {
@@ -205,35 +207,50 @@ describe("activity navigation", () => {
         href: "/espace/professionnel/dr-example",
       },
     );
-    assert.deepEqual(professionalSidebarDetailSections, [
-      "profile",
-      "practical",
-      "profession",
-      "services",
-      "languages",
-      "locations",
-      "coverage",
-      "contacts",
-      "affiliations",
-    ]);
     assert.equal(resolveProviderEditorSection("professional", "verification"), undefined);
     assert.equal(resolveProviderEditorSection("professional", "branches"), undefined);
   });
 
-  it("preserves the company and selected tab in the account editor URL", () => {
+  it("keeps company editing inside the company workspace and preserves legacy account links", () => {
     const section = resolveProviderEditorSection("company", "equipment");
     assert.equal(section, "equipment");
     const link = providerEditorHref("company", "company-example", section);
     assert.deepEqual(link, {
-      pathname: "/espace/compte",
-      query: { company: "company-example", section: "equipment" },
+      pathname: "/espace/entreprise/company-example",
+      query: { section: "equipment" },
     });
-    assert.deepEqual(getAccountEditorActivity(new URLSearchParams(link.query)), {
-      type: "company",
-      slug: "company-example",
-      href: "/espace/entreprise/company-example",
-    });
+    assert.equal(resolveProviderWorkspaceSection("company", link.query.section ?? null), "equipment");
+    assert.deepEqual(providerEditorHref("company", "company-example").query, { section: "profile" });
+    assert.deepEqual(
+      getAccountEditorActivity(
+        new URLSearchParams({ company: "company-example", section: "equipment" }),
+      ),
+      {
+        type: "company",
+        slug: "company-example",
+        href: "/espace/entreprise/company-example",
+      },
+    );
     assert.equal(resolveProviderEditorSection("company", "profession"), undefined);
+  });
+
+  it("lists the editor sections each member may open, for both activity types", () => {
+    for (const type of ["professional", "company"] as const) {
+      const all = providerEditorSections[type];
+      const visible = (canEditListing: boolean, canManageAffiliations: boolean) =>
+        visibleProviderEditorSections({ type, canEditListing, canManageAffiliations });
+      assert.deepEqual(visible(true, true), all);
+      assert.deepEqual(visible(true, false), all.filter((section) => section !== "affiliations"));
+      assert.deepEqual(visible(false, true), ["affiliations"]);
+      assert.deepEqual(visible(false, false), []);
+    }
+  });
+
+  it("words the profile and practical sections for each activity type", () => {
+    assert.equal(providerSectionLabelKey("company", "profile"), "nav.companyProfile");
+    assert.equal(providerSectionLabelKey("company", "practical"), "nav.companyPractical");
+    assert.equal(providerSectionLabelKey("company", "equipment"), "nav.equipment");
+    assert.equal(providerSectionLabelKey("professional", "profile"), "nav.profile");
   });
 });
 

@@ -321,7 +321,11 @@ export const assignCompanyMember = mutation({
     );
     const now = Date.now();
     if (existing !== null) {
-      if (existing.status === "active" && existing.role === args.role) {
+      if (
+        existing.status === "active" &&
+        existing.role === args.role &&
+        existing.customRoleId === undefined
+      ) {
         companyError(
           "DUPLICATE_COMPANY_MEMBER",
           "This Country User already has this Company membership.",
@@ -346,6 +350,7 @@ export const assignCompanyMember = mutation({
       await ctx.db.patch("companyMembers", existing._id, {
         role: args.role,
         permissions: undefined,
+        customRoleId: undefined,
         status: "active",
         updatedAt: Math.max(now, existing.updatedAt + 1),
       });
@@ -398,6 +403,7 @@ export const updateCompanyMember = mutation({
     await ctx.db.patch("companyMembers", membership._id, {
       role: args.role,
       permissions: undefined,
+      customRoleId: undefined,
       updatedAt: Math.max(Date.now(), membership.updatedAt + 1),
     });
     return null;

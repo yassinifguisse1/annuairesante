@@ -71,6 +71,7 @@ export default defineConfig({
       "components/public-profile/profile-layout.integration.test.tsx",
       "components/studio/studio.integration.test.tsx",
       "components/navigation/public-navbar.integration.test.tsx",
+      "components/workspace/company-custom-roles.integration.test.tsx",
       "components/workspace/company-overview.integration.test.tsx",
     ],
   },

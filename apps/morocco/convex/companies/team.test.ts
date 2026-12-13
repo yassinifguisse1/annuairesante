@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { listNewLeadRecipients, listingAcceptsLeads } from "../leads/recipients";
 import schema from "../schema";
 import { createConvexTest } from "../test.setup";
+import { MAXIMUM_COMPANY_CUSTOM_ROLES } from "../providers/permissions";
 import { MAXIMUM_COMPANY_MEMBERS } from "./helpers";
 
 const siteUrl = "https://morocco.example.test";
@@ -229,5 +231,257 @@ describe("Company Team", () => {
       expectedUpdatedAt: salesRow!.updatedAt,
     });
     expect(await sales.client.query(api.leads.assignment.listCompanyLeadAssignees, { companyId })).toHaveLength(2);
+  });
+});
+
+describe("Custom Company Roles", () => {
+  const roles = api.companies.customRoles;
+  const leadPage = { locale: "en", paginationOpts: { cursor: null, numItems: 10 } } as const;
+
+  async function roleOf(t: TestBackend, customRoleId: Id<"companyCustomRoles">) {
+    const role = await t.run((ctx) => ctx.db.get("companyCustomRoles", customRoleId));
+    if (!role) throw new Error("Missing custom role.");
+    return role;
+  }
+
+  async function memberOf(t: TestBackend, companyId: Id<"companies">, countryUserId: Id<"countryUsers">) {
+    const member = await membershipOf(t, companyId, countryUserId);
+    if (!member) throw new Error("Missing membership.");
+    return member;
+  }
+
+  async function assign(
+    t: TestBackend,
+    actor: { client: Awaited<ReturnType<typeof account>>["client"] },
+    companyId: Id<"companies">,
+    countryUserId: Id<"countryUsers">,
+    customRoleId: Id<"companyCustomRoles">,
+    extra: Record<string, unknown> = {},
+  ) {
+    const member = await memberOf(t, companyId, countryUserId);
+    await actor.client.mutation(team.updateCompanyTeamMember, {
+      companyId, membershipId: member._id, role: "staff", status: "active",
+      customRoleId, expectedUpdatedAt: member.updatedAt, ...extra,
+    });
+  }
+
+  async function makeDelegate(t: TestBackend, companyId: Id<"companies">, countryUserId: Id<"countryUsers">) {
+    const member = await memberOf(t, companyId, countryUserId);
+    await t.run((ctx) => ctx.db.patch("companyMembers", member._id, { permissions: ["team.view", "team.manage"] }));
+  }
+
+  it("lets only an active Owner create, edit, and delete roles", async () => {
+    const { t, owner, manager, sales, companyId } = await setup();
+    await makeDelegate(t, companyId, manager.user._id);
+    const draft = { companyId, name: "Receptionist", permissions: ["leads.manage" as const] };
+    for (const outsider of [manager, sales]) {
+      await expect(outsider.client.mutation(roles.create, draft)).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    }
+    const customRoleId = await owner.client.mutation(roles.create, draft);
+    const { updatedAt } = await roleOf(t, customRoleId);
+    const edit = { ...draft, customRoleId, expectedUpdatedAt: updatedAt };
+    await expect(manager.client.mutation(roles.update, edit)).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    await expect(manager.client.mutation(roles.remove, { companyId, customRoleId, expectedUpdatedAt: updatedAt }))
+      .rejects.toThrow("COMPANY_OWNER_REQUIRED");
+
+    const delegateView = await manager.client.query(team.getCompanyTeam, { slug: "team-clinic" });
+    expect(delegateView).toMatchObject({ canManage: true, canManageCustomRoles: false });
+    expect(delegateView?.customRoles).toHaveLength(1);
+
+    await expect(owner.client.mutation(roles.update, { ...edit, expectedUpdatedAt: 1 })).rejects.toThrow("COMPANY_CUSTOM_ROLE_CHANGED");
+    await owner.client.mutation(roles.update, { ...edit, name: "RECEPTIONIST" });
+    expect((await roleOf(t, customRoleId)).name).toBe("RECEPTIONIST");
+
+    await t.run((ctx) => ctx.db.patch("companies", companyId, { profileStatus: "archived" }));
+    await expect(owner.client.mutation(roles.create, { ...draft, name: "Courier" })).rejects.toThrow("ARCHIVED_COMPANY_IMMUTABLE");
+  });
+
+  it("validates names and permissions and caps the roles of one Company", async () => {
+    const { t, owner, companyId } = await setup();
+    const create = (name: string, permissions: Array<"team.manage" | "leads.assigned" | "leads.manage"> = ["leads.assigned"]) =>
+      owner.client.mutation(roles.create, { companyId, name, permissions });
+    const customRoleId = await create("  Delivery   coordinator ", ["team.manage", "leads.manage", "leads.assigned"]);
+    expect(await roleOf(t, customRoleId)).toMatchObject({
+      name: "Delivery coordinator", permissions: ["leads.manage", "team.view", "team.manage"],
+    });
+    await expect(create("DELIVERY coordinator")).rejects.toThrow("DUPLICATE_COMPANY_CUSTOM_ROLE");
+    for (const reserved of ["owner", "PROPRIÉTAIRE", "مدير", "Ow\u200bner"]) {
+      await expect(create(reserved)).rejects.toThrow("RESERVED_COMPANY_CUSTOM_ROLE_NAME");
+    }
+    for (const invalid of ["   ", "\u200b", "x".repeat(41)]) {
+      await expect(create(invalid)).rejects.toThrow("INVALID_COMPANY_CUSTOM_ROLE_NAME");
+    }
+    await expect(create("Empty", [])).rejects.toThrow("COMPANY_CUSTOM_ROLE_PERMISSIONS_REQUIRED");
+    for (let index = 1; index < MAXIMUM_COMPANY_CUSTOM_ROLES; index += 1) await create(`Role ${index}`);
+    await expect(create("One too many")).rejects.toThrow("COMPANY_CUSTOM_ROLE_LIMIT");
+  });
+
+  it("takes permissions from the role, never from the client, and refuses another Company's role", async () => {
+    const { t, owner, sales, companyId } = await setup();
+    const other = await account(t, "other-owner@example.test");
+    const { companyId: otherCompanyId } = await other.client.mutation(api.companies.selfService.createMyCompanyProfile, {
+      slug: "other-clinic", displayName: "Other clinic",
+    });
+    const foreignRoleId = await other.client.mutation(roles.create, {
+      companyId: otherCompanyId, name: "Receptionist", permissions: ["leads.manage"],
+    });
+    await expect(assign(t, owner, companyId, sales.user._id, foreignRoleId)).rejects.toThrow("COMPANY_CUSTOM_ROLE_NOT_FOUND");
+    await expect(owner.client.action(invitations.createLink, {
+      companyId, email: "new@example.test", customRoleId: foreignRoleId, locale: "en",
+    })).rejects.toThrow("COMPANY_CUSTOM_ROLE_NOT_FOUND");
+    const foreign = await roleOf(t, foreignRoleId);
+    await expect(owner.client.mutation(roles.update, {
+      companyId, customRoleId: foreignRoleId, name: "Taken", permissions: ["team.manage"], expectedUpdatedAt: foreign.updatedAt,
+    })).rejects.toThrow("COMPANY_CUSTOM_ROLE_NOT_FOUND");
+    await expect(owner.client.mutation(roles.remove, {
+      companyId, customRoleId: foreignRoleId, expectedUpdatedAt: foreign.updatedAt,
+    })).rejects.toThrow("COMPANY_CUSTOM_ROLE_NOT_FOUND");
+
+    const customRoleId = await owner.client.mutation(roles.create, { companyId, name: "Receptionist", permissions: ["leads.assigned"] });
+    await assign(t, owner, companyId, sales.user._id, customRoleId, { role: "owner", permissions: ["leads.manage", "team.manage"] });
+    expect(await memberOf(t, companyId, sales.user._id)).toMatchObject({
+      role: "staff", customRoleId, permissions: ["leads.assigned"],
+    });
+    const view = await owner.client.query(team.getCompanyTeam, { slug: "team-clinic" });
+    expect(view?.members.find(({ email }) => email === "sales@example.test")).toMatchObject({
+      customRoleId, customRoleName: "Receptionist", hasCustomPermissions: false, crmScope: "assigned",
+    });
+    expect(view?.customRoles).toMatchObject([{ name: "Receptionist", memberCount: 1 }]);
+  });
+
+  it("lets a delegated manager assign a role, but never one that grants team management", async () => {
+    const { t, owner, manager, sales, companyId } = await setup();
+    await makeDelegate(t, companyId, manager.user._id);
+    const plain = await owner.client.mutation(roles.create, { companyId, name: "Receptionist", permissions: ["leads.manage"] });
+    const powerful = await owner.client.mutation(roles.create, { companyId, name: "Team lead", permissions: ["team.manage"] });
+    await expect(assign(t, manager, companyId, sales.user._id, powerful)).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    const invite = { companyId, email: "new@example.test", locale: "en" } as const;
+    await expect(manager.client.action(invitations.createLink, { ...invite, customRoleId: powerful })).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    await assign(t, manager, companyId, sales.user._id, plain);
+    await manager.client.action(invitations.createLink, { ...invite, customRoleId: plain });
+    const view = await manager.client.query(team.getCompanyTeam, { slug: "team-clinic" });
+    expect(view?.customRoles.map(({ name, canAssign }) => [name, canAssign])).toEqual([["Receptionist", true], ["Team lead", false]]);
+
+    // A delegate holding a custom role manages the team, but gains no Owner power.
+    await assign(t, owner, companyId, manager.user._id, powerful);
+    const delegated = await manager.client.query(team.getCompanyTeam, { slug: "team-clinic" });
+    expect(delegated).toMatchObject({ canManage: true, canManageOwners: false, canGrantTeamManage: false, canManageCustomRoles: false });
+    await expect(manager.client.mutation(roles.create, { companyId, name: "Mine", permissions: ["team.manage"] })).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    const salesRow = await memberOf(t, companyId, sales.user._id);
+    await expect(manager.client.mutation(team.updateCompanyTeamMember, {
+      companyId, membershipId: salesRow._id, role: "owner", status: "active", expectedUpdatedAt: salesRow.updatedAt,
+    })).rejects.toThrow("COMPANY_OWNER_REQUIRED");
+    await expect(manager.client.mutation(api.companies.listingControl.archiveMyCompany, { companyId })).rejects.toThrow();
+  });
+
+  it("applies a role edit to active and suspended members and to pending invitations at once", async () => {
+    const { t, owner, manager, sales, companyId } = await setup();
+    const customRoleId = await owner.client.mutation(roles.create, { companyId, name: "Receptionist", permissions: ["leads.manage"] });
+    await assign(t, owner, companyId, sales.user._id, customRoleId);
+    await assign(t, owner, companyId, manager.user._id, customRoleId, { status: "suspended" });
+    await owner.client.action(invitations.createLink, { companyId, email: "new@example.test", customRoleId, locale: "en" });
+    const before = await memberOf(t, companyId, sales.user._id);
+    expect((await sales.client.query(api.leads.queries.listCompanyLeads, { companyId, ...leadPage })).page).toEqual([]);
+
+    await owner.client.mutation(roles.update, {
+      companyId, customRoleId, name: "Editor", permissions: ["listing.edit"], expectedUpdatedAt: (await roleOf(t, customRoleId)).updatedAt,
+    });
+    const after = await memberOf(t, companyId, sales.user._id);
+    expect(after.permissions).toEqual(["listing.edit"]);
+    expect(after.updatedAt).toBeGreaterThan(before.updatedAt);
+    expect(await memberOf(t, companyId, manager.user._id)).toMatchObject({ status: "suspended", permissions: ["listing.edit"] });
+    expect((await owner.client.query(invitations.listPending, { companyId })).invitations)
+      .toMatchObject([{ customRoleId, customRoleName: "Editor", permissions: ["listing.edit"] }]);
+    await expect(sales.client.query(api.leads.queries.listCompanyLeads, { companyId, ...leadPage })).rejects.toThrow("FORBIDDEN");
+  });
+
+  it("refuses to delete a role in use and leaves no reference on removed members or dead invitations", async () => {
+    const { t, owner, sales, companyId } = await setup();
+    const customRoleId = await owner.client.mutation(roles.create, { companyId, name: "Receptionist", permissions: ["leads.assigned"] });
+    const remove = { companyId, customRoleId, expectedUpdatedAt: (await roleOf(t, customRoleId)).updatedAt };
+    await assign(t, owner, companyId, sales.user._id, customRoleId);
+    await expect(owner.client.mutation(roles.remove, remove)).rejects.toThrow("COMPANY_CUSTOM_ROLE_IN_USE");
+    await assign(t, owner, companyId, sales.user._id, customRoleId, { status: "suspended" });
+    await expect(owner.client.mutation(roles.remove, remove)).rejects.toThrow("COMPANY_CUSTOM_ROLE_IN_USE");
+    const member = await memberOf(t, companyId, sales.user._id);
+    await owner.client.mutation(team.removeCompanyTeamMember, { companyId, membershipId: member._id, expectedUpdatedAt: member.updatedAt });
+
+    await owner.client.action(invitations.createLink, { companyId, email: "new@example.test", customRoleId, locale: "en" });
+    await expect(owner.client.mutation(roles.remove, remove)).rejects.toThrow("COMPANY_CUSTOM_ROLE_IN_USE");
+    await t.run(async (ctx) => {
+      for await (const row of ctx.db.query("companyInvitations")) await ctx.db.patch("companyInvitations", row._id, { expiresAt: Date.now() - 1 });
+    });
+    await owner.client.mutation(roles.remove, remove);
+    const left = await t.run(async (ctx) => ({
+      members: await ctx.db.query("companyMembers").take(10),
+      invitations: await ctx.db.query("companyInvitations").take(10),
+      roles: await ctx.db.query("companyCustomRoles").take(10),
+    }));
+    expect(left.roles).toEqual([]);
+    expect([...left.members, ...left.invitations].filter((row) => row.customRoleId !== undefined)).toEqual([]);
+  });
+
+  it("clears the custom role when switching to a built-in role or becoming an Owner", async () => {
+    const { t, owner, sales, companyId } = await setup();
+    const customRoleId = await owner.client.mutation(roles.create, { companyId, name: "Receptionist", permissions: ["leads.manage"] });
+    for (const role of ["staff", "sales", "owner"] as const) {
+      await assign(t, owner, companyId, sales.user._id, customRoleId);
+      const member = await memberOf(t, companyId, sales.user._id);
+      await owner.client.mutation(team.updateCompanyTeamMember, {
+        companyId, membershipId: member._id, role, status: "active", expectedUpdatedAt: member.updatedAt,
+      });
+      const next = await memberOf(t, companyId, sales.user._id);
+      expect(next.role).toBe(role);
+      expect(next.customRoleId).toBeUndefined();
+      expect(next.permissions).toBeUndefined();
+    }
+  });
+
+  it("gives custom-role members the Leads access their permissions describe", async () => {
+    const { t, owner, manager, sales, companyId } = await setup();
+    const plainStaff = await account(t, "staff@example.test");
+    const [leadId, staffMemberId] = await t.run(async (ctx) => [
+      await ctx.db.insert("leads", {
+        targetType: "company", companyId, contactName: "Patient", contactEmail: "patient@private.test", message: "Private request",
+        source: "company_profile", status: "new", createdAt: 1, updatedAt: 1,
+      }),
+      await ctx.db.insert("companyMembers", { companyId, countryUserId: plainStaff.user._id, role: "staff", status: "active", updatedAt: 1 }),
+    ] as const);
+    const full = await owner.client.mutation(roles.create, { companyId, name: "Receptionist", permissions: ["leads.manage"] });
+    const assigned = await owner.client.mutation(roles.create, { companyId, name: "Courier", permissions: ["leads.assigned"] });
+    await assign(t, owner, companyId, manager.user._id, full);
+    await assign(t, owner, companyId, sales.user._id, assigned);
+
+    const list = (client: typeof owner.client) => client.query(api.leads.queries.listCompanyLeads, { companyId, ...leadPage });
+    expect((await list(manager.client)).page).toHaveLength(1);
+    expect((await list(sales.client)).page).toEqual([]);
+    await expect(list(plainStaff.client)).rejects.toThrow("FORBIDDEN");
+
+    const assignees = await manager.client.query(api.leads.assignment.listCompanyLeadAssignees, { companyId });
+    expect(assignees.map(({ role, customRoleName }) => customRoleName ?? role).sort()).toEqual(["Courier", "Receptionist", "owner"]);
+    expect(assignees.map(({ memberId }) => memberId)).not.toContain(staffMemberId);
+    const courier = await memberOf(t, companyId, sales.user._id);
+    await manager.client.mutation(api.leads.assignment.setCompanyLeadAssignee, { companyId, leadId, memberId: courier._id, expectedRevision: 0 });
+    expect((await list(sales.client)).page).toHaveLength(1);
+
+    // New Lead emails go to every full Lead manager and the assignee, by permission.
+    const recipients = await t.run(async (ctx) => {
+      const lead = await ctx.db.get("leads", leadId);
+      return (await listNewLeadRecipients(ctx, lead!)).map(({ user }) => user.email).sort();
+    });
+    expect(recipients).toEqual(["manager@example.test", "owner@example.test", "sales@example.test"]);
+
+    // A listing whose only Lead worker holds a custom role with full Lead access is managed.
+    const ownerRow = await memberOf(t, companyId, owner.user._id);
+    await t.run((ctx) => ctx.db.patch("companyMembers", ownerRow._id, { status: "suspended" }));
+    expect(await t.run((ctx) => listingAcceptsLeads(ctx, { kind: "company", id: companyId }))).toBe(true);
+
+    expect(await manager.client.query(api.workspace.queries.getMyProviderActivities, {}))
+      .toMatchObject([{ role: "staff", customRoleName: "Receptionist", permissions: ["leads.manage"] }]);
+    const destination = (client: typeof owner.client) => client.query(api.workspace.queries.resolveAuthorizedPostLoginDestination, {
+      locale: "en", requestedReturnTo: "/en/espace/entreprise/team-clinic/leads",
+    });
+    expect((await destination(sales.client)).destination).toBe("/en/espace/entreprise/team-clinic/leads");
+    expect((await destination(plainStaff.client)).destination).not.toContain("team-clinic");
   });
 });
