@@ -1,3 +1,4 @@
+import { matchesProductSearch } from "../../domain/product-search.ts";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import {
@@ -15,6 +16,7 @@ import {
   hasOwnEquipmentContent,
   listActiveCompanyEquipment,
   listEquipmentImages,
+  loadItemEquipmentType,
   presentEquipmentCover,
 } from "../companies/equipmentHelpers";
 import { loadPublicCompany } from "../companies/present";
@@ -36,6 +38,7 @@ import type {
   PublicCompanyProfile,
   PublicProduct,
   PublicProductCard,
+  PublicProductSearch,
   PublicProductWithCompany,
   PublicProfessionalCard,
   PublicProfessionalProfile,
@@ -334,6 +337,7 @@ export async function loadPublicCompanyProfile(
       isPrimary: item.isPrimary,
     })),
     services: source.services.map((item) => catalogItem(item, locale)),
+    customServices: source.customServices,
     equipment: products,
     contactMethods: source.contactMethods
       .filter((item) => isSafeProviderContactValue(item.type, item.value))
@@ -360,7 +364,7 @@ export async function loadPublicCompanyProfile(
   };
 }
 
-async function loadActiveKeyed<T extends "professions" | "specialties" | "services" | "companyCategories" | "equipmentTypes">(
+async function loadActiveKeyed<T extends "professions" | "specialties" | "services" | "companyCategories">(
   ctx: DatabaseCtx,
   table: T,
   id: Id<T>,
@@ -541,11 +545,7 @@ export async function loadPublicCompanyCard(
       Promise.all(
         equipmentRows.map(async (row) => ({
           row,
-          equipment: await loadActiveKeyed(
-            ctx,
-            "equipmentTypes",
-            row.equipmentTypeId,
-          ),
+          equipment: await loadItemEquipmentType(ctx, row),
         })),
       ),
       primaryBranch ? locationCity(ctx, primaryBranch.locationId, locale) : null,
@@ -575,17 +575,24 @@ export async function loadPublicCompanyCard(
   };
 }
 
-/** Directory cards list kinds of equipment: several products of one type become one entry. */
+/**
+ * Directory cards list kinds of equipment: several products of one type become one
+ * entry. Equipment missing from the catalogue stands for itself, under an identifier
+ * that never matches an Equipment Type.
+ */
 function mergeEquipmentByType(
-  pairs: { row: Doc<"companyEquipment">; equipment: Doc<"equipmentTypes"> | null }[],
+  pairs: { row: Doc<"companyEquipment">; equipment: Doc<"equipmentTypes"> | null | undefined }[],
   locale: AppLocale,
 ) {
   const byType = new Map<string, PublicCompanyCard["equipment"][number]>();
   for (const { row, equipment } of pairs) {
-    if (equipment === null) continue;
-    const seen = byType.get(equipment._id);
-    byType.set(equipment._id, {
-      ...catalogItem(equipment, locale),
+    if (equipment === undefined) continue;
+    const id = equipment?._id ?? row._id;
+    const seen = byType.get(id);
+    byType.set(id, {
+      ...(equipment === null
+        ? { key: row._id, slug: row._id, name: row.name ?? null }
+        : catalogItem(equipment, locale)),
       offersSale: row.offersSale || (seen?.offersSale ?? false),
       offersRental: row.offersRental || (seen?.offersRental ?? false),
       offersDelivery: row.offersDelivery || (seen?.offersDelivery ?? false),
@@ -599,13 +606,13 @@ function mergeEquipmentByType(
 async function presentProductCard(
   ctx: DatabaseCtx,
   row: Doc<"companyEquipment">,
-  type: Doc<"equipmentTypes">,
+  type: Doc<"equipmentTypes"> | null,
   locale: AppLocale,
 ): Promise<PublicProductCard> {
-  const typeName = getLocalizedName(type, locale);
+  const typeName = type === null ? null : getLocalizedName(type, locale);
   return {
-    key: type.key,
-    slug: type.slug,
+    key: type?.key ?? null,
+    slug: type?.slug ?? null,
     typeName,
     productSlug: equipmentSlug(row, type),
     name: row.name ?? typeName,
@@ -622,6 +629,23 @@ async function presentProductCard(
   };
 }
 
+async function presentProductWithCompany(
+  ctx: DatabaseCtx,
+  row: Doc<"companyEquipment">,
+  type: Doc<"equipmentTypes"> | null,
+  company: Doc<"companies">,
+  locale: AppLocale,
+): Promise<PublicProductWithCompany> {
+  return {
+    ...(await presentProductCard(ctx, row, type, locale)),
+    company: {
+      slug: company.slug,
+      displayName: company.displayName,
+      verified: company.verificationStatus === "company_verified",
+    },
+  };
+}
+
 async function loadPublicProducts(
   ctx: DatabaseCtx,
   companyId: Id<"companies">,
@@ -630,8 +654,8 @@ async function loadPublicProducts(
   const rows = await listActiveCompanyEquipment(ctx, companyId);
   const products = await Promise.all(
     rows.map(async (row) => {
-      const type = await loadActiveKeyed(ctx, "equipmentTypes", row.equipmentTypeId);
-      return type === null ? null : await presentProductCard(ctx, row, type, locale);
+      const type = await loadItemEquipmentType(ctx, row);
+      return type === undefined ? null : await presentProductCard(ctx, row, type, locale);
     }),
   );
   return products.filter((product) => product !== null);
@@ -686,14 +710,49 @@ export async function loadPublicProductsOfType(
     if (products.length >= TYPE_PRODUCT_LIMIT) break;
     const company = await ctx.db.get("companies", row.companyId);
     if (company?.profileStatus !== "published") continue;
-    products.push({
-      ...(await presentProductCard(ctx, row, type, locale)),
-      company: {
-        slug: company.slug,
-        displayName: company.displayName,
-        verified: company.verificationStatus === "company_verified",
-      },
-    });
+    products.push(await presentProductWithCompany(ctx, row, type, company, locale));
   }
   return products;
+}
+
+const PRODUCT_SEARCH_LIMIT = 12;
+/** Best index matches read to find that many: room for one Company's hidden products and more. */
+const PRODUCT_SEARCH_CANDIDATES = 200;
+
+/**
+ * Products whose name, brand or Equipment Type name holds every term, best match first.
+ * `acceptsCompany` runs once per published Company, for filters such as the city.
+ */
+export async function searchPublicProducts(
+  ctx: DatabaseCtx,
+  terms: readonly string[],
+  acceptsCompany: (company: Doc<"companies">) => Promise<boolean>,
+  locale: AppLocale,
+): Promise<PublicProductSearch> {
+  if (terms.length === 0) return { items: [], hasMore: false };
+  const rows = await ctx.db
+    .query("companyEquipment")
+    .withSearchIndex("search_text", (index) =>
+      index.search("searchText", terms.join(" ")).eq("status", "active"),
+    )
+    .take(PRODUCT_SEARCH_CANDIDATES);
+  const companies = new Map<Id<"companies">, Doc<"companies"> | null>();
+  const items: PublicProductWithCompany[] = [];
+  for (const row of rows) {
+    if (!matchesProductSearch(row.searchText, terms)) continue;
+    let company = companies.get(row.companyId);
+    if (company === undefined) {
+      const found = await ctx.db.get("companies", row.companyId);
+      company = found?.profileStatus === "published" && (await acceptsCompany(found)) ? found : null;
+      companies.set(row.companyId, company);
+    }
+    if (company === null) continue;
+    const type = await loadItemEquipmentType(ctx, row);
+    if (type === undefined) continue;
+    if (items.length >= PRODUCT_SEARCH_LIMIT) return { items, hasMore: true };
+    items.push(await presentProductWithCompany(ctx, row, type, company, locale));
+  }
+  // Best matches come first, so a full page that still matches at its end was cut short.
+  const last = rows.length === PRODUCT_SEARCH_CANDIDATES ? rows.at(-1) : undefined;
+  return { items, hasMore: matchesProductSearch(last?.searchText, terms) };
 }

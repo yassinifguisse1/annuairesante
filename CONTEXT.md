@@ -129,11 +129,11 @@ The normalized assignment of a canonical Company Category to a Company. A Compan
 _Avoid_: Free-text category on Company, Company Category equals Service
 
 **Company Service**:
-The normalized assignment of a canonical Service to a Company. In V1 it is Company-level capability, independent from Service Areas and Branches.
+The normalized assignment of a canonical Service to a Company. In V1 it is Company-level capability, independent from Service Areas and Branches. A Company may also list Custom Services: short labels of its own for services the catalogue lacks. They appear on its Company Profile but are not canonical Services, so they never feed service pages or filters.
 _Avoid_: Service label arrays, nullable branchId, Service-specific coverage
 
 **Company Equipment**:
-The normalized assignment of an Equipment Type to a Company together with typed sale, rental, delivery, installation, and maintenance capabilities. At least one capability is required. Equipment Type says what the equipment is; Company Equipment says how one Company offers it. A Company may offer several items of the same Equipment Type, and may present each one as a product with its own name, brand, description, photos, and indicative sale or rental price. All of these are optional. It is managed from its own workspace page, not among the listing details.
+The normalized assignment of an Equipment Type to a Company together with typed sale, rental, delivery, installation, and maintenance capabilities. At least one capability is required. Equipment Type says what the equipment is; Company Equipment says how one Company offers it. A Company may offer several items of the same Equipment Type, and may present each one as a product with its own name, brand, description, photos, and indicative sale or rental price. All of these are optional. Equipment missing from the catalogue has no Equipment Type and must have a name; it has its own Company Product Page but never appears on a Medical Equipment Page. It is managed from its own workspace page, not among the listing details.
 _Avoid_: Stock, SKU, cart, online payment, capabilities on Equipment Type, nullable branchId
 
 **Company Product Page**:
@@ -346,7 +346,7 @@ The editorial identity credited on published guide articles inside one Country A
 _Avoid_: Merged professional/author profile, inferred qualification, empty indexable author page
 
 **Lead**:
-A private customer request directed at exactly one Provider target, either a Professional or a Company, enforced by a schema-level discriminated union. It carries a contact snapshot preserved as submitted (name, optional email, optional phone, message), typed source attribution with optional context (Service, Equipment Type, City, and the Company Equipment item whose page it was sent from, with the name it had then), an optional authenticated requester reference, and a stable language-neutral CRM status (`new`, `contacted`, `qualified`, `in_progress`, `won`, `lost`, defaulting to `new`). Lead contact data stays out of public projections, sitemaps, metadata, JSON-LD, and discovery queries. Active Owners and Managers can manage Leads for their exact Provider. Active Company Sales members can manage Company Leads assigned to their membership.
+A private customer request directed at exactly one Provider target, either a Professional or a Company, enforced by a schema-level discriminated union. It carries a contact snapshot preserved as submitted (name, optional email, optional phone, message), typed source attribution with optional context (Service, Equipment Type, City, and the Company Equipment item whose page it was sent from or that the member who added it by hand picked, with the name it had then), an optional authenticated requester reference, and a stable language-neutral CRM status (`new`, `contacted`, `qualified`, `in_progress`, `won`, `lost`, defaulting to `new`). Lead contact data stays out of public projections, sitemaps, metadata, JSON-LD, and discovery queries. Active Owners and Managers can manage Leads for their exact Provider. Active Company Sales members can manage Company Leads assigned to their membership.
 _Avoid_: Both-target or target-less Lead, `providerId` string foreign key, email as account identity, storing `authSubject` on the Lead, Admin-capability bypass of membership, SKU/price/stock/inventory, public Lead exposure
 
 **Admin Lead Oversight**:
@@ -386,7 +386,7 @@ A published Professional or Company with at least one active Owner, Manager, or 
 _Avoid_: Leads nobody can read, counting members who only see assigned Leads or none (Sales or Staff presets) as managing, counting suspended accounts or archived memberships
 
 **Provider Notification**:
-A transactional email to a Country User about their listing: a new Lead (to active Owners and Managers, plus the active assignee of a Company Lead), a Claim or Verification decision, an administrator listing decision (to Owners), or the daily follow-up digest. It names the listing and links to the workspace; it never contains Lead contact data or the message, and is never sent for a spam-hidden Lead. It uses the recipient's preferred language, falling back to the Country default, and a stable idempotency key.
+A transactional email to a Country User about their listing: a new Lead (to active Owners and Managers, plus the active assignee of a Company Lead), a Claim or Verification decision, an administrator listing decision (to Owners), or the daily follow-up digest. It names the listing and links to the workspace, and a new Lead about equipment also names that equipment; it never contains Lead contact data or the message, and is never sent for a spam-hidden Lead. It uses the recipient's preferred language, falling back to the Country default, and a stable idempotency key.
 _Avoid_: Lead PII in email, emails to suspended accounts or archived members, per-Lead emails to Staff
 
 **Lead Note Ownership**:

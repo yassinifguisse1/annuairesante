@@ -66,7 +66,13 @@ export async function CompanyProfile({
   const practical = await getTranslations("practicalDetails");
   const registration = await getTranslations("practicalDetails.registration");
   const categories = company.categories.filter((item) => item.name !== null);
-  const services = company.services.filter((item) => item.name !== null);
+  const services = [
+    ...company.services.filter((item) => item.name !== null),
+    ...company.customServices.map((name, index) => ({
+      key: `custom:${index}:${name}`,
+      name,
+    })),
+  ];
   const equipment = company.equipment.filter((item) => item.name !== null);
   const areaNames = [
     ...new Set(
@@ -318,7 +324,7 @@ export async function CompanyProfile({
                       size={18}
                       strokeWidth={2}
                     />
-                    {service.name}
+                    <span className="min-w-0 wrap-anywhere">{service.name}</span>
                   </li>
                 ))}
               </ul>

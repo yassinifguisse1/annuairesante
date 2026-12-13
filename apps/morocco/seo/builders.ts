@@ -208,6 +208,66 @@ export function buildCompaniesHubMetadata(locale: string): SeoDocument {
   });
 }
 
+export function buildCompanyCategoryMetadata(options: {
+  locale: string;
+  name: string;
+  slug: string;
+  indexability?: IndexabilityStatus;
+}): SeoDocument {
+  const routes = createRoutes(options.locale);
+  const seo = getSeoCopy(options.locale);
+  const path = routes.companyCategory(options.slug);
+
+  return createSeoDocument({
+    locale: options.locale,
+    title: interpolate(seo.companyCategory.title, { name: options.name }),
+    description: interpolate(seo.companyCategory.description, {
+      name: options.name,
+    }),
+    path,
+    breadcrumbs: crumbs(options.locale, [
+      { name: seo.companiesHub.breadcrumb, path: routes.companiesHub() },
+      { name: options.name, path },
+    ]),
+    entityType: "hub",
+    indexability: options.indexability ?? "noindex",
+  });
+}
+
+export function buildCompanyCategoryCityMetadata(options: {
+  locale: string;
+  categoryName: string;
+  categorySlug: string;
+  cityName: string;
+  citySlug: string;
+  indexability?: IndexabilityStatus;
+}): SeoDocument {
+  const routes = createRoutes(options.locale);
+  const seo = getSeoCopy(options.locale);
+  const values = { category: options.categoryName, city: options.cityName };
+  const path = routes.companyCategoryCity(
+    options.categorySlug,
+    options.citySlug,
+  );
+
+  return createSeoDocument({
+    locale: options.locale,
+    title: interpolate(seo.companyCategoryCity.title, values),
+    description: interpolate(seo.companyCategoryCity.description, values),
+    path,
+    breadcrumbs: crumbs(options.locale, [
+      { name: seo.companiesHub.breadcrumb, path: routes.companiesHub() },
+      {
+        name: options.categoryName,
+        path: routes.companyCategory(options.categorySlug),
+      },
+      { name: options.cityName, path },
+    ]),
+    entityType: "hub",
+    indexability: options.indexability ?? "noindex",
+  });
+}
+
 export function buildCompanyMetadata(options: {
   locale: string;
   name: string;

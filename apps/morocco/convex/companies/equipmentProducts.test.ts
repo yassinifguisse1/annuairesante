@@ -145,6 +145,73 @@ describe("company products", () => {
     expect(await product("fauteuil-roulant")).toMatchObject({ name: "X1" });
   });
 
+  it("accepts equipment missing from the catalogue, named by the company", async () => {
+    const { t, owner, outsider, product, companyId, wheelchair } = await setup();
+    const custom = { companyId, capabilities: forSale };
+    for (const details of [{}, { name: "   " }]) {
+      await expect(owner.mutation(equipment.createCompanyEquipment, { ...custom, details })).rejects.toThrow("EQUIPMENT_NAME_REQUIRED");
+    }
+    await expect(outsider.mutation(equipment.createCompanyEquipment, { ...custom, details: { name: "X" } })).rejects.toThrow("FORBIDDEN");
+
+    const table = await owner.mutation(equipment.createCompanyEquipment, { ...custom, details: { name: "Table de verticalisation", salePrice: 900 } });
+    // Names that give no slug of their own still get a valid, unique one.
+    for (const name of ["★★★", "轮椅"]) await owner.mutation(equipment.createCompanyEquipment, { ...custom, details: { name } });
+    expect(await product("table-de-verticalisation")).toMatchObject({
+      key: null, slug: null, typeName: null, name: "Table de verticalisation", salePrice: 900, hasOwnContent: true,
+    });
+    expect(await product("materiel")).toMatchObject({ name: "★★★" });
+    expect(await product("materiel-2")).toMatchObject({ name: "轮椅" });
+
+    const workspace = await owner.query(selfService.getCompanyWorkspaceBySlug, { slug: "medica" });
+    expect(workspace?.equipment[0]).toMatchObject({ productSlug: "table-de-verticalisation", nameFr: "Table de verticalisation", nameAr: "Table de verticalisation" });
+    expect(workspace?.equipment[0]).not.toHaveProperty("equipmentTypeId");
+    const profile = await t.query(api.companies.queries.getPublishedCompanyBySlug, { slug: "medica", locale: "ar" });
+    expect(profile?.equipment.map(({ name }) => name)).toEqual(["Table de verticalisation", "★★★", "轮椅"]);
+    const sitemap = async () =>
+      (await t.query(directory.listPublishedCompanySitemapEntries, { paginationOpts: { cursor: null, numItems: 10 } })).page[0];
+    expect(await sitemap()).toMatchObject({ equipmentTypeSlugs: [], productSlugs: ["table-de-verticalisation", "materiel", "materiel-2"] });
+
+    // Joining and leaving the catalogue keeps the address.
+    const ofType = () => t.query(directory.listPublishedProductsOfType, { equipmentTypeSlug: "fauteuil-roulant", locale: "fr" });
+    expect(await ofType()).toEqual([]);
+    const edit = { companyId, capabilities: forSale, equipmentId: table.equipmentId };
+    const typed = await owner.mutation(equipment.updateCompanyEquipment, {
+      ...edit, equipmentTypeId: wheelchair, details: {}, expectedUpdatedAt: table.updatedAt,
+    });
+    expect(await product("table-de-verticalisation")).toMatchObject({ name: "Fauteuil roulant", slug: "fauteuil-roulant" });
+    expect(await ofType()).toHaveLength(1);
+    await expect(owner.mutation(equipment.updateCompanyEquipment, {
+      ...edit, details: {}, expectedUpdatedAt: typed.updatedAt,
+    })).rejects.toThrow("EQUIPMENT_NAME_REQUIRED");
+    await owner.mutation(equipment.updateCompanyEquipment, {
+      ...edit, details: { name: "Table" }, expectedUpdatedAt: typed.updatedAt,
+    });
+    expect(await product("table-de-verticalisation")).toMatchObject({ name: "Table", typeName: null });
+    expect(await ofType()).toEqual([]);
+  });
+
+  it("keeps the address of an entry without a slug when it leaves the catalogue", async () => {
+    const { t, owner, product, companyId, wheelchair } = await setup();
+    const equipmentId = await t.run((ctx) => ctx.db.insert("companyEquipment", {
+      companyId, equipmentTypeId: wheelchair, ...forSale, status: "active", updatedAt: 1,
+    }));
+    await owner.mutation(equipment.updateCompanyEquipment, {
+      companyId, equipmentId, expectedUpdatedAt: 1, capabilities: forSale, details: { name: "Trottinette médicale" },
+    });
+    expect(await product("fauteuil-roulant")).toMatchObject({ name: "Trottinette médicale", typeName: null });
+  });
+
+  it("still hides a product whose equipment type was disabled", async () => {
+    const { t, owner, add, product, wheelchair } = await setup();
+    await add({ name: "Fauteuil X200" });
+    await t.run((ctx) => ctx.db.patch("equipmentTypes", wheelchair, { status: "inactive" }));
+    expect(await product("fauteuil-x200")).toBeNull();
+    expect((await owner.query(selfService.getCompanyWorkspaceBySlug, { slug: "medica" }))?.equipment).toEqual([]);
+    expect((await t.query(api.companies.queries.getPublishedCompanyBySlug, { slug: "medica", locale: "fr" }))?.equipment).toEqual([]);
+    const sitemap = await t.query(directory.listPublishedCompanySitemapEntries, { paginationOpts: { cursor: null, numItems: 10 } });
+    expect(sitemap.page[0]?.productSlugs).toEqual([]);
+  });
+
   it("refuses bad prices and other users", async () => {
     const { owner, outsider, add, companyId, wheelchair } = await setup();
     await expect(add({ salePrice: -1 })).rejects.toThrow("INVALID_EQUIPMENT_PRICE");
@@ -156,6 +223,136 @@ describe("company products", () => {
     await expect(owner.mutation(equipment.updateCompanyEquipment, {
       companyId, equipmentId, expectedUpdatedAt: 0, equipmentTypeId: wheelchair, capabilities: forSale, details: {},
     })).rejects.toThrow("SETTINGS_ENTRY_CHANGED");
+  });
+});
+
+describe("product search", () => {
+  async function searchSetup() {
+    const base = await setup();
+    const { t, owner, companyId, wheelchair } = base;
+    const create = (name: string, brand?: string) =>
+      owner.mutation(equipment.createCompanyEquipment, {
+        companyId, equipmentTypeId: wheelchair, capabilities: forSale, details: { name, ...(brand ? { brand } : {}) },
+      });
+    const search = async (searchText: string, physicalCitySlug?: string) =>
+      (await t.query(directory.searchPublishedProducts, {
+        searchText, locale: "fr", ...(physicalCitySlug ? { physicalCitySlug } : {}),
+      })).items.map(({ name }) => name);
+    const insert = (company: Id<"companies">, name: string, searchText?: string) =>
+      t.run((ctx) => ctx.db.insert("companyEquipment", {
+        companyId: company, equipmentTypeId: wheelchair, ...forSale, name, slug: name.toLowerCase().replace(/ /g, "-"),
+        ...(searchText === undefined ? {} : { searchText }), status: "active", updatedAt: 1,
+      }));
+    return { ...base, create, search, insert };
+  }
+
+  it("finds products by name, brand, type or a mix, with their company", async () => {
+    const { t, create, search } = await searchSetup();
+    await create("AirSense 10", "ResMed");
+    await create("DreamStation", "Philips");
+    expect(await search("airsense 10")).toEqual(["AirSense 10"]);
+    expect(await search("RESMED")).toEqual(["AirSense 10"]);
+    expect(await search("fauteuil resmed")).toEqual(["AirSense 10"]);
+    expect(await search("AirSense Philips")).toEqual([]);
+    expect((await search("fauteuil roulant")).sort()).toEqual(["AirSense 10", "DreamStation"]);
+    expect(await search("r")).toEqual([]);
+    const { items } = await t.query(directory.searchPublishedProducts, { searchText: "philips", locale: "fr" });
+    expect(items).toMatchObject([{ productSlug: "dreamstation", brand: "Philips", company: { slug: "medica", displayName: "Medica" } }]);
+  });
+
+  it("finds equipment missing from the catalogue, before and after the backfill", async () => {
+    const { t, owner, search, companyId } = await searchSetup();
+    const { equipmentId } = await owner.mutation(equipment.createCompanyEquipment, {
+      companyId, capabilities: forSale, details: { name: "Table de verticalisation", brand: "Vivax" },
+    });
+    expect(await search("verticalisation vivax")).toEqual(["Table de verticalisation"]);
+    await t.run((ctx) => ctx.db.patch("companyEquipment", equipmentId, { searchText: "" }));
+    await t.mutation(internal.companies.equipmentSearch.refreshEquipmentSearchText, {});
+    expect(await search("vivax")).toEqual(["Table de verticalisation"]);
+  });
+
+  it("hides archived products, inactive types and unpublished companies", async () => {
+    const { t, owner, create, search, companyId, wheelchair } = await searchSetup();
+    const { equipmentId } = await create("AirSense 10", "ResMed");
+    await create("AirMini", "ResMed");
+    await owner.mutation(equipment.archiveCompanyEquipment, { companyId, equipmentId });
+    expect(await search("resmed")).toEqual(["AirMini"]);
+    await t.run((ctx) => ctx.db.patch("equipmentTypes", wheelchair, { status: "inactive" }));
+    expect(await search("resmed")).toEqual([]);
+    await t.run((ctx) => ctx.db.patch("equipmentTypes", wheelchair, { status: "active" }));
+    await t.run((ctx) => ctx.db.patch("companies", companyId, { profileStatus: "draft" }));
+    expect(await search("resmed")).toEqual([]);
+  });
+
+  it("looks past a hidden company's products and says when more exist", async () => {
+    const { t, insert, companyId } = await searchSetup();
+    const hidden = await t.run((ctx) => ctx.db.insert("companies", {
+      slug: "hidden", displayName: "Hidden", profileStatus: "draft", verificationStatus: "unverified", updatedAt: 1,
+    }));
+    for (let index = 0; index < 60; index += 1) await insert(hidden, `Mask H${index}`, `mask h${index}`);
+    for (let index = 0; index < 12; index += 1) await insert(companyId, `Mask V${index}`, `mask v${index}`);
+    const run = () => t.query(directory.searchPublishedProducts, { searchText: "mask", locale: "fr" });
+    const full = await run();
+    expect(full.items).toHaveLength(12);
+    expect(full.hasMore).toBe(false);
+    await insert(companyId, "Mask V12", "mask v12");
+    const more = await run();
+    expect(more.items).toHaveLength(12);
+    expect(more.hasMore).toBe(true);
+  });
+
+  it("keeps to companies with a public branch in the chosen city", async () => {
+    const { t, create, search, companyId } = await searchSetup();
+    await create("AirSense 10", "ResMed");
+    await t.run(async (ctx) => {
+      const active = { status: "active" as const, updatedAt: 1 };
+      const regionId = await ctx.db.insert("regions", { code: "r", slug: "region", nameFr: "Région", nameAr: "جهة", ...active });
+      const provincePrefectureId = await ctx.db.insert("provincesPrefectures", {
+        code: "p", slug: "province", nameFr: "Province", nameAr: "إقليم", regionId, type: "province", ...active,
+      });
+      const city = (slug: string) => ctx.db.insert("cities", { code: slug, slug, nameFr: slug, nameAr: slug, regionId, provincePrefectureId, ...active });
+      await city("rabat");
+      const locationId = await ctx.db.insert("locations", { regionId, provincePrefectureId, cityId: await city("fes"), addressLine1: "1 rue", ...active });
+      await ctx.db.insert("companyBranches", { companyId, locationId, isPrimary: true, isPublic: true, ...active });
+    });
+    expect(await search("resmed", "fes")).toEqual(["AirSense 10"]);
+    expect(await search("resmed", "rabat")).toEqual([]);
+    expect(await search("resmed", "atlantis")).toEqual([]);
+  });
+
+  it("follows a product edit and a renamed type", async () => {
+    const { t, owner, create, search, companyId, wheelchair } = await searchSetup();
+    const { equipmentId, updatedAt } = await create("AirSense 10", "ResMed");
+    await owner.mutation(equipment.updateCompanyEquipment, {
+      companyId, equipmentId, expectedUpdatedAt: updatedAt, equipmentTypeId: wheelchair, capabilities: forSale,
+      details: { name: "DreamStation", brand: "Philips" },
+    });
+    expect(await search("resmed")).toEqual([]);
+    expect(await search("philips")).toEqual(["DreamStation"]);
+
+    const { authenticated: admin, countryUser } = await createUser(t, "admin@example.ma");
+    await t.run(async (ctx) => {
+      const role = await ctx.db.query("roles").withIndex("by_key", (index) => index.eq("key", "country_admin")).unique();
+      await ctx.db.insert("roleAssignments", { countryUserId: countryUser._id, roleId: role!._id, createdAt: Date.now() });
+    });
+    await admin.mutation(api.taxonomies.mutations.updateEquipmentType, { equipmentTypeId: wheelchair, nameFr: "Chaise mobile" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await search("chaise philips")).toEqual(["DreamStation"]);
+    expect(await search("roulant")).toEqual([]);
+  });
+
+  it("backfills older products over several pages and can run again", async () => {
+    const { t, insert, search, companyId } = await searchSetup();
+    for (let index = 0; index < 120; index += 1) await insert(companyId, `Lit ${index}`);
+    const backfill = async () => {
+      await t.mutation(internal.companies.equipmentSearch.refreshEquipmentSearchText, {});
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      return await t.run((ctx) => ctx.db.query("companyEquipment").collect());
+    };
+    const rows = await backfill();
+    expect(rows.every((row) => row.searchText?.startsWith("lit ") && row.updatedAt === 1)).toBe(true);
+    expect(await search("lit 119")).toEqual(["Lit 119"]);
+    expect(await backfill()).toEqual(rows);
   });
 });
 

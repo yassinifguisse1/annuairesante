@@ -6,6 +6,7 @@ import {
   type ProfessionalRegistrationKey,
 } from "../providers/registrationValidators";
 
+import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { mutation } from "../_generated/server";
 import { requirePermission } from "../authorization/helpers";
@@ -583,6 +584,17 @@ export const updateEquipmentType = mutation({
       equipmentType._id,
       canonicalPatch(args, equipmentType.updatedAt),
     );
+    const renamed = await ctx.db.get("equipmentTypes", equipmentType._id);
+    if (
+      renamed?.nameFr !== equipmentType.nameFr ||
+      renamed.nameAr !== equipmentType.nameAr ||
+      renamed.nameEn !== equipmentType.nameEn
+    ) {
+      // Product search also reads the names of the product's Equipment Type.
+      await ctx.scheduler.runAfter(0, internal.companies.equipmentSearch.refreshEquipmentSearchText, {
+        equipmentTypeId: equipmentType._id,
+      });
+    }
     return null;
   },
 });

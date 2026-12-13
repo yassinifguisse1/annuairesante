@@ -85,6 +85,8 @@ export const companyFieldsValidator = v.object({
   profileImage: v.optional(storedProfileImageValidator),
   /** Company-level default hours, used for Branches without their own hours and Companies without Branches. */
   openingHours: v.optional(storedOpeningHoursValidator),
+  /** Services the Company named itself because the catalogue lacks them. */
+  customServices: v.optional(v.array(v.string())),
   updatedAt: v.number(),
 });
 
@@ -125,7 +127,8 @@ export const companyServiceFieldsValidator = v.object({
 
 export const companyEquipmentFieldsValidator = v.object({
   companyId: v.id("companies"),
-  equipmentTypeId: v.id("equipmentTypes"),
+  /** Absent on equipment missing from the catalogue; `name` and `slug` are then always set. */
+  equipmentTypeId: v.optional(v.id("equipmentTypes")),
   offersSale: v.boolean(),
   offersRental: v.boolean(),
   offersDelivery: v.boolean(),
@@ -134,6 +137,8 @@ export const companyEquipmentFieldsValidator = v.object({
   /** Public product URL part, unique in the Company. Absent on entries older than products. */
   slug: v.optional(v.string()),
   ...equipmentDetailsValidator.fields,
+  /** Built by `productSearchText`. Absent until the backfill reaches entries older than product search. */
+  searchText: v.optional(v.string()),
   status: companyRelationshipStatusValidator,
   updatedAt: v.number(),
 });

@@ -19,6 +19,8 @@ import {
   buildCitiesHubMetadata,
   buildCityMetadata,
   buildCompaniesHubMetadata,
+  buildCompanyCategoryCityMetadata,
+  buildCompanyCategoryMetadata,
   buildEquipmentCityMetadata,
   buildEquipmentHubMetadata,
   buildEquipmentMetadata,
@@ -69,6 +71,8 @@ function buildEligibility(
 ) {
   const specialty = new Map<string, number>();
   const specialtyCity = new Map<string, number>();
+  const companyCategory = new Map<string, number>();
+  const companyCategoryCity = new Map<string, number>();
   const equipment = new Map<string, number>();
   const equipmentCity = new Map<string, number>();
   const service = new Map<string, number>();
@@ -97,6 +101,12 @@ function buildEligibility(
     for (const citySlug of provider.physicalCitySlugs) {
       increment(city, citySlug);
     }
+    for (const categorySlug of provider.categorySlugs) {
+      increment(companyCategory, categorySlug);
+      for (const citySlug of provider.physicalCitySlugs) {
+        increment(companyCategoryCity, pairKey(categorySlug, citySlug));
+      }
+    }
     for (const equipmentSlug of provider.equipmentTypeSlugs) {
       increment(equipment, equipmentSlug);
       for (const citySlug of provider.physicalCitySlugs) {
@@ -114,6 +124,8 @@ function buildEligibility(
   return {
     specialty,
     specialtyCity,
+    companyCategory,
+    companyCategoryCity,
     equipment,
     equipmentCity,
     service,
@@ -201,6 +213,37 @@ export async function getIndexableSitemapEntries(): Promise<SitemapEntry[]> {
             specialtyName: name,
             specialtyBreadcrumbName: name,
             specialtySlug: specialty.slug,
+            cityName: city.name ?? city.slug,
+            citySlug: city.slug,
+            indexability: localIndexability(count),
+          }),
+        );
+      }
+    }
+
+    for (const item of catalogs.companyCategories) {
+      const name = item.name ?? item.slug;
+      documents.push(
+        buildCompanyCategoryMetadata({
+          locale,
+          name,
+          slug: item.slug,
+          indexability:
+            (eligibility.companyCategory.get(item.slug) ?? 0) > 0
+              ? "indexable"
+              : "noindex",
+        }),
+      );
+      for (const city of catalogs.cities) {
+        const count =
+          eligibility.companyCategoryCity.get(pairKey(item.slug, city.slug)) ??
+          0;
+        if (count < 3) continue;
+        documents.push(
+          buildCompanyCategoryCityMetadata({
+            locale,
+            categoryName: name,
+            categorySlug: item.slug,
             cityName: city.name ?? city.slug,
             citySlug: city.slug,
             indexability: localIndexability(count),

@@ -1,6 +1,13 @@
 import { v } from "convex/values";
 
 import { mutation } from "../listingQuality/trackedMutation";
+import {
+  MAXIMUM_CUSTOM_SERVICES,
+  MAX_CUSTOM_SERVICE_LENGTH,
+  MIN_CUSTOM_LABEL_LENGTH,
+  customLabelKey,
+  normalizeCustomLabel,
+} from "../professionals/customAttributes";
 import { withPrimaryCompanyCategoryGuard } from "../verification/identityEdit";
 import {
   MAXIMUM_COMPANY_CATEGORIES,
@@ -320,5 +327,52 @@ export const removeCompanyService = mutation({
       updatedAt: Date.now(),
     });
     return null;
+  },
+});
+
+/** Adds a service the catalogue lacks, under the same rules as on a Professional profile. */
+export const addCustomCompanyService = mutation({
+  args: { companyId: v.id("companies"), label: v.string() },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
+    assertCompanyMutable(company);
+    const label = normalizeCustomLabel(args.label);
+    if (label.length < MIN_CUSTOM_LABEL_LENGTH || label.length > MAX_CUSTOM_SERVICE_LENGTH) {
+      companyError(
+        "INVALID_CUSTOM_SERVICE",
+        `Custom service must contain between ${MIN_CUSTOM_LABEL_LENGTH} and ${MAX_CUSTOM_SERVICE_LENGTH} characters.`,
+      );
+    }
+    const existing = company.customServices ?? [];
+    const key = customLabelKey(label);
+    if (existing.some((item) => customLabelKey(item) === key)) {
+      companyError("DUPLICATE_CUSTOM_SERVICE", "This custom service is already on the Company profile.");
+    }
+    if (existing.length >= MAXIMUM_CUSTOM_SERVICES) {
+      companyError("CUSTOM_SERVICE_LIMIT", "This Company has reached the maximum number of custom services.");
+    }
+    const customServices = [...existing, label];
+    await ctx.db.patch("companies", company._id, { customServices, updatedAt: Date.now() });
+    return customServices;
+  },
+});
+
+export const removeCustomCompanyService = mutation({
+  args: { companyId: v.id("companies"), label: v.string() },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
+    assertCompanyMutable(company);
+    const existing = company.customServices ?? [];
+    const key = customLabelKey(args.label);
+    const next = existing.filter((item) => customLabelKey(item) !== key);
+    if (next.length !== existing.length) {
+      await ctx.db.patch("companies", company._id, {
+        customServices: next.length > 0 ? next : undefined,
+        updatedAt: Date.now(),
+      });
+    }
+    return next;
   },
 });

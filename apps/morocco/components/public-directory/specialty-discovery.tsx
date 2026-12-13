@@ -32,10 +32,30 @@ function named(options: readonly PublicDirectoryOption[]) {
  */
 export async function SpecialtyCityLinks({
   specialtySlug,
+  ...props
+}: {
+  specialtySlug: string;
+  cities: readonly PublicDirectoryOption[];
+  currentCitySlug?: string | undefined;
+}) {
+  return (
+    <LandingCityLinks
+      {...props}
+      cityHref={(citySlug) => pathnames.specialtyCity(specialtySlug, citySlug)}
+      countryHref={pathnames.specialty(specialtySlug)}
+    />
+  );
+}
+
+/** City shortcuts of any landing that also exists per city. */
+export async function LandingCityLinks({
+  countryHref,
+  cityHref,
   cities,
   currentCitySlug,
 }: {
-  specialtySlug: string;
+  countryHref: string;
+  cityHref: (citySlug: string) => string;
   cities: readonly PublicDirectoryOption[];
   currentCitySlug?: string | undefined;
 }) {
@@ -54,14 +74,14 @@ export async function SpecialtyCityLinks({
       key: "all",
       label: t("search.allCities"),
       active: !currentCitySlug,
-      href: localized(pathnames.specialty(specialtySlug)),
+      href: localized(countryHref),
       icon: MapPin,
     },
     ...shown.map((city) => ({
       key: city.slug,
       label: city.name,
       active: city.slug === currentCitySlug,
-      href: localized(pathnames.specialtyCity(specialtySlug, city.slug)),
+      href: localized(cityHref(city.slug)),
       icon: null,
     })),
   ];
@@ -152,30 +172,51 @@ export async function RelatedSpecialties({
   const others = named(specialties)
     .filter((specialty) => specialty.slug !== currentSlug)
     .slice(0, MAX_RELATED_SPECIALTIES);
-  if (others.length === 0) return null;
+  return (
+    <RelatedLandingLinks
+      id="specialty-related"
+      links={others.map((specialty) => ({
+        key: specialty.key,
+        name: specialty.name,
+        href: citySlug
+          ? pathnames.specialtyCity(specialty.slug, citySlug)
+          : pathnames.specialty(specialty.slug),
+      }))}
+      title={t("related.specialties")}
+    />
+  );
+}
+
+/** Card of links to sibling landings, shown under the results. */
+export function RelatedLandingLinks({
+  id,
+  title,
+  links,
+}: {
+  id: string;
+  title: string;
+  links: readonly { key: string; name: string; href: string }[];
+}) {
+  if (links.length === 0) return null;
   return (
     <section
-      aria-labelledby="specialty-related"
+      aria-labelledby={id}
       className="mt-6 rounded-[1.5rem] bg-white p-5 shadow-[0_0_0_1px_rgba(20,45,50,0.07)]"
     >
       <h2
         className="text-[1rem] font-bold text-[#11201f]"
-        id="specialty-related"
+        id={id}
       >
-        {t("related.specialties")}
+        {title}
       </h2>
       <ul className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
-        {others.map((specialty) => (
-          <li key={specialty.key}>
+        {links.map((link) => (
+          <li key={link.key}>
             <Link
               className="group/link inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#f3f8f7] px-3.5 text-[0.85rem] font-semibold text-[#29464b] no-underline transition-[background-color,color,scale] duration-150 hover:bg-[#e2f2ee] hover:text-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] active:scale-[0.96]"
-              href={
-                citySlug
-                  ? pathnames.specialtyCity(specialty.slug, citySlug)
-                  : pathnames.specialty(specialty.slug)
-              }
+              href={link.href}
             >
-              {specialty.name}
+              {link.name}
               <ArrowRight
                 aria-hidden="true"
                 className="text-[#9fb2b1] transition-colors duration-150 group-hover/link:text-[#087f78] rtl:rotate-180"

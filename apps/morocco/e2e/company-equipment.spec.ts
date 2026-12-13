@@ -2,6 +2,7 @@ import { deflateSync, crc32 } from "node:zlib";
 
 import { devices, expect, test, type Page } from "@playwright/test";
 
+import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { createListing, registerProvider, signInAdmin } from "./fixtures";
 import { assertAnonymousLoopbackConvex, runLocalConvex } from "./local-convex";
@@ -13,6 +14,7 @@ const copy = en.provider.equipmentSettings;
 const capability = en.provider.capability;
 
 const product = en.companyProfile.product;
+const category = { nameEn: "Medical Equipment Rental", slug: "location-materiel" };
 
 function chunk(type: string, data: Buffer) {
   const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
@@ -50,6 +52,7 @@ test("a company sells and rents products that visitors open and ask about", asyn
   test.setTimeout(240_000);
   assertAnonymousLoopbackConvex();
   runLocalConvex(["run", "taxonomies/seed:seedTaxonomies"]);
+  runLocalConvex(["run", "geography/seed:seedGeography"]);
   const name = `Equipment Shop ${suffix}`;
   const slug = `e2e-equipment-${suffix}`;
   const wheelchairPage = `/en/entreprise/${slug}/materiel/folding-wheelchair-x200`;
@@ -97,6 +100,31 @@ test("a company sells and rents products that visitors open and ask about", asyn
     await expect(bed).toBeHidden();
     await expect(page.getByRole("article").filter({ hasText: "Hospital Bed" })).toContainText("/ month");
     await page.screenshot({ path: "test-results/equipment-list.png", fullPage: true });
+
+    // Equipment missing from the catalogue only needs a name.
+    const own = await openNewProduct(page);
+    await own.getByLabel(en.provider.equipmentType).selectOption({ label: copy.notListed });
+    await own.getByRole("checkbox", { name: capability.offersRental }).check();
+    await expect(own.getByText(en.provider.errors.equipmentNameRequired)).toBeVisible();
+    await expect(own.getByRole("button", { name: en.provider.addEquipment, exact: true })).toBeDisabled();
+    await own.getByLabel(copy.name).fill("Electric tilt table");
+    await own.getByRole("button", { name: en.provider.addEquipment, exact: true }).click();
+    await expect(own).toBeHidden();
+    await expect(page.getByRole("article").filter({ hasText: "Electric tilt table" })).toBeVisible();
+  });
+
+  await test.step("The company picks its category and adds a service the catalogue lacks", async () => {
+    await page.goto(`${workspace}?section=categories`);
+    await page.getByRole("button", { name: en.provider.addCategory, exact: true }).first().click();
+    await page.getByLabel(en.provider.settings.category).selectOption({ label: category.nameEn });
+    await page.locator("form").getByRole("button", { name: en.provider.addCategory, exact: true }).click();
+    await expect(page.getByText(en.provider.isPrimary, { exact: true })).toBeVisible();
+    await page.goto(`${workspace}?section=services`);
+    const services = en.provider.customServices;
+    await page.getByLabel(services.searchLabel).fill("Wheelchair fitting at home");
+    await page.getByRole("button", { name: services.addCustomButton.replace("{name}", "Wheelchair fitting at home") }).click();
+    await expect(page.getByText(services.customBadge, { exact: true })).toBeVisible();
+    await page.screenshot({ path: "test-results/company-custom-service.png", fullPage: true });
   });
 
   await test.step("A draft company's product page is not public, then an administrator publishes it", async () => {
@@ -119,6 +147,7 @@ test("a company sells and rents products that visitors open and ask about", asyn
   const site = await visitor.newPage();
   await test.step("A visitor opens the product from the company page and sends a request", async () => {
     await site.goto(`/en/entreprise/${slug}`);
+    await expect(site.getByRole("main").getByText("Wheelchair fitting at home")).toBeVisible();
     await site.getByRole("link", { name: "Folding wheelchair X200" }).scrollIntoViewIfNeeded();
     await site.screenshot({ path: "test-results/equipment-profile.png", fullPage: true });
     await site.getByRole("link", { name: "Folding wheelchair X200" }).click();
@@ -154,6 +183,43 @@ test("a company sells and rents products that visitors open and ask about", asyn
     await expect(site.getByRole("heading", { name: en.companyDirectory.results.emptyTitle })).toBeVisible();
     await site.goto("/en/materiel-medical/lit-medicalise?rental=true");
     await expect(card).toHaveCount(1);
+  });
+
+  await test.step("The site search finds the product by its brand and name", async () => {
+    for (const type of ["tous", "materiel-services"]) {
+      await site.goto(`/en/recherche?type=${type}&q=${encodeURIComponent("medica folding x200")}`);
+      const found = site.getByRole("region", { name: en.searchResults.products });
+      await expect(found.getByRole("article").filter({ hasText: name })).toHaveCount(1);
+      await expect(site.getByRole("heading", { name: en.professionalDirectory.results.emptyTitle })).toHaveCount(0);
+      await expect(site.getByRole("heading", { name: en.companyDirectory.results.emptyTitle })).toHaveCount(0);
+    }
+    await site.getByRole("article").filter({ hasText: name }).getByRole("link", { name: "Folding wheelchair X200" }).click();
+    await expect(site).toHaveURL(new RegExp(`${wheelchairPage}$`));
+  });
+
+  await test.step("Equipment missing from the catalogue is found too, and has its own page", async () => {
+    await site.goto("/en/recherche?type=tous&q=tilt%20table");
+    await site.screenshot({ path: "test-results/product-search.png", fullPage: true });
+    await site.getByRole("article").filter({ hasText: name }).getByRole("link", { name: "Electric tilt table" }).click();
+    await expect(site).toHaveURL(new RegExp(`/en/entreprise/${slug}/materiel/electric-tilt-table$`));
+    await expect(site.getByRole("heading", { level: 1, name: "Electric tilt table" })).toBeVisible();
+    await site.screenshot({ path: "test-results/custom-product-page.png", fullPage: true });
+  });
+
+  await test.step("The company's category has its own page, linked from the directory", async () => {
+    await site.goto("/en/entreprises");
+    await site.locator(`main a[href$="/entreprises/${category.slug}"]`).first().click();
+    await expect(site).toHaveURL(new RegExp(`/en/entreprises/${category.slug}$`));
+    await expect(site.getByRole("heading", { level: 1 })).toContainText(category.nameEn);
+    await expect(site.getByRole("article").filter({ hasText: name })).toHaveCount(1);
+    await expect(site.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
+    await site.screenshot({ path: "test-results/company-category.png", fullPage: true });
+    // One company is too few for a city page in search engines.
+    expect((await site.goto(`/en/entreprises/${category.slug}/casablanca`))?.status()).toBe(200);
+    await expect(site.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    for (const path of ["/en/entreprises/unknown-category", `/en/entreprises/${category.slug}/unknown-city`]) {
+      expect((await site.goto(path))?.status()).toBe(404);
+    }
   });
 
   await test.step("On a short page the footer rests on the bottom of the window", async () => {
@@ -224,6 +290,22 @@ test("a company sells and rents products that visitors open and ask about", asyn
   });
   await visitor.close();
 
+  await test.step("A lead added by hand can name the equipment", async () => {
+    const manual = en.leadsInbox.manual;
+    await page.goto(`${workspace}/leads`);
+    await page.getByRole("button", { name: manual.addButton }).first().click();
+    const dialog = page.getByRole("dialog", { name: manual.title });
+    await dialog.getByLabel(manual.contactName, { exact: true }).fill("Phone caller");
+    await dialog.getByLabel(manual.contactPhone, { exact: true }).fill("0661234567");
+    await dialog.getByLabel(manual.equipment).selectOption({ label: "Electric tilt table" });
+    await dialog.getByLabel(manual.message).fill("Asked for a monthly price.");
+    await page.screenshot({ path: "test-results/manual-lead.png" });
+    await dialog.getByRole("button", { name: manual.submit }).click();
+    await expect(dialog).toBeHidden();
+    const row = page.getByRole("row").filter({ hasText: "Phone caller" });
+    await expect(row.getByTestId("lead-equipment")).toContainText("Electric tilt table");
+  });
+
   await test.step("The company renames the product and removes a photo; its address stays", async () => {
     await page.goto(`${workspace}?section=equipment`);
     await page.getByRole("button", { name: "Edit Folding wheelchair X200" }).click();
@@ -246,6 +328,22 @@ test("a company sells and rents products that visitors open and ask about", asyn
     await expect(mobile.getByRole("checkbox")).toHaveCount(5);
     await expect(mobile.getByTestId("product-photo")).toHaveCount(3);
     await mobile.screenshot({ path: "test-results/equipment-mobile-ar.png", fullPage: true });
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    for (const [shot, path] of [
+      ["services", `/ar/espace/entreprise/${slug}?section=services`],
+      ["category", `/ar/entreprises/${category.slug}`],
+      ["search", "/ar/recherche?type=tous&q=medica"],
+    ] as const) {
+      await mobile.goto(path);
+      await expect(mobile.getByRole("heading", { level: 1 })).toBeVisible();
+      await mobile.waitForLoadState("networkidle");
+      await mobile.screenshot({ path: `test-results/${shot}-mobile-ar.png`, fullPage: true });
+      expect(await overflow()).toBeLessThanOrEqual(0);
+    }
+    await mobile.goto(`/ar/espace/entreprise/${slug}/leads`);
+    await mobile.getByRole("button", { name: ar.leadsInbox.manual.addButton }).first().click();
+    await expect(mobile.getByLabel(ar.leadsInbox.manual.equipment)).toBeVisible();
+    await mobile.screenshot({ path: "test-results/manual-lead-mobile-ar.png" });
     expect(await overflow()).toBeLessThanOrEqual(0);
     await mobile.goto(wheelchairPage.replace("/en/", "/ar/"));
     await expect(mobile.getByRole("heading", { level: 1 })).toBeVisible();

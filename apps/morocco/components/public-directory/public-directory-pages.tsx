@@ -289,10 +289,14 @@ export async function RealCompaniesDirectoryPage({
   result,
   filters,
   catalogs,
+  lockedCategory = false,
   lockedEquipment = false,
   lockedPhysicalCity = false,
   lockedService = false,
   products = [],
+  heroLinks,
+  afterResults,
+  emptyAction,
 }: {
   title: string;
   intro: string;
@@ -302,11 +306,18 @@ export async function RealCompaniesDirectoryPage({
   result: PublicCompanyDirectoryPage;
   filters: PublicCompanyDirectoryFilters;
   catalogs: PublicDirectoryCatalogs;
+  lockedCategory?: boolean;
   lockedEquipment?: boolean;
   lockedPhysicalCity?: boolean;
   lockedService?: boolean;
   /** Products of the locked Equipment Type, shown until the visitor filters companies. */
   products?: readonly PublicProductWithCompany[];
+  /** Replaces the category and offer shortcuts under the name search. */
+  heroLinks?: React.ReactNode;
+  /** Extra sections under the results, e.g. related pages. */
+  afterResults?: React.ReactNode;
+  /** Where an empty page with no filters set should send visitors. */
+  emptyAction?: { href: string; label: string } | undefined;
 }) {
   const [t, common, productCopy] = await Promise.all([
     getTranslations("companyDirectory"),
@@ -317,6 +328,7 @@ export async function RealCompaniesDirectoryPage({
     action: canonicalPath,
     catalogs,
     filters,
+    lockedCategory,
     lockedEquipment,
     lockedPhysicalCity,
     lockedService,
@@ -325,6 +337,7 @@ export async function RealCompaniesDirectoryPage({
     path: canonicalPath,
     filters,
     catalogs,
+    lockedCategory,
     lockedEquipment,
     lockedPhysicalCity,
     lockedService,
@@ -345,11 +358,13 @@ export async function RealCompaniesDirectoryPage({
           placeholder={common("companySearchPlaceholder")}
           value={filters.searchText}
         />
-        <CompanyQuickFilters
-          catalogs={catalogs}
-          filters={filters}
-          path={canonicalPath}
-        />
+        {heroLinks ?? (
+          <CompanyQuickFilters
+            catalogs={catalogs}
+            filters={filters}
+            path={canonicalPath}
+          />
+        )}
       </DirectoryHero>
       {products.length > 0 && chips.length === 0 ? (
         <section
@@ -407,10 +422,12 @@ export async function RealCompaniesDirectoryPage({
             <div className="grid min-w-0 gap-4">
               <ActiveFilterChips chips={chips} clearHref={canonicalPath} />
               <PublicCompanyResults
+                emptyAction={chips.length === 0 ? emptyAction : undefined}
                 filters={filters}
                 path={canonicalPath}
                 result={result}
               />
+              {afterResults}
             </div>
           </div>
         </div>

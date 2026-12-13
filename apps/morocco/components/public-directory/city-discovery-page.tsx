@@ -256,6 +256,14 @@ export async function CityDiscoveryPage({
       href: pathnames.equipmentCity(item.slug, city.slug),
     }));
 
+  const companyCategoryLinks = named(catalogs.companyCategories)
+    .slice(0, MAX_BROWSE_LINKS)
+    .map((item) => ({
+      key: item.key,
+      name: item.name,
+      href: pathnames.companyCategoryCity(item.slug, city.slug),
+    }));
+
   const statCount = (count: number, more: boolean) =>
     more ? `${count}+` : String(count);
   const servingCount = servingProfessionals.length + servingCompanies.length;
@@ -408,7 +416,7 @@ export async function CityDiscoveryPage({
             id="city-browse"
             title={t("page.browseTitle", { city: name })}
           />
-          <div className="grid gap-4 min-[720px]:grid-cols-2 min-[1100px]:grid-cols-3">
+          <div className="grid gap-4 min-[720px]:grid-cols-2 min-[1280px]:grid-cols-4">
             <BrowseCard
               hubHref={pathnames.professionalsHub}
               hubLabel={t("page.allSpecialties")}
@@ -429,6 +437,13 @@ export async function CityDiscoveryPage({
               icon={Package}
               links={equipmentLinks}
               title={t("equipment.title", { city: name })}
+            />
+            <BrowseCard
+              hubHref={pathnames.companiesHub}
+              hubLabel={t("page.allCompanies")}
+              icon={Building2}
+              links={companyCategoryLinks}
+              title={t("page.companyCategoriesTitle", { city: name })}
             />
           </div>
         </section>

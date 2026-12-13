@@ -62,12 +62,14 @@ export function ProductPage({
         <ProductGallery images={product.images} name={name} />
         <div className="flex min-w-0 flex-col gap-4 px-2 pb-4 min-[900px]:py-4 min-[900px]:pe-6">
           <div className="min-w-0">
-            <Link
-              className="inline-flex min-h-8 items-center text-[0.95rem] font-semibold text-[#087f78] hover:underline"
-              href={pathnames.equipment(product.slug)}
-            >
-              {product.typeName}
-            </Link>
+            {product.slug && product.typeName ? (
+              <Link
+                className="inline-flex min-h-8 items-center text-[0.95rem] font-semibold text-[#087f78] hover:underline"
+                href={pathnames.equipment(product.slug)}
+              >
+                {product.typeName}
+              </Link>
+            ) : null}
             <h1 className="m-0 font-['Figtree_Variable','Avenir_Next',sans-serif] text-[clamp(1.7rem,3vw,2.4rem)] leading-[1.12] font-semibold tracking-[-0.035em] text-[#11201f] [overflow-wrap:anywhere] [text-wrap:balance]">
               <bdi>{name}</bdi>
             </h1>

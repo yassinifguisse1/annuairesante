@@ -636,6 +636,44 @@ describe("Public lead submission — equipment", () => {
     expect(after.context.product).toEqual({ name: "Bed X1", productSlug: null, image: null });
   });
 
+  it("names and links equipment missing from the catalogue", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "custom-co");
+    const owner = await createUser(t, "custom-owner@example.ma");
+    const companyEquipmentId = await t.run(async (ctx) => {
+      await ctx.db.insert("companyMembers", {
+        companyId, countryUserId: owner.countryUser._id, role: "owner", status: "active", updatedAt: 1,
+      });
+      return await ctx.db.insert("companyEquipment", {
+        companyId, slug: "tilt-table", name: "Tilt table",
+        offersSale: true, offersRental: false, offersDelivery: false, offersInstallation: false, offersMaintenance: false,
+        status: "active", updatedAt: 1,
+      });
+    });
+    // The recorded item alone makes it an equipment request, whatever the source.
+    await t.mutation(
+      api.leads.mutations.submitPublicLead,
+      baseArgs("company", "custom-co", { productSlug: "tilt-table", source: "company_profile" }) as never,
+    );
+
+    const provider = { kind: "company", id: companyId } as const;
+    const list = async (subject: "equipment" | "other") =>
+      (await owner.authenticated.query(api.leads.queries.listCompanyLeads, {
+        companyId, locale: "en", subject, paginationOpts: { numItems: 10, cursor: null },
+      })).page;
+    expect(await list("other")).toEqual([]);
+    expect((await list("equipment"))[0]?.context).toMatchObject({
+      equipmentType: null, product: { name: "Tilt table", productSlug: "tilt-table", image: null },
+    });
+    const counts = await owner.authenticated.query(api.leads.queries.getLeadCounts, { provider, subject: "equipment" });
+    expect(counts.total.count).toBe(1);
+    const exported = await owner.authenticated.query(api.leads.export.exportProviderLeads, { provider, locale: "en", subject: "equipment" });
+    expect(exported.rows.map((row) => row.equipmentName)).toEqual(["Tilt table"]);
+
+    await t.run((ctx) => ctx.db.patch("companyEquipment", companyEquipmentId, { status: "archived" }));
+    expect((await list("equipment"))[0]?.context.product).toEqual({ name: "Tilt table", productSlug: null, image: null });
+  });
+
   it("never attaches another Company's item, and keeps the request", async () => {
     const t = createConvexTest(schema);
     const companyId = await createCompany(t, "asked-co");

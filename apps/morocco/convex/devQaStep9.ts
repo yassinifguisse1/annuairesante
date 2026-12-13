@@ -10,6 +10,7 @@
  */
 import { ConvexError, v } from "convex/values";
 
+import { productSearchText } from "../domain/product-search.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
   env,
@@ -652,9 +653,14 @@ async function upsertCompanyEquipment(
     offersInstallation: true,
     offersMaintenance: false,
   };
+  const searchText = productSearchText(
+    existing ?? {},
+    await ctx.db.get("equipmentTypes", equipmentTypeId),
+  );
   if (existing !== null) {
     await ctx.db.patch("companyEquipment", existing._id, {
       ...capabilities,
+      searchText,
       status: "active",
       updatedAt: now,
     });
@@ -664,6 +670,7 @@ async function upsertCompanyEquipment(
     companyId,
     equipmentTypeId,
     ...capabilities,
+    searchText,
     status: "active",
     updatedAt: now,
   });

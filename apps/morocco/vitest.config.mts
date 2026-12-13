@@ -65,6 +65,7 @@ export default defineConfig({
       "convex/verification/uploads.test.ts",
       "convex/listingMedia/listingMedia.test.ts",
       "lib/studio-access.test.ts",
+      "seo/company-category.integration.test.ts",
       "seo/editorial.integration.test.ts",
       "components/auth/auth-transition.integration.test.tsx",
       "components/auth/private-query-transition.integration.test.tsx",

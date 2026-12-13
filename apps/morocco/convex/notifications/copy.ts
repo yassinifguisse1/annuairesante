@@ -49,6 +49,20 @@ function reasonBlock(locale: AppLocale, reason: string | undefined) {
   return `\n\n${label}\n${reason}`;
 }
 
+const MAXIMUM_SUBJECT_NAME_LENGTH = 60;
+
+/** Provider text on one line, so it can neither break a subject header nor fake a paragraph. */
+function singleLine(value: string) {
+  return value.replace(/[\s\p{Cc}]+/gu, " ").trim();
+}
+
+function subjectName(name: string) {
+  const characters = Array.from(name);
+  return characters.length <= MAXIMUM_SUBJECT_NAME_LENGTH
+    ? name
+    : `${characters.slice(0, MAXIMUM_SUBJECT_NAME_LENGTH - 1).join("").trimEnd()}…`;
+}
+
 function compose(locale: AppLocale, subject: string, lines: string[], url: string): Rendered {
   return {
     subject: `${subject} · ${brand[locale]}`,
@@ -61,6 +75,16 @@ export function renderNotification(message: NotificationMessage, locale: AppLoca
   switch (message.type) {
     case "new_lead": {
       const name = message.listing.name;
+      const equipment = singleLine(message.equipmentName ?? "");
+      if (equipment) {
+        const short = subjectName(equipment);
+        const copy = ({
+          fr: [`Nouvelle demande pour « ${short} »`, `Une nouvelle demande de contact concernant « ${equipment} » est arrivée pour « ${name} ». Ouvrez votre boîte de réception pour la lire et répondre directement à la personne.`],
+          ar: [`طلب جديد بخصوص «${short}»`, `وصل طلب تواصل جديد بخصوص «${equipment}» إلى «${name}». افتح صندوق الطلبات لقراءته والرد مباشرة على صاحبه.`],
+          en: [`New request for "${short}"`, `A new contact request about "${equipment}" has arrived for "${name}". Open your inbox to read it and reply to the person directly.`],
+        } as const)[locale];
+        return compose(locale, copy[0], [copy[1]], link(inboxPath(message.listing)));
+      }
       const copy = ({
         fr: ["Nouvelle demande reçue", `Une nouvelle demande de contact est arrivée pour « ${name} ». Ouvrez votre boîte de réception pour la lire et répondre directement à la personne.`],
         ar: ["طلب جديد", `وصل طلب تواصل جديد إلى «${name}». افتح صندوق الطلبات لقراءته والرد مباشرة على صاحبه.`],

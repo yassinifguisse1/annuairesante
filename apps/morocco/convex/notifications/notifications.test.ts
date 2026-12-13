@@ -168,6 +168,78 @@ describe("new Lead notifications (B1, S12)", () => {
     expect(recipients).toEqual(["owner.atlas@example.ma", "sales.atlas@example.ma"]);
   });
 
+  it("names the requested equipment as each recipient's inbox does, and keeps the plain text without any", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await company(t, "materiel");
+    for (const locale of ["fr", "ar", "en"] as const) {
+      const member = await createUser(t, `${locale}.materiel@example.ma`, locale);
+      await addCompanyMember(t, companyId, member.id, locale === "fr" ? "owner" : "manager");
+    }
+    const longName = `Lit X1\r\nBcc: intrus@example.ma ${"très ".repeat(15)}long`;
+    await t.run(async (ctx) => {
+      const names = { nameFr: "Lit médicalisé", nameAr: "سرير طبي", nameEn: "Hospital bed", status: "active" as const, updatedAt: 1 };
+      const equipmentCategoryId = await ctx.db.insert("equipmentCategories", { key: "beds", slug: "beds", ...names });
+      const equipmentTypeId = await ctx.db.insert("equipmentTypes", { key: "bed", slug: "bed", equipmentCategoryId, ...names });
+      for (const product of [{ slug: "named", name: "Confort 3000" }, { slug: "unnamed" }, { slug: "long", name: longName }]) {
+        await ctx.db.insert("companyEquipment", {
+          companyId, equipmentTypeId, ...product, status: "active", updatedAt: 1,
+          offersSale: true, offersRental: false, offersDelivery: false, offersInstallation: false, offersMaintenance: false,
+        });
+      }
+      await ctx.db.insert("companyEquipment", {
+        companyId, slug: "custom", name: "Table sur mesure", status: "active", updatedAt: 1,
+        offersSale: true, offersRental: false, offersDelivery: false, offersInstallation: false, offersMaintenance: false,
+      });
+    });
+    const send = async (productSlug?: string) => {
+      await clearOutbox(t);
+      await t.mutation(api.leads.mutations.submitPublicLead, leadArgs("company", "materiel", {
+        locale: "fr", ...(productSlug === undefined ? {} : { productSlug, source: "medical_equipment" }),
+      }));
+      const mails = await outbox(t);
+      const [lead] = await t.run((ctx) => ctx.db.query("leads").order("desc").take(1));
+      const provider = mails.filter((mail) => mail.to !== "salma.visitor@example.ma");
+      expect(provider).toHaveLength(3);
+      for (const mail of provider) {
+        expect(`${mail.subject}\n${mail.text}`).not.toMatch(/Salma|salma\.visitor|612345678|rendez-vous/);
+        expect(mail.subject).not.toMatch(/[\r\n]/);
+        expect(mail.idempotencyKey).toMatch(new RegExp(`^lead-new/${lead!._id}/`));
+      }
+      const of = (locale: string) => provider.find((mail) => mail.to === `${locale}.materiel@example.ma`)!;
+      return { fr: of("fr"), ar: of("ar"), en: of("en") };
+    };
+
+    const named = await send("named");
+    expect(named.fr.subject).toBe("Nouvelle demande pour « Confort 3000 » · Annuaire Santé Maroc");
+    expect(named.ar.subject).toBe("طلب جديد بخصوص «Confort 3000» · دليل الصحة المغرب");
+    expect(named.en.subject).toBe('New request for "Confort 3000" · Annuaire Santé Morocco');
+    for (const mail of Object.values(named)) expect(mail.text).toContain("Confort 3000");
+
+    // An item without its own name takes its type's name, in the recipient's language.
+    const unnamed = await send("unnamed");
+    for (const [mail, name] of [[unnamed.fr, "Lit médicalisé"], [unnamed.ar, "سرير طبي"], [unnamed.en, "Hospital bed"]] as const) {
+      expect(mail.subject).toContain(name);
+      expect(mail.text).toContain(name);
+    }
+
+    // Equipment missing from the catalogue has only the name its Company gave it.
+    const custom = await send("custom");
+    for (const mail of Object.values(custom)) expect(mail.subject).toContain("Table sur mesure");
+
+    const long = await send("long");
+    expect(long.fr.subject).toMatch(/^Nouvelle demande pour « Lit X1 Bcc: intrus@example\.ma .*… » · Annuaire Santé Maroc$/);
+    expect(long.fr.subject.length).toBeLessThan(120);
+    expect(long.fr.text).toContain(longName.replace("\r\n", " "));
+
+    const plain = await send();
+    expect(plain.fr.subject).toBe("Nouvelle demande reçue · Annuaire Santé Maroc");
+    expect(plain.fr.text).toMatch(/^Une nouvelle demande de contact est arrivée pour « Clinique materiel »\./);
+    expect(plain.ar.subject).toBe("طلب جديد · دليل الصحة المغرب");
+    expect(plain.ar.text).toMatch(/^وصل طلب تواصل جديد إلى «Clinique materiel»\./);
+    expect(plain.en.subject).toBe("New request received · Annuaire Santé Morocco");
+    expect(plain.en.text).toMatch(/^A new contact request has arrived for "Clinique materiel"\./);
+  });
+
   it("sends nothing for a honeypot Lead", async () => {
     const t = createConvexTest(schema);
     const professionalId = await professional(t, "dr-spam");

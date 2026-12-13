@@ -5,12 +5,14 @@ import {
 } from "convex/server";
 import { ConvexError, v } from "convex/values";
 
+import { productSearchTerms } from "../../domain/product-search.ts";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
-import { equipmentSlug, hasOwnEquipmentContent } from "../companies/equipmentHelpers";
+import { equipmentSlug, hasOwnEquipmentContent, loadItemEquipmentType } from "../companies/equipmentHelpers";
 import {
   MAXIMUM_COMPANY_BRANCHES,
+  MAXIMUM_COMPANY_CATEGORIES,
   MAXIMUM_COMPANY_EQUIPMENT,
   MAXIMUM_COMPANY_SERVICE_AREAS,
   MAXIMUM_COMPANY_SERVICES,
@@ -27,9 +29,11 @@ import {
   loadPublicProduct,
   loadPublicProductsOfType,
   loadPublicProfessionalCard,
+  searchPublicProducts,
 } from "./present";
 import {
   publicCompanyCardValidator,
+  publicProductSearchValidator,
   publicProductValidator,
   publicProductWithCompanyValidator,
   publicProfessionalCardValidator,
@@ -702,7 +706,7 @@ async function companyCandidates(
     // be listed once per product, on this page or a later one.
     const rows = await Promise.all(
       result.page.map(async (row) =>
-        (await firstActiveEquipment(ctx, row.companyId, row.equipmentTypeId))?._id === row._id
+        (await firstActiveEquipment(ctx, row.companyId, args.equipment!._id))?._id === row._id
           ? await ctx.db.get("companies", row.companyId)
           : null,
       ),
@@ -819,6 +823,28 @@ export const listPublishedProductsOfType = query({
   },
 });
 
+/** Products of published Companies found by name or brand, optionally in one city. */
+export const searchPublishedProducts = query({
+  args: {
+    searchText: v.string(),
+    physicalCitySlug: v.optional(v.string()),
+    locale: appLocaleValidator,
+  },
+  returns: publicProductSearchValidator,
+  handler: async (ctx, args) => {
+    const searchText = normalizeSearch(args.searchText);
+    const city = await activeCityBySlug(ctx, args.physicalCitySlug);
+    if (!searchText || city === null) return { items: [], hasMore: false };
+    return await searchPublicProducts(
+      ctx,
+      productSearchTerms(searchText),
+      async (company) =>
+        city === undefined || (await companyHasPhysicalCity(ctx, company._id, city._id)),
+      args.locale,
+    );
+  },
+});
+
 const companyCapabilitiesValidator = v.object({
   sale: v.boolean(),
   rental: v.boolean(),
@@ -928,6 +954,7 @@ const publicProfessionalSitemapEntryValidator = v.object({
 
 const publicCompanySitemapEntryValidator = v.object({
   slug: v.string(),
+  categorySlugs: v.array(v.string()),
   serviceSlugs: v.array(v.string()),
   equipmentTypeSlugs: v.array(v.string()),
   productSlugs: v.array(v.string()),
@@ -1046,6 +1073,17 @@ export const listPublishedCompanySitemapEntries = query({
       ...result,
       page: await Promise.all(
         result.page.map(async (company) => {
+          const categoryLinks = await ctx.db
+            .query("companyCategoryLinks")
+            .withIndex("by_company_and_status", (index) =>
+              index.eq("companyId", company._id).eq("status", "active"),
+            )
+            .take(MAXIMUM_COMPANY_CATEGORIES);
+          const categories = await Promise.all(
+            categoryLinks.map((link) =>
+              ctx.db.get("companyCategories", link.companyCategoryId),
+            ),
+          );
           const [serviceLinks, equipmentLinks, branches] = await Promise.all([
             ctx.db
               .query("companyServices")
@@ -1071,9 +1109,7 @@ export const listPublishedCompanySitemapEntries = query({
               serviceLinks.map((link) => ctx.db.get("services", link.serviceId)),
             ),
             Promise.all(
-              equipmentLinks.map((link) =>
-                ctx.db.get("equipmentTypes", link.equipmentTypeId),
-              ),
+              equipmentLinks.map((link) => loadItemEquipmentType(ctx, link)),
             ),
             Promise.all(
               branches
@@ -1088,19 +1124,20 @@ export const listPublishedCompanySitemapEntries = query({
           );
           return {
             slug: company.slug,
+            categorySlugs: categories
+              .filter((item) => item?.status === "active")
+              .map((item) => item!.slug),
             serviceSlugs: services
               .filter((item) => item?.status === "active")
               .map((item) => item!.slug),
             equipmentTypeSlugs: [
               ...new Set(
-                equipment
-                  .filter((item) => item?.status === "active")
-                  .map((item) => item!.slug),
+                equipment.flatMap((item) => (item ? [item.slug] : [])),
               ),
             ],
             productSlugs: equipmentLinks.flatMap((link, index) => {
               const type = equipment[index];
-              return type?.status === "active" && hasOwnEquipmentContent(link)
+              return type !== undefined && hasOwnEquipmentContent(link)
                 ? [equipmentSlug(link, type)]
                 : [];
             }),

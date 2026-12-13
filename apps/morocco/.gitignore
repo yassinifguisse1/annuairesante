@@ -46,6 +46,7 @@ convex/devQa.ts
 !lib/safe-return-to.test.ts
 !lib/studio-access.test.ts
 !routing/pathnames.test.ts
+!seo/company-category.integration.test.ts
 !seo/editorial.integration.test.ts
 !seo/english.test.ts
 !seo/json-ld.test.ts

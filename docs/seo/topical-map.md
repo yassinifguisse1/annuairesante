@@ -61,7 +61,7 @@ Legend: `Existing` means the repository already contains a fixture article with 
 | Equipment Type × City | `/materiel-medical/{equipmentSlug}/{citySlug}`        | No parallel editorial template                                        |
 | City                  | `/villes/{citySlug}`                                  | Owns general local Provider discovery                                 |
 | Profession            | No clean landing today                                | Use directory hub/filter only; do not invent editorial substitute     |
-| Company Category      | No clean landing today                                | Use Company directory/filter only; do not invent editorial substitute |
+| Company Category      | `/entreprises/[categorie]` and `/[ville]` (approved Dec 2026) | Link to the category landing; filtered directory URLs stay `noindex` |
 
 ## 4. City editorial decision test
 

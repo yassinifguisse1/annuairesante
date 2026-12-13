@@ -85,6 +85,7 @@ function company(addressLine1: string): PublicCompanyProfile {
       },
     ],
     services: [],
+    customServices: [],
     equipment: [],
     contactMethods: [],
     branches: [

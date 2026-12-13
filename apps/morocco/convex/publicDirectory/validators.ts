@@ -118,10 +118,15 @@ export const publicEquipmentCapabilityValidator =
     offersMaintenance: v.boolean(),
   });
 
-/** One product of a Company: its card on public pages. `key`, `slug` and `typeName` describe the Equipment Type. */
+/**
+ * One product of a Company: its card on public pages. `key`, `slug` and `typeName`
+ * describe the Equipment Type; they are null on equipment missing from the catalogue.
+ */
 export const publicProductCardValidator = publicEquipmentCapabilityValidator
-  .omit("name")
+  .omit("key", "slug", "name")
   .extend({
+    key: v.union(v.string(), v.null()),
+    slug: v.union(v.string(), v.null()),
     typeName: v.union(v.string(), v.null()),
     productSlug: v.string(),
     /** The Company's own product name, else the Equipment Type name. */
@@ -145,6 +150,12 @@ export const publicProductWithCompanyValidator = publicProductCardValidator.exte
   company: v.object({ slug: v.string(), displayName: v.string(), verified: v.boolean() }),
 });
 
+/** Products matching a visitor's text. There is no next page, so `hasMore` asks for a narrower search. */
+export const publicProductSearchValidator = v.object({
+  items: v.array(publicProductWithCompanyValidator),
+  hasMore: v.boolean(),
+});
+
 export const publicBranchValidator = v.object({
   branchLabel: v.optional(v.string()),
   isPrimary: v.boolean(),
@@ -164,6 +175,7 @@ export const publicCompanyProfileValidator = v.object({
   verified: v.boolean(),
   categories: v.array(publicAssignedCatalogItemValidator),
   services: v.array(publicCatalogItemValidator),
+  customServices: v.array(v.string()),
   equipment: v.array(publicProductCardValidator),
   contactMethods: v.array(publicContactMethodValidator),
   branches: v.array(publicBranchValidator),
@@ -207,6 +219,7 @@ export const publicCompanyCardValidator = v.object({
 export type PublicProductCard = Infer<typeof publicProductCardValidator>;
 export type PublicProduct = Infer<typeof publicProductValidator>;
 export type PublicProductWithCompany = Infer<typeof publicProductWithCompanyValidator>;
+export type PublicProductSearch = Infer<typeof publicProductSearchValidator>;
 
 export type PublicProfessionalProfile = Infer<
   typeof publicProfessionalProfileValidator

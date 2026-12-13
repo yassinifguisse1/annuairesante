@@ -19,7 +19,13 @@ import {
   type CompanyMemberRole,
 } from "../providers/permissions";
 import { publicProfileImageValidator } from "../listingMedia/validators";
-import { equipmentSlug, pickEquipmentDetails, presentEquipmentCover } from "./equipmentHelpers";
+import {
+  customEquipmentLabel,
+  equipmentSlug,
+  loadItemEquipmentType,
+  pickEquipmentDetails,
+  presentEquipmentCover,
+} from "./equipmentHelpers";
 import { equipmentDetailsValidator } from "./equipmentValidators";
 import {
   MAXIMUM_BRANCH_CONTACTS,
@@ -408,6 +414,7 @@ export const getCompanyWorkspaceBySlug = query({
         profileStatus: companyProfileStatusValidator,
         verificationStatus: companyVerificationStatusValidator,
         publishedAt: v.optional(v.number()),
+        customServices: v.optional(v.array(v.string())),
         updatedAt: v.number(),
       }),
       categories: v.array(
@@ -431,9 +438,10 @@ export const getCompanyWorkspaceBySlug = query({
         catalogNameValidator.extend({
           equipmentId: v.id("companyEquipment"),
           updatedAt: v.number(),
-          equipmentTypeId: v.id("equipmentTypes"),
-          equipmentCategoryId: v.id("equipmentCategories"),
-          key: v.string(),
+          /** These three are absent on equipment missing from the catalogue. */
+          equipmentTypeId: v.optional(v.id("equipmentTypes")),
+          equipmentCategoryId: v.optional(v.id("equipmentCategories")),
+          key: v.optional(v.string()),
           offersSale: v.boolean(),
           offersRental: v.boolean(),
           offersDelivery: v.boolean(),
@@ -602,25 +610,28 @@ export const getCompanyWorkspaceBySlug = query({
     const equipment = (
       await Promise.all(
         equipmentRows.map(async (row) => {
-          const equipmentType = await ctx.db.get(
-            "equipmentTypes",
-            row.equipmentTypeId,
-          );
-          if (equipmentType === null || equipmentType.status !== "active") {
-            return null;
-          }
+          const equipmentType = await loadItemEquipmentType(ctx, row);
+          if (equipmentType === undefined) return null;
           return {
             equipmentId: row._id,
             updatedAt: row.updatedAt,
-            equipmentTypeId: equipmentType._id,
-            equipmentCategoryId: equipmentType.equipmentCategoryId,
-            key: equipmentType.key,
-            slug: equipmentType.slug,
-            nameFr: equipmentType.nameFr,
-            nameAr: equipmentType.nameAr,
-            ...(equipmentType.nameEn === undefined
+            ...(equipmentType === null
               ? {}
-              : { nameEn: equipmentType.nameEn }),
+              : {
+                  equipmentTypeId: equipmentType._id,
+                  equipmentCategoryId: equipmentType.equipmentCategoryId,
+                  key: equipmentType.key,
+                }),
+            ...(equipmentType === null
+              ? customEquipmentLabel(row)
+              : {
+                  slug: equipmentType.slug,
+                  nameFr: equipmentType.nameFr,
+                  nameAr: equipmentType.nameAr,
+                  ...(equipmentType.nameEn === undefined
+                    ? {}
+                    : { nameEn: equipmentType.nameEn }),
+                }),
             offersSale: row.offersSale,
             offersRental: row.offersRental,
             offersDelivery: row.offersDelivery,

@@ -1038,6 +1038,16 @@
     "title": "Entreprises de santé au Maroc",
     "intro": "Découvrez des entreprises spécialisées dans les équipements, services et solutions de santé partout au Maroc.",
     "support": "Comparez les activités, services proposés et zones desservies avant d’ouvrir le profil d’une entreprise.",
+    "category": {
+      "title": "{category} : entreprises au Maroc",
+      "intro": "Les entreprises référencées au Maroc dans la catégorie {category}, avec leurs services et les villes desservies.",
+      "cityTitle": "{category} : entreprises à {city}",
+      "cityIntro": "Les entreprises de la catégorie {category} installées à {city}.",
+      "localSupport": "Seules les entreprises ayant une adresse à {city} apparaissent ici. Les zones desservies sont précisées sur chaque profil.",
+      "seeNationwide": "Voir cette catégorie dans tout le Maroc",
+      "allCompanies": "Voir toutes les entreprises",
+      "browse": "Parcourir les entreprises par catégorie"
+    },
     "search": {
       "title": "Rechercher une entreprise",
       "activityLabel": "Activité / catégorie",
@@ -1621,10 +1631,12 @@
       "intro": "Trouvez des professionnels de santé, des entreprises, des soins à domicile et du matériel médical à {city}.",
       "hubIntro": "Choisissez votre ville pour voir les professionnels, entreprises et services à domicile près de chez vous.",
       "browseTitle": "Trouver des soins à {city}",
-      "browseIntro": "Ouvrez une spécialité, un service à domicile ou un type de matériel, déjà filtré pour {city}.",
+      "browseIntro": "Ouvrez une spécialité, un service à domicile, un type de matériel ou d’entreprise, déjà filtré pour {city}.",
       "allSpecialties": "Toutes les spécialités",
       "allHomeCare": "Tous les services à domicile",
       "allEquipment": "Tout le matériel médical",
+      "companyCategoriesTitle": "Types d’entreprises à {city}",
+      "allCompanies": "Toutes les entreprises",
       "seeAll": "Voir tout",
       "browseDirectory": "Parcourir l’annuaire",
       "noProfessionals": "Aucun professionnel n’exerce encore à {city}.",
@@ -1881,6 +1893,14 @@
       "title": "Entreprises de santé au Maroc | Annuaire Santé",
       "description": "Découvrez les entreprises, cliniques et services de santé référencés au Maroc.",
       "breadcrumb": "Entreprises"
+    },
+    "companyCategory": {
+      "title": "{name} : entreprises au Maroc | Annuaire Santé",
+      "description": "Entreprises référencées au Maroc dans la catégorie {name} : services, villes et coordonnées publiques."
+    },
+    "companyCategoryCity": {
+      "title": "{category} : entreprises à {city} | Annuaire Santé",
+      "description": "Entreprises de la catégorie {category} installées à {city}, référencées sur Annuaire Santé Maroc."
     },
     "company": {
       "title": "{name} à {city} | {category} | Annuaire Santé",
@@ -2552,6 +2572,8 @@
     "equipmentSettings": {
       "description": "Présentez le matériel que vous vendez ou louez : photos, description et prix. Chaque équipement a sa propre page sur votre fiche publique.",
       "choose": "Choisissez un équipement",
+      "notListed": "Mon équipement n’est pas dans la liste",
+      "notListedHint": "Il apparaîtra sur votre fiche et aura sa propre page, mais pas dans les pages par type d’équipement.",
       "offerLegend": "Que proposez-vous ?",
       "extraLegend": "Services complémentaires",
       "help": {
@@ -2562,6 +2584,7 @@
       "editTitle": "Modifier l’équipement",
       "name": "Nom du produit",
       "nameHint": "Facultatif. Par exemple : Fauteuil roulant pliant X200. Sans nom, le type d’équipement s’affiche.",
+      "nameRequiredHint": "Obligatoire : c’est le nom que verront les visiteurs. Par exemple : Table de verticalisation électrique.",
       "brand": "Marque (facultatif)",
       "productDescription": "Description",
       "descriptionHint": "Décrivez l’état, les dimensions, les accessoires et les conditions de location.",
@@ -2972,6 +2995,7 @@
       "professionNotAssigned": "Ajoutez la profession à votre fiche avant d’ajouter ses spécialités.",
       "specialtyDepends": "Déplacez ou retirez les spécialités liées avant de modifier ou de retirer cette profession.",
       "equipmentCapability": "Sélectionnez au moins une option : vente, location, livraison, installation ou maintenance.",
+      "equipmentNameRequired": "Indiquez le nom de l’équipement : il n’est pas dans la liste.",
       "generic": "Impossible de terminer cette action. Réessayez.",
       "duplicateSlug": "Cette adresse URL est déjà utilisée.",
       "duplicateCategory": "Cette catégorie est déjà ajoutée.",
@@ -3532,6 +3556,8 @@
       "contactHint": "Indiquez au moins un numéro de téléphone ou une adresse e-mail.",
       "source": "Source",
       "status": "Statut initial",
+      "equipment": "Matériel (facultatif)",
+      "equipmentNone": "Aucun matériel précis",
       "message": "Message ou résumé de la demande",
       "messagePlaceholder": "Décrivez brièvement le motif de l’appel ou de la visite…",
       "cancel": "Annuler",
@@ -3545,6 +3571,7 @@
         "invalidPhone": "Saisissez un numéro de téléphone valide (ex. 06 12 34 56 78).",
         "contactRequired": "Indiquez au moins un numéro de téléphone ou une adresse e-mail.",
         "archived": "Cette fiche est archivée : vous ne pouvez plus y ajouter de demandes.",
+        "productUnavailable": "Ce matériel n’est plus disponible. Choisissez-en un autre ou laissez le champ vide.",
         "forbidden": "Vous n’avez pas l’autorisation d’ajouter une demande pour cette fiche.",
         "generic": "Impossible d’enregistrer la demande. Veuillez réessayer."
       }
@@ -4848,6 +4875,9 @@
     "unknownCity": "Nous ne reconnaissons pas la ville « {city} ». Les résultats couvrent tout le Maroc.",
     "professionals": "Professionnels de santé",
     "companies": "Entreprises et matériel",
+    "products": "Produits",
+    "productsCount": "{count, plural, =0 {Aucun produit} one {# produit} other {# produits}}",
+    "productsMore": "{count, plural, one {Le produit le plus proche} other {Les # produits les plus proches}}. Ajoutez un nom, une marque ou une ville pour préciser.",
     "seeAllProfessionals": "Voir tous les professionnels",
     "seeAllCompanies": "Voir toutes les entreprises"
   },

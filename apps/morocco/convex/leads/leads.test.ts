@@ -2506,6 +2506,105 @@ describe("Manual lead entry", () => {
       }),
     ).rejects.toThrow("LEAD_NOT_FOUND");
   });
+
+  it("links a Company's own active product, for any member who may add Leads", async () => {
+    const t = createConvexTest(schema);
+    const companyId = await createCompany(t, "manual-equipment-co");
+    const otherCompanyId = await createCompany(t, "manual-equipment-other");
+    const professionalId = await createProfessional(t, "manual-equipment-pro");
+    // A Custom Company Role with Lead access only: no `listing.edit`.
+    const worker = await createUser(t, "manual-equipment-worker@example.ma");
+    const workerMembership = await addCompanyMember(t, companyId, worker.countryUser._id, "staff");
+    await t.run((ctx) => ctx.db.patch("companyMembers", workerMembership, { permissions: ["leads.manage"] }));
+    const editor = await createUser(t, "manual-equipment-editor@example.ma");
+    const editorMembership = await addCompanyMember(t, companyId, editor.countryUser._id, "staff");
+    await t.run((ctx) => ctx.db.patch("companyMembers", editorMembership, { permissions: ["listing.edit"] }));
+    const sales = await createUser(t, "manual-equipment-sales@example.ma");
+    await addCompanyMember(t, companyId, sales.countryUser._id, "sales");
+    const otherOwner = await createUser(t, "manual-equipment-other@example.ma");
+    await addCompanyMember(t, otherCompanyId, otherOwner.countryUser._id, "owner");
+    const proOwner = await createUser(t, "manual-equipment-pro@example.ma");
+    await addProfessionalMember(t, professionalId, proOwner.countryUser._id, "owner");
+
+    const products = await t.run(async (ctx) => {
+      const names = { nameFr: "Lit", nameAr: "سرير", nameEn: "Bed", updatedAt: 1 };
+      const equipmentCategoryId = await ctx.db.insert("equipmentCategories", { key: "beds", slug: "beds", ...names, status: "active" });
+      const type = (slug: string, status: "active" | "archived") =>
+        ctx.db.insert("equipmentTypes", { key: slug, slug, equipmentCategoryId, ...names, status });
+      const bed = await type("bed", "active");
+      const retired = await type("retired-bed", "archived");
+      const item = (
+        owner: Id<"companies">, slug: string, fields: { name?: string; brand?: string } = {},
+        status: "active" | "archived" = "active", equipmentTypeId = bed,
+      ) => ctx.db.insert("companyEquipment", {
+        companyId: owner, equipmentTypeId, slug, ...fields, status, updatedAt: 1,
+        offersSale: true, offersRental: false, offersDelivery: false, offersInstallation: false, offersMaintenance: false,
+      });
+      return {
+        bed,
+        named: await item(companyId, "bed-x1", { name: "Bed X1", brand: "Invacare" }),
+        unnamed: await item(companyId, "bed"),
+        archived: await item(companyId, "bed-old", { name: "Old bed" }, "archived"),
+        retired: await item(companyId, "bed-retired", { name: "Retired bed" }, "active", retired),
+        foreign: await item(otherCompanyId, "bed-foreign", { name: "Foreign bed" }),
+        custom: await ctx.db.insert("companyEquipment", {
+          companyId, slug: "tilt-table", name: "Tilt table", status: "active", updatedAt: 1,
+          offersSale: true, offersRental: false, offersDelivery: false, offersInstallation: false, offersMaintenance: false,
+        }),
+      };
+    });
+
+    const list = (caller: typeof worker, id = companyId) =>
+      caller.authenticated.query(api.leads.manual.listManualLeadProducts, { companyId: id, locale: "fr" });
+    expect(await list(worker)).toEqual([
+      { id: products.named, name: "Bed X1", brand: "Invacare" },
+      { id: products.unnamed, name: "Lit", brand: null },
+      { id: products.custom, name: "Tilt table", brand: null },
+    ]);
+    for (const caller of [sales, editor, otherOwner]) await expect(list(caller)).rejects.toThrow("FORBIDDEN");
+    await expect(list(worker, otherCompanyId)).rejects.toThrow("FORBIDDEN");
+
+    const provider = { kind: "company", id: companyId } as const;
+    const create = (companyEquipmentId?: Id<"companyEquipment">, contactName = "Caller") =>
+      worker.authenticated.mutation(api.leads.manual.createManualLead, {
+        provider, contactName, contactPhone: "0661234567", message: "Demande de prix.", source: "manual_phone",
+        ...(companyEquipmentId === undefined ? {} : { companyEquipmentId }),
+      });
+    for (const refused of [products.foreign, products.archived, products.retired]) {
+      await expect(create(refused)).rejects.toThrow("LEAD_PRODUCT_UNAVAILABLE");
+    }
+    await expect(proOwner.authenticated.mutation(api.leads.manual.createManualLead, {
+      provider: { kind: "professional", id: professionalId }, contactName: "Caller", contactPhone: "0661234567",
+      message: "Demande de prix.", source: "manual_phone", companyEquipmentId: products.named,
+    })).rejects.toThrow("LEAD_PRODUCT_UNAVAILABLE");
+    expect(await t.run((ctx) => ctx.db.query("leads").take(1))).toEqual([]);
+
+    const { leadId } = await create(products.named, "Named");
+    const { leadId: unnamedId } = await create(products.unnamed, "Unnamed");
+    const { leadId: customId } = await create(products.custom, "Custom");
+    const { leadId: plainId } = await create(undefined, "Plain");
+    const read = (id: Id<"leads">) => t.run((ctx) => ctx.db.get("leads", id));
+    expect(await read(leadId)).toMatchObject({
+      equipmentTypeId: products.bed, companyEquipmentId: products.named, equipmentName: "Bed X1", source: "manual_phone",
+    });
+    expect(await read(unnamedId)).toMatchObject({ equipmentTypeId: products.bed, companyEquipmentId: products.unnamed });
+    expect(await read(unnamedId)).not.toHaveProperty("equipmentName");
+    expect(await read(customId)).toMatchObject({ companyEquipmentId: products.custom, equipmentName: "Tilt table" });
+    expect(await read(customId)).not.toHaveProperty("equipmentTypeId");
+    expect(await read(plainId)).not.toHaveProperty("companyEquipmentId");
+
+    // The inbox, its subject filter, and the export treat it like a public equipment request.
+    const { page } = await worker.authenticated.query(api.leads.queries.listCompanyLeads, {
+      companyId, locale: "fr", subject: "equipment", paginationOpts: { numItems: 10, cursor: null },
+    });
+    expect(page.map((lead) => lead.contactName).sort()).toEqual(["Custom", "Named", "Unnamed"]);
+    expect(page.find((lead) => lead.contactName === "Named")!.context.product)
+      .toEqual({ name: "Bed X1", productSlug: "bed-x1", image: null });
+    const exported = await worker.authenticated.query(api.leads.export.exportProviderLeads, {
+      provider, locale: "fr", subject: "equipment",
+    });
+    expect(exported.rows.map((row) => row.equipmentName).sort()).toEqual(["Bed X1", "Lit", "Tilt table"]);
+  });
 });
 
 describe("Bulk lead inbox actions", () => {

@@ -1038,6 +1038,16 @@
     "title": "Healthcare Companies in Morocco",
     "intro": "Discover companies specializing in healthcare equipment, services, and solutions throughout Morocco.",
     "support": "Compare activities, services, and coverage areas before opening a company profile.",
+    "category": {
+      "title": "{category}: Companies in Morocco",
+      "intro": "Companies listed in Morocco under {category}, with their services and the cities they cover.",
+      "cityTitle": "{category}: Companies in {city}",
+      "cityIntro": "Companies listed under {category} and based in {city}.",
+      "localSupport": "Only companies with an address in {city} appear here. Each profile lists its service areas.",
+      "seeNationwide": "See this category across Morocco",
+      "allCompanies": "See all companies",
+      "browse": "Browse Companies by Category"
+    },
     "search": {
       "title": "Search for a Company",
       "activityLabel": "Activity / Category",
@@ -1621,10 +1631,12 @@
       "intro": "Find health professionals, companies, home care and medical equipment in {city}.",
       "hubIntro": "Choose your city to see the professionals, companies and home care services near you.",
       "browseTitle": "Find care in {city}",
-      "browseIntro": "Open a specialty, a home care service or a type of equipment, already filtered for {city}.",
+      "browseIntro": "Open a specialty, a home care service, or a type of equipment or company, already filtered for {city}.",
       "allSpecialties": "All specialties",
       "allHomeCare": "All home care services",
       "allEquipment": "All medical equipment",
+      "companyCategoriesTitle": "Types of Companies in {city}",
+      "allCompanies": "All companies",
       "seeAll": "See all",
       "browseDirectory": "Browse the directory",
       "noProfessionals": "No professional has a practice in {city} yet.",
@@ -1881,6 +1893,14 @@
       "title": "Healthcare Companies in Morocco | Annuaire Santé",
       "description": "Discover companies, clinics, and healthcare services listed in Morocco.",
       "breadcrumb": "Companies"
+    },
+    "companyCategory": {
+      "title": "{name}: Companies in Morocco | Annuaire Santé",
+      "description": "Companies listed in Morocco under {name}: services, cities, and public contact details."
+    },
+    "companyCategoryCity": {
+      "title": "{category}: Companies in {city} | Annuaire Santé",
+      "description": "Companies listed under {category} and based in {city}, on Annuaire Santé Morocco."
     },
     "company": {
       "title": "{name} in {city} | {category} | Annuaire Santé",
@@ -2552,6 +2572,8 @@
     "equipmentSettings": {
       "description": "Present the equipment you sell or rent with photos, a description and a price. Each item gets its own page on your public listing.",
       "choose": "Choose equipment",
+      "notListed": "My equipment is not in the list",
+      "notListedHint": "It appears on your listing with its own page, but not on the pages by equipment type.",
       "offerLegend": "What do you offer?",
       "extraLegend": "Extra services",
       "help": {
@@ -2562,6 +2584,7 @@
       "editTitle": "Edit equipment",
       "name": "Product name",
       "nameHint": "Optional. For example: X200 folding wheelchair. Without a name, the equipment type is shown.",
+      "nameRequiredHint": "Required: this is the name visitors see. For example: Electric tilt table.",
       "brand": "Brand (optional)",
       "productDescription": "Description",
       "descriptionHint": "Describe the condition, dimensions, accessories and rental terms.",
@@ -2972,6 +2995,7 @@
       "professionNotAssigned": "Add the profession to your listing before adding its specialties.",
       "specialtyDepends": "Move or remove the linked specialties before changing or removing this profession.",
       "equipmentCapability": "Select at least one option: sale, rental, delivery, installation or maintenance.",
+      "equipmentNameRequired": "Enter the equipment name, since it is not in the list.",
       "generic": "This action could not be completed. Try again.",
       "duplicateSlug": "This public URL is already in use.",
       "duplicateCategory": "This category is already added.",
@@ -3532,6 +3556,8 @@
       "contactHint": "Provide at least a phone number or an email address.",
       "source": "Source",
       "status": "Initial status",
+      "equipment": "Equipment (optional)",
+      "equipmentNone": "No specific equipment",
       "message": "Message or request notes",
       "messagePlaceholder": "Briefly describe the reason for the call or visit…",
       "cancel": "Cancel",
@@ -3545,6 +3571,7 @@
         "invalidPhone": "Enter a valid phone number (e.g. 06 12 34 56 78).",
         "contactRequired": "Provide at least a phone number or an email address.",
         "archived": "This listing is archived and can no longer accept new leads.",
+        "productUnavailable": "This equipment is no longer available. Choose another or leave the field empty.",
         "forbidden": "You do not have permission to add a lead for this listing.",
         "generic": "The lead could not be saved. Please try again."
       }
@@ -4848,6 +4875,9 @@
     "unknownCity": "We don’t recognise the city “{city}”. Results cover all of Morocco.",
     "professionals": "Health professionals",
     "companies": "Companies and equipment",
+    "products": "Products",
+    "productsCount": "{count, plural, =0 {No products} one {# product} other {# products}}",
+    "productsMore": "{count, plural, one {The closest product} other {The # closest products}}. Add a name, a brand or a city to narrow the search.",
     "seeAllProfessionals": "See all professionals",
     "seeAllCompanies": "See all companies"
   },

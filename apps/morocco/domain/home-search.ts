@@ -33,6 +33,8 @@ export type HomeSearchIntent = {
   unknownCity: boolean;
   professionals: PublicProfessionalDirectoryFilters;
   companies: PublicCompanyDirectoryFilters;
+  /** Product search by name or brand; null when the type or the text leaves it out. */
+  products: { searchText: string; physicalCitySlug?: string | undefined } | null;
 };
 
 const MAXIMUM_TEXT_LENGTH = 120;
@@ -150,13 +152,39 @@ export function resolveHomeSearch(
     ...(city ? { physicalCitySlug: city.slug } : {}),
   };
 
+  const type = searchType(input.type);
+  // Products belong to companies, so every type that shows companies shows them.
+  // They search the text as typed, even when it also names an equipment type.
+  const products =
+    nameSearch && type !== "professionnels"
+      ? {
+          searchText: nameSearch,
+          ...(city ? { physicalCitySlug: city.slug } : {}),
+        }
+      : null;
+
   return {
-    type: searchType(input.type),
+    type,
     text,
     where,
     city,
     unknownCity: Boolean(where && !city),
     professionals,
     companies,
+    products,
   };
+}
+
+/**
+ * The directory that answers a single-type search better than the mixed page.
+ * An unrecognised city stays on the mixed page so the visitor sees the notice,
+ * and so do matching products, which the company directory cannot show.
+ */
+export function directoryForSearch(
+  intent: Pick<HomeSearchIntent, "type" | "unknownCity">,
+  hasProducts: boolean,
+): "professionals" | "companies" | null {
+  if (intent.unknownCity || intent.type === "tous") return null;
+  if (intent.type === "professionnels") return "professionals";
+  return hasProducts ? null : "companies";
 }

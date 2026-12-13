@@ -73,7 +73,7 @@ Architecture constraints:
 | Author                 | `/{locale}/auteurs/{slug}`                                     | Trust / navigational                     | Already implemented where the author has localized published work             |
 | Workspace and sign-in  | `/{locale}/espace/**`, `/{locale}/connexion`                   | Private / authentication                 | `noindex,nofollow`; excluded from public alternates and sitemap               |
 
-There are no canonical Profession-only routes, Company Category routes, region routes, province/prefecture routes, neighborhood routes, or category-prefixed guide routes today.
+There are no canonical Profession-only routes, region routes, province/prefecture routes, neighborhood routes, or category-prefixed guide routes today. Company Category routes (`/entreprises/[categorie]` and `/entreprises/[categorie]/[ville]`) were approved and added in December 2026.
 
 ### 3.2 Existing editorial reality
 
@@ -131,7 +131,7 @@ Strongest Pillar opportunities:
 3. Rehabilitation and mobility at home.
 4. Choosing a healthcare Provider, as a later cross-cutting Pillar once duplication with family-specific selection guides is controlled.
 
-Strongest programmatic opportunities are the three already modeled transactionally: Specialty × City, Service × City, and Equipment Type × City. Profession × City and Company Category × City are discovery candidates, not approved route families.
+Strongest programmatic opportunities are the three already modeled transactionally: Specialty × City, Service × City, and Equipment Type × City. Company Category × City was approved in December 2026. Profession × City is a discovery candidate, not an approved route family.
 
 Major thin-page risks are city permutations, taxonomy existence being mistaken for demand, one-result parent landings with generic copy, localized pages with translated chrome but missing body content, and editorial pages assembled from variables rather than original guidance.
 
@@ -209,7 +209,7 @@ The decision unit is an eligible canonical landing, not a Cartesian-product row.
 | Specialty × City        | Find specialists locally                  | **Keep existing**              | Active compatible Specialty and City; >=3 relevant published Professionals; unique localized metadata; local relevance; useful content                                                              | Eligible route self-canonical and in sitemap; thin route self-canonical but `noindex` and absent                                |
 | Service × City          | Find home-care delivery locally           | **Keep existing**              | Active Service and City; >=3 distinct relevant published Professionals/Companies; explicit Service relation plus valid physical-city behavior; unique content                                       | Same as above; never replace with a city article                                                                                |
 | Equipment Type × City   | Find Companies offering equipment locally | **Keep existing**              | Active Equipment Type and City; >=3 relevant published Companies; real capability relationship; unique content                                                                                      | Same as above; no Product/Offer semantics                                                                                       |
-| Company Category × City | Find a type of Company locally            | **Deferred**                   | Active category and City; >=3 distinct published Companies with category and authoritative physical-city relation; intent not better served by Equipment/Service; original useful content           | Use Company directory filters as `noindex` until the family is explicitly approved                                              |
+| Company Category × City | Find a type of Company locally            | Approved (December 2026): `/entreprises/[categorie]/[ville]` | Active category and City; >=3 distinct published Companies with category and authoritative physical-city relation; intent not better served by Equipment/Service; original useful content           | Below the threshold the page stays `noindex` and out of the sitemap; filtered directory URLs stay `noindex`. |
 
 Additional quality gate for all future programmatic pages:
 
@@ -446,7 +446,7 @@ This is a prioritization method, not a forecast. Require a minimum evidence pack
 ### Phase 3 — controlled programmatic expansion
 
 - Measure existing Specialty/Service/Equipment × City landings before adding any route family.
-- Consider Profession × City or Company Category × City only after demand, supply, uniqueness, and cannibalization gates pass.
+- Consider Profession × City only after demand, supply, uniqueness, and cannibalization gates pass.
 - Consider rare city informational guides only from an evidence-backed editorial brief; never bulk-generate them.
 
 ## 19. CMS requirements for Step 11.2

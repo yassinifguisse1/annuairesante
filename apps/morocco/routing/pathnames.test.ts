@@ -69,6 +69,23 @@ describe("workspace pathnames", () => {
     );
   });
 
+  it("nests Company Category landings under /entreprises, apart from profiles", () => {
+    assert.equal(pathnames.companyCategory("soins-domicile"), "/entreprises/soins-domicile");
+    assert.equal(
+      pathnames.companyCategoryCity("soins-domicile", "rabat"),
+      "/entreprises/soins-domicile/rabat",
+    );
+    assert.equal(pathnames.company("soins-domicile"), "/entreprise/soins-domicile");
+    for (const path of [
+      "/fr/entreprises/soins-domicile",
+      "/ar/entreprises/soins-domicile/rabat",
+      // "demande" is only a request form under a profile.
+      "/en/entreprises/soins-domicile/demande",
+    ]) {
+      assert.equal(shouldOmitPublicAlternateLinks(path), false);
+    }
+  });
+
   it("recognizes workspace routes for chrome such as the public footer", () => {
     assert.equal(isWorkspacePathname("/espace"), true);
     assert.equal(isWorkspacePathname("/espace/onboarding"), true);

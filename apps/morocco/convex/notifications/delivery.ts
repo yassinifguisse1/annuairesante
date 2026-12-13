@@ -6,6 +6,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalAction, internalQuery, type ActionCtx, type MutationCtx } from "../_generated/server";
 import { invitationOrigin } from "../companies/invitations";
+import { leadEquipmentName } from "../leads/equipment";
 import { listListingManagers, listNewLeadRecipients } from "../leads/recipients";
 import type { LeadProviderRef } from "../leads/validators";
 import { canSendEmail, sendTransactionalEmail } from "../users/email";
@@ -137,7 +138,12 @@ export const planNewLeadNotification = internalQuery({
   args: { leadId: v.id("leads") },
   returns: v.union(v.null(), v.object({
     listing: notificationListingValidator,
-    recipients: v.array(v.object({ countryUserId: v.id("countryUsers"), email: v.string(), locale: v.string() })),
+    recipients: v.array(v.object({
+      countryUserId: v.id("countryUsers"),
+      email: v.string(),
+      locale: v.string(),
+      equipmentName: v.union(v.string(), v.null()),
+    })),
     confirmation: v.union(v.null(), v.object({ email: v.string(), locale: v.string() })),
   })),
   handler: async (ctx, { leadId }) => {
@@ -151,8 +157,9 @@ export const planNewLeadNotification = internalQuery({
     const workers = await listNewLeadRecipients(ctx, lead);
     return {
       listing: { kind: lead.targetType, name: listingDoc.displayName, slug: listingDoc.slug },
-      recipients: workers.map(({ countryUserId, user }) => ({
-        countryUserId, email: user.email, locale: recipientLocale(user),
+      recipients: await Promise.all(workers.map(async ({ countryUserId, user }) => {
+        const locale = recipientLocale(user);
+        return { countryUserId, email: user.email, locale, equipmentName: await leadEquipmentName(ctx, lead, locale) };
       })),
       confirmation: lead.contactEmail === undefined
         ? null
@@ -163,8 +170,8 @@ export const planNewLeadNotification = internalQuery({
 
 /**
  * Emails the listing's active owners and managers (and a Company Lead's
- * assignee) that a request arrived, with only the listing name and an inbox
- * link, then sends the visitor's confirmation when requested.
+ * assignee) that a request arrived, with only the listing name, the requested
+ * equipment's name and an inbox link, then sends the visitor's confirmation when requested.
  */
 export const notifyNewLead = internalAction({
   args: { leadId: v.id("leads"), confirmVisitor: v.boolean() },
@@ -177,7 +184,11 @@ export const notifyNewLead = internalAction({
     const failures: unknown[] = [];
     for (const recipient of plan.recipients) {
       try {
-        await deliver(ctx, recipient, { type: "new_lead", listing: plan.listing }, `lead-new/${leadId}/${recipient.countryUserId}`, origin);
+        await deliver(ctx, recipient, {
+          type: "new_lead",
+          listing: plan.listing,
+          ...(recipient.equipmentName === null ? {} : { equipmentName: recipient.equipmentName }),
+        }, `lead-new/${leadId}/${recipient.countryUserId}`, origin);
       } catch (error) {
         failures.push(error);
       }

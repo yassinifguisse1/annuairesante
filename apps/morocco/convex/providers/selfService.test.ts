@@ -2140,6 +2140,41 @@ describe("Professional primary actions and affiliation company search", () => {
     ).rejects.toThrow("ARCHIVED_PROFESSIONAL_IMMUTABLE");
   });
 
+  it("lets a company add services missing from the catalogue", async () => {
+    const t = createConvexTest(schema);
+    const { authenticated: owner } = await createAuthenticatedCountryUser(t, "company-custom@example.ma");
+    const { authenticated: other } = await createAuthenticatedCountryUser(t, "company-custom-other@example.ma");
+    const slug = "company-custom";
+    const { companyId } = await owner.mutation(
+      api.companies.selfService.createMyCompanyProfile,
+      { displayName: "Company custom", slug },
+    );
+    const { addCustomCompanyService: add, removeCustomCompanyService: remove } = api.companies.relations;
+    const publicServices = async () =>
+      (await t.query(api.companies.queries.getPublishedCompanyBySlug, { slug, locale: "fr" }))?.customServices;
+    await t.run((ctx) => ctx.db.patch("companies", companyId, { profileStatus: "published", publishedAt: Date.now() }));
+    expect(await publicServices()).toEqual([]);
+
+    const label = "Désinfection de matelas";
+    await expect(other.mutation(add, { companyId, label })).rejects.toThrow("FORBIDDEN");
+    await expect(owner.mutation(add, { companyId, label: "a" })).rejects.toThrow("INVALID_CUSTOM_SERVICE");
+    await expect(owner.mutation(add, { companyId, label: "a".repeat(101) })).rejects.toThrow("INVALID_CUSTOM_SERVICE");
+    expect(await owner.mutation(add, { companyId, label: "  Désinfection   de matelas " })).toEqual([label]);
+    await expect(owner.mutation(add, { companyId, label: "desinfection de MATELAS" })).rejects.toThrow("DUPLICATE_CUSTOM_SERVICE");
+    expect(await publicServices()).toEqual([label]);
+    const workspace = await owner.query(api.companies.selfService.getCompanyWorkspaceBySlug, { slug });
+    expect(workspace?.managed.customServices).toEqual([label]);
+
+    for (let count = 1; count < 24; count += 1) await owner.mutation(add, { companyId, label: `Service ${count}` });
+    await expect(owner.mutation(add, { companyId, label: "Service 24" })).rejects.toThrow("CUSTOM_SERVICE_LIMIT");
+    await expect(other.mutation(remove, { companyId, label })).rejects.toThrow("FORBIDDEN");
+    expect(await owner.mutation(remove, { companyId, label: "DESINFECTION DE MATELAS" })).toHaveLength(23);
+
+    await t.run((ctx) => ctx.db.patch("companies", companyId, { profileStatus: "archived" }));
+    await expect(owner.mutation(add, { companyId, label })).rejects.toThrow("ARCHIVED_COMPANY_IMMUTABLE");
+    await expect(owner.mutation(remove, { companyId, label: "Service 1" })).rejects.toThrow("ARCHIVED_COMPANY_IMMUTABLE");
+  });
+
   it("exposes customServices and customLanguages in workspace and public professional profile", async () => {
     const t = createConvexTest(schema);
     const owner = await createAuthenticatedCountryUser(

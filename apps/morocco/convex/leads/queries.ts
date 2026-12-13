@@ -227,8 +227,16 @@ async function listProviderLeadPage(
         ),
         // Same rule as `matchesLeadSubject`.
         subject === undefined || (subject === "equipment"
-          ? q.or(q.neq(q.field("equipmentTypeId"), undefined), q.eq(q.field("source"), "medical_equipment"))
-          : q.and(q.eq(q.field("equipmentTypeId"), undefined), q.neq(q.field("source"), "medical_equipment"))),
+          ? q.or(
+              q.neq(q.field("equipmentTypeId"), undefined),
+              q.neq(q.field("companyEquipmentId"), undefined),
+              q.eq(q.field("source"), "medical_equipment"),
+            )
+          : q.and(
+              q.eq(q.field("equipmentTypeId"), undefined),
+              q.eq(q.field("companyEquipmentId"), undefined),
+              q.neq(q.field("source"), "medical_equipment"),
+            )),
       )).paginate({
         ...args.paginationOpts,
         maximumRowsRead: Math.min(args.paginationOpts.maximumRowsRead ?? 240, 240),

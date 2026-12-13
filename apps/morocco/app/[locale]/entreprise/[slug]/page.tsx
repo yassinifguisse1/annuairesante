@@ -9,6 +9,7 @@ import { CompanyProfile } from "@/components/company/company-profile";
 import { PublicProfileSkeleton } from "@/components/loading/public-skeletons";
 import { getPublishedCompany } from "@/lib/public-directory";
 import { redirectCompanyIfNeeded, requireAppLocale } from "@/routing/resolve";
+import { createRoutes } from "@/routing/routes";
 import { buildCompanyMetadata } from "@/seo/builders";
 import { buildCompanyJsonLd } from "@/seo/company-json-ld";
 import { hasCompanyPublicContact } from "@/seo/profile-description";
@@ -30,10 +31,10 @@ async function companyDocument({ company, resolvedLocale }: Awaited<ReturnType<t
     locale: resolvedLocale,
     namespace: "companyProfile",
   });
-  const category =
-    company.categories.find((item) => item.isPrimary)?.name ??
-    company.categories.find((item) => item.name !== null)?.name ??
-    t("fallbackCategory");
+  const categoryItem =
+    company.categories.find((item) => item.isPrimary && item.name !== null) ??
+    company.categories.find((item) => item.name !== null);
+  const category = categoryItem?.name ?? t("fallbackCategory");
   const city =
     company.branches.find((item) => item.isPrimary)?.location.city.name ??
     company.branches.find((item) => item.location.city.name !== null)?.location
@@ -49,7 +50,14 @@ async function companyDocument({ company, resolvedLocale }: Awaited<ReturnType<t
       slug: company.slug,
       city,
       category,
-      hasServices: company.services.length > 0,
+      ...(categoryItem
+        ? {
+            categoryPath: createRoutes(resolvedLocale).companyCategory(
+              categoryItem.slug,
+            ),
+          }
+        : {}),
+      hasServices: company.services.length > 0 || company.customServices.length > 0,
       hasEquipment: company.equipment.length > 0,
       hasPublicContact: hasCompanyPublicContact(company),
       ...(company.description ? { description: company.description } : {}),

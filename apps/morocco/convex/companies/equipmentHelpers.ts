@@ -64,15 +64,36 @@ export async function listActiveCompanyEquipment(ctx: DatabaseCtx, companyId: Id
     .take(MAXIMUM_COMPANY_EQUIPMENT);
 }
 
-/** Entries saved before products had a slug answer to their Equipment Type's slug. */
-export function equipmentSlug(
-  row: Pick<Doc<"companyEquipment">, "slug">,
-  type: Pick<Doc<"equipmentTypes">, "slug">,
-) {
-  return row.slug ?? type.slug;
+/**
+ * The item's active Equipment Type. `null` means the Company added equipment that
+ * is not in the catalogue; `undefined` means the item is hidden, because its type
+ * was disabled.
+ */
+export async function loadItemEquipmentType(
+  ctx: DatabaseCtx,
+  row: Pick<Doc<"companyEquipment">, "equipmentTypeId">,
+): Promise<Doc<"equipmentTypes"> | null | undefined> {
+  if (row.equipmentTypeId === undefined) return null;
+  const type = await ctx.db.get("equipmentTypes", row.equipmentTypeId);
+  return type?.status === "active" ? type : undefined;
 }
 
-/** The Company's active item behind a product page, with its active Equipment Type. */
+/** Entries saved before products had a slug answer to their Equipment Type's slug. */
+export function equipmentSlug(
+  row: Pick<Doc<"companyEquipment">, "_id" | "slug">,
+  type: Pick<Doc<"equipmentTypes">, "slug"> | null,
+): string {
+  return row.slug ?? type?.slug ?? row._id;
+}
+
+/** Equipment without an Equipment Type, shaped like a catalogue entry: one name for every language. */
+export function customEquipmentLabel(row: Doc<"companyEquipment">) {
+  const slug = equipmentSlug(row, null);
+  const name = row.name ?? slug;
+  return { slug, nameFr: name, nameAr: name };
+}
+
+/** The Company's active item behind a product page, with its active Equipment Type if it has one. */
 export async function findCompanyEquipmentBySlug(
   ctx: DatabaseCtx,
   companyId: Id<"companies">,
@@ -80,8 +101,8 @@ export async function findCompanyEquipmentBySlug(
 ) {
   for (const row of await listActiveCompanyEquipment(ctx, companyId)) {
     if (row.slug !== undefined && row.slug !== productSlug) continue;
-    const type = await ctx.db.get("equipmentTypes", row.equipmentTypeId);
-    if (type?.status === "active" && equipmentSlug(row, type) === productSlug) return { row, type };
+    const type = await loadItemEquipmentType(ctx, row);
+    if (type !== undefined && equipmentSlug(row, type) === productSlug) return { row, type };
   }
   return null;
 }
@@ -103,26 +124,30 @@ export function pickEquipmentDetails(row: {
   };
 }
 
+/** Slug of equipment that has neither an Equipment Type nor a name in a supported script. */
+const FALLBACK_EQUIPMENT_SLUG = "materiel";
+
 /** A slug for a new product, unique among the Company's active equipment. */
 export async function createEquipmentSlug(
   ctx: DatabaseCtx,
   companyId: Id<"companies">,
   name: string | undefined,
-  type: Doc<"equipmentTypes">,
+  type: Doc<"equipmentTypes"> | null,
 ) {
   const rows = await listActiveCompanyEquipment(ctx, companyId);
   const taken = new Set(
     await Promise.all(
       rows.map(
         async (row) =>
-          row.slug ?? (await ctx.db.get("equipmentTypes", row.equipmentTypeId))?.slug,
+          row.slug ??
+          (row.equipmentTypeId && (await ctx.db.get("equipmentTypes", row.equipmentTypeId))?.slug),
       ),
     ),
   );
   const fromName = name
     ? normalizeSlug(transliterateArabic(name)).slice(0, 80).replace(/-+$/, "")
     : "";
-  const base = isValidSlug(fromName) ? fromName : type.slug;
+  const base = isValidSlug(fromName) ? fromName : (type?.slug ?? FALLBACK_EQUIPMENT_SLUG);
   let slug = base;
   for (let suffix = 2; taken.has(slug); suffix += 1) slug = `${base}-${suffix}`;
   return slug;
