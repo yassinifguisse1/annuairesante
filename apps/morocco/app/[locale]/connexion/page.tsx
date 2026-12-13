@@ -7,16 +7,19 @@ import { requireAppLocale } from "@/routing/resolve";
 
 type SignInPageProps = {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ mode?: string | string[] }>;
 };
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: SignInPageProps): Promise<Metadata> {
   const locale = requireAppLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "auth" });
+  const isRegister = (await searchParams).mode === "register";
 
   return {
-    title: t("metaTitle"),
+    title: t(isRegister ? "registerMetaTitle" : "metaTitle"),
     description: t("metaDescription"),
     robots: {
       index: false,
@@ -25,7 +28,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function SignInPage({ params }: SignInPageProps) {
+export default async function SignInPage({ params }: Pick<SignInPageProps, "params">) {
   const { locale: localeValue } = await params;
   const locale = requireAppLocale(localeValue);
   setRequestLocale(locale);

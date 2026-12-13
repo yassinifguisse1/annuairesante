@@ -547,6 +547,11 @@ function ConfiguredAuthPanel() {
     router,
   ]);
 
+  // Switching forms does not reload the page, so the tab title is updated here.
+  useEffect(() => {
+    document.title = t(flow === "signUp" ? "registerMetaTitle" : "metaTitle");
+  }, [flow, t]);
+
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;

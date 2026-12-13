@@ -1,6 +1,9 @@
 export const pathnames = {
   home: "/",
   professionalsHub: "/professionnels-de-sante",
+  /** Professions have no page of their own: they filter the professionals hub. */
+  profession: (professionSlug: string) =>
+    `/professionnels-de-sante?profession=${professionSlug}`,
   specialty: (specialtySlug: string) =>
     `/professionnels-de-sante/${specialtySlug}`,
   specialtyCity: (specialtySlug: string, citySlug: string) =>
@@ -28,6 +31,8 @@ export const pathnames = {
   guide: (slug: string) => `/guides/${slug}`,
   author: (slug: string) => `/auteurs/${slug}`,
   search: "/recherche",
+  about: "/a-propos",
+  contact: "/contact",
   legalNotice: "/mentions-legales",
   privacyNotice: "/confidentialite",
   termsOfUse: "/conditions-utilisation",

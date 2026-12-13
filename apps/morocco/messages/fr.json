@@ -415,6 +415,7 @@
   },
   "auth": {
     "metaTitle": "Connexion | Annuaire Santé Maroc",
+    "registerMetaTitle": "Créer un compte | Annuaire Santé Maroc",
     "metaDescription": "Connectez-vous ou créez votre compte Annuaire Santé Maroc.",
     "workspaceCaption": "Gérez vos fiches et suivez vos demandes de revendication.",
     "backHome": "Retour à l’annuaire",
@@ -1348,7 +1349,6 @@
     "publicContacts": "Coordonnées publiques",
     "primaryLocation": "Lieu principal",
     "fallbackProfession": "Professionnel de santé",
-    "fallbackLocation": "Maroc",
     "sendRequest": "Envoyer une demande",
     "getDirections": "Itinéraire",
     "practicalInfo": "Informations pratiques",
@@ -1513,7 +1513,6 @@
     "publicContacts": "Coordonnées publiques",
     "primaryBranch": "Succursale principale",
     "fallbackCategory": "Entreprise de santé",
-    "fallbackLocation": "Maroc",
     "sendRequest": "Envoyer une demande",
     "getDirections": "Itinéraire",
     "practicalInfo": "Informations pratiques",
@@ -1805,7 +1804,6 @@
         "doctors": "Médecins",
         "nurses": "Infirmiers",
         "physiotherapists": "Kinésithérapeutes",
-        "physicalTherapists": "Physiothérapeutes",
         "homeProfessionals": "Professionnels à domicile",
         "viewAll": "Voir tous les professionnels"
       },
@@ -1881,6 +1879,8 @@
     "professional": {
       "title": "{name}, {profession} à {city} | Annuaire Santé",
       "description": "{name}, {profession} à {city}. {details}",
+      "countryTitle": "{name}, {profession} au Maroc | Annuaire Santé",
+      "countryDescription": "{name}, {profession} au Maroc. {details}",
       "descriptionDetails": {
         "withFeatures": "Consultez {features} sur Annuaire Santé Maroc.",
         "withoutFeatures": "Consultez le profil de ce professionnel de santé sur Annuaire Santé Maroc.",
@@ -1905,6 +1905,8 @@
     "company": {
       "title": "{name} à {city} | {category} | Annuaire Santé",
       "description": "{name} à {city} — {category}. {details}",
+      "countryTitle": "{name} au Maroc | {category} | Annuaire Santé",
+      "countryDescription": "{name} au Maroc — {category}. {details}",
       "descriptionDetails": {
         "withFeatures": "Consultez {features} sur Annuaire Santé Maroc.",
         "withoutFeatures": "Consultez le profil de cette entreprise de santé sur Annuaire Santé Maroc.",
@@ -1992,6 +1994,16 @@
         "description": "Cookies et stockage local utilisés par le site Annuaire Santé Maroc.",
         "breadcrumb": "Politique de cookies"
       }
+    },
+    "about": {
+      "title": "À propos | Annuaire Santé",
+      "description": "Ce que fait Annuaire Santé Maroc, comment les fiches sont modérées et vérifiées, et ce que le site ne fait pas.",
+      "breadcrumb": "À propos"
+    },
+    "contact": {
+      "title": "Nous contacter | Annuaire Santé",
+      "description": "Contacter un prestataire, corriger une fiche, ajouter une activité ou joindre Annuaire Santé Maroc.",
+      "breadcrumb": "Nous contacter"
     }
   },
   "claims": {
@@ -5068,6 +5080,67 @@
         }
       },
       "providerTitle": "Vous vendez ou louez du matériel médical ?"
+    }
+  },
+  "sitePages": {
+    "about": {
+      "title": "À propos d’Annuaire Santé",
+      "intro": "Annuaire Santé Maroc aide les patients et leurs proches à trouver un professionnel de santé, une entreprise, un service à domicile ou du matériel médical, partout au Maroc.",
+      "sections": {
+        "find": {
+          "title": "Ce que vous trouvez ici",
+          "text": "Des professionnels de santé, des entreprises, des services à domicile et du matériel médical à acheter ou à louer. Chaque fiche présente l’activité, les zones desservies et les moyens de contact communiqués.",
+          "link": "Voir les professionnels"
+        },
+        "trust": {
+          "title": "Fiches modérées et fiches vérifiées",
+          "text": "Les fiches sont modérées et peuvent être corrigées ou suspendues. Le statut « vérifié » est distinct : il n’est attribué qu’après l’examen d’informations et de justificatifs.",
+          "link": "Comment fonctionne la vérification"
+        },
+        "providers": {
+          "title": "Pour les professionnels et les entreprises",
+          "text": "L’inscription est gratuite. Vous présentez votre activité, vos services et vos zones d’intervention, puis vous recevez les demandes des visiteurs dans votre espace.",
+          "link": "Ajouter mon activité"
+        },
+        "limits": {
+          "title": "Ce que le site ne fait pas",
+          "text": "Annuaire Santé est une plateforme de référencement et de mise en relation. Elle ne donne ni diagnostic ni avis médical, ne prend pas de rendez-vous et ne vend pas de matériel en ligne. En cas d’urgence, contactez immédiatement les services d’urgence."
+        },
+        "contact": {
+          "title": "Une question ?",
+          "text": "Pour joindre un prestataire, corriger une fiche ou nous écrire, consultez la page de contact.",
+          "link": "Nous contacter"
+        }
+      }
+    },
+    "contact": {
+      "title": "Nous contacter",
+      "intro": "Choisissez votre besoin : la plupart des demandes se règlent directement depuis une fiche ou votre espace.",
+      "sections": {
+        "provider": {
+          "title": "Contacter un professionnel ou une entreprise",
+          "text": "Ouvrez sa fiche et utilisez « Envoyer une demande ». Votre message est transmis au titulaire de la fiche, pas à Annuaire Santé.",
+          "link": "Rechercher un prestataire"
+        },
+        "correction": {
+          "title": "Corriger ou supprimer une fiche",
+          "text": "Ouvrez la fiche concernée et utilisez le lien « Demander une correction ou une suppression », sous le formulaire de contact.",
+          "link": "Rechercher la fiche"
+        },
+        "listing": {
+          "title": "Ajouter ou gérer votre activité",
+          "text": "Créez votre compte pour ajouter une fiche, ou connectez-vous pour la mettre à jour.",
+          "link": "Ajouter mon activité"
+        },
+        "email": {
+          "title": "Nous écrire",
+          "text": "Pour toute autre question concernant le site, écrivez-nous à cette adresse :"
+        },
+        "emergency": {
+          "title": "Urgence médicale",
+          "text": "Annuaire Santé ne traite pas les urgences. Contactez immédiatement les services d’urgence."
+        }
+      }
     }
   }
 }

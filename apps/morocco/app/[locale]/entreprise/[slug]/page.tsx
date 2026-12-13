@@ -39,8 +39,7 @@ async function companyDocument({ company, resolvedLocale }: Awaited<ReturnType<t
     company.branches.find((item) => item.isPrimary)?.location.city.name ??
     company.branches.find((item) => item.location.city.name !== null)?.location
       .city.name ??
-    company.serviceAreas.find((item) => item.city?.name)?.city?.name ??
-    t("fallbackLocation");
+    company.serviceAreas.find((item) => item.city?.name)?.city?.name;
   return {
     locale: resolvedLocale,
     company,
@@ -48,7 +47,7 @@ async function companyDocument({ company, resolvedLocale }: Awaited<ReturnType<t
       locale: resolvedLocale,
       name: company.displayName,
       slug: company.slug,
-      city,
+      ...(city ? { city } : {}),
       category,
       ...(categoryItem
         ? {

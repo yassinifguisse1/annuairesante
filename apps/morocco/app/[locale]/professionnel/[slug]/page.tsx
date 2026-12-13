@@ -42,8 +42,7 @@ async function professionalDocument(result: Awaited<ReturnType<typeof loadPagePr
     result.professional.locations.find((item) => item.city.name !== null)?.city
       .name ??
     result.professional.serviceAreas.find((item) => item.city?.name)?.city
-      ?.name ??
-    t("fallbackLocation");
+      ?.name;
   const specialtySlug = result.professional.specialties.find(
     (item) => item.isPrimary,
   )?.slug;
@@ -54,7 +53,7 @@ async function professionalDocument(result: Awaited<ReturnType<typeof loadPagePr
       name: result.professional.displayName,
       slug: result.professional.slug,
       profession,
-      city,
+      ...(city ? { city } : {}),
       hasServices: result.professional.services.length > 0,
       hasServiceAreas: result.professional.serviceAreas.length > 0,
       hasPublicContact: hasProfessionalPublicContact(result.professional),

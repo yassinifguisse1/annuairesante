@@ -104,6 +104,14 @@ export function DataRightsEmail({ mode = getLegalDisplayMode() }: { mode?: Legal
   );
 }
 
+/** The general contact address, with the same placeholder rules as above. */
+export function ContactEmail({ mode = getLegalDisplayMode() }: { mode?: LegalDisplayMode }) {
+  const resolved = resolveLegalFact(legalConfig.contactEmail, mode);
+  if (resolved.kind === "omitted") return null;
+  if (resolved.kind === "marker") return <LegalPlaceholderMarker />;
+  return <FactValue factKey="contactEmail" />;
+}
+
 /** True when there is something to show for the data-rights address. */
 export function hasDataRightsEmailToShow(mode: LegalDisplayMode = getLegalDisplayMode()) {
   return resolveLegalFact(legalConfig.dataRightsEmail, mode).kind !== "omitted";

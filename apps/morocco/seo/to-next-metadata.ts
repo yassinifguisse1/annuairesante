@@ -26,12 +26,22 @@ export function toNextMetadata(
       index: document.robots.index,
       follow: document.robots.follow,
     },
+    twitter: { card: "summary_large_image" },
     openGraph: {
       type: document.openGraphType,
       title: document.title,
       description: document.description,
       url: canonical,
       locale: toOpenGraphLocale(currentLocale),
+      // Pages with their own picture (products, guides) replace this one.
+      images: [
+        {
+          url: new URL(`/images/social/${currentLocale}.png`, origin).href,
+          width: 1200,
+          height: 630,
+          alt: "Annuaire Santé",
+        },
+      ],
     },
   };
 }

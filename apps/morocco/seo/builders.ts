@@ -129,7 +129,8 @@ export function buildProfessionalMetadata(options: {
   name: string;
   slug: string;
   profession: string;
-  city: string;
+  /** Left out when the listing has no city: the copy then names the country. */
+  city?: string;
   specialtySlug?: string;
   description?: string;
   hasServices: boolean;
@@ -145,20 +146,20 @@ export function buildProfessionalMetadata(options: {
 
   return createSeoDocument({
     locale: options.locale,
-    title: interpolate(seo.professional.title, {
+    title: interpolate(options.city ? seo.professional.title : seo.professional.countryTitle, {
       name: options.name,
       profession: options.profession,
-      city: options.city,
+      city: options.city ?? "",
     }),
     description:
       options.description ??
       buildDataAwareProfileDescription({
         locale: options.locale,
-        template: seo.professional.description,
+        template: options.city ? seo.professional.description : seo.professional.countryDescription,
         values: {
           name: options.name,
           profession: options.profession,
-          city: options.city,
+          city: options.city ?? "",
         },
         details: seo.professional.descriptionDetails,
         features: [
@@ -272,7 +273,8 @@ export function buildCompanyMetadata(options: {
   locale: string;
   name: string;
   slug: string;
-  city: string;
+  /** Left out when the listing has no city: the copy then names the country. */
+  city?: string;
   category: string;
   categoryPath?: `/${string}`;
   description?: string;
@@ -287,19 +289,19 @@ export function buildCompanyMetadata(options: {
 
   return createSeoDocument({
     locale: options.locale,
-    title: interpolate(seo.company.title, {
+    title: interpolate(options.city ? seo.company.title : seo.company.countryTitle, {
       name: options.name,
-      city: options.city,
+      city: options.city ?? "",
       category: options.category,
     }),
     description:
       options.description ??
       buildDataAwareProfileDescription({
         locale: options.locale,
-        template: seo.company.description,
+        template: options.city ? seo.company.description : seo.company.countryDescription,
         values: {
           name: options.name,
-          city: options.city,
+          city: options.city ?? "",
           category: options.category,
         },
         details: seo.company.descriptionDetails,
@@ -698,6 +700,28 @@ export function buildLegalPageMetadata(
   const routes = createRoutes(locale);
   const copy = getSeoCopy(locale).legal[page];
   const path = routes[page]();
+
+  return createSeoDocument({
+    locale,
+    title: copy.title,
+    description: copy.description,
+    path,
+    breadcrumbs: crumbs(locale, [{ name: copy.breadcrumb, path }]),
+    entityType: "hub",
+    indexability: "indexable",
+  });
+}
+
+export const SITE_PAGE_KEYS = ["about", "contact"] as const;
+
+export type SitePageKey = (typeof SITE_PAGE_KEYS)[number];
+
+export function buildSitePageMetadata(
+  locale: string,
+  page: SitePageKey,
+): SeoDocument {
+  const copy = getSeoCopy(locale)[page];
+  const path = createRoutes(locale)[page]();
 
   return createSeoDocument({
     locale,

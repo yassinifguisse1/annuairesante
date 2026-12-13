@@ -27,10 +27,6 @@ export async function Footer() {
           href: paths.physiotherapists,
         },
         {
-          label: t("groups.professionals.physicalTherapists"),
-          href: paths.professionalsHub,
-        },
-        {
           label: t("groups.professionals.homeProfessionals"),
           href: paths.homeCareHub,
         },
@@ -50,7 +46,7 @@ export async function Footer() {
         },
         {
           label: t("groups.services.equipmentRental"),
-          href: paths.equipmentHub,
+          href: paths.equipmentRental,
         },
         { label: t("groups.services.oxygen"), href: paths.oxygen },
         { label: t("groups.services.homeCare"), href: paths.homeCareHub },
@@ -74,12 +70,12 @@ export async function Footer() {
       id: "directory",
       title: t("groups.directory.title"),
       links: [
-        { label: t("groups.directory.about"), href: "#a-propos" },
+        { label: t("groups.directory.about"), href: paths.about },
         { label: t("groups.directory.guides"), href: paths.guidesHub },
         { label: t("groups.directory.addActivity"), href: paths.addActivity },
         { label: t("groups.directory.login"), href: pathnames.signIn },
         { label: t("groups.directory.verification"), href: paths.verification },
-        { label: t("groups.directory.contact"), href: "#contact" },
+        { label: t("groups.directory.contact"), href: paths.contact },
       ],
     },
   ] as const;
