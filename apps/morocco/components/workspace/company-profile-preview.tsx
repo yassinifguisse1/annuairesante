@@ -169,7 +169,13 @@ export function CompanyProfilePreviewContent({
   );
 
   const categories = namedEntries(workspace.categories, locale);
-  const services = namedEntries(workspace.services, locale);
+  const services = [
+    ...namedEntries(workspace.services, locale),
+    ...(managed.customServices ?? []).map((name, index) => ({
+      key: `custom:${index}:${name}`,
+      name,
+    })),
+  ];
   const equipment = workspace.equipment
     .filter((entry) => entry.details.name || getLocalizedName(entry, locale))
     .map((entry) => equipmentCardData(entry, locale));

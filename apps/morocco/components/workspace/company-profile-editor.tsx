@@ -76,7 +76,8 @@ export function CompanyProfileEditor({
 
   const sectionCounts = {
     categories: workspace.categories.length,
-    services: workspace.services.length,
+    services:
+      workspace.services.length + (workspace.managed.customServices?.length ?? 0),
     equipment: workspace.equipment.length,
     branches: workspace.branches.filter((branch) => branch.status === "active").length,
     coverage: workspace.serviceAreas.length,

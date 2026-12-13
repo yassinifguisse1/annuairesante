@@ -49,7 +49,7 @@ async function companyDocument({ company, resolvedLocale }: Awaited<ReturnType<t
       slug: company.slug,
       city,
       category,
-      hasServices: company.services.length > 0,
+      hasServices: company.services.length > 0 || company.customServices.length > 0,
       hasEquipment: company.equipment.length > 0,
       hasPublicContact: hasCompanyPublicContact(company),
       ...(company.description ? { description: company.description } : {}),

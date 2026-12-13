@@ -338,7 +338,7 @@ export const submitPublicLead = mutation({
         companyId: company._id,
         ...shared,
         ...(product === null ? {} : {
-          equipmentTypeId: product.type._id,
+          ...(product.type === null ? {} : { equipmentTypeId: product.type._id }),
           companyEquipmentId: product.row._id,
           ...(product.row.name === undefined ? {} : { equipmentName: product.row.name }),
         }),

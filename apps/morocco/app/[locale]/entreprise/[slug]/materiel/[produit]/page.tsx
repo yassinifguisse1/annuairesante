@@ -27,7 +27,7 @@ async function loadPage({ params }: ProductRouteProps) {
     getPublishedProduct(slug, produit, locale),
   ]);
   if (company === null || product === null) notFound();
-  const name = product.name ?? product.slug;
+  const name = product.name ?? product.slug ?? product.productSlug;
   const document = buildProductMetadata({
     locale,
     name,

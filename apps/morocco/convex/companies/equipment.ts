@@ -21,7 +21,8 @@ import {
 
 const equipmentArgs = {
   companyId: v.id("companies"),
-  equipmentTypeId: v.id("equipmentTypes"),
+  /** Left out for equipment missing from the catalogue, which must then have a name. */
+  equipmentTypeId: v.optional(v.id("equipmentTypes")),
   capabilities: v.object({
     offersSale: v.boolean(),
     offersRental: v.boolean(),
@@ -43,15 +44,30 @@ async function requireMutableCompany(ctx: MutationCtx, companyId: Id<"companies"
   assertCompanyMutable(company);
 }
 
+/** The chosen Equipment Type, or null for equipment the Company names itself. */
+async function requireTypeOrName(
+  ctx: MutationCtx,
+  equipmentTypeId: Id<"equipmentTypes"> | undefined,
+  name: string | undefined,
+) {
+  if (equipmentTypeId !== undefined) {
+    return await requireActiveCompanyEquipmentType(ctx, equipmentTypeId);
+  }
+  if (name === undefined) {
+    companyError("EQUIPMENT_NAME_REQUIRED", "Equipment without an Equipment Type needs a name.");
+  }
+  return null;
+}
+
 /** Adds a product. A Company may add several products of the same Equipment Type. */
 export const createCompanyEquipment = mutation({
   args: equipmentArgs,
   returns: savedEquipmentValidator,
   handler: async (ctx, args) => {
     await requireMutableCompany(ctx, args.companyId);
-    const type = await requireActiveCompanyEquipmentType(ctx, args.equipmentTypeId);
     assertEquipmentCapabilities(args.capabilities);
     const details = normalizeEquipmentDetails(args.details, args.capabilities);
+    const type = await requireTypeOrName(ctx, args.equipmentTypeId, details.name);
 
     const current = await ctx.db
       .query("companyEquipment")
@@ -66,7 +82,7 @@ export const createCompanyEquipment = mutation({
     const updatedAt = Date.now();
     const equipmentId = await ctx.db.insert("companyEquipment", {
       companyId: args.companyId,
-      equipmentTypeId: args.equipmentTypeId,
+      ...(type === null ? {} : { equipmentTypeId: type._id }),
       ...args.capabilities,
       ...pickEquipmentDetails(details),
       slug: await createEquipmentSlug(ctx, args.companyId, details.name, type),
@@ -77,7 +93,7 @@ export const createCompanyEquipment = mutation({
   },
 });
 
-/** Saves a product. Its public URL never changes, even when it is renamed. */
+/** Saves a product. Its public URL never changes, even when it is renamed or joins or leaves the catalogue. */
 export const updateCompanyEquipment = mutation({
   args: {
     ...equipmentArgs,
@@ -95,17 +111,20 @@ export const updateCompanyEquipment = mutation({
     ) {
       companyError("SETTINGS_ENTRY_CHANGED", "This equipment entry has changed.");
     }
-    await requireActiveCompanyEquipmentType(ctx, args.equipmentTypeId);
     assertEquipmentCapabilities(args.capabilities);
     const details = normalizeEquipmentDetails(args.details, args.capabilities);
-    const previousType = await ctx.db.get("equipmentTypes", equipment.equipmentTypeId);
+    await requireTypeOrName(ctx, args.equipmentTypeId, details.name);
+    const previousType =
+      equipment.equipmentTypeId === undefined
+        ? null
+        : await ctx.db.get("equipmentTypes", equipment.equipmentTypeId);
 
     const updatedAt = Math.max(Date.now(), equipment.updatedAt + 1);
     await ctx.db.patch("companyEquipment", equipment._id, {
       equipmentTypeId: args.equipmentTypeId,
       ...args.capabilities,
       ...details,
-      ...(previousType === null ? {} : { slug: equipmentSlug(equipment, previousType) }),
+      slug: equipmentSlug(equipment, previousType),
       updatedAt,
     });
     return { equipmentId: equipment._id, updatedAt };

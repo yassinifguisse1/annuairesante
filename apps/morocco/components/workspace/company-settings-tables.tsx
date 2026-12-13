@@ -224,12 +224,18 @@ export function CompanyServicesSettings({ workspace, locale }: ListingProps) {
     api.companies.relations.updateCompanyServiceAssignment,
   );
   const remove = useMutation(api.companies.relations.removeCompanyService);
+  const addCustom = useMutation(api.companies.relations.addCustomCompanyService);
+  const removeCustom = useMutation(
+    api.companies.relations.removeCustomCompanyService,
+  );
   const companyId = workspace.managed._id;
   return (
     <ProviderServicesSettings
       assigned={workspace.services}
+      customServices={workspace.managed.customServices ?? []}
       locale={locale}
       onAdd={(serviceId) => add({ companyId, serviceId })}
+      onAddCustom={(label) => addCustom({ companyId, label })}
       onEdit={(row, serviceId) =>
         edit({
           companyId,
@@ -239,6 +245,7 @@ export function CompanyServicesSettings({ workspace, locale }: ListingProps) {
         })
       }
       onRemove={(serviceId) => remove({ companyId, serviceId })}
+      onRemoveCustom={(label) => removeCustom({ companyId, label })}
     />
   );
 }

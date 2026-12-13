@@ -2552,6 +2552,8 @@
     "equipmentSettings": {
       "description": "Present the equipment you sell or rent with photos, a description and a price. Each item gets its own page on your public listing.",
       "choose": "Choose equipment",
+      "notListed": "My equipment is not in the list",
+      "notListedHint": "It appears on your listing with its own page, but not on the pages by equipment type.",
       "offerLegend": "What do you offer?",
       "extraLegend": "Extra services",
       "help": {
@@ -2562,6 +2564,7 @@
       "editTitle": "Edit equipment",
       "name": "Product name",
       "nameHint": "Optional. For example: X200 folding wheelchair. Without a name, the equipment type is shown.",
+      "nameRequiredHint": "Required: this is the name visitors see. For example: Electric tilt table.",
       "brand": "Brand (optional)",
       "productDescription": "Description",
       "descriptionHint": "Describe the condition, dimensions, accessories and rental terms.",
@@ -2972,6 +2975,7 @@
       "professionNotAssigned": "Add the profession to your listing before adding its specialties.",
       "specialtyDepends": "Move or remove the linked specialties before changing or removing this profession.",
       "equipmentCapability": "Select at least one option: sale, rental, delivery, installation or maintenance.",
+      "equipmentNameRequired": "Enter the equipment name, since it is not in the list.",
       "generic": "This action could not be completed. Try again.",
       "duplicateSlug": "This public URL is already in use.",
       "duplicateCategory": "This category is already added.",

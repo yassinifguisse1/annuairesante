@@ -629,14 +629,14 @@ describe("Company workspace Listing details", () => {
   });
   const populated = {
     ...workspace,
-    managed: { ...workspace.managed, headlineEn: "Care equipment", descriptionFr: "Texte français" },
+    managed: { ...workspace.managed, headlineEn: "Care equipment", descriptionFr: "Texte français", customServices: ["Mattress disinfection"] },
     categories: [{ ...geography("Supplier"), key: "supplier", isPrimary: true }],
     services: [
       { ...geography("Repairs"), key: "repairs" },
       { key: "untranslated", slug: "untranslated", nameFr: "Sans anglais", nameAr: "x" },
     ],
     equipment: [{
-      ...geography("Wheelchair"), key: "wheelchair", offersSale: true, offersRental: false,
+      ...geography("Wheelchair"), key: "wheelchair", equipmentTypeId: "wheelchair", offersSale: true, offersRental: false,
       offersDelivery: true, offersInstallation: false, offersMaintenance: false,
       equipmentId: "e1", productSlug: "wheelchair", image: null, details: { name: "City 200", salePrice: 1500 },
     }],
@@ -657,7 +657,7 @@ describe("Company workspace Listing details", () => {
   it("previews only what the public company page would show", () => {
     const html = renderWithIntl(<CompanyProfilePreviewContent locale="en" workspace={populated} />);
     for (const shown of [
-      "Care equipment", "Supplier", "Repairs", "Wheelchair", "1 item for sale", "Delivery", "Agadir",
+      "Care equipment", "Supplier", "Repairs", "Mattress disinfection", "Wheelchair", "1 item for sale", "Delivery", "Agadir",
       "Street main", "Label second", "public@example.test", "main@example.test",
       "No description added in this language yet.", "1 private contact hidden from visitors",
     ]) expect(html).toContain(shown);

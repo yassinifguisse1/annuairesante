@@ -2552,6 +2552,8 @@
     "equipmentSettings": {
       "description": "Présentez le matériel que vous vendez ou louez : photos, description et prix. Chaque équipement a sa propre page sur votre fiche publique.",
       "choose": "Choisissez un équipement",
+      "notListed": "Mon équipement n’est pas dans la liste",
+      "notListedHint": "Il apparaîtra sur votre fiche et aura sa propre page, mais pas dans les pages par type d’équipement.",
       "offerLegend": "Que proposez-vous ?",
       "extraLegend": "Services complémentaires",
       "help": {
@@ -2562,6 +2564,7 @@
       "editTitle": "Modifier l’équipement",
       "name": "Nom du produit",
       "nameHint": "Facultatif. Par exemple : Fauteuil roulant pliant X200. Sans nom, le type d’équipement s’affiche.",
+      "nameRequiredHint": "Obligatoire : c’est le nom que verront les visiteurs. Par exemple : Table de verticalisation électrique.",
       "brand": "Marque (facultatif)",
       "productDescription": "Description",
       "descriptionHint": "Décrivez l’état, les dimensions, les accessoires et les conditions de location.",
@@ -2972,6 +2975,7 @@
       "professionNotAssigned": "Ajoutez la profession à votre fiche avant d’ajouter ses spécialités.",
       "specialtyDepends": "Déplacez ou retirez les spécialités liées avant de modifier ou de retirer cette profession.",
       "equipmentCapability": "Sélectionnez au moins une option : vente, location, livraison, installation ou maintenance.",
+      "equipmentNameRequired": "Indiquez le nom de l’équipement : il n’est pas dans la liste.",
       "generic": "Impossible de terminer cette action. Réessayez.",
       "duplicateSlug": "Cette adresse URL est déjà utilisée.",
       "duplicateCategory": "Cette catégorie est déjà ajoutée.",

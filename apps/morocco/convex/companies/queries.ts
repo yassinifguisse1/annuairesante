@@ -103,6 +103,7 @@ const publicCompanyValidator = v.object({
     }),
   ),
   services: v.array(catalogNameValidator.extend({ key: v.string() })),
+  customServices: v.array(v.string()),
   equipment: v.array(
     catalogNameValidator.extend({
       key: v.string(),
@@ -139,6 +140,7 @@ const managedCompanyValidator = v.object({
   profileStatus: companyProfileStatusValidator,
   verificationStatus: companyVerificationStatusValidator,
   publishedAt: v.optional(v.number()),
+  customServices: v.optional(v.array(v.string())),
   updatedAt: v.number(),
 });
 

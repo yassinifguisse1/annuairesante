@@ -54,7 +54,10 @@ function ContactList({ contacts, labels }: Readonly<{ contacts: CompanyReview["c
 
 function PublicCompanyFacts({ company, labels }: Readonly<{ company: CompanyReview; labels: ProfileLabels }>) {
   const categories = company.categories.filter((item) => item.name);
-  const services = company.services.filter((item) => item.name);
+  const services = [
+    ...company.services.filter((item) => item.name),
+    ...company.customServices.map((name) => ({ slug: `custom:${name}`, name })),
+  ];
   const equipment = company.equipment.filter((item) => item.name);
   const areas = company.serviceAreas.map(({ neighborhood, city, provincePrefecture, region }) => ({
     slug: (neighborhood ?? city ?? provincePrefecture ?? region).slug,

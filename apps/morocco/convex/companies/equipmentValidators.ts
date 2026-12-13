@@ -14,7 +14,8 @@ export const equipmentRentalPeriodValidator = v.union(
 /**
  * What a Company adds to an Equipment Type to present it as a product. Every
  * field is optional: without a name the Equipment Type's own (translated) name
- * is shown, and without a price visitors see "price on request".
+ * is shown, and without a price visitors see "price on request". Only equipment
+ * without an Equipment Type must have a name.
  */
 export const equipmentDetailsValidator = v.object({
   name: v.optional(v.string()),

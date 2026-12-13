@@ -56,8 +56,10 @@ async function presentProduct(ctx: DatabaseCtx, lead: Doc<"leads">): Promise<Lea
   if (lead.companyEquipmentId === undefined) return await presentOnlyItemOfType(ctx, lead);
   const name = lead.equipmentName ?? null;
   const item = await ctx.db.get("companyEquipment", lead.companyEquipmentId);
-  const type = item?.status === "active" ? await ctx.db.get("equipmentTypes", item.equipmentTypeId) : null;
-  if (item === null || type === null) return { name, productSlug: null, image: null };
+  const removed = { name, productSlug: null, image: null };
+  if (item?.status !== "active") return removed;
+  const type = item.equipmentTypeId === undefined ? null : await ctx.db.get("equipmentTypes", item.equipmentTypeId);
+  if (type === null && item.equipmentTypeId !== undefined) return removed;
   return {
     name,
     productSlug: equipmentSlug(item, type),
