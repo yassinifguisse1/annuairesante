@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AffiliationsPanel } from "@/components/workspace/affiliations-panel";
+import { CompanyProductsSettings } from "@/components/workspace/company-products-settings";
 import {
   CompanyProfilePreviewContent,
   CompanyProfilePreviewDialog,
@@ -14,7 +15,6 @@ import {
   CompanyCategoriesSettings,
   CompanyContactsSettings,
   CompanyCoverageSettings,
-  CompanyEquipmentSettings,
   CompanyServicesSettings,
   type CompanyWorkspace,
 } from "@/components/workspace/company-settings-tables";
@@ -26,7 +26,11 @@ import { PracticalDetailsSettings } from "@/components/workspace/practical-detai
 import { ProviderProfileNavigation, type ProviderSectionHref } from "@/components/workspace/provider-profile-navigation";
 import { ProviderProfileForm } from "@/components/workspace/provider-profile-form";
 import { api } from "@/convex/_generated/api";
-import { providerEditorSections, type ProviderEditorSection } from "@/domain/account-navigation";
+import {
+  isListingDetailSection,
+  providerEditorSections,
+  type ProviderEditorSection,
+} from "@/domain/account-navigation";
 import type { AppLocale } from "@/i18n/locales";
 
 export function CompanyProfileEditor({
@@ -46,7 +50,8 @@ export function CompanyProfileEditor({
   const [previewOpen, setPreviewOpen] = useState(false);
   const canEditListing = workspace.membershipPermissions.includes("listing.edit");
   const canManageAffiliations = workspace.membershipPermissions.includes("affiliations.manage");
-  const permittedSections = (sections ?? providerEditorSections.company).filter((item) =>
+  const workspaceSections = providerEditorSections.company.filter(isListingDetailSection);
+  const permittedSections = (sections ?? workspaceSections).filter((item) =>
     item === "affiliations" ? canManageAffiliations : canEditListing,
   );
   const canAccessSection =
@@ -82,17 +87,19 @@ export function CompanyProfileEditor({
 
   return (
     <div className="grid min-w-0 gap-4">
-      <ProviderProfileNavigation
-        actions={
-          <ProfilePreviewButton onClick={() => setPreviewOpen(true)} />
-        }
-        counts={sectionCounts}
-        section={section}
-        slug={workspace.managed.slug}
-        type="company"
-        sections={permittedSections}
-        {...(getSectionHref ? { getSectionHref } : {})}
-      />
+      {permittedSections.includes(section) ? (
+        <ProviderProfileNavigation
+          actions={
+            <ProfilePreviewButton onClick={() => setPreviewOpen(true)} />
+          }
+          counts={sectionCounts}
+          section={section}
+          slug={workspace.managed.slug}
+          type="company"
+          sections={permittedSections}
+          {...(getSectionHref ? { getSectionHref } : {})}
+        />
+      ) : null}
       {section === "profile" ? <ProfileForm workspace={workspace} /> : null}
       {section === "practical" ? (
         <PracticalDetailsSettings
@@ -106,7 +113,7 @@ export function CompanyProfileEditor({
         <CompanyServicesSettings locale={locale} workspace={workspace} />
       ) : null}
       {section === "equipment" ? (
-        <CompanyEquipmentSettings locale={locale} workspace={workspace} />
+        <CompanyProductsSettings locale={locale} workspace={workspace} />
       ) : null}
       {section === "branches" ? (
         <CompanyBranchesSettings locale={locale} workspace={workspace} />

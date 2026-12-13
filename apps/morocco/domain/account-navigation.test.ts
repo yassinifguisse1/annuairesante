@@ -236,7 +236,8 @@ describe("activity navigation", () => {
 
   it("lists the editor sections each member may open, for both activity types", () => {
     for (const type of ["professional", "company"] as const) {
-      const all = providerEditorSections[type];
+      // Equipment has its own sidebar entry.
+      const all = providerEditorSections[type].filter((section) => section !== "equipment");
       const visible = (canEditListing: boolean, canManageAffiliations: boolean) =>
         visibleProviderEditorSections({ type, canEditListing, canManageAffiliations });
       assert.deepEqual(visible(true, true), all);

@@ -273,6 +273,12 @@ async function purgeCompany(ctx: Ctx, budget: Budget, company: Doc<"companies">)
       ctx.db.query("companyCategoryLinks").withIndex("by_company", (q) => q.eq("companyId", id)).take(n)),
     () => drain(ctx, budget, "companyServices", (n) =>
       ctx.db.query("companyServices").withIndex("by_company", (q) => q.eq("companyId", id)).take(n)),
+    () => drain(ctx, budget, "companyEquipmentImages", (n) =>
+      ctx.db.query("companyEquipmentImages").withIndex("by_company", (q) => q.eq("companyId", id)).take(n),
+    async (image) => {
+      await removeStorage(ctx, budget, image.storageId);
+      return !budget.exhausted;
+    }),
     () => drain(ctx, budget, "companyEquipment", (n) =>
       ctx.db.query("companyEquipment").withIndex("by_company", (q) => q.eq("companyId", id)).take(n)),
     async () => {

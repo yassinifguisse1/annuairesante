@@ -44,6 +44,8 @@ export function createRoutes(locale: string = countryConfig.defaultLocale) {
       localePath(locale, pathnames.professional(slug)),
     companiesHub: () => localePath(locale, pathnames.companiesHub),
     company: (slug: string) => localePath(locale, pathnames.company(slug)),
+    companyProduct: (slug: string, productSlug: string) =>
+      localePath(locale, pathnames.companyProduct(slug, productSlug)),
     equipmentHub: () => localePath(locale, pathnames.equipmentHub),
     equipment: (productSlug: string) =>
       localePath(locale, pathnames.equipment(productSlug)),

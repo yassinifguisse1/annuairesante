@@ -17,7 +17,7 @@ const SWEEP_STATE_KEY = "unattachedUploads" as const;
 type StoredBlob = { _id: Id<"_storage">; _creationTime: number };
 
 async function isAttached(ctx: MutationCtx, blob: StoredBlob) {
-  const [professional, company, listingRequest] = await Promise.all([
+  const [professional, company, listingRequest, equipmentImage] = await Promise.all([
     ctx.db
       .query("professionalVerificationEvidence")
       .withIndex("by_storage", (index) => index.eq("storageId", blob._id))
@@ -30,11 +30,16 @@ async function isAttached(ctx: MutationCtx, blob: StoredBlob) {
       .query("listingRequests")
       .withIndex("by_attachment_storage", (index) => index.eq("attachmentStorageId", blob._id))
       .first(),
+    ctx.db
+      .query("companyEquipmentImages")
+      .withIndex("by_storage", (index) => index.eq("storageId", blob._id))
+      .first(),
   ]);
   return (
     professional !== null ||
     company !== null ||
     listingRequest !== null ||
+    equipmentImage !== null ||
     (await isListingProfileImage(ctx, blob._id))
   );
 }
@@ -45,7 +50,7 @@ async function isAttached(ctx: MutationCtx, blob: StoredBlob) {
 async function hasMatchingGrant(ctx: MutationCtx, blob: StoredBlob) {
   const from = blob._creationTime - UPLOAD_GRANT_WINDOW_MS;
   const to = blob._creationTime + UPLOAD_GRANT_CLOCK_SKEW_MS;
-  const [verificationGrant, requestGrant, profileImageGrant] = await Promise.all([
+  const [verificationGrant, requestGrant, profileImageGrant, equipmentImageGrant] = await Promise.all([
     ctx.db
       .query("verificationUploadGrants")
       .withIndex("by_created", (index) => index.gte("createdAt", from).lte("createdAt", to))
@@ -58,8 +63,17 @@ async function hasMatchingGrant(ctx: MutationCtx, blob: StoredBlob) {
       .query("profileImageUploadGrants")
       .withIndex("by_created", (index) => index.gte("createdAt", from).lte("createdAt", to))
       .first(),
+    ctx.db
+      .query("companyEquipmentImageUploadGrants")
+      .withIndex("by_created", (index) => index.gte("createdAt", from).lte("createdAt", to))
+      .first(),
   ]);
-  return verificationGrant !== null || requestGrant !== null || profileImageGrant !== null;
+  return (
+    verificationGrant !== null ||
+    requestGrant !== null ||
+    profileImageGrant !== null ||
+    equipmentImageGrant !== null
+  );
 }
 
 /**
@@ -128,6 +142,15 @@ export const sweepUnattachedVerificationUploads = internalMutation({
     for (const grant of expiredImageGrants) {
       await ctx.db.delete("profileImageUploadGrants", grant._id);
     }
+    const expiredEquipmentImageGrants = await ctx.db
+      .query("companyEquipmentImageUploadGrants")
+      .withIndex("by_created", (index) =>
+        index.lt("createdAt", now - UPLOAD_GRANT_RETENTION_MS),
+      )
+      .take(UPLOAD_SWEEP_BATCH_SIZE);
+    for (const grant of expiredEquipmentImageGrants) {
+      await ctx.db.delete("companyEquipmentImageUploadGrants", grant._id);
+    }
 
     const nextWatermark = blobs.at(-1)?._creationTime ?? watermark;
     if (state === null) {
@@ -147,7 +170,8 @@ export const sweepUnattachedVerificationUploads = internalMutation({
       blobs.length === UPLOAD_SWEEP_BATCH_SIZE ||
       expiredGrants.length === UPLOAD_SWEEP_BATCH_SIZE ||
       expiredRequestGrants.length === UPLOAD_SWEEP_BATCH_SIZE ||
-      expiredImageGrants.length === UPLOAD_SWEEP_BATCH_SIZE
+      expiredImageGrants.length === UPLOAD_SWEEP_BATCH_SIZE ||
+      expiredEquipmentImageGrants.length === UPLOAD_SWEEP_BATCH_SIZE
     ) {
       await ctx.scheduler.runAfter(
         0,
@@ -157,7 +181,11 @@ export const sweepUnattachedVerificationUploads = internalMutation({
     }
     return {
       deleted,
-      prunedGrants: expiredGrants.length + expiredRequestGrants.length + expiredImageGrants.length,
-    };;
+      prunedGrants:
+        expiredGrants.length +
+        expiredRequestGrants.length +
+        expiredImageGrants.length +
+        expiredEquipmentImageGrants.length,
+    };
   },
 });

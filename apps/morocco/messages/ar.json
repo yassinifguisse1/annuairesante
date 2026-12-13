@@ -1526,7 +1526,35 @@
     "offerLabel": "بيع أو تأجير",
     "servicesLabel": "خدمات مرافقة",
     "saleCount": "{count, plural, one {معدّة واحدة للبيع} two {معدّتان للبيع} few {# معدات للبيع} many {# معدّة للبيع} other {# معدّة للبيع}}",
-    "rentalCount": "{count, plural, one {معدّة واحدة للتأجير} two {معدّتان للتأجير} few {# معدات للتأجير} many {# معدّة للتأجير} other {# معدّة للتأجير}}"
+    "rentalCount": "{count, plural, one {معدّة واحدة للتأجير} two {معدّتان للتأجير} few {# معدات للتأجير} many {# معدّة للتأجير} other {# معدّة للتأجير}}",
+    "product": {
+      "priceOnRequest": "السعر عند الطلب",
+      "pricePer": {
+        "day": "{price} / اليوم",
+        "week": "{price} / الأسبوع",
+        "month": "{price} / الشهر"
+      },
+      "period": {
+        "day": "لليوم",
+        "week": "للأسبوع",
+        "month": "للشهر"
+      },
+      "salePrice": "سعر البيع",
+      "rentalPrice": "سعر التأجير",
+      "description": "الوصف",
+      "noDescription": "لم تصف المؤسسة هذا التجهيز بعد. تواصل معها لمعرفة المزيد.",
+      "offeredBy": "مقدَّم من",
+      "viewCompany": "عرض المؤسسة",
+      "brand": "العلامة التجارية: {brand}",
+      "photo": "الصورة {number} من {name}",
+      "photos": "صور {name}",
+      "noPhoto": "لا توجد صورة بعد",
+      "request": "اطلب معلومات عن هذا التجهيز",
+      "others": "معدات أخرى من {name}",
+      "details": "عرض التفاصيل",
+      "noPayment": "دليل الصحة لا يبيع هذا المنتج ولا يستلم أي دفعة. السعر محدد من طرف المؤسسة.",
+      "typeHeading": "المعدات المعروضة"
+    }
   },
   "cities": {
     "eyebrow": "استكشف المغرب",
@@ -1864,6 +1892,10 @@
         "medicalEquipment": "التجهيزات الطبية",
         "contactInformation": "معلومات التواصل"
       }
+    },
+    "product": {
+      "title": "{name} | {company} | دليل الصحة",
+      "description": "{name} لدى {company} في المغرب. اطّلع على الصور والتفاصيل وتواصل مع المؤسسة."
     },
     "equipmentHub": {
       "title": "التجهيزات الطبية في المغرب | دليل الصحة",
@@ -2517,6 +2549,44 @@
     "emptyContacts": "لم تُضف أي جهة اتصال بعد.",
     "emptyCategories": "لم تُضف أي فئة.",
     "emptyEquipment": "لم يُضف أي تجهيز بعد.",
+    "equipmentSettings": {
+      "description": "اعرض المعدات التي تبيعها أو تؤجرها مع الصور والوصف والسعر. لكل تجهيز صفحة خاصة به ضمن صفحتك العامة.",
+      "choose": "اختر التجهيز",
+      "offerLegend": "ماذا تقدّم؟",
+      "extraLegend": "خدمات إضافية",
+      "help": {
+        "offersSale": "يمكن للزبائن شراؤه منك.",
+        "offersRental": "يمكن للزبائن كراؤه منك."
+      },
+      "newTitle": "تجهيز جديد",
+      "editTitle": "تعديل التجهيز",
+      "name": "اسم المنتج",
+      "nameHint": "اختياري. مثال: كرسي متحرك قابل للطي X200. بدون اسم، يظهر نوع التجهيز.",
+      "brand": "العلامة التجارية (اختياري)",
+      "productDescription": "الوصف",
+      "descriptionHint": "صف الحالة والأبعاد والملحقات وشروط الكراء.",
+      "priceLegend": "السعر",
+      "priceHint": "اختياري. بدون سعر، يرى الزوار عبارة «السعر عند الطلب».",
+      "salePrice": "سعر البيع (درهم)",
+      "rentalPrice": "سعر الكراء (درهم)",
+      "rentalPeriod": "مدة الكراء",
+      "photos": "الصور",
+      "photosHint": "حتى {max} صور. أي حجم مناسب: نعدّل الحجم بدلًا منك. الأولى هي الصورة الرئيسية.",
+      "preparingPhotos": "جارٍ تجهيز الصور…",
+      "addPhotos": "إضافة صور",
+      "mainPhoto": "الرئيسية",
+      "photoAlt": "الصورة {number}",
+      "moveEarlier": "تقديم الصورة {number}",
+      "moveLater": "تأخير الصورة {number}",
+      "removePhoto": "إزالة الصورة {number}",
+      "tooManyPhotos": "يمكنك إضافة {max} صور كحد أقصى.",
+      "loadingPhotos": "جارٍ تحميل الصور…",
+      "edit": "تعديل",
+      "editNamed": "تعديل {name}",
+      "viewPublic": "عرض الصفحة",
+      "viewPublicNamed": "عرض الصفحة العامة: {name}",
+      "notPublished": "ستظهر صفحات معداتك للزوار بعد نشر صفحتك."
+    },
     "emptyBranches": "لم يُضف أي فرع.",
     "locale": {
       "fr": "Français",
@@ -2856,10 +2926,8 @@
       "language": "اللغة",
       "category": "الفئة",
       "service": "الخدمة",
-      "chooseCategoryFirst": "اختر فئة أولًا",
       "chooseProfessionFirst": "اختر مهنة أولًا",
       "addProfessionFirst": "أضف المهنة المحددة أولًا",
-      "equipmentCapabilities": "الخدمات المرتبطة بالمعدات",
       "setPrimary": "تعيين كأساسي",
       "settingPrimary": "جارٍ التحديث…",
       "primaryUpdated": "تم تحديث العنصر الأساسي.",
@@ -2903,7 +2971,7 @@
       "itemLimit": "بلغت الحد الأقصى لهذا القسم. تواصل مع الدعم إذا احتجت إلى مساحة إضافية.",
       "professionNotAssigned": "أضف المهنة إلى صفحتك قبل إضافة تخصصاتها.",
       "specialtyDepends": "انقل التخصصات المرتبطة أو أزلها قبل تغيير هذه المهنة أو إزالتها.",
-      "equipmentCapability": "اختر خدمة واحدة على الأقل من الخدمات المرتبطة بالمعدات.",
+      "equipmentCapability": "اختر خيارًا واحدًا على الأقل: البيع أو الكراء أو التوصيل أو التركيب أو الصيانة.",
       "generic": "تعذّر إكمال هذا الإجراء. أعد المحاولة.",
       "duplicateSlug": "عنوان الرابط هذا مستخدم أصلًا.",
       "duplicateCategory": "هذه الفئة مضافة أصلًا.",
@@ -2922,11 +2990,14 @@
       "listingNotDeletable": "لا يمكن حذف إلا مسودة لم تُنشر قط. قم بأرشفة هذه البطاقة بدلًا من ذلك.",
       "listingStatusChanged": "تغيّرت حالة البطاقة في الأثناء. حدّث الصفحة وحاول مرة أخرى.",
       "imageType": "استخدم صورة بصيغة JPEG أو PNG أو WebP.",
+      "imageUnreadable": "تعذّر فتح «{name}». جرّب صورة أخرى، مثلًا بصيغة JPEG أو PNG.",
       "imageTooLarge": "يجب ألا يتجاوز حجم الصورة 5 ميغابايت.",
       "imageDimensions": "يجب أن يتراوح كل ضلع للصورة بين 64 و6000 بكسل.",
       "imageRateLimited": "عدد كبير من عمليات الرفع. حاول بعد ساعة.",
       "imageUploadFailed": "لم يكتمل الرفع. حاول مرة أخرى.",
-      "openingHoursInvalid": "بعض المواعيد غير صالحة. تحقق من الأيام المشار إليها."
+      "openingHoursInvalid": "بعض المواعيد غير صالحة. تحقق من الأيام المشار إليها.",
+      "equipmentPrice": "أدخل سعرًا صحيحًا أكبر من 0.",
+      "equipmentImageLimit": "بلغ هذا التجهيز الحد الأقصى من الصور."
     },
     "professionalTeam": {
       "description": "أدر الأشخاص الذين يعملون على هذه الصفحة وأدوارهم وصلاحياتهم الدقيقة.",
@@ -2975,7 +3046,7 @@
       "logoTitle": "الشعار",
       "photoDescription": "تظهر في ملفك العام وفي نتائج البحث وفي مساحة عملك.",
       "logoDescription": "يظهر في ملفك العام وفي نتائج البحث وفي مساحة عملك.",
-      "requirements": "JPEG أو PNG أو WebP، بحد أقصى 5 ميغابايت، و64 × 64 بكسل على الأقل.",
+      "requirements": "أي حجم مناسب: نعدّل حجم الصورة بدلًا منك.",
       "previewAlt": "معاينة الصورة المختارة",
       "verificationNote": "تغيير الصورة لا يؤثر على التحقق.",
       "choose": "اختر صورة",
@@ -3192,7 +3263,8 @@
     },
     "unmanagedTitle": "هذه البطاقة غير مُدارة بعد",
     "unmanagedNote": "لا أحد يدير هذه البطاقة على Annuaire Santé بعد، لذا فالطلبات عبر الإنترنت غير متاحة. تواصل مع مقدّم الخدمة مباشرة عبر المعلومات أدناه.",
-    "unmanagedNoContacts": "لا توجد معلومات اتصال منشورة لهذه البطاقة."
+    "unmanagedNoContacts": "لا توجد معلومات اتصال منشورة لهذه البطاقة.",
+    "productMessage": "مرحبًا، أنا مهتم بـ: {product}. هل يمكنكم تزويدي بمزيد من المعلومات؟"
   },
   "leadsInbox": {
     "assignment": {

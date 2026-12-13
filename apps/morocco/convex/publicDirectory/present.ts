@@ -7,9 +7,15 @@ import {
 import {
   MAXIMUM_COMPANY_BRANCHES,
   MAXIMUM_COMPANY_CATEGORIES,
-  MAXIMUM_COMPANY_EQUIPMENT,
   MAXIMUM_COMPANY_SERVICE_AREAS,
 } from "../companies/helpers";
+import {
+  equipmentSlug,
+  hasOwnEquipmentContent,
+  listActiveCompanyEquipment,
+  listEquipmentImages,
+  presentEquipmentCover,
+} from "../companies/equipmentHelpers";
 import { loadPublicCompany } from "../companies/present";
 import { presentProfileImage } from "../listingMedia/helpers";
 import { getLocalizedName, type AppLocale } from "../localization";
@@ -27,6 +33,9 @@ import type { ProfessionalRegistrationKey } from "../providers/registrationValid
 import type {
   PublicCompanyCard,
   PublicCompanyProfile,
+  PublicProduct,
+  PublicProductCard,
+  PublicProductWithCompany,
   PublicProfessionalCard,
   PublicProfessionalProfile,
 } from "./validators";
@@ -42,6 +51,8 @@ type GeographySource = LocalizedSource & { slug: string };
 
 const CARD_SERVICE_LIMIT = 3;
 const CARD_EQUIPMENT_LIMIT = 4;
+/** Products read per card, so that several of one type still leave room for other types. */
+const CARD_EQUIPMENT_ROWS = 12;
 
 function localizedNarrative(
   record: object,
@@ -294,9 +305,10 @@ export async function loadPublicCompanyProfile(
   company: Doc<"companies">,
   locale: AppLocale,
 ): Promise<PublicCompanyProfile> {
-  const [source, affiliations] = await Promise.all([
+  const [source, affiliations, products] = await Promise.all([
     loadPublicCompany(ctx, company),
     professionalAffiliationsForCompany(ctx, company._id),
+    loadPublicProducts(ctx, company._id, locale),
   ]);
   return {
     slug: source.slug,
@@ -321,14 +333,7 @@ export async function loadPublicCompanyProfile(
       isPrimary: item.isPrimary,
     })),
     services: source.services.map((item) => catalogItem(item, locale)),
-    equipment: source.equipment.map((item) => ({
-      ...catalogItem(item, locale),
-      offersSale: item.offersSale,
-      offersRental: item.offersRental,
-      offersDelivery: item.offersDelivery,
-      offersInstallation: item.offersInstallation,
-      offersMaintenance: item.offersMaintenance,
-    })),
+    equipment: products,
     contactMethods: source.contactMethods
       .filter((item) => isSafeProviderContactValue(item.type, item.value))
       .map(contactMethod),
@@ -499,7 +504,7 @@ export async function loadPublicCompanyCard(
         .withIndex("by_company_and_status", (query) =>
           query.eq("companyId", company._id).eq("status", "active"),
         )
-        .take(Math.min(CARD_EQUIPMENT_LIMIT, MAXIMUM_COMPANY_EQUIPMENT)),
+        .take(CARD_EQUIPMENT_ROWS),
       ctx.db
         .query("companyBranches")
         .withIndex("by_company_and_status", (query) =>
@@ -560,24 +565,137 @@ export async function loadPublicCompanyCard(
     services: services.flatMap((service) =>
       service ? [catalogItem(service, locale)] : [],
     ),
-    equipment: equipmentPairs.flatMap(({ row, equipment }) =>
-      equipment
-        ? [
-            {
-              ...catalogItem(equipment, locale),
-              offersSale: row.offersSale,
-              offersRental: row.offersRental,
-              offersDelivery: row.offersDelivery,
-              offersInstallation: row.offersInstallation,
-              offersMaintenance: row.offersMaintenance,
-            },
-          ]
-        : [],
-    ),
+    equipment: mergeEquipmentByType(equipmentPairs, locale),
     profileImage: await presentProfileImage(ctx, company.profileImage),
     openingHours: presentOpeningHours(
       primaryBranch?.openingHours ?? company.openingHours,
       locale,
     ),
   };
+}
+
+/** Directory cards list kinds of equipment: several products of one type become one entry. */
+function mergeEquipmentByType(
+  pairs: { row: Doc<"companyEquipment">; equipment: Doc<"equipmentTypes"> | null }[],
+  locale: AppLocale,
+) {
+  const byType = new Map<string, PublicCompanyCard["equipment"][number]>();
+  for (const { row, equipment } of pairs) {
+    if (equipment === null) continue;
+    const seen = byType.get(equipment._id);
+    byType.set(equipment._id, {
+      ...catalogItem(equipment, locale),
+      offersSale: row.offersSale || (seen?.offersSale ?? false),
+      offersRental: row.offersRental || (seen?.offersRental ?? false),
+      offersDelivery: row.offersDelivery || (seen?.offersDelivery ?? false),
+      offersInstallation: row.offersInstallation || (seen?.offersInstallation ?? false),
+      offersMaintenance: row.offersMaintenance || (seen?.offersMaintenance ?? false),
+    });
+  }
+  return [...byType.values()].slice(0, CARD_EQUIPMENT_LIMIT);
+}
+
+async function presentProductCard(
+  ctx: DatabaseCtx,
+  row: Doc<"companyEquipment">,
+  type: Doc<"equipmentTypes">,
+  locale: AppLocale,
+): Promise<PublicProductCard> {
+  const typeName = getLocalizedName(type, locale);
+  return {
+    key: type.key,
+    slug: type.slug,
+    typeName,
+    productSlug: equipmentSlug(row, type),
+    name: row.name ?? typeName,
+    brand: row.brand ?? null,
+    image: await presentEquipmentCover(ctx, row._id),
+    offersSale: row.offersSale,
+    offersRental: row.offersRental,
+    offersDelivery: row.offersDelivery,
+    offersInstallation: row.offersInstallation,
+    offersMaintenance: row.offersMaintenance,
+    salePrice: row.salePrice ?? null,
+    rentalPrice: row.rentalPrice ?? null,
+    rentalPeriod: row.rentalPeriod ?? null,
+  };
+}
+
+async function loadPublicProducts(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+  locale: AppLocale,
+) {
+  const rows = await listActiveCompanyEquipment(ctx, companyId);
+  const products = await Promise.all(
+    rows.map(async (row) => {
+      const type = await loadActiveKeyed(ctx, "equipmentTypes", row.equipmentTypeId);
+      return type === null ? null : await presentProductCard(ctx, row, type, locale);
+    }),
+  );
+  return products.filter((product) => product !== null);
+}
+
+/** One product of a published Company, found by its URL part. */
+export async function loadPublicProduct(
+  ctx: DatabaseCtx,
+  company: Doc<"companies">,
+  productSlug: string,
+  locale: AppLocale,
+): Promise<PublicProduct | null> {
+  for (const row of await listActiveCompanyEquipment(ctx, company._id)) {
+    if (row.slug !== undefined && row.slug !== productSlug) continue;
+    const type = await loadActiveKeyed(ctx, "equipmentTypes", row.equipmentTypeId);
+    if (type === null || equipmentSlug(row, type) !== productSlug) continue;
+    const [card, images] = await Promise.all([
+      presentProductCard(ctx, row, type, locale),
+      listEquipmentImages(ctx, row._id),
+    ]);
+    const presented = await Promise.all(images.map((image) => presentProfileImage(ctx, image)));
+    return {
+      ...card,
+      description: localizedNarrative(row, locale, {
+        fr: "descriptionFr",
+        ar: "descriptionAr",
+        en: "descriptionEn",
+      }),
+      images: presented.filter((image) => image !== null),
+      hasOwnContent: hasOwnEquipmentContent(row),
+    };
+  }
+  return null;
+}
+
+const TYPE_PRODUCT_LIMIT = 8;
+/** Rows read to find that many products of published Companies. */
+const TYPE_PRODUCT_CANDIDATES = 60;
+
+/** Latest products of one Equipment Type across published Companies. */
+export async function loadPublicProductsOfType(
+  ctx: DatabaseCtx,
+  type: Doc<"equipmentTypes">,
+  locale: AppLocale,
+): Promise<PublicProductWithCompany[]> {
+  const rows = await ctx.db
+    .query("companyEquipment")
+    .withIndex("by_equipment_type_and_status", (index) =>
+      index.eq("equipmentTypeId", type._id).eq("status", "active"),
+    )
+    .order("desc")
+    .take(TYPE_PRODUCT_CANDIDATES);
+  const products: PublicProductWithCompany[] = [];
+  for (const row of rows) {
+    if (products.length >= TYPE_PRODUCT_LIMIT) break;
+    const company = await ctx.db.get("companies", row.companyId);
+    if (company?.profileStatus !== "published") continue;
+    products.push({
+      ...(await presentProductCard(ctx, row, type, locale)),
+      company: {
+        slug: company.slug,
+        displayName: company.displayName,
+        verified: company.verificationStatus === "company_verified",
+      },
+    });
+  }
+  return products;
 }

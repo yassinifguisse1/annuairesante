@@ -133,8 +133,12 @@ The normalized assignment of a canonical Service to a Company. In V1 it is Compa
 _Avoid_: Service label arrays, nullable branchId, Service-specific coverage
 
 **Company Equipment**:
-The normalized assignment of an Equipment Type to a Company together with typed sale, rental, delivery, installation, and maintenance capabilities. At least one capability is required. Equipment Type says what the equipment is; Company Equipment says how one Company offers it.
-_Avoid_: Price, stock, SKU, capabilities on Equipment Type, nullable branchId
+The normalized assignment of an Equipment Type to a Company together with typed sale, rental, delivery, installation, and maintenance capabilities. At least one capability is required. Equipment Type says what the equipment is; Company Equipment says how one Company offers it. A Company may offer several items of the same Equipment Type, and may present each one as a product with its own name, brand, description, photos, and indicative sale or rental price. All of these are optional. It is managed from its own workspace page, not among the listing details.
+_Avoid_: Stock, SKU, cart, online payment, capabilities on Equipment Type, nullable branchId
+
+**Company Product Page**:
+The public page of one Company Equipment item of a published Company, at `/{locale}/entreprise/{companySlug}/materiel/{productSlug}`. Its slug is set when the item is created and does not change when it is renamed. Visitors contact the Company from it; nothing is ordered or paid on the platform. It is indexable only once the Company gave it a name or a description.
+_Avoid_: Medical Equipment Page, checkout, indexing an item that only repeats its Equipment Type
 
 **Company Branch**:
 An optional physical Company establishment linked to one validated Physical Location. Branches can be active, inactive, or archived, may be public or private, and have at most one active primary per Company. A Company may have no Branches. There are no Branch profile routes or Branch slugs. Provider members create a new Location with the Branch; they cannot submit an arbitrary existing Location ID.
@@ -153,7 +157,7 @@ A phone, WhatsApp, email, or safe HTTP(S) website belonging to one Company Branc
 _Avoid_: `companyContactMethods.branchId?`, private contact in public projection
 
 **Medical Equipment Page**:
-A public discovery page for one equipment type, optionally combined with a city, that lists companies offering that equipment. It is not an ecommerce product page.
+A public discovery page for one equipment type, optionally combined with a city, that lists companies offering that equipment. It may show products of several Companies and links to their Company Product Pages, but it is not one itself.
 _Avoid_: Product SKU page, checkout category, automatically indexed product × city combination
 
 **Home Care Service Page**:

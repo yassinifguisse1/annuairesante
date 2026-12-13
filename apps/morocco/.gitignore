@@ -26,6 +26,8 @@ convex/devQa.ts
 !convex/notifications/notifications.test.ts
 !convex/providers/practical.test.ts
 !convex/providers/selfService.test.ts
+!convex/companies/equipmentProducts.test.ts
+!convex/publicDirectory/equipmentOffers.test.ts
 !convex/studio/studio.test.ts
 !convex/taxonomies/taxonomies.test.ts
 !convex/test.setup.ts
@@ -77,6 +79,7 @@ convex/devQa.ts
 !lib/claim-links.test.ts
 !lib/opening-hours.test.ts
 !lib/image-sniff.test.ts
+!lib/prepare-image.test.ts
 !lib/convex-image-host.test.ts
 !convex/listingMedia/listingMedia.test.ts
 !domain/provider-team-permissions.test.ts

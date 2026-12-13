@@ -550,17 +550,25 @@ describe("Company workspace Listing details", () => {
   }
 
   it("groups every company section in the sidebar and expands it on an active one", () => {
-    state.searchParams = new URLSearchParams({ section: "equipment" });
+    state.searchParams = new URLSearchParams({ section: "services" });
     const group = renderSidebar().match(/<details class="group\/account-section" open="">.*?<\/details>/)?.[0] ?? "";
     expect(group).toContain("Listing details");
-    for (const section of ["profile", "practical", "categories", "services", "equipment", "branches", "coverage", "contacts", "affiliations"]) {
+    for (const section of ["profile", "practical", "categories", "services", "branches", "coverage", "contacts", "affiliations"]) {
       expect(group).toContain(`href="${companyHref}?section=${section}"`);
     }
-    expect(group).toMatch(/<a aria-current="page"[^>]*section=equipment"/);
+    expect(group).toMatch(/<a aria-current="page"[^>]*section=services"/);
     expect(group).not.toContain("section=profession");
 
     state.searchParams = new URLSearchParams();
     expect(renderSidebar()).not.toContain('<details class="group/account-section" open=""');
+  });
+
+  it("keeps Equipment outside the group, right after Verification", () => {
+    state.searchParams = new URLSearchParams({ section: "equipment" });
+    const html = renderSidebar();
+    expect(html).not.toContain('<details class="group/account-section" open=""');
+    expect(html).toMatch(/section=verification".*?<\/a><a aria-current="page"[^>]*section=equipment"/);
+    expect(renderSidebar(["affiliations.manage"], companyHref, "manager")).not.toContain("section=equipment");
   });
 
   it("shows only the sections a member may open", () => {
@@ -587,7 +595,8 @@ describe("Company workspace Listing details", () => {
     const html = renderWithIntl(<CompanyDashboard slug="test-company" />);
     expect(html).toContain(">Test Company<");
     expect(html).toMatch(/<h1[^>]*><bdi>Company profile<\/bdi><\/h1>/);
-    expect(html).toContain(`href="${companyHref}?section=equipment"`);
+    expect(html).toContain(`href="${companyHref}?section=services"`);
+    expect(html).not.toContain(`href="${companyHref}?section=equipment"`);
     expect(html).toMatch(/aria-haspopup="dialog"[\s\S]*Preview profile/);
     expect(html).not.toContain("/espace/compte?company=");
   });
@@ -629,6 +638,7 @@ describe("Company workspace Listing details", () => {
     equipment: [{
       ...geography("Wheelchair"), key: "wheelchair", offersSale: true, offersRental: false,
       offersDelivery: true, offersInstallation: false, offersMaintenance: false,
+      equipmentId: "e1", productSlug: "wheelchair", image: null, details: { name: "City 200", salePrice: 1500 },
     }],
     serviceAreas: [{ region: geography("Souss"), city: geography("Agadir") }],
     contactMethods: [
@@ -804,7 +814,7 @@ describe("ProviderProfileNavigation & Editor Toolbar", () => {
     expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>[\s\S]*Company profile<\/span>/);
     expect(html).toMatch(/Categories<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>1<\/span>/);
     expect(html).toMatch(/Services<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>2<\/span>/);
-    expect(html).toMatch(/Equipment<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>1<\/span>/);
+    expect(html).not.toMatch(/Equipment<\/span>/);
     expect(html).toMatch(/Branches<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>1<\/span>/);
     expect(html).toMatch(/Contacts<\/span>\s*<span[^>]*data-slot="provider-tab-count"[^>]*>2<\/span>/);
   });

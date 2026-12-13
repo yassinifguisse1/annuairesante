@@ -1,6 +1,15 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
+import { mutation, type MutationCtx } from "../_generated/server";
+import {
+  createEquipmentSlug,
+  equipmentSlug,
+  normalizeEquipmentDetails,
+  pickEquipmentDetails,
+} from "./equipmentHelpers";
+import { deleteEquipmentImages } from "./equipmentImages";
+import { equipmentDetailsValidator } from "./equipmentValidators";
 import {
   MAXIMUM_COMPANY_EQUIPMENT,
   assertCompanyMutable,
@@ -10,163 +19,114 @@ import {
   requireCompanyManageAccess,
 } from "./helpers";
 
-const equipmentCapabilityArgs = {
-  offersSale: v.boolean(),
-  offersRental: v.boolean(),
-  offersDelivery: v.boolean(),
-  offersInstallation: v.boolean(),
-  offersMaintenance: v.boolean(),
+const equipmentArgs = {
+  companyId: v.id("companies"),
+  equipmentTypeId: v.id("equipmentTypes"),
+  capabilities: v.object({
+    offersSale: v.boolean(),
+    offersRental: v.boolean(),
+    offersDelivery: v.boolean(),
+    offersInstallation: v.boolean(),
+    offersMaintenance: v.boolean(),
+  }),
+  details: equipmentDetailsValidator,
 };
 
-const equipmentCapabilitiesValidator = v.object(equipmentCapabilityArgs);
+/** What the editor needs to keep editing the entry it just saved. */
+const savedEquipmentValidator = v.object({
+  equipmentId: v.id("companyEquipment"),
+  updatedAt: v.number(),
+});
 
-export const upsertCompanyEquipment = mutation({
-  args: {
-    companyId: v.id("companies"),
-    equipmentTypeId: v.id("equipmentTypes"),
-    createOnly: v.optional(v.boolean()),
-    ...equipmentCapabilityArgs,
-  },
-  returns: v.id("companyEquipment"),
+async function requireMutableCompany(ctx: MutationCtx, companyId: Id<"companies">) {
+  const { company } = await requireCompanyManageAccess(ctx, companyId);
+  assertCompanyMutable(company);
+}
+
+/** Adds a product. A Company may add several products of the same Equipment Type. */
+export const createCompanyEquipment = mutation({
+  args: equipmentArgs,
+  returns: savedEquipmentValidator,
   handler: async (ctx, args) => {
-    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
-    assertCompanyMutable(company);
-    await requireActiveCompanyEquipmentType(ctx, args.equipmentTypeId);
-    const capabilities = {
-      offersSale: args.offersSale,
-      offersRental: args.offersRental,
-      offersDelivery: args.offersDelivery,
-      offersInstallation: args.offersInstallation,
-      offersMaintenance: args.offersMaintenance,
-    };
-    assertEquipmentCapabilities(capabilities);
-
-    const existing = await ctx.db
-      .query("companyEquipment")
-      .withIndex("by_company_and_equipment_type", (index) =>
-        index
-          .eq("companyId", args.companyId)
-          .eq("equipmentTypeId", args.equipmentTypeId),
-      )
-      .unique();
-    const now = Date.now();
-    if (existing !== null) {
-      if (args.createOnly && existing.status === "active") {
-        companyError(
-          "DUPLICATE_COMPANY_EQUIPMENT",
-          "This Equipment Type is already assigned to the Company.",
-        );
-      }
-      await ctx.db.patch("companyEquipment", existing._id, {
-        ...capabilities,
-        status: "active",
-        updatedAt: now,
-      });
-      return existing._id;
-    }
+    await requireMutableCompany(ctx, args.companyId);
+    const type = await requireActiveCompanyEquipmentType(ctx, args.equipmentTypeId);
+    assertEquipmentCapabilities(args.capabilities);
+    const details = normalizeEquipmentDetails(args.details, args.capabilities);
 
     const current = await ctx.db
       .query("companyEquipment")
-      .withIndex("by_company", (index) => index.eq("companyId", args.companyId))
-      .take(MAXIMUM_COMPANY_EQUIPMENT + 1);
+      .withIndex("by_company_and_status", (index) =>
+        index.eq("companyId", args.companyId).eq("status", "active"),
+      )
+      .take(MAXIMUM_COMPANY_EQUIPMENT);
     if (current.length >= MAXIMUM_COMPANY_EQUIPMENT) {
-      companyError(
-        "COMPANY_EQUIPMENT_LIMIT",
-        "This Company has too many Equipment assignments.",
-      );
+      companyError("COMPANY_EQUIPMENT_LIMIT", "This Company has too many equipment entries.");
     }
-    return await ctx.db.insert("companyEquipment", {
+
+    const updatedAt = Date.now();
+    const equipmentId = await ctx.db.insert("companyEquipment", {
       companyId: args.companyId,
       equipmentTypeId: args.equipmentTypeId,
-      ...capabilities,
+      ...args.capabilities,
+      ...pickEquipmentDetails(details),
+      slug: await createEquipmentSlug(ctx, args.companyId, details.name, type),
       status: "active",
-      updatedAt: now,
+      updatedAt,
     });
+    return { equipmentId, updatedAt };
   },
 });
 
+/** Saves a product. Its public URL never changes, even when it is renamed. */
 export const updateCompanyEquipment = mutation({
   args: {
-    companyId: v.id("companies"),
+    ...equipmentArgs,
     equipmentId: v.id("companyEquipment"),
     expectedUpdatedAt: v.number(),
-    equipmentTypeId: v.id("equipmentTypes"),
-    capabilities: equipmentCapabilitiesValidator,
   },
-  returns: v.null(),
+  returns: savedEquipmentValidator,
   handler: async (ctx, args) => {
-    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
-    assertCompanyMutable(company);
+    await requireMutableCompany(ctx, args.companyId);
     const equipment = await ctx.db.get("companyEquipment", args.equipmentId);
     if (
       equipment?.companyId !== args.companyId ||
       equipment.status !== "active" ||
       equipment.updatedAt !== args.expectedUpdatedAt
     ) {
-      companyError(
-        "SETTINGS_ENTRY_CHANGED",
-        "This Equipment assignment has changed.",
-      );
+      companyError("SETTINGS_ENTRY_CHANGED", "This equipment entry has changed.");
     }
     await requireActiveCompanyEquipmentType(ctx, args.equipmentTypeId);
     assertEquipmentCapabilities(args.capabilities);
+    const details = normalizeEquipmentDetails(args.details, args.capabilities);
+    const previousType = await ctx.db.get("equipmentTypes", equipment.equipmentTypeId);
 
-    const target = await ctx.db
-      .query("companyEquipment")
-      .withIndex("by_company_and_equipment_type", (q) =>
-        q
-          .eq("companyId", args.companyId)
-          .eq("equipmentTypeId", args.equipmentTypeId),
-      )
-      .unique();
-    if (target?.status === "active" && target._id !== equipment._id) {
-      companyError(
-        "DUPLICATE_COMPANY_EQUIPMENT",
-        "This Equipment Type is already assigned to the Company.",
-      );
-    }
-
-    const updatedAt = Math.max(
-      Date.now(),
-      equipment.updatedAt + 1,
-      (target?.updatedAt ?? 0) + 1,
-    );
-    const nextId = target?._id ?? equipment._id;
-    if (nextId !== equipment._id) {
-      await ctx.db.patch("companyEquipment", equipment._id, {
-        status: "archived",
-        updatedAt,
-      });
-    }
-    await ctx.db.patch("companyEquipment", nextId, {
+    const updatedAt = Math.max(Date.now(), equipment.updatedAt + 1);
+    await ctx.db.patch("companyEquipment", equipment._id, {
       equipmentTypeId: args.equipmentTypeId,
       ...args.capabilities,
-      status: "active",
+      ...details,
+      ...(previousType === null ? {} : { slug: equipmentSlug(equipment, previousType) }),
       updatedAt,
     });
-    return null;
+    return { equipmentId: equipment._id, updatedAt };
   },
 });
 
+/** Removes a product from the listing and deletes its photos. */
 export const archiveCompanyEquipment = mutation({
   args: {
     companyId: v.id("companies"),
-    equipmentTypeId: v.id("equipmentTypes"),
+    equipmentId: v.id("companyEquipment"),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { company } = await requireCompanyManageAccess(ctx, args.companyId);
-    assertCompanyMutable(company);
-    const existing = await ctx.db
-      .query("companyEquipment")
-      .withIndex("by_company_and_equipment_type", (index) =>
-        index
-          .eq("companyId", args.companyId)
-          .eq("equipmentTypeId", args.equipmentTypeId),
-      )
-      .unique();
-    if (existing === null || existing.status === "archived") return null;
-    await ctx.db.patch("companyEquipment", existing._id, {
+    await requireMutableCompany(ctx, args.companyId);
+    const equipment = await ctx.db.get("companyEquipment", args.equipmentId);
+    if (equipment?.companyId !== args.companyId || equipment.status === "archived") {
+      return null;
+    }
+    await deleteEquipmentImages(ctx, equipment._id);
+    await ctx.db.patch("companyEquipment", equipment._id, {
       status: "archived",
       updatedAt: Date.now(),
     });

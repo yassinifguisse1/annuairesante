@@ -331,7 +331,7 @@ export async function CompanyProfile({
               id="company-equipment"
               title={t("equipment")}
             >
-              <CompanyEquipmentList equipment={equipment} />
+              <CompanyEquipmentList companySlug={company.slug} equipment={equipment} />
             </ProfileSection>
           ) : null}
 

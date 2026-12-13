@@ -123,12 +123,20 @@ export function providerEditorHref<Type extends ProviderActivityType>(
   };
 }
 
-/** Editor sections an activity's member may open, in display order. */
+/**
+ * Company Equipment is a product catalogue of its own: the workspace opens it
+ * from the sidebar, next to Verification, not among the listing details.
+ */
+export function isListingDetailSection(section: ProviderEditorSection) {
+  return section !== "equipment";
+}
+
+/** Listing detail sections an activity's member may open, in display order. */
 export function visibleProviderEditorSections(
   activity: Pick<AccountNavActivityItem, "type" | "canEditListing" | "canManageAffiliations">,
 ): readonly ProviderEditorSection[] {
   const sections: readonly ProviderEditorSection[] = providerEditorSections[activity.type];
-  return sections.filter((section) =>
+  return sections.filter(isListingDetailSection).filter((section) =>
     section === "affiliations" ? activity.canManageAffiliations : activity.canEditListing,
   );
 }

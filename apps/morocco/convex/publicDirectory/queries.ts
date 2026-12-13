@@ -8,6 +8,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
+import { equipmentSlug, hasOwnEquipmentContent } from "../companies/equipmentHelpers";
 import {
   MAXIMUM_COMPANY_BRANCHES,
   MAXIMUM_COMPANY_EQUIPMENT,
@@ -23,10 +24,14 @@ import {
 } from "../professionals/helpers";
 import {
   loadPublicCompanyCard,
+  loadPublicProduct,
+  loadPublicProductsOfType,
   loadPublicProfessionalCard,
 } from "./present";
 import {
   publicCompanyCardValidator,
+  publicProductValidator,
+  publicProductWithCompanyValidator,
   publicProfessionalCardValidator,
 } from "./validators";
 
@@ -577,13 +582,24 @@ async function activeCompanyRelation(
       .unique();
     return row?.status === "active";
   }
-  const row = await ctx.db
+  return (await firstActiveEquipment(ctx, companyId, relation.id)) !== null;
+}
+
+/** A Company can list several products of one Equipment Type; this is the first active one. */
+async function firstActiveEquipment(
+  ctx: QueryCtx,
+  companyId: Id<"companies">,
+  equipmentTypeId: Id<"equipmentTypes">,
+) {
+  return await ctx.db
     .query("companyEquipment")
-    .withIndex("by_company_and_equipment_type", (index) =>
-      index.eq("companyId", companyId).eq("equipmentTypeId", relation.id),
+    .withIndex("by_company_type_and_status", (index) =>
+      index
+        .eq("companyId", companyId)
+        .eq("equipmentTypeId", equipmentTypeId)
+        .eq("status", "active"),
     )
-    .unique();
-  return row?.status === "active";
+    .first();
 }
 
 async function companyHasPhysicalCity(
@@ -632,6 +648,7 @@ async function companyHasCapabilities(
     installation: boolean;
     maintenance: boolean;
   },
+  equipmentTypeId?: Id<"equipmentTypes">,
 ) {
   if (!Object.values(capabilities).some(Boolean)) return true;
   const equipment = await ctx.db
@@ -642,6 +659,8 @@ async function companyHasCapabilities(
     .take(MAXIMUM_COMPANY_EQUIPMENT);
   return equipment.some(
     (row) =>
+      (equipmentTypeId === undefined ||
+        row.equipmentTypeId === equipmentTypeId) &&
       (!capabilities.sale || row.offersSale) &&
       (!capabilities.rental || row.offersRental) &&
       (!capabilities.delivery || row.offersDelivery) &&
@@ -679,8 +698,14 @@ async function companyCandidates(
         index.eq("equipmentTypeId", args.equipment!._id).eq("status", "active"),
       )
       .paginate(args.paginationOpts);
+    // Only the first product of a Company stands for it, or the Company would
+    // be listed once per product, on this page or a later one.
     const rows = await Promise.all(
-      result.page.map((row) => ctx.db.get("companies", row.companyId)),
+      result.page.map(async (row) =>
+        (await firstActiveEquipment(ctx, row.companyId, row.equipmentTypeId))?._id === row._id
+          ? await ctx.db.get("companies", row.companyId)
+          : null,
+      ),
     );
     return {
       ...result,
@@ -767,6 +792,33 @@ async function companyCandidates(
     .paginate(args.paginationOpts);
 }
 
+/** The product page of one published Company; null when either is not public. */
+export const getPublishedProduct = query({
+  args: { companySlug: v.string(), productSlug: v.string(), locale: appLocaleValidator },
+  returns: v.union(publicProductValidator, v.null()),
+  handler: async (ctx, args) => {
+    const companySlug = normalizeSlug(args.companySlug);
+    const productSlug = normalizeSlug(args.productSlug);
+    if (!companySlug || !productSlug) return null;
+    const company = await ctx.db
+      .query("companies")
+      .withIndex("by_slug", (index) => index.eq("slug", companySlug))
+      .unique();
+    if (company?.profileStatus !== "published") return null;
+    return await loadPublicProduct(ctx, company, productSlug, args.locale);
+  },
+});
+
+/** Latest products of one Equipment Type, shown above the Companies that offer it. */
+export const listPublishedProductsOfType = query({
+  args: { equipmentTypeSlug: v.string(), locale: appLocaleValidator },
+  returns: v.array(publicProductWithCompanyValidator),
+  handler: async (ctx, args) => {
+    const type = await activeEquipmentTypeBySlug(ctx, args.equipmentTypeSlug);
+    return type ? await loadPublicProductsOfType(ctx, type, args.locale) : [];
+  },
+});
+
 const companyCapabilitiesValidator = v.object({
   sale: v.boolean(),
   rental: v.boolean(),
@@ -852,7 +904,12 @@ export const listPublishedCompanyCards = query({
           serviceAreaCity
             ? companyHasServiceAreaCity(ctx, company._id, serviceAreaCity._id)
             : true,
-          companyHasCapabilities(ctx, company._id, args.capabilities),
+          companyHasCapabilities(
+            ctx,
+            company._id,
+            args.capabilities,
+            equipment?._id,
+          ),
         ]);
         return checks.every(Boolean)
           ? await loadPublicCompanyCard(ctx, company, args.locale)
@@ -873,6 +930,7 @@ const publicCompanySitemapEntryValidator = v.object({
   slug: v.string(),
   serviceSlugs: v.array(v.string()),
   equipmentTypeSlugs: v.array(v.string()),
+  productSlugs: v.array(v.string()),
   physicalCitySlugs: v.array(v.string()),
 });
 
@@ -1033,9 +1091,19 @@ export const listPublishedCompanySitemapEntries = query({
             serviceSlugs: services
               .filter((item) => item?.status === "active")
               .map((item) => item!.slug),
-            equipmentTypeSlugs: equipment
-              .filter((item) => item?.status === "active")
-              .map((item) => item!.slug),
+            equipmentTypeSlugs: [
+              ...new Set(
+                equipment
+                  .filter((item) => item?.status === "active")
+                  .map((item) => item!.slug),
+              ),
+            ],
+            productSlugs: equipmentLinks.flatMap((link, index) => {
+              const type = equipment[index];
+              return type?.status === "active" && hasOwnEquipmentContent(link)
+                ? [equipmentSlug(link, type)]
+                : [];
+            }),
             physicalCitySlugs: [
               ...new Set(
                 cities

@@ -296,6 +296,10 @@ export async function getIndexableSitemapEntries(): Promise<SitemapEntry[]> {
     for (const provider of companies) {
       const path = routes.company(provider.slug);
       entries.push({ path, url: origin + path });
+      for (const productSlug of provider.productSlugs) {
+        const productPath = routes.companyProduct(provider.slug, productSlug);
+        entries.push({ path: productPath, url: origin + productPath });
+      }
     }
   }
 

@@ -73,7 +73,7 @@ function PublicCompanyFacts({ company, labels }: Readonly<{ company: CompanyRevi
         <ReviewSection title={labels("equipment")}>
           <ul className="grid gap-2 text-sm text-[#345459]">
             {equipment.map((item) => (
-              <li className="rounded-lg bg-[#f4f8f7] px-3 py-2" key={item.slug}>
+              <li className="rounded-lg bg-[#f4f8f7] px-3 py-2" key={item.productSlug}>
                 <p className="font-semibold wrap-anywhere"><bdi>{item.name}</bdi></p>
                 <p className="mt-1 text-[#50676b]">{[
                   item.offersSale && labels("sale"),

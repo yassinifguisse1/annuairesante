@@ -58,6 +58,25 @@ export const getPublishedCompany = cache(
     }),
 );
 
+export const getPublishedProduct = cache(
+  async (companySlug: string, productSlug: string, locale: AppLocale) =>
+    await fetchQuery(api.publicDirectory.queries.getPublishedProduct, {
+      companySlug,
+      productSlug,
+      locale,
+    }),
+);
+
+export async function listPublishedProductsOfType(
+  equipmentTypeSlug: string,
+  locale: AppLocale,
+) {
+  return await fetchQuery(api.publicDirectory.queries.listPublishedProductsOfType, {
+    equipmentTypeSlug,
+    locale,
+  });
+}
+
 export async function getPublicDirectoryCatalogs(
   locale: AppLocale,
 ): Promise<PublicDirectoryCatalogs> {
@@ -349,6 +368,7 @@ export async function listPublishedCompanyEntriesForSitemap(): Promise<
     slug: string;
     serviceSlugs: string[];
     equipmentTypeSlugs: string[];
+    productSlugs: string[];
     physicalCitySlugs: string[];
   }>
 > {
@@ -356,6 +376,7 @@ export async function listPublishedCompanyEntriesForSitemap(): Promise<
     slug: string;
     serviceSlugs: string[];
     equipmentTypeSlugs: string[];
+    productSlugs: string[];
     physicalCitySlugs: string[];
   }> = [];
   let cursor: string | null = null;
@@ -366,6 +387,7 @@ export async function listPublishedCompanyEntriesForSitemap(): Promise<
         slug: string;
         serviceSlugs: string[];
         equipmentTypeSlugs: string[];
+    productSlugs: string[];
         physicalCitySlugs: string[];
       }>;
       continueCursor: string;

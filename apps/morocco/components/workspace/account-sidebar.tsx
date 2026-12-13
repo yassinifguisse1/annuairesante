@@ -11,6 +11,7 @@ import {
   LoaderCircle,
   LogOut,
   Menu,
+  Package,
   PanelLeftClose,
   ShieldCheck,
   UserRound,
@@ -192,6 +193,11 @@ function ActivityNavigation({ activity, currentPath, isAccountEditor, section }:
           <SidebarLink active={activeSection === "verification"} href={providerWorkspaceSectionHref(activity.href, "verification")} label={t("nav.verification")}>
             <ShieldCheck aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
           </SidebarLink>
+          {activity.type === "company" && activity.canEditListing ? (
+            <SidebarLink active={activeSection === "equipment"} href={providerWorkspaceSectionHref(activity.href, "equipment")} label={t("nav.equipment")}>
+              <Package aria-hidden="true" className="shrink-0 text-[#a0eadb]" size={17} />
+            </SidebarLink>
+          ) : null}
         </>
       )}
       {activity.canViewLeads ? (

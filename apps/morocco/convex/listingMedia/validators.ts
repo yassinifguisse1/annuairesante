@@ -29,6 +29,23 @@ export const publicProfileImageValidator = v.object({
   height: v.number(),
 });
 
+export const imageRejectionReasonValidator = v.union(
+  v.literal("unsupported_type"),
+  v.literal("too_large"),
+  v.literal("dimensions"),
+);
+
+/** Result of checking an uploaded image's bytes, passed from the action to the attaching mutation. */
+export const imageCheckResultValidator = v.union(
+  v.object({
+    ok: v.literal(true),
+    contentType: profileImageContentTypeValidator,
+    width: v.number(),
+    height: v.number(),
+  }),
+  v.object({ ok: v.literal(false), reason: imageRejectionReasonValidator }),
+);
+
 /** One row per Convex upload URL minted for a profile image (rate limit, ownership, sweep). */
 export const profileImageUploadGrantDocumentValidator = v.object({
   countryUserId: v.id("countryUsers"),

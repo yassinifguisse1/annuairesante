@@ -270,6 +270,47 @@ export function buildCompanyMetadata(options: {
   });
 }
 
+const PRODUCT_DESCRIPTION_LENGTH = 160;
+
+/** The company's own text, cut on a word for search results. */
+function searchDescription(text: string) {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= PRODUCT_DESCRIPTION_LENGTH) return flat;
+  return `${flat.slice(0, PRODUCT_DESCRIPTION_LENGTH).replace(/\s+\S*$/, "")}…`;
+}
+
+/** One product of a Company. */
+export function buildProductMetadata(options: {
+  locale: string;
+  name: string;
+  slug: string;
+  companyName: string;
+  companySlug: string;
+  description?: string;
+  indexability: IndexabilityStatus;
+}): SeoDocument {
+  const routes = createRoutes(options.locale);
+  const seo = getSeoCopy(options.locale);
+  const values = { name: options.name, company: options.companyName };
+  const path = routes.companyProduct(options.companySlug, options.slug);
+
+  return createSeoDocument({
+    locale: options.locale,
+    title: interpolate(seo.product.title, values),
+    description: options.description
+      ? searchDescription(options.description)
+      : interpolate(seo.product.description, values),
+    path,
+    breadcrumbs: crumbs(options.locale, [
+      { name: seo.companiesHub.breadcrumb, path: routes.companiesHub() },
+      { name: options.companyName, path: routes.company(options.companySlug) },
+      { name: options.name, path },
+    ]),
+    entityType: "equipment",
+    indexability: options.indexability,
+  });
+}
+
 export function buildEquipmentHubMetadata(locale: string): SeoDocument {
   const routes = createRoutes(locale);
   const seo = getSeoCopy(locale);

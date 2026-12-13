@@ -115,5 +115,28 @@ describe("safe public provider cards", () => {
     expect(html).not.toContain("Rental");
     expect(html).not.toContain("Installation");
     expect(html).not.toContain("Verified");
+
+    // On one equipment's page, offers on the other items are not claimed for it.
+    const bed = {
+      ...company.equipment[0]!,
+      key: "bed",
+      slug: "bed",
+      name: "Bed",
+      offersSale: false,
+      offersRental: true,
+    };
+    const both = { ...company, equipment: [...company.equipment, bed] };
+    const view = (equipmentSlug?: string) =>
+      renderToStaticMarkup(
+        createElement(PublicCompanyCardView, {
+          company: both,
+          copy,
+          equipmentSlug,
+        }),
+      );
+    expect(view()).toContain("Rental");
+    expect(view("oxygen")).not.toContain("Rental");
+    expect(view("bed")).toContain("Rental");
+    expect(view("bed")).not.toContain("Sale");
   });
 });
