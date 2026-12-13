@@ -18,14 +18,11 @@ import { secondaryButtonClassName } from "@/components/workspace/workspace-style
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { ProfileImageTarget } from "@/convex/listingMedia/validators";
-import { PROFILE_IMAGE_MAX_BYTES } from "@/lib/image-sniff";
-
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+import { prepareImage } from "@/lib/prepare-image";
 
 /**
  * Photo (Professional) or logo (Company) editor: preview, replace, remove.
- * The file is checked here for type and size as a courtesy; the server
- * re-checks its bytes. Changing the image does not affect verification.
+ * The file is resized here when needed; the server checks its bytes. Changing the image does not affect verification.
  */
 export function ProfileImageSettings({ target }: Readonly<{ target: ProfileImageTarget }>) {
   const t = useTranslations("provider.media");
@@ -40,6 +37,7 @@ export function ProfileImageSettings({ target }: Readonly<{ target: ProfileImage
   const inputRef = useRef<HTMLInputElement>(null);
   const [selection, setSelection] = useState<{ file: File; preview: string } | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const file = selection?.file ?? null;
   const preview = selection?.preview ?? null;
 
@@ -57,21 +55,16 @@ export function ProfileImageSettings({ target }: Readonly<{ target: ProfileImage
 
   const title = t(isCompany ? "logoTitle" : "photoTitle");
 
-  function choose(next: File | null) {
+  async function choose(next: File | null) {
     action.clear();
     setLocalError(null);
-    if (next === null) return setFile(null);
-    if (!(ACCEPTED_TYPES as readonly string[]).includes(next.type)) {
-      setFile(null);
-      setLocalError(provider("errors.imageType"));
-      return;
-    }
-    if (next.size > PROFILE_IMAGE_MAX_BYTES) {
-      setFile(null);
-      setLocalError(provider("errors.imageTooLarge"));
-      return;
-    }
-    setFile(next);
+    setFile(null);
+    if (next === null) return;
+    setPreparing(true);
+    const prepared = await prepareImage(next);
+    if (prepared === null) setLocalError(provider("errors.imageUnreadable", { name: next.name }));
+    setFile(prepared);
+    setPreparing(false);
   }
 
   function reset() {
@@ -121,11 +114,12 @@ export function ProfileImageSettings({ target }: Readonly<{ target: ProfileImage
         <div className="grid gap-3">
           <label className="sr-only" htmlFor={inputId}>{t(data.image ? "replace" : "choose")}</label>
           <input
-            accept={ACCEPTED_TYPES.join(",")}
+            accept="image/*"
             className="sr-only"
             data-testid="profile-image-input"
             id={inputId}
-            onChange={(event) => choose(event.target.files?.[0] ?? null)}
+            disabled={preparing}
+            onChange={(event) => void choose(event.target.files?.[0] ?? null)}
             ref={inputRef}
             type="file"
           />
@@ -136,7 +130,7 @@ export function ProfileImageSettings({ target }: Readonly<{ target: ProfileImage
           <div className="flex flex-wrap gap-2">
             <button
               className={secondaryButtonClassName}
-              disabled={action.busy}
+              disabled={action.busy || preparing}
               onClick={() => inputRef.current?.click()}
               type="button"
             >

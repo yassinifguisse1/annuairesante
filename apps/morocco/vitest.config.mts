@@ -51,6 +51,8 @@ export default defineConfig({
       "convex/leads/professionalLeadAssignment.test.ts",
       "convex/leads/followUpAlerts.test.ts",
       "convex/notifications/notifications.test.ts",
+      "convex/companies/equipmentProducts.test.ts",
+      "convex/publicDirectory/equipmentOffers.test.ts",
       "convex/providers/selfService.test.ts",
       "convex/providers/onboardingLookup.test.ts",
       "convex/providers/adminListingManagement.test.ts",

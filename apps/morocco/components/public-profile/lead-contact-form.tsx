@@ -32,6 +32,8 @@ type LeadFormProps = {
   contacts: PublicContactListProps["contacts"];
   contactLabels: PublicContactListProps["labels"];
   className?: string | undefined;
+  /** Set on a product page: the request then says which equipment it is about. */
+  product?: { name: string; equipmentTypeSlug: string };
 };
 
 /**
@@ -93,6 +95,7 @@ function LeadContactFormContent({
   contacts,
   contactLabels,
   className,
+  product,
 }: LeadFormProps) {
   const hydrated = useHydrated();
   const t = useTranslations("leadForm");
@@ -182,6 +185,7 @@ function LeadContactFormContent({
             : "company_profile",
         submissionToken: tokenRef.current,
         hpField: String(data.get(LEAD_HONEYPOT_FIELD_NAME) ?? ""),
+        ...(product ? { equipmentTypeSlug: product.equipmentTypeSlug } : {}),
         ...(locale ? { locale } : {}),
       });
       form.reset();
@@ -236,7 +240,7 @@ function LeadContactFormContent({
             autofill and password managers do not populate it. Hidden from the
             accessibility tree and keyboard; bots that fill every input trip it.
           */}
-          <div aria-hidden="true" className="pointer-events-none absolute -left-[10000px] h-px w-px overflow-hidden opacity-0">
+          <div aria-hidden="true" className="pointer-events-none absolute -start-[10000px] h-px w-px overflow-hidden opacity-0">
             <label htmlFor={`${formId}-hp`}>{t("honeypotLabel")}</label>
             <input
               autoCapitalize="off"
@@ -310,6 +314,7 @@ function LeadContactFormContent({
             </label>
             <textarea
               className={`${fieldClassName} min-h-32 py-3`}
+              defaultValue={product ? t("productMessage", { product: product.name }) : undefined}
               id={`${formId}-message`}
               maxLength={4000}
               name="message"

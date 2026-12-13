@@ -312,14 +312,21 @@ function offers(
 export function PublicCompanyCardView({
   company,
   copy,
+  equipmentSlug,
   headingLevel = "h2",
 }: {
   company: PublicCompanyCard;
   copy: PublicProviderCardCopy;
+  /** Limits the offer badges to the equipment the visitor is looking for. */
+  equipmentSlug?: string | undefined;
   headingLevel?: HeadingLevel;
 }) {
   const capabilities = CAPABILITIES.filter((capability) =>
-    company.equipment.some((equipment) => offers(equipment, capability)),
+    company.equipment.some(
+      (equipment) =>
+        (equipmentSlug === undefined || equipment.slug === equipmentSlug) &&
+        offers(equipment, capability),
+    ),
   );
 
   return (

@@ -1526,7 +1526,35 @@
     "offerLabel": "Vente ou location",
     "servicesLabel": "Services associés",
     "saleCount": "{count, plural, one {# équipement à la vente} other {# équipements à la vente}}",
-    "rentalCount": "{count, plural, one {# équipement en location} other {# équipements en location}}"
+    "rentalCount": "{count, plural, one {# équipement en location} other {# équipements en location}}",
+    "product": {
+      "priceOnRequest": "Prix sur demande",
+      "pricePer": {
+        "day": "{price} / jour",
+        "week": "{price} / semaine",
+        "month": "{price} / mois"
+      },
+      "period": {
+        "day": "Par jour",
+        "week": "Par semaine",
+        "month": "Par mois"
+      },
+      "salePrice": "Prix de vente",
+      "rentalPrice": "Prix de location",
+      "description": "Description",
+      "noDescription": "L’entreprise n’a pas encore décrit cet équipement. Contactez-la pour en savoir plus.",
+      "offeredBy": "Proposé par",
+      "viewCompany": "Voir l’entreprise",
+      "brand": "Marque : {brand}",
+      "photo": "Photo {number} de {name}",
+      "photos": "Photos de {name}",
+      "noPhoto": "Pas encore de photo",
+      "request": "Demander cet équipement",
+      "others": "Autres équipements de {name}",
+      "details": "Voir les détails",
+      "noPayment": "Annuaire Santé ne vend pas ce produit et n’encaisse aucun paiement. Le prix est indiqué par l’entreprise.",
+      "typeHeading": "Équipements proposés"
+    }
   },
   "cities": {
     "eyebrow": "Explorer le Maroc",
@@ -1864,6 +1892,10 @@
         "medicalEquipment": "le matériel médical",
         "contactInformation": "les informations de contact"
       }
+    },
+    "product": {
+      "title": "{name} | {company} | Annuaire Santé",
+      "description": "{name} proposé par {company} au Maroc. Consultez les photos, les informations et contactez l’entreprise."
     },
     "equipmentHub": {
       "title": "Matériel médical au Maroc | Annuaire Santé",
@@ -2517,6 +2549,44 @@
     "emptyContacts": "Aucun contact ajouté pour le moment.",
     "emptyCategories": "Aucune catégorie ajoutée.",
     "emptyEquipment": "Aucun équipement ajouté pour le moment.",
+    "equipmentSettings": {
+      "description": "Présentez le matériel que vous vendez ou louez : photos, description et prix. Chaque équipement a sa propre page sur votre fiche publique.",
+      "choose": "Choisissez un équipement",
+      "offerLegend": "Que proposez-vous ?",
+      "extraLegend": "Services complémentaires",
+      "help": {
+        "offersSale": "Les clients peuvent vous l’acheter.",
+        "offersRental": "Les clients peuvent vous le louer."
+      },
+      "newTitle": "Nouvel équipement",
+      "editTitle": "Modifier l’équipement",
+      "name": "Nom du produit",
+      "nameHint": "Facultatif. Par exemple : Fauteuil roulant pliant X200. Sans nom, le type d’équipement s’affiche.",
+      "brand": "Marque (facultatif)",
+      "productDescription": "Description",
+      "descriptionHint": "Décrivez l’état, les dimensions, les accessoires et les conditions de location.",
+      "priceLegend": "Prix",
+      "priceHint": "Facultatif. Sans prix, les visiteurs voient « Prix sur demande ».",
+      "salePrice": "Prix de vente (MAD)",
+      "rentalPrice": "Prix de location (MAD)",
+      "rentalPeriod": "Période de location",
+      "photos": "Photos",
+      "photosHint": "Jusqu’à {max} photos. Toutes les tailles conviennent : nous les redimensionnons pour vous. La première est la photo principale.",
+      "preparingPhotos": "Préparation des photos…",
+      "addPhotos": "Ajouter des photos",
+      "mainPhoto": "Principale",
+      "photoAlt": "Photo {number}",
+      "moveEarlier": "Avancer la photo {number}",
+      "moveLater": "Reculer la photo {number}",
+      "removePhoto": "Retirer la photo {number}",
+      "tooManyPhotos": "Vous pouvez ajouter {max} photos au maximum.",
+      "loadingPhotos": "Chargement des photos…",
+      "edit": "Modifier",
+      "editNamed": "Modifier {name}",
+      "viewPublic": "Voir la page",
+      "viewPublicNamed": "Voir la page publique de {name}",
+      "notPublished": "Les pages de vos équipements seront visibles une fois votre fiche publiée."
+    },
     "emptyBranches": "Aucune agence ajoutée.",
     "locale": {
       "fr": "Français",
@@ -2856,10 +2926,8 @@
       "language": "Langue",
       "category": "Catégorie",
       "service": "Service",
-      "chooseCategoryFirst": "Choisissez d’abord une catégorie",
       "chooseProfessionFirst": "Choisissez d’abord une profession",
       "addProfessionFirst": "Ajoutez d’abord la profession sélectionnée",
-      "equipmentCapabilities": "Prestations liées au matériel",
       "setPrimary": "Définir comme principal",
       "settingPrimary": "Mise à jour…",
       "primaryUpdated": "Élément principal mis à jour.",
@@ -2903,7 +2971,7 @@
       "itemLimit": "Vous avez atteint la limite de cette section. Contactez l’assistance si vous avez besoin de plus de place.",
       "professionNotAssigned": "Ajoutez la profession à votre fiche avant d’ajouter ses spécialités.",
       "specialtyDepends": "Déplacez ou retirez les spécialités liées avant de modifier ou de retirer cette profession.",
-      "equipmentCapability": "Sélectionnez au moins une prestation liée au matériel.",
+      "equipmentCapability": "Sélectionnez au moins une option : vente, location, livraison, installation ou maintenance.",
       "generic": "Impossible de terminer cette action. Réessayez.",
       "duplicateSlug": "Cette adresse URL est déjà utilisée.",
       "duplicateCategory": "Cette catégorie est déjà ajoutée.",
@@ -2922,11 +2990,14 @@
       "listingNotDeletable": "Seul un brouillon jamais publié peut être supprimé. Archivez plutôt cette fiche.",
       "listingStatusChanged": "Le statut de la fiche a changé entre-temps. Actualisez la page et réessayez.",
       "imageType": "Utilisez une image JPEG, PNG ou WebP.",
+      "imageUnreadable": "Impossible d’ouvrir « {name} ». Essayez une autre photo, par exemple en JPEG ou PNG.",
       "imageTooLarge": "L'image ne doit pas dépasser 5 Mo.",
       "imageDimensions": "L'image doit mesurer entre 64 et 6 000 pixels de côté.",
       "imageRateLimited": "Trop d'envois. Réessayez dans une heure.",
       "imageUploadFailed": "L'envoi n'a pas abouti. Réessayez.",
-      "openingHoursInvalid": "Certains horaires ne sont pas valides. Vérifiez les jours signalés."
+      "openingHoursInvalid": "Certains horaires ne sont pas valides. Vérifiez les jours signalés.",
+      "equipmentPrice": "Saisissez un prix valide, supérieur à 0.",
+      "equipmentImageLimit": "Cet équipement a déjà le nombre maximal de photos."
     },
     "professionalTeam": {
       "description": "Gérez les personnes qui travaillent sur cette fiche, leurs rôles et leurs permissions exactes.",
@@ -2975,7 +3046,7 @@
       "logoTitle": "Logo",
       "photoDescription": "Affichée sur votre profil public, dans les résultats de recherche et dans votre espace.",
       "logoDescription": "Affiché sur votre profil public, dans les résultats de recherche et dans votre espace.",
-      "requirements": "JPEG, PNG ou WebP, 5 Mo maximum, au moins 64 × 64 pixels.",
+      "requirements": "Toutes les tailles conviennent : nous redimensionnons l’image pour vous.",
       "previewAlt": "Aperçu de l'image choisie",
       "verificationNote": "Changer l'image n'a pas d'effet sur la vérification.",
       "choose": "Choisir une image",
@@ -3192,7 +3263,8 @@
     },
     "unmanagedTitle": "Cette fiche n’est pas encore gérée",
     "unmanagedNote": "Personne ne gère encore cette fiche sur Annuaire Santé : les demandes en ligne ne sont pas disponibles. Contactez directement le prestataire avec les coordonnées ci-dessous.",
-    "unmanagedNoContacts": "Aucune coordonnée n’est publiée pour cette fiche."
+    "unmanagedNoContacts": "Aucune coordonnée n’est publiée pour cette fiche.",
+    "productMessage": "Bonjour, je suis intéressé(e) par : {product}. Pouvez-vous me donner plus d’informations ?"
   },
   "leadsInbox": {
     "assignment": {

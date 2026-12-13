@@ -17,12 +17,18 @@ test("A Company Owner edits listing details in the workspace and manages custom 
 
   await test.step("Listing details opens every editor section inside the workspace", async () => {
     await page.locator("aside summary", { hasText: en.provider.nav.listingDetails }).click();
-    for (const section of ["categories", "services", "equipment", "branches", "coverage", "contacts", "affiliations", "practical", "profile"]) {
+    for (const section of ["categories", "services", "branches", "coverage", "contacts", "affiliations", "practical", "profile"]) {
       await page.locator(`aside a[href$="${workspace}?section=${section}"]`).first().click();
       await expect(page).toHaveURL(new RegExp(`${workspace}\\?section=${section}$`));
       await expect(page.locator(`aside a[aria-current="page"][href$="section=${section}"]`)).toBeVisible();
     }
     await page.screenshot({ path: "test-results/company-details.png" });
+    const equipment = page.locator(`aside a[href$="${workspace}?section=equipment"]`);
+    await expect(equipment).toHaveCount(1);
+    await equipment.click();
+    await expect(page.getByRole("heading", { name: en.provider.nav.equipment, level: 2 })).toBeVisible();
+    await expect(page.locator('[data-slot="provider-profile-navigation"]')).toHaveCount(0);
+    await page.goBack();
     await page.getByRole("button", { name: en.provider.profilePreview.openButton }).click();
     const preview = page.getByRole("dialog", { name: en.provider.profilePreview.title });
     await expect(preview.getByRole("heading", { name: "Company workspace browser test" })).toBeVisible();

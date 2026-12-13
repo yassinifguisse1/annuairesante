@@ -16,6 +16,7 @@ import {
 } from "../providers/validators";
 import { storedProfileImageValidator } from "../listingMedia/validators";
 import { storedOpeningHoursValidator } from "../openingHours/validators";
+import { equipmentDetailsValidator } from "./equipmentValidators";
 
 export const companyProfileStatusValidator = v.union(
   v.literal("draft"),
@@ -130,6 +131,9 @@ export const companyEquipmentFieldsValidator = v.object({
   offersDelivery: v.boolean(),
   offersInstallation: v.boolean(),
   offersMaintenance: v.boolean(),
+  /** Public product URL part, unique in the Company. Absent on entries older than products. */
+  slug: v.optional(v.string()),
+  ...equipmentDetailsValidator.fields,
   status: companyRelationshipStatusValidator,
   updatedAt: v.number(),
 });

@@ -390,7 +390,7 @@ export async function assertStorageIdUnused(
   ctx: DatabaseCtx,
   storageId: Id<"_storage">,
 ) {
-  const [professionalHit, companyHit] = await Promise.all([
+  const [professionalHit, companyHit, equipmentImageHit] = await Promise.all([
     ctx.db
       .query("professionalVerificationEvidence")
       .withIndex("by_storage", (index) => index.eq("storageId", storageId))
@@ -399,12 +399,19 @@ export async function assertStorageIdUnused(
       .query("companyVerificationEvidence")
       .withIndex("by_storage", (index) => index.eq("storageId", storageId))
       .unique(),
+    ctx.db
+      .query("companyEquipmentImages")
+      .withIndex("by_storage", (index) => index.eq("storageId", storageId))
+      .first(),
   ]);
   if (professionalHit !== null || companyHit !== null) {
     verificationError(
       "INVALID_EVIDENCE_FILE",
       "This file is already attached to a verification request.",
     );
+  }
+  if (equipmentImageHit !== null) {
+    verificationError("INVALID_EVIDENCE_FILE", "This file is already an equipment photo.");
   }
 }
 

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
+import { ProductCard } from "@/components/company/product-card";
 import { AppPageLink } from "@/components/routing/app-page-link";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
 import {
@@ -31,6 +32,8 @@ import type {
   PublicProfessionalDirectoryFilters,
   PublicProfessionalDirectoryPage,
 } from "@/domain/public-directory";
+import type { PublicProductWithCompany } from "@/convex/publicDirectory/validators";
+import { pathnames } from "@/routing/pathnames";
 import {
   serializePublicCompanyDirectoryParams,
   serializePublicProfessionalDirectoryParams,
@@ -289,6 +292,7 @@ export async function RealCompaniesDirectoryPage({
   lockedEquipment = false,
   lockedPhysicalCity = false,
   lockedService = false,
+  products = [],
 }: {
   title: string;
   intro: string;
@@ -301,10 +305,13 @@ export async function RealCompaniesDirectoryPage({
   lockedEquipment?: boolean;
   lockedPhysicalCity?: boolean;
   lockedService?: boolean;
+  /** Products of the locked Equipment Type, shown until the visitor filters companies. */
+  products?: readonly PublicProductWithCompany[];
 }) {
-  const [t, common] = await Promise.all([
+  const [t, common, productCopy] = await Promise.all([
     getTranslations("companyDirectory"),
     getTranslations("publicDirectory"),
+    getTranslations("companyProfile.product"),
   ]);
   const formProps = {
     action: canonicalPath,
@@ -344,6 +351,32 @@ export async function RealCompaniesDirectoryPage({
           path={canonicalPath}
         />
       </DirectoryHero>
+      {products.length > 0 && chips.length === 0 ? (
+        <section
+          aria-labelledby="equipment-products"
+          className="px-[clamp(0.75rem,2vw,1.8rem)] pt-[clamp(1.25rem,3vw,2rem)]"
+        >
+          <div className="mx-auto max-w-[1500px]">
+            <h2
+              className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.35rem] font-semibold tracking-[-0.03em] text-[#171d1f]"
+              id="equipment-products"
+            >
+              {productCopy("typeHeading")}
+            </h2>
+            <ul className="m-0 mt-4 grid list-none gap-4 p-0 min-[560px]:grid-cols-2 min-[960px]:grid-cols-3 min-[1280px]:grid-cols-4">
+              {products.map((product) => (
+                <li className="min-w-0" key={`${product.company.slug}/${product.productSlug}`}>
+                  <ProductCard
+                    company={product.company.displayName}
+                    href={pathnames.companyProduct(product.company.slug, product.productSlug)}
+                    product={product}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
       <section
         aria-label={common("filters")}
         className="px-[clamp(0.75rem,2vw,1.8rem)] pt-[clamp(1.25rem,3vw,2rem)] pb-[clamp(2rem,5vw,4.5rem)]"

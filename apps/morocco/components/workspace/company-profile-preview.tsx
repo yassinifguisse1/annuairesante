@@ -32,6 +32,7 @@ import {
   type ProfileHeroMeta,
 } from "@/components/public-profile/profile-layout";
 import { PublicContactList } from "@/components/public-profile/public-contact-list";
+import { equipmentCardData } from "@/components/workspace/company-products-settings";
 import type { CompanyWorkspace } from "@/components/workspace/company-settings-tables";
 import {
   ListingPreviewDialog,
@@ -169,7 +170,9 @@ export function CompanyProfilePreviewContent({
 
   const categories = namedEntries(workspace.categories, locale);
   const services = namedEntries(workspace.services, locale);
-  const equipment = namedEntries(workspace.equipment, locale);
+  const equipment = workspace.equipment
+    .filter((entry) => entry.details.name || getLocalizedName(entry, locale))
+    .map((entry) => equipmentCardData(entry, locale));
   const offerNames = [
     equipment.some((item) => item.offersSale) ? t("sale") : null,
     equipment.some((item) => item.offersRental) ? t("rental") : null,

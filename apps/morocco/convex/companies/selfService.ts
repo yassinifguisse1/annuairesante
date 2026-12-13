@@ -18,6 +18,9 @@ import {
   type CompanyMemberPermission,
   type CompanyMemberRole,
 } from "../providers/permissions";
+import { publicProfileImageValidator } from "../listingMedia/validators";
+import { equipmentSlug, pickEquipmentDetails, presentEquipmentCover } from "./equipmentHelpers";
+import { equipmentDetailsValidator } from "./equipmentValidators";
 import {
   MAXIMUM_BRANCH_CONTACTS,
   MAXIMUM_COMPANY_BRANCHES,
@@ -436,6 +439,10 @@ export const getCompanyWorkspaceBySlug = query({
           offersDelivery: v.boolean(),
           offersInstallation: v.boolean(),
           offersMaintenance: v.boolean(),
+          /** Public product URL part. */
+          productSlug: v.string(),
+          details: equipmentDetailsValidator,
+          image: v.union(publicProfileImageValidator, v.null()),
         }),
       ),
       serviceAreas: v.array(
@@ -619,6 +626,9 @@ export const getCompanyWorkspaceBySlug = query({
             offersDelivery: row.offersDelivery,
             offersInstallation: row.offersInstallation,
             offersMaintenance: row.offersMaintenance,
+            productSlug: equipmentSlug(row, equipmentType),
+            details: pickEquipmentDetails(row),
+            image: await presentEquipmentCover(ctx, row._id),
           };
         }),
       )

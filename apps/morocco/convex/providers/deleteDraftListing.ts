@@ -2,6 +2,7 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { deleteStoredBlob } from "../listingMedia/helpers";
 
 /**
  * Hard delete of a draft listing created by mistake (S7), with every row that
@@ -196,6 +197,13 @@ export async function deleteDraftCompanyCascade(ctx: MutationCtx, company: Doc<"
   await drain(
     () => ctx.db.query("companyServices").withIndex("by_company", (q) => q.eq("companyId", companyId)).take(BATCH),
     (row) => ctx.db.delete("companyServices", row._id),
+  );
+  await drain(
+    () => ctx.db.query("companyEquipmentImages").withIndex("by_company", (q) => q.eq("companyId", companyId)).take(BATCH),
+    async (image) => {
+      await ctx.db.delete("companyEquipmentImages", image._id);
+      await deleteStoredBlob(ctx, image.storageId);
+    },
   );
   await drain(
     () => ctx.db.query("companyEquipment").withIndex("by_company", (q) => q.eq("companyId", companyId)).take(BATCH),

@@ -1,5 +1,6 @@
 import { v, type Infer } from "convex/values";
 
+import { equipmentRentalPeriodValidator } from "../companies/equipmentValidators";
 import { publicProfileImageValidator } from "../listingMedia/validators";
 import { appLocaleValidator } from "../localization";
 import { publicOpeningHoursValidator } from "../openingHours/validators";
@@ -117,6 +118,33 @@ export const publicEquipmentCapabilityValidator =
     offersMaintenance: v.boolean(),
   });
 
+/** One product of a Company: its card on public pages. `key`, `slug` and `typeName` describe the Equipment Type. */
+export const publicProductCardValidator = publicEquipmentCapabilityValidator
+  .omit("name")
+  .extend({
+    typeName: v.union(v.string(), v.null()),
+    productSlug: v.string(),
+    /** The Company's own product name, else the Equipment Type name. */
+    name: v.union(v.string(), v.null()),
+    brand: v.union(v.string(), v.null()),
+    image: nullableProfileImageValidator,
+    salePrice: v.union(v.number(), v.null()),
+    rentalPrice: v.union(v.number(), v.null()),
+    rentalPeriod: v.union(equipmentRentalPeriodValidator, v.null()),
+  });
+
+export const publicProductValidator = publicProductCardValidator.extend({
+  description: nullableLocalizedTextValidator,
+  images: v.array(publicProfileImageValidator),
+  /** False for a bare entry the Company has not described: kept out of search engines. */
+  hasOwnContent: v.boolean(),
+});
+
+/** A product shown outside its Company page, with who offers it. */
+export const publicProductWithCompanyValidator = publicProductCardValidator.extend({
+  company: v.object({ slug: v.string(), displayName: v.string(), verified: v.boolean() }),
+});
+
 export const publicBranchValidator = v.object({
   branchLabel: v.optional(v.string()),
   isPrimary: v.boolean(),
@@ -136,7 +164,7 @@ export const publicCompanyProfileValidator = v.object({
   verified: v.boolean(),
   categories: v.array(publicAssignedCatalogItemValidator),
   services: v.array(publicCatalogItemValidator),
-  equipment: v.array(publicEquipmentCapabilityValidator),
+  equipment: v.array(publicProductCardValidator),
   contactMethods: v.array(publicContactMethodValidator),
   branches: v.array(publicBranchValidator),
   serviceAreas: v.array(publicServiceAreaValidator),
@@ -175,6 +203,10 @@ export const publicCompanyCardValidator = v.object({
   /** Hours of the primary branch, else the listing default. */
   openingHours: nullableOpeningHoursValidator,
 });
+
+export type PublicProductCard = Infer<typeof publicProductCardValidator>;
+export type PublicProduct = Infer<typeof publicProductValidator>;
+export type PublicProductWithCompany = Infer<typeof publicProductWithCompanyValidator>;
 
 export type PublicProfessionalProfile = Infer<
   typeof publicProfessionalProfileValidator

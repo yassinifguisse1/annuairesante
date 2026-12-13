@@ -36,6 +36,10 @@ import {
   serviceFieldsValidator,
 } from "./taxonomies/validators";
 import {
+  companyEquipmentImageDocumentValidator,
+  companyEquipmentImageUploadGrantDocumentValidator,
+} from "./companies/equipmentValidators";
+import {
   branchContactMethodFieldsValidator,
   companyBranchFieldsValidator,
   companyCategoryLinkFieldsValidator,
@@ -525,9 +529,14 @@ export default defineSchema({
   companyEquipment: defineTable(companyEquipmentFieldsValidator.fields)
     .index("by_company", ["companyId"])
     .index("by_equipment_type", ["equipmentTypeId"])
-    .index("by_company_and_equipment_type", ["companyId", "equipmentTypeId"])
+    .index("by_company_type_and_status", ["companyId", "equipmentTypeId", "status"])
     .index("by_equipment_type_and_status", ["equipmentTypeId", "status"])
     .index("by_company_and_status", ["companyId", "status"]),
+
+  companyEquipmentImages: defineTable(companyEquipmentImageDocumentValidator)
+    .index("by_equipment_and_position", ["companyEquipmentId", "position"])
+    .index("by_company", ["companyId"])
+    .index("by_storage", ["storageId"]),
 
   companyBranches: defineTable(companyBranchFieldsValidator.fields)
     .index("by_company", ["companyId"])
@@ -632,6 +641,11 @@ export default defineSchema({
   // One row per profile image (photo / logo) upload URL minted: rate limit,
   // proof the caller uploaded the blob, and recognition by the upload sweep.
   profileImageUploadGrants: defineTable(profileImageUploadGrantDocumentValidator)
+    .index("by_user_and_created", ["countryUserId", "createdAt"])
+    .index("by_created", ["createdAt"]),
+
+  // Same purpose for product photos of Company Equipment.
+  companyEquipmentImageUploadGrants: defineTable(companyEquipmentImageUploadGrantDocumentValidator)
     .index("by_user_and_created", ["countryUserId", "createdAt"])
     .index("by_created", ["createdAt"]),
 

@@ -181,7 +181,11 @@ export async function PublicCompanyResults({
         >
           {result.items.map((company) => (
             <li className="min-w-0" key={company.slug}>
-              <PublicCompanyCardView company={company} copy={copy} />
+              <PublicCompanyCardView
+                company={company}
+                copy={copy}
+                equipmentSlug={filters.equipmentTypeSlug}
+              />
             </li>
           ))}
         </ul>

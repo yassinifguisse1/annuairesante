@@ -10,6 +10,7 @@ import {
   getPublicDirectoryCatalogs,
   getPublicEquipmentType,
   getPublishedCompanyCards,
+  listPublishedProductsOfType,
 } from "@/lib/public-directory";
 import {
   parsePublicCompanyDirectoryParams,
@@ -83,7 +84,7 @@ async function EquipmentDirectoryContent({ locale, equipment, query }: {
   equipment: NonNullable<Awaited<ReturnType<typeof getPublicEquipmentType>>>;
   query: ReturnType<typeof parsePublicCompanyDirectoryParams>;
 }) {
-  const [result, catalogs, t] = await Promise.all([
+  const [result, catalogs, t, products] = await Promise.all([
     getPublishedCompanyCards({
       locale,
       filters: query.filters,
@@ -91,6 +92,7 @@ async function EquipmentDirectoryContent({ locale, equipment, query }: {
     }),
     getPublicDirectoryCatalogs(locale),
     getTranslations("equipmentDirectory"),
+    query.cursor ? [] : listPublishedProductsOfType(equipment.slug, locale),
   ]);
   const name = equipment.name ?? equipment.slug;
   const document = buildEquipmentMetadata({
@@ -116,6 +118,7 @@ async function EquipmentDirectoryContent({ locale, equipment, query }: {
         filters={query.filters}
         intro={t("hubIntro")}
         lockedEquipment
+        products={products}
         result={result}
         title={t("productTitle", { product: name })}
       />

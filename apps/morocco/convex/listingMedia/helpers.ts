@@ -102,7 +102,7 @@ export async function deleteStoredBlob(ctx: MutationCtx, storageId: Id<"_storage
 /** The public URL and size of a stored image, or null when the blob is gone. */
 export async function presentProfileImage(
   ctx: DatabaseCtx,
-  image: StoredProfileImage | undefined,
+  image: Pick<StoredProfileImage, "storageId" | "width" | "height"> | undefined,
 ): Promise<PublicProfileImage | null> {
   if (image === undefined) return null;
   const url = await ctx.storage.getUrl(image.storageId);

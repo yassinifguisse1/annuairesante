@@ -8,6 +8,8 @@ export const pathnames = {
   professional: (slug: string) => `/professionnel/${slug}`,
   companiesHub: "/entreprises",
   company: (slug: string) => `/entreprise/${slug}`,
+  companyProduct: (slug: string, productSlug: string) =>
+    `/entreprise/${slug}/materiel/${productSlug}`,
   equipmentHub: "/materiel-medical",
   equipment: (productSlug: string) => `/materiel-medical/${productSlug}`,
   equipmentCity: (productSlug: string, citySlug: string) =>

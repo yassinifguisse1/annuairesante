@@ -1,0 +1,189 @@
+import { deflateSync, crc32 } from "node:zlib";
+
+import { devices, expect, test, type Page } from "@playwright/test";
+
+import en from "../messages/en.json";
+import { createListing, registerProvider, signInAdmin } from "./fixtures";
+import { assertAnonymousLoopbackConvex, runLocalConvex } from "./local-convex";
+
+/** A company presents the equipment it sells or rents as products, and visitors open their pages. */
+
+const suffix = Date.now().toString(36);
+const copy = en.provider.equipmentSettings;
+const capability = en.provider.capability;
+
+const product = en.companyProfile.product;
+
+function chunk(type: string, data: Buffer) {
+  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+  const frame = Buffer.alloc(body.length + 8);
+  frame.writeUInt32BE(data.length, 0);
+  body.copy(frame, 4);
+  frame.writeUInt32BE(crc32(body) >>> 0, body.length + 4);
+  return frame;
+}
+
+function photo(name: string, color: [number, number, number], size = 240) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header[8] = 8; // bit depth
+  header[9] = 2; // truecolour
+  const row = Buffer.from([0, ...Array.from({ length: size }, () => color).flat()]);
+  const buffer = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(Buffer.concat(Array.from({ length: size }, () => row)))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+  return { name, mimeType: "image/png", buffer };
+}
+
+async function openNewProduct(page: Page) {
+  await page.getByRole("button", { name: en.provider.addEquipment, exact: true }).click();
+  const form = page.getByRole("form", { name: copy.newTitle });
+  await expect(form.getByRole("checkbox", { checked: true })).toHaveCount(0);
+  return form;
+}
+
+test("a company sells and rents products that visitors open and ask about", async ({ browser, page }) => {
+  test.setTimeout(240_000);
+  assertAnonymousLoopbackConvex();
+  runLocalConvex(["run", "taxonomies/seed:seedTaxonomies"]);
+  const name = `Equipment Shop ${suffix}`;
+  const slug = `e2e-equipment-${suffix}`;
+  const wheelchairPage = `/en/entreprise/${slug}/materiel/folding-wheelchair-x200`;
+  await registerProvider(page, `equipment-owner-${suffix}@example.test`);
+  const workspace = await createListing(page, "company", name, slug);
+
+  await test.step("The company adds a wheelchair with photos and a price, and a bed to rent", async () => {
+    await page.goto(workspace);
+    await page.locator(`aside a[href$="section=equipment"]`).click();
+    await expect(page.getByText(copy.notPublished)).toBeVisible();
+    const form = await openNewProduct(page);
+    const submit = form.getByRole("button", { name: en.provider.addEquipment, exact: true });
+    await form.getByLabel(en.provider.equipmentType).selectOption({ label: "Wheelchair" });
+    await expect(submit).toBeDisabled();
+    await form.getByLabel(copy.name).fill("Folding wheelchair X200");
+    await form.getByLabel(copy.brand).fill("Medica");
+    await form.getByRole("checkbox", { name: capability.offersSale }).check();
+    await form.getByRole("checkbox", { name: capability.offersDelivery }).check();
+    await form.getByLabel(copy.salePrice).fill("1500");
+    await form.getByRole("tab", { name: en.provider.locale.en }).click();
+    await form.getByRole("textbox", { name: copy.productDescription }).fill("Light frame, folds flat.");
+    await page.getByTestId("product-photo-input").setInputFiles([photo("teal.png", [8, 127, 120]), photo("blue.png", [63, 79, 160])]);
+    await expect(form.getByTestId("product-photo")).toHaveCount(2);
+    await form.getByRole("button", { name: copy.moveEarlier.replace("{number}", "2") }).click();
+    // Nobody needs to know the size rules: a huge and a tiny photo are adapted.
+    await page.getByTestId("product-photo-input").setInputFiles([
+      photo("huge.png", [200, 80, 40], 7000),
+      photo("tiny.png", [90, 90, 90], 24),
+      { name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not a picture") },
+    ]);
+    await expect(form.getByTestId("product-photo")).toHaveCount(4, { timeout: 30_000 });
+    await expect(form.getByRole("alert")).toContainText("broken.png");
+    await page.screenshot({ path: "test-results/equipment-form.png", fullPage: true });
+    await submit.click();
+    await expect(form).toBeHidden({ timeout: 30_000 });
+    const card = page.getByRole("article").filter({ hasText: "Folding wheelchair X200" });
+    await expect(card.getByText("1,500")).toBeVisible();
+    await expect(card.locator("img")).toBeVisible();
+
+    const bed = await openNewProduct(page);
+    await bed.getByLabel(en.provider.equipmentType).selectOption({ label: "Hospital Bed" });
+    await bed.getByRole("checkbox", { name: capability.offersRental }).check();
+    await bed.getByLabel(copy.rentalPrice).fill("400");
+    await bed.getByRole("button", { name: en.provider.addEquipment, exact: true }).click();
+    await expect(bed).toBeHidden();
+    await expect(page.getByRole("article").filter({ hasText: "Hospital Bed" })).toContainText("/ month");
+    await page.screenshot({ path: "test-results/equipment-list.png", fullPage: true });
+  });
+
+  await test.step("A draft company's product page is not public, then an administrator publishes it", async () => {
+    expect((await page.request.get(wheelchairPage)).status()).toBe(404);
+    await page.goto(workspace);
+    await page.getByRole("button", { name: "Submit for review" }).click();
+    await expect(page.getByRole("button", { name: "Withdraw from review" })).toBeVisible();
+    const administrator = await browser.newContext();
+    const review = await administrator.newPage();
+    await signInAdmin(review);
+    await review.goto("/en/espace/admin/entreprises");
+    await review.getByRole("row").filter({ hasText: name }).getByRole("link", { name: "Review listing" }).click();
+    await review.getByRole("button", { name: "Publish company" }).click();
+    await review.getByRole("dialog").getByRole("button", { name: "Publish company" }).click();
+    await expect(review.getByRole("link", { name: "View public listing" })).toBeVisible();
+    await administrator.close();
+  });
+
+  const visitor = await browser.newContext();
+  const site = await visitor.newPage();
+  await test.step("A visitor opens the product from the company page and sends a request", async () => {
+    await site.goto(`/en/entreprise/${slug}`);
+    await site.getByRole("link", { name: "Folding wheelchair X200" }).scrollIntoViewIfNeeded();
+    await site.screenshot({ path: "test-results/equipment-profile.png", fullPage: true });
+    await site.getByRole("link", { name: "Folding wheelchair X200" }).click();
+    await expect(site).toHaveURL(new RegExp(`${wheelchairPage}$`));
+    await expect(site.getByRole("heading", { level: 1, name: "Folding wheelchair X200" })).toBeVisible();
+    await expect(site.getByText("Light frame, folds flat.")).toBeVisible();
+    await expect(site.getByText("1,500")).toBeVisible();
+    const thumbnails = site.getByRole("list", { name: product.photos.replace("{name}", "Folding wheelchair X200") });
+    const main = site.locator("article img").first();
+    const before = await main.getAttribute("src");
+    await thumbnails.getByRole("button").nth(1).click();
+    await expect(main).not.toHaveAttribute("src", before ?? "");
+    await expect.poll(() => main.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    expect(await site.locator('script[type="application/ld+json"]').first().textContent()).toContain('"price":1500');
+    await site.screenshot({ path: "test-results/product-page.png", fullPage: true });
+    await expect(site.getByLabel(en.leadForm.message)).toHaveValue(/Folding wheelchair X200/);
+    await site.getByLabel(en.leadForm.name, { exact: true }).fill("Visitor");
+    await site.getByLabel(en.leadForm.email, { exact: true }).fill("visitor@example.test");
+    await site.getByRole("button", { name: en.leadForm.submit, exact: true }).click();
+    await expect(site.getByText(en.leadForm.success)).toBeVisible();
+  });
+
+  await test.step("The equipment page shows the product, and its filters match the offer", async () => {
+    await site.goto("/en/materiel-medical/fauteuil-roulant");
+    const offered = site.getByRole("region", { name: product.typeHeading });
+    await expect(offered.getByRole("article").filter({ hasText: name })).toHaveCount(1);
+    await site.screenshot({ path: "test-results/equipment-type.png" });
+    const card = site.getByRole("article").filter({ hasText: name });
+    await site.goto("/en/materiel-medical/fauteuil-roulant?sale=true");
+    await expect(offered).toHaveCount(0);
+    await expect(card).toHaveCount(1);
+    await site.goto("/en/materiel-medical/fauteuil-roulant?rental=true");
+    await expect(site.getByRole("heading", { name: en.companyDirectory.results.emptyTitle })).toBeVisible();
+    await site.goto("/en/materiel-medical/lit-medicalise?rental=true");
+    await expect(card).toHaveCount(1);
+  });
+  await visitor.close();
+
+  await test.step("The company renames the product and removes a photo; its address stays", async () => {
+    await page.goto(`${workspace}?section=equipment`);
+    await page.getByRole("button", { name: "Edit Folding wheelchair X200" }).click();
+    const form = page.getByRole("form", { name: copy.editTitle });
+    await form.getByLabel(copy.name).fill("Wheelchair X300");
+    await form.getByRole("button", { name: copy.removePhoto.replace("{number}", "2") }).click();
+    await form.getByRole("button", { name: en.provider.save, exact: true }).click();
+    await expect(form).toBeHidden();
+    await page.getByRole("link", { name: copy.viewPublicNamed.replace("{name}", "Wheelchair X300") }).click();
+    await expect(page).toHaveURL(new RegExp(`${wheelchairPage}$`));
+    await expect(page.getByRole("heading", { level: 1, name: "Wheelchair X300" })).toBeVisible();
+  });
+
+  await test.step("The editor and the product page fit an Arabic phone", async () => {
+    const context = await browser.newContext({ ...devices["Pixel 7"], storageState: await page.context().storageState() });
+    const mobile = await context.newPage();
+    const overflow = () => mobile.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await mobile.goto(`/ar/espace/entreprise/${slug}?section=equipment`);
+    await mobile.getByRole("button", { name: /Wheelchair X300/ }).first().click();
+    await expect(mobile.getByRole("checkbox")).toHaveCount(5);
+    await expect(mobile.getByTestId("product-photo")).toHaveCount(3);
+    await mobile.screenshot({ path: "test-results/equipment-mobile-ar.png", fullPage: true });
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await mobile.goto(wheelchairPage.replace("/en/", "/ar/"));
+    await expect(mobile.getByRole("heading", { level: 1 })).toBeVisible();
+    await mobile.screenshot({ path: "test-results/product-mobile-ar.png", fullPage: true });
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await context.close();
+  });
+});

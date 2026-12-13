@@ -641,10 +641,10 @@ async function upsertCompanyEquipment(
   const now = Date.now();
   const existing = await ctx.db
     .query("companyEquipment")
-    .withIndex("by_company_and_equipment_type", (index) =>
+    .withIndex("by_company_type_and_status", (index) =>
       index.eq("companyId", companyId).eq("equipmentTypeId", equipmentTypeId),
     )
-    .unique();
+    .first();
   const capabilities = {
     offersSale: false,
     offersRental: true,

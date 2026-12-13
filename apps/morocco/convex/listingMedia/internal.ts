@@ -14,7 +14,7 @@ import {
   requireProfileImageAccess,
   sameTarget,
 } from "./helpers";
-import { profileImageContentTypeValidator, profileImageTargetValidator } from "./validators";
+import { imageCheckResultValidator, imageRejectionReasonValidator, profileImageTargetValidator } from "./validators";
 
 /** Size of an uploaded blob, read before the action downloads it. */
 export const readUploadSize = internalQuery({
@@ -22,19 +22,6 @@ export const readUploadSize = internalQuery({
   returns: v.union(v.number(), v.null()),
   handler: async (ctx, args) => (await ctx.db.system.get(args.storageId))?.size ?? null,
 });
-
-const checkResultValidator = v.union(
-  v.object({
-    ok: v.literal(true),
-    contentType: profileImageContentTypeValidator,
-    width: v.number(),
-    height: v.number(),
-  }),
-  v.object({
-    ok: v.literal(false),
-    reason: v.union(v.literal("unsupported_type"), v.literal("too_large"), v.literal("dimensions")),
-  }),
-);
 
 /**
  * Attaches a checked upload as the listing's profile image. Authorization and
@@ -47,11 +34,11 @@ export const attachProfileImage = internalMutation({
   args: {
     target: profileImageTargetValidator,
     storageId: v.id("_storage"),
-    check: checkResultValidator,
+    check: imageCheckResultValidator,
   },
   returns: v.union(
     v.object({ status: v.literal("attached") }),
-    v.object({ status: v.literal("rejected"), reason: v.union(v.literal("unsupported_type"), v.literal("too_large"), v.literal("dimensions")) }),
+    v.object({ status: v.literal("rejected"), reason: imageRejectionReasonValidator }),
   ),
   handler: async (ctx, args) => {
     const { countryUser, via, listing } = await requireProfileImageAccess(ctx, args.target);

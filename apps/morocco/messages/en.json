@@ -1526,7 +1526,35 @@
     "offerLabel": "Sale or rental",
     "servicesLabel": "Related services",
     "saleCount": "{count, plural, one {# item for sale} other {# items for sale}}",
-    "rentalCount": "{count, plural, one {# item for rent} other {# items for rent}}"
+    "rentalCount": "{count, plural, one {# item for rent} other {# items for rent}}",
+    "product": {
+      "priceOnRequest": "Price on request",
+      "pricePer": {
+        "day": "{price} / day",
+        "week": "{price} / week",
+        "month": "{price} / month"
+      },
+      "period": {
+        "day": "Per day",
+        "week": "Per week",
+        "month": "Per month"
+      },
+      "salePrice": "Sale price",
+      "rentalPrice": "Rental price",
+      "description": "Description",
+      "noDescription": "The company has not described this equipment yet. Contact them to learn more.",
+      "offeredBy": "Offered by",
+      "viewCompany": "View company",
+      "brand": "Brand: {brand}",
+      "photo": "Photo {number} of {name}",
+      "photos": "Photos of {name}",
+      "noPhoto": "No photo yet",
+      "request": "Ask about this equipment",
+      "others": "More equipment from {name}",
+      "details": "View details",
+      "noPayment": "Annuaire Santé does not sell this product or take any payment. The price is set by the company.",
+      "typeHeading": "Equipment on offer"
+    }
   },
   "cities": {
     "eyebrow": "Explore Morocco",
@@ -1864,6 +1892,10 @@
         "medicalEquipment": "medical equipment",
         "contactInformation": "contact information"
       }
+    },
+    "product": {
+      "title": "{name} | {company} | Annuaire Santé",
+      "description": "{name} offered by {company} in Morocco. See photos and details, and contact the company."
     },
     "equipmentHub": {
       "title": "Medical Equipment in Morocco | Annuaire Santé",
@@ -2517,6 +2549,44 @@
     "emptyContacts": "No contacts added yet.",
     "emptyCategories": "No categories added yet.",
     "emptyEquipment": "No equipment added yet.",
+    "equipmentSettings": {
+      "description": "Present the equipment you sell or rent with photos, a description and a price. Each item gets its own page on your public listing.",
+      "choose": "Choose equipment",
+      "offerLegend": "What do you offer?",
+      "extraLegend": "Extra services",
+      "help": {
+        "offersSale": "Customers can buy it from you.",
+        "offersRental": "Customers can rent it from you."
+      },
+      "newTitle": "New equipment",
+      "editTitle": "Edit equipment",
+      "name": "Product name",
+      "nameHint": "Optional. For example: X200 folding wheelchair. Without a name, the equipment type is shown.",
+      "brand": "Brand (optional)",
+      "productDescription": "Description",
+      "descriptionHint": "Describe the condition, dimensions, accessories and rental terms.",
+      "priceLegend": "Price",
+      "priceHint": "Optional. Without a price, visitors see “Price on request”.",
+      "salePrice": "Sale price (MAD)",
+      "rentalPrice": "Rental price (MAD)",
+      "rentalPeriod": "Rental period",
+      "photos": "Photos",
+      "photosHint": "Up to {max} photos. Any size: we resize them for you. The first one is the main photo.",
+      "preparingPhotos": "Preparing photos…",
+      "addPhotos": "Add photos",
+      "mainPhoto": "Main",
+      "photoAlt": "Photo {number}",
+      "moveEarlier": "Move photo {number} earlier",
+      "moveLater": "Move photo {number} later",
+      "removePhoto": "Remove photo {number}",
+      "tooManyPhotos": "You can add {max} photos at most.",
+      "loadingPhotos": "Loading photos…",
+      "edit": "Edit",
+      "editNamed": "Edit {name}",
+      "viewPublic": "View page",
+      "viewPublicNamed": "View the public page of {name}",
+      "notPublished": "Your equipment pages become visible once your listing is published."
+    },
     "emptyBranches": "No branches added yet.",
     "locale": {
       "fr": "Français",
@@ -2856,10 +2926,8 @@
       "language": "Language",
       "category": "Category",
       "service": "Service",
-      "chooseCategoryFirst": "Choose a category first",
       "chooseProfessionFirst": "Choose a profession first",
       "addProfessionFirst": "Add the selected profession first",
-      "equipmentCapabilities": "Equipment capabilities",
       "setPrimary": "Set as primary",
       "settingPrimary": "Updating…",
       "primaryUpdated": "Primary item updated.",
@@ -2903,7 +2971,7 @@
       "itemLimit": "You’ve reached the limit for this section. Please contact support if you need more space.",
       "professionNotAssigned": "Add the profession to your listing before adding its specialties.",
       "specialtyDepends": "Move or remove the linked specialties before changing or removing this profession.",
-      "equipmentCapability": "Select at least one equipment capability.",
+      "equipmentCapability": "Select at least one option: sale, rental, delivery, installation or maintenance.",
       "generic": "This action could not be completed. Try again.",
       "duplicateSlug": "This public URL is already in use.",
       "duplicateCategory": "This category is already added.",
@@ -2922,11 +2990,14 @@
       "listingNotDeletable": "Only a draft that was never published can be deleted. Archive this listing instead.",
       "listingStatusChanged": "The listing status changed in the meantime. Refresh the page and try again.",
       "imageType": "Use a JPEG, PNG or WebP image.",
+      "imageUnreadable": "“{name}” could not be opened. Try another photo, for example a JPEG or PNG.",
       "imageTooLarge": "The image must be 5 MB or smaller.",
       "imageDimensions": "The image must be between 64 and 6,000 pixels on each side.",
       "imageRateLimited": "Too many uploads. Try again in an hour.",
       "imageUploadFailed": "The upload did not complete. Try again.",
-      "openingHoursInvalid": "Some opening hours are not valid. Check the highlighted days."
+      "openingHoursInvalid": "Some opening hours are not valid. Check the highlighted days.",
+      "equipmentPrice": "Enter a valid price above 0.",
+      "equipmentImageLimit": "This equipment already has the maximum number of photos."
     },
     "professionalTeam": {
       "description": "Manage the people who work on this listing, their roles, and their exact permissions.",
@@ -2975,7 +3046,7 @@
       "logoTitle": "Logo",
       "photoDescription": "Shown on your public profile, in search results and in your workspace.",
       "logoDescription": "Shown on your public profile, in search results and in your workspace.",
-      "requirements": "JPEG, PNG or WebP, up to 5 MB, at least 64 × 64 pixels.",
+      "requirements": "Any size: we resize it for you.",
       "previewAlt": "Preview of the selected image",
       "verificationNote": "Changing the image does not affect verification.",
       "choose": "Choose an image",
@@ -3192,7 +3263,8 @@
     },
     "unmanagedTitle": "This listing is not managed yet",
     "unmanagedNote": "Nobody manages this listing on Annuaire Santé yet, so online requests are not available. Contact the provider directly using the details below.",
-    "unmanagedNoContacts": "No contact details are published for this listing."
+    "unmanagedNoContacts": "No contact details are published for this listing.",
+    "productMessage": "Hello, I am interested in: {product}. Could you send me more information?"
   },
   "leadsInbox": {
     "assignment": {

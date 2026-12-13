@@ -1044,9 +1044,9 @@ describe("Company settings table edits", () => {
       offersSale: true, offersRental: false, offersDelivery: false,
       offersInstallation: false, offersMaintenance: false,
     };
-    const addEquipment = { companyId, equipmentTypeId: firstType, ...capabilities, createOnly: true };
-    const equipmentId = await owner.mutation(equipment.upsertCompanyEquipment, addEquipment);
-    await expect(owner.mutation(equipment.upsertCompanyEquipment, addEquipment)).rejects.toThrow("DUPLICATE_COMPANY_EQUIPMENT");
+    const addEquipment = { companyId, equipmentTypeId: firstType, capabilities, details: {} };
+    await expect(other.mutation(equipment.createCompanyEquipment, addEquipment)).rejects.toThrow("FORBIDDEN");
+    const { equipmentId } = await owner.mutation(equipment.createCompanyEquipment, addEquipment);
     const initial = await getWorkspace();
     const category = initial?.categories.find((row) => row.assignmentId === categoryId);
     const entry = initial?.equipment.find((row) => row.equipmentId === equipmentId);
@@ -1066,7 +1066,7 @@ describe("Company settings table edits", () => {
     });
     const updateEquipment = {
       companyId, equipmentId, expectedUpdatedAt: entry.updatedAt, equipmentTypeId: secondType,
-      capabilities: { ...capabilities, offersSale: false, offersRental: true },
+      capabilities: { ...capabilities, offersSale: false, offersRental: true }, details: {},
     };
     await expect(owner.mutation(equipment.updateCompanyEquipment, {
       ...updateEquipment, capabilities: { ...capabilities, offersSale: false },
@@ -1078,7 +1078,7 @@ describe("Company settings table edits", () => {
     expect(saved?.categories).toMatchObject([{ companyCategoryId: secondCategory, isPrimary: true }]);
     expect(saved?.services).toMatchObject([{ assignmentId: serviceId, serviceId: secondService }]);
     expect(saved?.equipment).toMatchObject([{ equipmentId, equipmentTypeId: secondType, offersSale: false, offersRental: true }]);
-    await owner.mutation(equipment.archiveCompanyEquipment, { companyId, equipmentTypeId: secondType });
+    await owner.mutation(equipment.archiveCompanyEquipment, { companyId, equipmentId });
     expect((await getWorkspace())?.equipment).toEqual([]);
   });
 
