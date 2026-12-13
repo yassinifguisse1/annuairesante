@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 
+import { productSearchText } from "../../domain/product-search.ts";
 import type { Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
 import {
@@ -70,6 +71,7 @@ export const createCompanyEquipment = mutation({
       ...args.capabilities,
       ...pickEquipmentDetails(details),
       slug: await createEquipmentSlug(ctx, args.companyId, details.name, type),
+      searchText: productSearchText(details, type),
       status: "active",
       updatedAt,
     });
@@ -95,7 +97,7 @@ export const updateCompanyEquipment = mutation({
     ) {
       companyError("SETTINGS_ENTRY_CHANGED", "This equipment entry has changed.");
     }
-    await requireActiveCompanyEquipmentType(ctx, args.equipmentTypeId);
+    const type = await requireActiveCompanyEquipmentType(ctx, args.equipmentTypeId);
     assertEquipmentCapabilities(args.capabilities);
     const details = normalizeEquipmentDetails(args.details, args.capabilities);
     const previousType = await ctx.db.get("equipmentTypes", equipment.equipmentTypeId);
@@ -105,6 +107,7 @@ export const updateCompanyEquipment = mutation({
       equipmentTypeId: args.equipmentTypeId,
       ...args.capabilities,
       ...details,
+      searchText: productSearchText(details, type),
       ...(previousType === null ? {} : { slug: equipmentSlug(equipment, previousType) }),
       updatedAt,
     });

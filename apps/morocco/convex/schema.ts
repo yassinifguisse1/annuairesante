@@ -531,7 +531,11 @@ export default defineSchema({
     .index("by_equipment_type", ["equipmentTypeId"])
     .index("by_company_type_and_status", ["companyId", "equipmentTypeId", "status"])
     .index("by_equipment_type_and_status", ["equipmentTypeId", "status"])
-    .index("by_company_and_status", ["companyId", "status"]),
+    .index("by_company_and_status", ["companyId", "status"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["status"],
+    }),
 
   companyEquipmentImages: defineTable(companyEquipmentImageDocumentValidator)
     .index("by_equipment_and_position", ["companyEquipmentId", "position"])

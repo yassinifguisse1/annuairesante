@@ -4868,6 +4868,9 @@
     "unknownCity": "We don’t recognise the city “{city}”. Results cover all of Morocco.",
     "professionals": "Health professionals",
     "companies": "Companies and equipment",
+    "products": "Products",
+    "productsCount": "{count, plural, =0 {No products} one {# product} other {# products}}",
+    "productsMore": "{count, plural, one {The closest product} other {The # closest products}}. Add a name, a brand or a city to narrow the search.",
     "seeAllProfessionals": "See all professionals",
     "seeAllCompanies": "See all companies"
   },

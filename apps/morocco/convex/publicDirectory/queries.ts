@@ -5,6 +5,7 @@ import {
 } from "convex/server";
 import { ConvexError, v } from "convex/values";
 
+import { productSearchTerms } from "../../domain/product-search.ts";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
@@ -28,9 +29,11 @@ import {
   loadPublicProduct,
   loadPublicProductsOfType,
   loadPublicProfessionalCard,
+  searchPublicProducts,
 } from "./present";
 import {
   publicCompanyCardValidator,
+  publicProductSearchValidator,
   publicProductValidator,
   publicProductWithCompanyValidator,
   publicProfessionalCardValidator,
@@ -817,6 +820,28 @@ export const listPublishedProductsOfType = query({
   handler: async (ctx, args) => {
     const type = await activeEquipmentTypeBySlug(ctx, args.equipmentTypeSlug);
     return type ? await loadPublicProductsOfType(ctx, type, args.locale) : [];
+  },
+});
+
+/** Products of published Companies found by name or brand, optionally in one city. */
+export const searchPublishedProducts = query({
+  args: {
+    searchText: v.string(),
+    physicalCitySlug: v.optional(v.string()),
+    locale: appLocaleValidator,
+  },
+  returns: publicProductSearchValidator,
+  handler: async (ctx, args) => {
+    const searchText = normalizeSearch(args.searchText);
+    const city = await activeCityBySlug(ctx, args.physicalCitySlug);
+    if (!searchText || city === null) return { items: [], hasMore: false };
+    return await searchPublicProducts(
+      ctx,
+      productSearchTerms(searchText),
+      async (company) =>
+        city === undefined || (await companyHasPhysicalCity(ctx, company._id, city._id)),
+      args.locale,
+    );
   },
 });
 

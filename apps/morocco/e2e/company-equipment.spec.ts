@@ -156,6 +156,18 @@ test("a company sells and rents products that visitors open and ask about", asyn
     await expect(card).toHaveCount(1);
   });
 
+  await test.step("The site search finds the product by its brand and name", async () => {
+    for (const type of ["tous", "materiel-services"]) {
+      await site.goto(`/en/recherche?type=${type}&q=${encodeURIComponent("medica folding x200")}`);
+      const found = site.getByRole("region", { name: en.searchResults.products });
+      await expect(found.getByRole("article").filter({ hasText: name })).toHaveCount(1);
+      await expect(site.getByRole("heading", { name: en.professionalDirectory.results.emptyTitle })).toHaveCount(0);
+      await expect(site.getByRole("heading", { name: en.companyDirectory.results.emptyTitle })).toHaveCount(0);
+    }
+    await site.getByRole("article").filter({ hasText: name }).getByRole("link", { name: "Folding wheelchair X200" }).click();
+    await expect(site).toHaveURL(new RegExp(`${wheelchairPage}$`));
+  });
+
   await test.step("On a short page the footer rests on the bottom of the window", async () => {
     await site.setViewportSize({ width: 1440, height: 1800 });
     for (const path of [`/en/entreprise/${slug}/materiel`, `/ar/entreprise/${slug}/materiel`]) {

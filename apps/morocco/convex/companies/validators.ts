@@ -134,6 +134,8 @@ export const companyEquipmentFieldsValidator = v.object({
   /** Public product URL part, unique in the Company. Absent on entries older than products. */
   slug: v.optional(v.string()),
   ...equipmentDetailsValidator.fields,
+  /** Built by `productSearchText`. Absent until the backfill reaches entries older than product search. */
+  searchText: v.optional(v.string()),
   status: companyRelationshipStatusValidator,
   updatedAt: v.number(),
 });

@@ -4868,6 +4868,9 @@
     "unknownCity": "لم نتعرف على المدينة «{city}». النتائج تشمل كل المغرب.",
     "professionals": "مهنيو الصحة",
     "companies": "الشركات والمعدات",
+    "products": "المنتجات",
+    "productsCount": "{count, plural, =0 {لا توجد منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
+    "productsMore": "{count, plural, one {أقرب منتج} two {أقرب منتجين} few {أقرب # منتجات} many {أقرب # منتجًا} other {أقرب # منتج}} إلى بحثك. أضف اسمًا أو علامة تجارية أو مدينة لتدقيق البحث.",
     "seeAllProfessionals": "عرض كل المهنيين",
     "seeAllCompanies": "عرض كل الشركات"
   },
