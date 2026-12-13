@@ -145,6 +145,12 @@ export const publicProductWithCompanyValidator = publicProductCardValidator.exte
   company: v.object({ slug: v.string(), displayName: v.string(), verified: v.boolean() }),
 });
 
+/** Products matching a visitor's text. There is no next page, so `hasMore` asks for a narrower search. */
+export const publicProductSearchValidator = v.object({
+  items: v.array(publicProductWithCompanyValidator),
+  hasMore: v.boolean(),
+});
+
 export const publicBranchValidator = v.object({
   branchLabel: v.optional(v.string()),
   isPrimary: v.boolean(),
@@ -207,6 +213,7 @@ export const publicCompanyCardValidator = v.object({
 export type PublicProductCard = Infer<typeof publicProductCardValidator>;
 export type PublicProduct = Infer<typeof publicProductValidator>;
 export type PublicProductWithCompany = Infer<typeof publicProductWithCompanyValidator>;
+export type PublicProductSearch = Infer<typeof publicProductSearchValidator>;
 
 export type PublicProfessionalProfile = Infer<
   typeof publicProfessionalProfileValidator

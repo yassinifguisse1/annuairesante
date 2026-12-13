@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { matchCatalogOption, resolveHomeSearch } from "./home-search.ts";
+import { directoryForSearch, matchCatalogOption, resolveHomeSearch } from "./home-search.ts";
+import { matchesProductSearch, productSearchTerms, productSearchText } from "./product-search.ts";
 import type { PublicDirectoryCatalogs } from "./public-directory.ts";
 
 const option = (slug: string, name: string) => ({ key: slug, slug, name });
@@ -48,5 +49,52 @@ describe("homepage search", () => {
     assert.equal(intent.city, null);
     assert.equal(intent.professionals.searchText, "Dr Alami");
     assert.equal(intent.professionals.physicalCitySlug, undefined);
+  });
+
+  it("searches products wherever companies are shown, even for an equipment name", () => {
+    const products = (q: string, type?: string, where?: string) =>
+      resolveHomeSearch({ q, type, where }, catalogs).products;
+    assert.deepEqual(products("ResMed"), { searchText: "ResMed" });
+    assert.deepEqual(products("lit medicalise", "materiel-services", "Fès"), {
+      searchText: "lit medicalise",
+      physicalCitySlug: "fes",
+    });
+    assert.equal(products("ResMed", "professionnels"), null);
+    assert.equal(products(" "), null);
+    assert.equal(products("x"), null);
+  });
+
+  it("leaves the mixed page for a directory unless products or a notice need it", () => {
+    const open = (type: "tous" | "professionnels" | "entreprises" | "materiel-services", hasProducts: boolean, unknownCity = false) =>
+      directoryForSearch({ type, unknownCity }, hasProducts);
+    assert.equal(open("tous", false), null);
+    assert.equal(open("professionnels", false), "professionals");
+    assert.equal(open("entreprises", false), "companies");
+    assert.equal(open("materiel-services", false), "companies");
+    assert.equal(open("entreprises", true), null);
+    assert.equal(open("materiel-services", false, true), null);
+  });
+});
+
+describe("product search text", () => {
+  const type = { nameFr: "Appareil BiPAP", nameAr: "جهاز تنفس", nameEn: "BiPAP machine" };
+  const matches = (text: string, query: string) => matchesProductSearch(text, productSearchTerms(query));
+
+  it("holds the name, brand and type names once each, without accents or punctuation", () => {
+    assert.equal(
+      productSearchText({ name: "AirSense-10 (Élite)", brand: "ResMed" }, type),
+      "airsense 10 elite resmed appareil bipap جهاز تنفس machine",
+    );
+    assert.equal(productSearchText({ name: "Tire-lait" }, null), "tire lait");
+    assert.equal(productSearchText({}, null), "");
+  });
+
+  it("requires every word, in any order, and accepts the start of a word", () => {
+    const text = productSearchText({ name: "AirCurve 10", brand: "ResMed" }, type);
+    for (const query of ["resmed", "AirCurve 10", "BiPAP ResMed", "airc", "جهاز"]) {
+      assert.equal(matches(text, query), true, query);
+    }
+    for (const query of ["BiPAP Philips", "curve", "", "!?"]) assert.equal(matches(text, query), false, query);
+    assert.equal(matchesProductSearch(undefined, ["resmed"]), false);
   });
 });

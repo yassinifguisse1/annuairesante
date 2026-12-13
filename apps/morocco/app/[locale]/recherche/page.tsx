@@ -8,15 +8,21 @@ import { HeroSearch } from "@/components/home/hero-search";
 import { SearchResultsSkeleton } from "@/components/loading/public-skeletons";
 import {
   PublicCompanyResults,
+  PublicProductResults,
   PublicProfessionalResults,
 } from "@/components/public-directory/public-directory-results";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
-import { resolveHomeSearch, type HomeSearchIntent } from "@/domain/home-search";
+import {
+  directoryForSearch,
+  resolveHomeSearch,
+  type HomeSearchIntent,
+} from "@/domain/home-search";
 import type { AppLocale } from "@/i18n/locales";
 import {
   getPublicDirectoryCatalogs,
   getPublishedCompanyCards,
   getPublishedProfessionalCards,
+  searchPublishedProducts,
 } from "@/lib/public-directory";
 import {
   serializePublicCompanyDirectoryParams,
@@ -26,6 +32,16 @@ import { requirePublishedLocale } from "@/routing/resolve";
 import { createRoutes, withSearchParams } from "@/routing/routes";
 import { buildSearchMetadata } from "@/seo/builders";
 import { toNextMetadata } from "@/seo/to-next-metadata";
+
+function findProducts(intent: HomeSearchIntent, locale: AppLocale) {
+  return intent.products
+    ? searchPublishedProducts(
+        intent.products.searchText,
+        intent.products.physicalCitySlug,
+        locale,
+      )
+    : null;
+}
 
 /** Each group shows a short preview; "see all" opens the full directory. */
 const PREVIEW_SIZE = 6;
@@ -77,13 +93,13 @@ export default async function SearchPage({
   );
 
   // A single type goes straight to its directory, with filters to refine.
-  // An unrecognised city stays here so the visitor sees the notice.
-  if (!intent.unknownCity) {
-    if (intent.type === "professionnels") redirect(professionalsHref as Route);
-    if (intent.type === "entreprises" || intent.type === "materiel-services") {
-      redirect(companiesHref as Route);
-    }
-  }
+  // Products are only awaited here when they can keep the visitor on this page.
+  const hasProducts =
+    directoryForSearch(intent, false) === "companies" &&
+    ((await findProducts(intent, locale))?.items.length ?? 0) > 0;
+  const directory = directoryForSearch(intent, hasProducts);
+  if (directory === "professionals") redirect(professionalsHref as Route);
+  if (directory === "companies") redirect(companiesHref as Route);
 
   const document = buildSearchMetadata(locale);
   return (
@@ -118,7 +134,7 @@ async function SearchResults({
   companiesHref: string;
 }) {
   const routes = createRoutes(locale);
-  const [t, professionals, companies] = await Promise.all([
+  const [t, professionals, companies, products] = await Promise.all([
     getTranslations("searchResults"),
     intent.type === "tous" || intent.type === "professionnels"
       ? getPublishedProfessionalCards({
@@ -134,7 +150,13 @@ async function SearchResults({
           pageSize: PREVIEW_SIZE,
         })
       : null,
+    findProducts(intent, locale),
   ]);
+  const foundProducts = products !== null && products.items.length > 0;
+  // Once products answer the search, a group without results would only
+  // repeat "nothing found" around them.
+  const showGroup = (group: { items: readonly unknown[] }) =>
+    group.items.length > 0 || !foundProducts;
 
   const subject = intent.text ?? t("everything");
   const place = intent.city?.name ?? null;
@@ -170,7 +192,7 @@ async function SearchResults({
         </div>
       </header>
 
-      {professionals ? (
+      {professionals && showGroup(professionals) ? (
         <ResultGroup
           href={professionalsHref}
           seeAll={t("seeAllProfessionals")}
@@ -184,7 +206,13 @@ async function SearchResults({
         </ResultGroup>
       ) : null}
 
-      {companies ? (
+      {foundProducts ? (
+        <ResultGroup title={t("products")}>
+          <PublicProductResults result={products} />
+        </ResultGroup>
+      ) : null}
+
+      {companies && showGroup(companies) ? (
         <ResultGroup
           href={companiesHref}
           seeAll={t("seeAllCompanies")}
@@ -208,8 +236,9 @@ function ResultGroup({
   children,
 }: {
   title: string;
-  seeAll: string;
-  href: string;
+  /** The full directory behind the preview, when the group has one. */
+  seeAll?: string;
+  href?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -218,18 +247,20 @@ function ResultGroup({
         <h2 className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.45rem] font-semibold tracking-[-0.03em] text-[#11201f]">
           {title}
         </h2>
-        <a
-          className="inline-flex items-center gap-1 text-[0.9rem] font-semibold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
-          href={href}
-        >
-          {seeAll}
-          <ArrowUpRight
-            aria-hidden="true"
-            className="rtl:-scale-x-100"
-            size={15}
-            strokeWidth={2}
-          />
-        </a>
+        {href ? (
+          <a
+            className="inline-flex items-center gap-1 text-[0.9rem] font-semibold text-[#09645f] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
+            href={href}
+          >
+            {seeAll}
+            <ArrowUpRight
+              aria-hidden="true"
+              className="rtl:-scale-x-100"
+              size={15}
+              strokeWidth={2}
+            />
+          </a>
+        ) : null}
       </div>
       {children}
     </section>

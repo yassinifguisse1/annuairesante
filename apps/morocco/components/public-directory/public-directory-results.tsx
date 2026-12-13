@@ -1,12 +1,14 @@
 import { ArrowRight, SearchX } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
+import { ProductCard } from "@/components/company/product-card";
 import {
   PublicCompanyCardView,
   PublicProfessionalCardView,
   type PublicProviderCardCopy,
 } from "@/components/public-directory/public-provider-cards";
 import { AppPageLink } from "@/components/routing/app-page-link";
+import type { PublicProductSearch } from "@/convex/publicDirectory/validators";
 import type {
   PublicCompanyDirectoryFilters,
   PublicCompanyDirectoryPage,
@@ -17,6 +19,7 @@ import {
   serializePublicCompanyDirectoryParams,
   serializePublicProfessionalDirectoryParams,
 } from "@/routing/filters";
+import { pathnames } from "@/routing/pathnames";
 import { withSearchParams } from "@/routing/routes";
 
 export async function getPublicProviderCardCopy(): Promise<PublicProviderCardCopy> {
@@ -144,6 +147,43 @@ export async function PublicProfessionalResults({
       {!result.isDone ? (
         <NextPageLink href={nextHref} label={t("pagination.next")} />
       ) : null}
+    </div>
+  );
+}
+
+/** Products of several companies; each card opens the product page and names its company. */
+export async function PublicProductResults({
+  result,
+}: {
+  result: PublicProductSearch;
+}) {
+  const t = await getTranslations("searchResults");
+  const count = result.items.length;
+  return (
+    <div className="@container grid gap-5">
+      <p className="text-sm font-bold text-[#142d32]" aria-live="polite">
+        {result.hasMore ? t("productsMore", { count }) : t("productsCount", { count })}
+      </p>
+      <ul
+        className="grid list-none gap-4 p-0 @[36rem]:grid-cols-2 @[62rem]:grid-cols-3"
+        role="list"
+      >
+        {result.items.map((product) => (
+          <li
+            className="min-w-0"
+            key={`${product.company.slug}/${product.productSlug}`}
+          >
+            <ProductCard
+              company={product.company.displayName}
+              href={pathnames.companyProduct(
+                product.company.slug,
+                product.productSlug,
+              )}
+              product={product}
+            />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

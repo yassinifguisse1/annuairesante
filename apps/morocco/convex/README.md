@@ -409,6 +409,11 @@ valid. A Company membership role of `owner` is entity-scoped and never grants
 - `companyServices` — active canonical Services offered at Company level.
 - `companyEquipment` — canonical Equipment Type plus typed sale, rental,
   delivery, installation, and maintenance flags. At least one flag is required.
+  Its `searchText` (name, brand, and Equipment Type names, built by
+  `domain/product-search.ts`) feeds product search. After deploying product
+  search, fill existing rows once; the job reschedules itself and is safe to
+  repeat, for example after a catalog seed adds missing names:
+  `pnpm --filter @annuaire-sante/morocco exec convex run companies/equipmentSearch:refreshEquipmentSearchText`
 - `companyBranches` — optional physical establishments linked to validated
   Geography `locations`; active/inactive/archived, public/private, with at most
   one active primary. Branches have no public slug or standalone route.

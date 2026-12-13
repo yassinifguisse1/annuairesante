@@ -77,6 +77,20 @@ export async function listPublishedProductsOfType(
   });
 }
 
+/** Cached per request: the search page reads it to choose a page, then to show it. */
+export const searchPublishedProducts = cache(
+  async (
+    searchText: string,
+    physicalCitySlug: string | undefined,
+    locale: AppLocale,
+  ) =>
+    await fetchQuery(api.publicDirectory.queries.searchPublishedProducts, {
+      searchText,
+      locale,
+      ...(physicalCitySlug ? { physicalCitySlug } : {}),
+    }),
+);
+
 export async function getPublicDirectoryCatalogs(
   locale: AppLocale,
 ): Promise<PublicDirectoryCatalogs> {

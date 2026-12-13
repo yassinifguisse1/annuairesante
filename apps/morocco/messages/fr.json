@@ -4848,6 +4848,9 @@
     "unknownCity": "Nous ne reconnaissons pas la ville « {city} ». Les résultats couvrent tout le Maroc.",
     "professionals": "Professionnels de santé",
     "companies": "Entreprises et matériel",
+    "products": "Produits",
+    "productsCount": "{count, plural, =0 {Aucun produit} one {# produit} other {# produits}}",
+    "productsMore": "{count, plural, one {Le produit le plus proche} other {Les # produits les plus proches}}. Ajoutez un nom, une marque ou une ville pour préciser.",
     "seeAllProfessionals": "Voir tous les professionnels",
     "seeAllCompanies": "Voir toutes les entreprises"
   },

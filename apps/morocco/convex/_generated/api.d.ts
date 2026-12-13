@@ -41,6 +41,7 @@ import type * as companies_customRoles from "../companies/customRoles.js";
 import type * as companies_equipment from "../companies/equipment.js";
 import type * as companies_equipmentHelpers from "../companies/equipmentHelpers.js";
 import type * as companies_equipmentImages from "../companies/equipmentImages.js";
+import type * as companies_equipmentSearch from "../companies/equipmentSearch.js";
 import type * as companies_equipmentValidators from "../companies/equipmentValidators.js";
 import type * as companies_helpers from "../companies/helpers.js";
 import type * as companies_invitations from "../companies/invitations.js";
@@ -222,6 +223,7 @@ declare const fullApi: ApiFromModules<{
   "companies/equipment": typeof companies_equipment;
   "companies/equipmentHelpers": typeof companies_equipmentHelpers;
   "companies/equipmentImages": typeof companies_equipmentImages;
+  "companies/equipmentSearch": typeof companies_equipmentSearch;
   "companies/equipmentValidators": typeof companies_equipmentValidators;
   "companies/helpers": typeof companies_helpers;
   "companies/invitations": typeof companies_invitations;
