@@ -63,6 +63,8 @@ const directories = {
   specialty: { depth: 3, title: "w-[29rem]", fields: 5, company: false },
   "specialty-city": { depth: 4, title: "w-[38rem]", fields: 5, company: false },
   companies: { depth: 2, title: "w-[25rem]", fields: 5, company: true },
+  "company-category": { depth: 3, title: "w-[29rem]", fields: 5, company: true },
+  "company-category-city": { depth: 4, title: "w-[38rem]", fields: 5, company: true },
   equipment: { depth: 3, title: "w-[29rem]", fields: 5, company: true },
   "equipment-city": { depth: 4, title: "w-[38rem]", fields: 5, company: true },
 } as const;

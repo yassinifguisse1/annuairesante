@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { serializeJsonLd } from "@/seo/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { RelatedCompanyCategories } from "@/components/public-directory/company-category-discovery";
 import { RealCompaniesDirectoryPage } from "@/components/public-directory/public-directory-pages";
 import {
   getPublicDirectoryCatalogs,
@@ -57,6 +58,9 @@ export default async function CompaniesHubPage({
         type="application/ld+json"
       />
       <RealCompaniesDirectoryPage
+        afterResults={
+          <RelatedCompanyCategories categories={catalogs.companyCategories} />
+        }
         breadcrumbs={document.breadcrumbs}
         canonicalPath={document.canonicalPath}
         catalogs={catalogs}

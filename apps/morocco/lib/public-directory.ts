@@ -228,6 +228,16 @@ export const getPublicService = cache(
   },
 );
 
+export const getPublicCompanyCategory = cache(
+  async (slug: string, locale: AppLocale): Promise<PublicDirectoryOption | null> => {
+    const category = await fetchQuery(
+      api.taxonomies.queries.getCompanyCategoryBySlug,
+      { slug },
+    );
+    return category ? publicOption(category, locale) : null;
+  },
+);
+
 export const getPublicEquipmentType = cache(
   async (slug: string, locale: AppLocale): Promise<PublicDirectoryOption | null> => {
     const equipment = await fetchQuery(
@@ -325,6 +335,86 @@ export async function getPublishedCompanyCards(options: {
 }
 
 const MAXIMUM_SITEMAP_PROVIDERS = 50_000;
+const MAXIMUM_REFILL_READS = 10;
+const INDEXABILITY_PAGE_SIZE = 24;
+
+/**
+ * One indexed read can be underfilled, even empty, when its candidates are
+ * drafts or Companies of another city. Read on until `minimum` Companies are
+ * found, the results end, or `maximumReads` is reached.
+ */
+async function refillPublishedCompanyCards(
+  options: Parameters<typeof getPublishedCompanyCards>[0] & {
+    minimum: number;
+    refillSize: number;
+    maximumReads: number;
+  },
+): Promise<PublicCompanyDirectoryPage> {
+  let result = await getPublishedCompanyCards(options);
+  const items = [...result.items];
+  for (
+    let reads = 1;
+    reads < options.maximumReads &&
+    items.length < options.minimum &&
+    !result.isDone;
+    reads += 1
+  ) {
+    result = await getPublishedCompanyCards({
+      ...options,
+      pageSize: options.refillSize,
+      cursor: result.continueCursor,
+    });
+    items.push(...result.items);
+  }
+  return { ...result, items };
+}
+
+/** A page of Company results for a landing page, never empty while a near one is not. */
+export async function getLandingCompanyCards(options: {
+  locale: AppLocale;
+  filters: PublicCompanyDirectoryFilters;
+  cursor?: string;
+}): Promise<PublicCompanyDirectoryPage> {
+  return await refillPublishedCompanyCards({
+    ...options,
+    minimum: PUBLIC_DIRECTORY_PAGE_SIZE,
+    refillSize: PUBLIC_DIRECTORY_PAGE_SIZE,
+    maximumReads: MAXIMUM_REFILL_READS,
+  });
+}
+
+/**
+ * Whether a Company Category (in one city, if given) has `minimum` published
+ * Companies. It reads as far as the sitemap does, so that page robots and
+ * sitemap always agree.
+ */
+export async function hasPublishedCompaniesInCategory(options: {
+  locale: AppLocale;
+  categorySlug: string;
+  citySlug?: string;
+  minimum: number;
+}): Promise<boolean> {
+  const { items } = await refillPublishedCompanyCards({
+    locale: options.locale,
+    filters: {
+      categorySlug: options.categorySlug,
+      ...(options.citySlug ? { physicalCitySlug: options.citySlug } : {}),
+      verified: false,
+      sale: false,
+      rental: false,
+      delivery: false,
+      installation: false,
+      maintenance: false,
+    },
+    pageSize: options.minimum,
+    minimum: options.minimum,
+    refillSize: INDEXABILITY_PAGE_SIZE,
+    maximumReads: Math.ceil(
+      MAXIMUM_SITEMAP_PROVIDERS / INDEXABILITY_PAGE_SIZE,
+    ),
+  });
+  return items.length >= options.minimum;
+}
 
 export async function listPublishedProfessionalEntriesForSitemap(): Promise<
   Array<{
@@ -366,6 +456,7 @@ export async function listPublishedProfessionalEntriesForSitemap(): Promise<
 export async function listPublishedCompanyEntriesForSitemap(): Promise<
   Array<{
     slug: string;
+    categorySlugs: string[];
     serviceSlugs: string[];
     equipmentTypeSlugs: string[];
     productSlugs: string[];
@@ -374,6 +465,7 @@ export async function listPublishedCompanyEntriesForSitemap(): Promise<
 > {
   const entries: Array<{
     slug: string;
+    categorySlugs: string[];
     serviceSlugs: string[];
     equipmentTypeSlugs: string[];
     productSlugs: string[];
@@ -385,6 +477,7 @@ export async function listPublishedCompanyEntriesForSitemap(): Promise<
     const result: {
       page: Array<{
         slug: string;
+        categorySlugs: string[];
         serviceSlugs: string[];
         equipmentTypeSlugs: string[];
     productSlugs: string[];

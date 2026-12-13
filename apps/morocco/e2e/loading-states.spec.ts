@@ -63,6 +63,7 @@ test("unavailable public records retain their HTTP status", async ({ request }) 
     `/en/guides/${missing}`,
     `/en/auteurs/${missing}`,
     `/en/villes/${missing}`,
+    `/en/entreprises/${missing}`,
     `/en/materiel-medical/${missing}`,
     `/en/services-a-domicile/${missing}`,
     `/en/professionnels-de-sante/${missing}`,

@@ -1038,6 +1038,16 @@
     "title": "Entreprises de santé au Maroc",
     "intro": "Découvrez des entreprises spécialisées dans les équipements, services et solutions de santé partout au Maroc.",
     "support": "Comparez les activités, services proposés et zones desservies avant d’ouvrir le profil d’une entreprise.",
+    "category": {
+      "title": "{category} : entreprises au Maroc",
+      "intro": "Les entreprises référencées au Maroc dans la catégorie {category}, avec leurs services et les villes desservies.",
+      "cityTitle": "{category} : entreprises à {city}",
+      "cityIntro": "Les entreprises de la catégorie {category} installées à {city}.",
+      "localSupport": "Seules les entreprises ayant une adresse à {city} apparaissent ici. Les zones desservies sont précisées sur chaque profil.",
+      "seeNationwide": "Voir cette catégorie dans tout le Maroc",
+      "allCompanies": "Voir toutes les entreprises",
+      "browse": "Parcourir les entreprises par catégorie"
+    },
     "search": {
       "title": "Rechercher une entreprise",
       "activityLabel": "Activité / catégorie",
@@ -1621,10 +1631,12 @@
       "intro": "Trouvez des professionnels de santé, des entreprises, des soins à domicile et du matériel médical à {city}.",
       "hubIntro": "Choisissez votre ville pour voir les professionnels, entreprises et services à domicile près de chez vous.",
       "browseTitle": "Trouver des soins à {city}",
-      "browseIntro": "Ouvrez une spécialité, un service à domicile ou un type de matériel, déjà filtré pour {city}.",
+      "browseIntro": "Ouvrez une spécialité, un service à domicile, un type de matériel ou d’entreprise, déjà filtré pour {city}.",
       "allSpecialties": "Toutes les spécialités",
       "allHomeCare": "Tous les services à domicile",
       "allEquipment": "Tout le matériel médical",
+      "companyCategoriesTitle": "Types d’entreprises à {city}",
+      "allCompanies": "Toutes les entreprises",
       "seeAll": "Voir tout",
       "browseDirectory": "Parcourir l’annuaire",
       "noProfessionals": "Aucun professionnel n’exerce encore à {city}.",
@@ -1881,6 +1893,14 @@
       "title": "Entreprises de santé au Maroc | Annuaire Santé",
       "description": "Découvrez les entreprises, cliniques et services de santé référencés au Maroc.",
       "breadcrumb": "Entreprises"
+    },
+    "companyCategory": {
+      "title": "{name} : entreprises au Maroc | Annuaire Santé",
+      "description": "Entreprises référencées au Maroc dans la catégorie {name} : services, villes et coordonnées publiques."
+    },
+    "companyCategoryCity": {
+      "title": "{category} : entreprises à {city} | Annuaire Santé",
+      "description": "Entreprises de la catégorie {category} installées à {city}, référencées sur Annuaire Santé Maroc."
     },
     "company": {
       "title": "{name} à {city} | {category} | Annuaire Santé",

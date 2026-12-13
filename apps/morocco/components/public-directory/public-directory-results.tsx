@@ -152,10 +152,13 @@ export async function PublicCompanyResults({
   path,
   filters,
   result,
+  emptyAction,
 }: {
   path: Parameters<typeof withSearchParams>[0];
   filters: PublicCompanyDirectoryFilters;
   result: PublicCompanyDirectoryPage;
+  /** Replaces "clear filters" when there is nothing to clear. */
+  emptyAction?: { href: string; label: string } | undefined;
 }) {
   const [t, copy] = await Promise.all([
     getTranslations("companyDirectory"),
@@ -192,8 +195,8 @@ export async function PublicCompanyResults({
       ) : (
         <EmptyState
           description={t("results.emptyDescription")}
-          resetHref={path}
-          resetLabel={t("results.removeFilters")}
+          resetHref={emptyAction?.href ?? path}
+          resetLabel={emptyAction?.label ?? t("results.removeFilters")}
           title={t("results.emptyTitle")}
         />
       )}

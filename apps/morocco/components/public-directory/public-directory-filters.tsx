@@ -371,6 +371,7 @@ export async function PublicCompanyFiltersForm({
   filters,
   idPrefix,
   autoSubmit = false,
+  lockedCategory = false,
   lockedEquipment = false,
   lockedPhysicalCity = false,
   lockedService = false,
@@ -380,6 +381,7 @@ export async function PublicCompanyFiltersForm({
   filters: PublicCompanyDirectoryFilters;
   idPrefix: string;
   autoSubmit?: boolean;
+  lockedCategory?: boolean;
   lockedEquipment?: boolean;
   lockedPhysicalCity?: boolean;
   lockedService?: boolean;
@@ -395,14 +397,16 @@ export async function PublicCompanyFiltersForm({
         <input name="q" type="hidden" value={filters.searchText} />
       ) : null}
       <FilterGroup legend={t("groupActivity")}>
-        <SelectField
-          emptyLabel={t("allCategories")}
-          id={idPrefix + "-category"}
-          label={t("category")}
-          name="activity"
-          options={catalogs.companyCategories}
-          value={filters.categorySlug}
-        />
+        {lockedCategory ? null : (
+          <SelectField
+            emptyLabel={t("allCategories")}
+            id={idPrefix + "-category"}
+            label={t("category")}
+            name="activity"
+            options={catalogs.companyCategories}
+            value={filters.categorySlug}
+          />
+        )}
         {lockedEquipment ? null : (
           <SelectField
             emptyLabel={t("allEquipment")}
@@ -464,6 +468,9 @@ export async function PublicCompanyFiltersForm({
           label={t("verifiedCompanies")}
         />
       </FilterGroup>
+      {filters.categorySlug && lockedCategory ? (
+        <input name="activity" type="hidden" value={filters.categorySlug} />
+      ) : null}
       {filters.serviceSlug && lockedService ? (
         <input name="service" type="hidden" value={filters.serviceSlug} />
       ) : null}
@@ -577,6 +584,7 @@ export async function companyFilterChips(options: {
   path: `/${string}`;
   filters: PublicCompanyDirectoryFilters;
   catalogs: PublicDirectoryCatalogs;
+  lockedCategory?: boolean;
   lockedEquipment?: boolean;
   lockedPhysicalCity?: boolean;
   lockedService?: boolean;
@@ -598,7 +606,7 @@ export async function companyFilterChips(options: {
           href: without({ searchText: undefined }),
         }
       : null,
-    filters.categorySlug
+    filters.categorySlug && !options.lockedCategory
       ? {
           key: "activity",
           label: optionName(catalogs.companyCategories, filters.categorySlug)!,

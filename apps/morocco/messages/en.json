@@ -1038,6 +1038,16 @@
     "title": "Healthcare Companies in Morocco",
     "intro": "Discover companies specializing in healthcare equipment, services, and solutions throughout Morocco.",
     "support": "Compare activities, services, and coverage areas before opening a company profile.",
+    "category": {
+      "title": "{category}: Companies in Morocco",
+      "intro": "Companies listed in Morocco under {category}, with their services and the cities they cover.",
+      "cityTitle": "{category}: Companies in {city}",
+      "cityIntro": "Companies listed under {category} and based in {city}.",
+      "localSupport": "Only companies with an address in {city} appear here. Each profile lists its service areas.",
+      "seeNationwide": "See this category across Morocco",
+      "allCompanies": "See all companies",
+      "browse": "Browse Companies by Category"
+    },
     "search": {
       "title": "Search for a Company",
       "activityLabel": "Activity / Category",
@@ -1621,10 +1631,12 @@
       "intro": "Find health professionals, companies, home care and medical equipment in {city}.",
       "hubIntro": "Choose your city to see the professionals, companies and home care services near you.",
       "browseTitle": "Find care in {city}",
-      "browseIntro": "Open a specialty, a home care service or a type of equipment, already filtered for {city}.",
+      "browseIntro": "Open a specialty, a home care service, or a type of equipment or company, already filtered for {city}.",
       "allSpecialties": "All specialties",
       "allHomeCare": "All home care services",
       "allEquipment": "All medical equipment",
+      "companyCategoriesTitle": "Types of Companies in {city}",
+      "allCompanies": "All companies",
       "seeAll": "See all",
       "browseDirectory": "Browse the directory",
       "noProfessionals": "No professional has a practice in {city} yet.",
@@ -1881,6 +1893,14 @@
       "title": "Healthcare Companies in Morocco | Annuaire Santé",
       "description": "Discover companies, clinics, and healthcare services listed in Morocco.",
       "breadcrumb": "Companies"
+    },
+    "companyCategory": {
+      "title": "{name}: Companies in Morocco | Annuaire Santé",
+      "description": "Companies listed in Morocco under {name}: services, cities, and public contact details."
+    },
+    "companyCategoryCity": {
+      "title": "{category}: Companies in {city} | Annuaire Santé",
+      "description": "Companies listed under {category} and based in {city}, on Annuaire Santé Morocco."
     },
     "company": {
       "title": "{name} in {city} | {category} | Annuaire Santé",
