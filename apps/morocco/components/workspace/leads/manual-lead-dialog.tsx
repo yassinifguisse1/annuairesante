@@ -1,8 +1,8 @@
 "use client";
 
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { LoaderCircle, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ const manualErrorKeys = {
   INVALID_LEAD_PHONE: "manual.errors.invalidPhone",
   LEAD_CONTACT_CHANNEL_REQUIRED: "manual.errors.contactRequired",
   LEAD_LISTING_ARCHIVED: "manual.errors.archived",
+  LEAD_PRODUCT_UNAVAILABLE: "manual.errors.productUnavailable",
   FORBIDDEN: "manual.errors.forbidden",
   COUNTRY_USER_INACTIVE: "manual.errors.forbidden",
   ACCOUNT_SUSPENDED: "manual.errors.forbidden",
@@ -48,6 +49,7 @@ export function ManualLeadDialog({
   onCreated?: () => void;
 }) {
   const t = useTranslations("leadsInbox");
+  const locale = useLocale();
   const createManualLead = useMutation(api.leads.manual.createManualLead);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const saving = useRef(false);
@@ -59,8 +61,17 @@ export function ManualLeadDialog({
   const [source, setSource] = useState<ManualLeadSource>("manual_phone");
   const [status, setStatus] = useState<LeadStatus>("new");
   const [message, setMessage] = useState("");
+  const [productId, setProductId] = useState("");
+  const [opened, setOpened] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const products = useQuery(
+    api.leads.manual.listManualLeadProducts,
+    opened && provider.kind === "company" ? { companyId: provider.id, locale } : "skip",
+  );
+  // A product removed while the dialog is open is no longer selected.
+  const product = products?.find(({ id }) => id === productId);
 
   const titleId = useId();
   const descriptionId = useId();
@@ -69,6 +80,7 @@ export function ManualLeadDialog({
   const emailId = useId();
   const sourceId = useId();
   const statusId = useId();
+  const productFieldId = useId();
   const messageId = useId();
   const hintId = useId();
 
@@ -79,11 +91,13 @@ export function ManualLeadDialog({
     setSource("manual_phone");
     setStatus("new");
     setMessage("");
+    setProductId("");
     setError(null);
   }
 
   function openDialog() {
     setError(null);
+    setOpened(true);
     dialogRef.current?.showModal();
     requestAnimationFrame(() => nameInputRef.current?.focus());
   }
@@ -116,6 +130,7 @@ export function ManualLeadDialog({
         message,
         source,
         status,
+        ...(product ? { companyEquipmentId: product.id } : {}),
       });
       resetForm();
       dialogRef.current?.close();
@@ -265,6 +280,28 @@ export function ManualLeadDialog({
                 </select>
               </div>
             </div>
+
+            {products && products.length > 0 && (
+              <div className="grid min-w-0 gap-1.5">
+                <label className="text-sm font-semibold text-[#29464b]" htmlFor={productFieldId}>
+                  {t("manual.equipment")}
+                </label>
+                <select
+                  className={cn(inputClass, "min-w-0")}
+                  disabled={busy}
+                  id={productFieldId}
+                  onChange={(event) => setProductId(event.currentTarget.value)}
+                  value={product?.id ?? ""}
+                >
+                  <option value="">{t("manual.equipmentNone")}</option>
+                  {products.map(({ brand, id, name }) => (
+                    <option key={id} value={id}>
+                      {[name ?? t("equipment"), brand].filter(Boolean).join(" · ")}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div className="grid gap-1.5">
               <label className="text-sm font-semibold text-[#29464b]" htmlFor={messageId}>

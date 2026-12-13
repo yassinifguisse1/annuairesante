@@ -1,6 +1,13 @@
 import { v } from "convex/values";
 
-import { mutation } from "../_generated/server";
+import { mutation, query } from "../_generated/server";
+import { appLocaleValidator } from "../localization";
+import {
+  leadProductFields,
+  listRequestableProducts,
+  productUnavailable,
+  requireRequestableProduct,
+} from "./equipment";
 import {
   leadError,
   requireCompanyLeadAccess,
@@ -21,6 +28,24 @@ import {
 } from "./validators";
 
 /**
+ * Products a manual Company Lead can be about. Readable by exactly the members
+ * who may add one (`leads.manage`); listing permissions are not needed.
+ */
+export const listManualLeadProducts = query({
+  args: { companyId: v.id("companies"), locale: appLocaleValidator },
+  returns: v.array(v.object({
+    id: v.id("companyEquipment"),
+    /** Null when the item has no name of its own and its type has none in this language. */
+    name: v.union(v.string(), v.null()),
+    brand: v.union(v.string(), v.null()),
+  })),
+  handler: async (ctx, { companyId, locale }) => {
+    await requireCompanyLeadAccess(ctx, companyId, true);
+    return await listRequestableProducts(ctx, companyId, locale);
+  },
+});
+
+/**
  * Create a manual Lead (phone call or walk-in request) directly inside a
  * Provider's private CRM. Only active Professional owners/managers and active
  * Company owners/managers may add manual Leads; archived listings are refused.
@@ -34,6 +59,8 @@ export const createManualLead = mutation({
     message: v.string(),
     source: manualLeadSourceValidator,
     status: v.optional(leadStatusValidator),
+    /** The Company's own active product the request is about. */
+    companyEquipmentId: v.optional(v.id("companyEquipment")),
   },
   returns: v.object({ leadId: v.id("leads") }),
   handler: async (ctx, args) => {
@@ -58,6 +85,11 @@ export const createManualLead = mutation({
     const email = normalizeOptionalEmail(args.contactEmail);
     const phone = normalizeOptionalPhone(args.contactPhone);
     assertContactChannel(email?.display, phone);
+
+    if (args.companyEquipmentId !== undefined && !("company" in access)) productUnavailable();
+    const product = args.companyEquipmentId === undefined || !("company" in access)
+      ? null
+      : await requireRequestableProduct(ctx, access.company._id, args.companyEquipmentId);
 
     const now = Date.now();
     const shared = {
@@ -88,6 +120,7 @@ export const createManualLead = mutation({
             targetType: "company",
             companyId: access.company._id,
             ...shared,
+            ...(product === null ? {} : leadProductFields(product)),
           });
 
     return { leadId };

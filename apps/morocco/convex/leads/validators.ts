@@ -304,7 +304,7 @@ const leadSharedFields = {
   sourcePath: v.optional(v.string()),
   serviceId: v.optional(v.id("services")),
   equipmentTypeId: v.optional(v.id("equipmentTypes")),
-  /** The Company Equipment item whose page the request was sent from. */
+  /** The Company Equipment item whose page the request was sent from, or picked for a manual Lead. */
   companyEquipmentId: v.optional(v.id("companyEquipment")),
   /** Its own name at that time, kept when the Company renames or removes it. */
   equipmentName: v.optional(v.string()),

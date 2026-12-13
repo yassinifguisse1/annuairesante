@@ -3552,6 +3552,8 @@
       "contactHint": "Provide at least a phone number or an email address.",
       "source": "Source",
       "status": "Initial status",
+      "equipment": "Equipment (optional)",
+      "equipmentNone": "No specific equipment",
       "message": "Message or request notes",
       "messagePlaceholder": "Briefly describe the reason for the call or visit…",
       "cancel": "Cancel",
@@ -3565,6 +3567,7 @@
         "invalidPhone": "Enter a valid phone number (e.g. 06 12 34 56 78).",
         "contactRequired": "Provide at least a phone number or an email address.",
         "archived": "This listing is archived and can no longer accept new leads.",
+        "productUnavailable": "This equipment is no longer available. Choose another or leave the field empty.",
         "forbidden": "You do not have permission to add a lead for this listing.",
         "generic": "The lead could not be saved. Please try again."
       }
