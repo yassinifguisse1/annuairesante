@@ -1929,6 +1929,7 @@ describe("Company Team permissions", () => {
       canManage: false,
       canManageOwners: false,
       canGrantTeamManage: false,
+      canManageCustomRoles: false,
       canLeave: true,
       viewerMembershipId: expect.any(String),
       viewerRole: "manager",

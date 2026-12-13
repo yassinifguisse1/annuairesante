@@ -186,6 +186,10 @@ export async function deleteDraftCompanyCascade(ctx: MutationCtx, company: Doc<"
     (row) => ctx.db.delete("companyInvitations", row._id),
   );
   await drain(
+    () => ctx.db.query("companyCustomRoles").withIndex("by_company", (q) => q.eq("companyId", companyId)).take(BATCH),
+    (row) => ctx.db.delete("companyCustomRoles", row._id),
+  );
+  await drain(
     () => ctx.db.query("companyCategoryLinks").withIndex("by_company", (q) => q.eq("companyId", companyId)).take(BATCH),
     (row) => ctx.db.delete("companyCategoryLinks", row._id),
   );

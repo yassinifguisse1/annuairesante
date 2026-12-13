@@ -5,7 +5,7 @@ import type { QueryCtx } from "../_generated/server";
 import { query } from "../_generated/server";
 import { hasAdministrativeAccess } from "../authorization/accountSeparation";
 import { hasPermission, hasRole } from "../authorization/helpers";
-import { MAXIMUM_COMPANY_MEMBERS } from "../companies/helpers";
+import { MAXIMUM_COMPANY_MEMBERS, presentCustomRoleName } from "../companies/helpers";
 import {
   companyMemberRoleValidator,
   companyMemberStatusValidator,
@@ -60,6 +60,7 @@ const companyActivityValidator = v.object({
   profileStatus: companyProfileStatusValidator,
   profileImage: v.union(publicProfileImageValidator, v.null()),
   role: companyMemberRoleValidator,
+  customRoleName: v.optional(v.string()),
   permissions: v.array(companyMemberPermissionValidator),
   status: companyMemberStatusValidator,
 });
@@ -177,6 +178,7 @@ export const getMyProviderActivities = query({
               membership.role,
               membership.permissions,
             ),
+            ...(await presentCustomRoleName(ctx, membership)),
             status: membership.status,
           };
         }),

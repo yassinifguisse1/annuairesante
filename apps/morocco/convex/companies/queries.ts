@@ -34,6 +34,7 @@ import {
   MAXIMUM_COMPANY_CONTACTS,
   MAXIMUM_COMPANY_DISPLAY_NAME_LENGTH,
   MAXIMUM_COMPANY_MEMBERS,
+  presentCustomRoleName,
   requireCompany,
   requireCompanyManageAccess,
   requireCompanyPublisher,
@@ -210,6 +211,7 @@ const historyItemValidator = v.union(
   historyMetadata.extend({
     kind: v.literal("members"), _id: v.id("companyMembers"),
     status: companyMemberStatusValidator, name: v.union(v.string(), v.null()), role: companyMemberRoleValidator,
+    customRoleName: v.optional(v.string()),
   }),
   historyMetadata.extend({
     kind: v.literal("status"), _id: v.id("companyStatusEvents"),
@@ -278,6 +280,7 @@ const membershipSummaryValidator = v.object({
   displayName: v.string(),
   profileStatus: companyProfileStatusValidator,
   role: companyMemberRoleValidator,
+  customRoleName: v.optional(v.string()),
   status: companyMemberStatusValidator,
 });
 
@@ -457,8 +460,10 @@ export const listCompanyHistoryAdmin = query({
         const result = await ctx.db.query("companyMembers")
           .withIndex("by_company", (index) => index.eq("companyId", companyId))
           .order("desc").paginate(options);
-        return await mapHistoryPage(result, async ({ _id, countryUserId, role, status, updatedAt }) => ({
-          _id, kind, status, role, updatedAt, name: (await ctx.db.get("countryUsers", countryUserId))?.displayName ?? null,
+        return await mapHistoryPage(result, async (row) => ({
+          _id: row._id, kind, status: row.status, role: row.role, updatedAt: row.updatedAt,
+          name: (await ctx.db.get("countryUsers", row.countryUserId))?.displayName ?? null,
+          ...(await presentCustomRoleName(ctx, row)),
         }));
       }
       case "status": {
@@ -597,6 +602,7 @@ export const getMyCompanyMemberships = query({
           displayName: company.displayName,
           profileStatus: company.profileStatus,
           role: membership.role,
+          ...(await presentCustomRoleName(ctx, membership)),
           status: membership.status,
         };
       }),
@@ -614,6 +620,7 @@ export const listCompanyMembers = query({
       displayName: v.union(v.string(), v.null()),
       accountStatus: v.union(countryUserStatusValidator, v.null()),
       role: companyMemberRoleValidator,
+      customRoleName: v.optional(v.string()),
       status: companyMemberStatusValidator,
     }),
   ),
@@ -632,6 +639,7 @@ export const listCompanyMembers = query({
         displayName: account?.displayName ?? null,
         accountStatus: account?.status ?? null,
         role: membership.role,
+        ...(await presentCustomRoleName(ctx, membership)),
         status: membership.status,
       };
     }));

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import {
+  BUILT_IN_COMPANY_ROLE_LABELS,
+  COMPANY_MEMBER_ROLES,
+  CUSTOM_COMPANY_ROLE_BASE,
   DEFAULT_COMPANY_ROLE_PERMISSIONS,
   DEFAULT_PROFESSIONAL_ROLE_PERMISSIONS,
   canAccessCompanyCrm,
@@ -10,12 +14,15 @@ import {
   canManageAllCompanyLeads,
   canManageTargetCompanyMember,
   canManageTargetProfessionalMember,
+  companyRoleNameKey,
   getCompanyCrmScope,
   hasCompanyPermission,
   hasProfessionalPermission,
+  isBuiltInCompanyRoleName,
   isCustomCompanyPermissions,
   isCustomProfessionalPermissions,
   normalizeCompanyPermissions,
+  normalizeCompanyRoleName,
   normalizeProfessionalPermissions,
   resolveCompanyPermissions,
   resolveProfessionalPermissions,
@@ -130,5 +137,29 @@ describe("provider team permissions", () => {
     assert.equal(canManageTargetCompanyMember(companyTeamManager, companySales), true);
     assert.equal(canManageTargetCompanyMember(companyTeamManager, companyOwner), false);
     assert.equal(canManageTargetCompanyMember(companyTeamManager, companyTeamManager), false);
+  });
+
+  it("gives a custom role only its stored permissions, never an Owner-only power", () => {
+    assert.deepEqual(resolveCompanyPermissions(CUSTOM_COMPANY_ROLE_BASE), []);
+    const receptionist = { role: CUSTOM_COMPANY_ROLE_BASE, permissions: ["leads.manage"] as const };
+    assert.equal(getCompanyCrmScope(receptionist), "all");
+    assert.equal(canAccessCompanyWorkspace(receptionist), false);
+    const teamLead = { membershipId: "lead", role: CUSTOM_COMPANY_ROLE_BASE, permissions: ["team.manage"] as const };
+    assert.equal(canManageTargetCompanyMember(teamLead, { membershipId: "m", ...receptionist }), true);
+    assert.equal(canManageTargetCompanyMember(teamLead, { membershipId: "o", role: "owner" }), false);
+    assert.equal(canManageTargetCompanyMember(teamLead, { ...teamLead, membershipId: "other" }), false);
+  });
+
+  it("normalizes custom role names and reserves every built-in label", () => {
+    assert.equal(normalizeCompanyRoleName("  Front \n desk\u200b "), "Front desk");
+    assert.equal(companyRoleNameKey("FRONT  desk"), companyRoleNameKey("front desk"));
+    assert.equal(isBuiltInCompanyRoleName("Receptionist"), false);
+    for (const [index, locale] of ["fr", "ar", "en"].entries()) {
+      const messages = JSON.parse(readFileSync(new URL(`../messages/${locale}.json`, import.meta.url), "utf8"));
+      for (const role of COMPANY_MEMBER_ROLES) {
+        assert.equal(BUILT_IN_COMPANY_ROLE_LABELS[role][index], messages.provider.role[role]);
+        assert.ok(isBuiltInCompanyRoleName(` ${messages.provider.role[role].toUpperCase()} `));
+      }
+    }
   });
 });

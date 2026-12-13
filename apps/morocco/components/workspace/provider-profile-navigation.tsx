@@ -30,6 +30,7 @@ import {
 import {
   providerEditorHref,
   providerEditorSections,
+  providerSectionLabelKey,
   type ProviderActivityType,
   type ProviderEditorSection,
 } from "@/domain/account-navigation";
@@ -92,7 +93,7 @@ export function ProviderProfileNavigation({
   section: ProviderEditorSection;
   /** Restricts the editor to a subset of sections, such as the administrator's. */
   sections?: readonly ProviderEditorSection[];
-  /** Builds section links for a workspace other than Personal Account Settings. */
+  /** Builds section links outside the listing's Provider Workspace, such as the administrator's. */
   getSectionHref?: ProviderSectionHref;
   /** Optional live item counts shown as quiet tabular pills beside populated sections. */
   counts?: ProviderSectionCounts;
@@ -262,13 +263,7 @@ export function ProviderProfileNavigation({
             const Icon = getSectionIcon(type, item);
             const count = counts?.[item];
             const showCount = typeof count === "number" && count > 0;
-            const label = t(
-              type === "company" && item === "profile"
-                ? "nav.companyProfile"
-                : type === "company" && item === "practical"
-                  ? "nav.companyPractical"
-                  : `nav.${item}`,
-            );
+            const label = t(providerSectionLabelKey(type, item));
 
             return (
               <Link

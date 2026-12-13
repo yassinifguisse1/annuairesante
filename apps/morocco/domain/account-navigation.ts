@@ -47,6 +47,8 @@ export type AccountNavActivityItem = {
   label: string;
   type: ProviderActivityType;
   role: string;
+  /** Set when the member holds a Custom Company Role. */
+  customRoleName?: string;
   profileStatus?: ProviderProfileStatus;
   profileImage?: AccountNavActivityImage | null;
   canManageListing: boolean;
@@ -76,6 +78,7 @@ type ActivityInput = {
   profileStatus?: ProviderProfileStatus;
   profileImage?: AccountNavActivityImage | null;
   role: string;
+  customRoleName?: string;
   permissions?: readonly string[];
 };
 
@@ -97,18 +100,6 @@ export const providerEditorSections = {
   company: ["profile", "practical", "categories", "services", "equipment", "branches", "coverage", "contacts", "affiliations"],
 } as const;
 
-export const professionalSidebarDetailSections = [
-  "profile",
-  "practical",
-  "profession",
-  "services",
-  "languages",
-  "locations",
-  "coverage",
-  "contacts",
-  "affiliations",
-] as const;
-
 export type ProviderEditorSection<Type extends ProviderActivityType = ProviderActivityType> =
   (typeof providerEditorSections)[Type][number];
 export type ProviderWorkspaceSection<Type extends ProviderActivityType = ProviderActivityType> =
@@ -126,17 +117,27 @@ export function providerEditorHref<Type extends ProviderActivityType>(
   slug: string,
   section?: ProviderEditorSection<Type>,
 ): { pathname: string; query: Record<string, string> } {
-  const targetSection = section ?? "profile";
-  if (type === "professional") {
-    return {
-      pathname: pathnames.workspaceProfessional(slug),
-      query: { section: targetSection },
-    };
-  }
   return {
-    pathname: pathnames.workspaceAccount,
-    query: { [type]: slug, section: targetSection },
+    pathname: providerWorkspacePaths[type](slug),
+    query: { section: section ?? "profile" },
   };
+}
+
+/** Editor sections an activity's member may open, in display order. */
+export function visibleProviderEditorSections(
+  activity: Pick<AccountNavActivityItem, "type" | "canEditListing" | "canManageAffiliations">,
+): readonly ProviderEditorSection[] {
+  const sections: readonly ProviderEditorSection[] = providerEditorSections[activity.type];
+  return sections.filter((section) =>
+    section === "affiliations" ? activity.canManageAffiliations : activity.canEditListing,
+  );
+}
+
+/** Message key under `provider` for a section: companies word two of them differently. */
+export function providerSectionLabelKey(type: ProviderActivityType, section: ProviderWorkspaceSection) {
+  if (type === "company" && section === "profile") return "nav.companyProfile";
+  if (type === "company" && section === "practical") return "nav.companyPractical";
+  return `nav.${section}` as const;
 }
 
 export function resolveProviderWorkspaceSection<Type extends ProviderActivityType>(
@@ -262,6 +263,7 @@ export function buildAccountNavigation(options: {
         slug: activity.slug,
         type: activity.type,
         role: activity.role,
+        ...(activity.customRoleName === undefined ? {} : { customRoleName: activity.customRoleName }),
         ...(activity.profileStatus ? { profileStatus: activity.profileStatus } : {}),
         ...(activity.profileImage ? { profileImage: activity.profileImage } : {}),
         ...capabilities,

@@ -154,9 +154,9 @@ function ActivityRow({
 }) {
   const t = useTranslations("provider");
   const archived = activity.profileStatus === "archived";
-  const roleText = KNOWN_ROLES.has(activity.role)
+  const roleText = activity.customRoleName ?? (KNOWN_ROLES.has(activity.role)
     ? t(`role.${activity.role as "owner" | "manager" | "secretary" | "editor" | "sales" | "staff"}`)
-    : null;
+    : null);
 
   return (
     <li>
@@ -196,7 +196,7 @@ function ActivityRow({
                 {activity.profileStatus ? (
                   <span aria-hidden="true" className="text-white/25">·</span>
                 ) : null}
-                <span className="text-[#9cc2bf]">{roleText}</span>
+                <bdi className="wrap-anywhere text-[#9cc2bf]">{roleText}</bdi>
               </>
             ) : null}
           </span>
@@ -436,9 +436,10 @@ export function ActivitySwitcher({
   }
 
   const selectedRole =
-    selected && KNOWN_ROLES.has(selected.role)
+    selected?.customRoleName ??
+    (selected && KNOWN_ROLES.has(selected.role)
       ? t(`role.${selected.role as "owner" | "manager" | "secretary" | "editor" | "sales" | "staff"}`)
-      : null;
+      : null);
 
   function activityHref(activity: AccountNavActivityItem) {
     return isAccountPage && activity.canManageListing
@@ -524,7 +525,7 @@ export function ActivitySwitcher({
                     {selected.profileStatus ? (
                       <span aria-hidden="true" className="text-white/25">·</span>
                     ) : null}
-                    <span className="truncate text-[#9cc2bf]">{selectedRole}</span>
+                    <bdi className="truncate text-[#9cc2bf]">{selectedRole}</bdi>
                   </>
                 ) : null}
               </span>

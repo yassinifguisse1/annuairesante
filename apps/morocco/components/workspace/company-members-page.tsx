@@ -10,6 +10,13 @@ import { CompanyMembersSkeleton } from "@/components/loading/account-skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
+import {
+  CompanyCustomRoles,
+  CompanyRoleSelect,
+  CreateCustomRole,
+  type CompanyCustomRole,
+  type CompanyRoleChoice,
+} from "@/components/workspace/company-custom-roles";
 import { CompanyInvitations } from "@/components/workspace/company-invitations";
 import { DashboardHeading } from "@/components/workspace/dashboard-section";
 import {
@@ -23,6 +30,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
   COMPANY_MEMBER_ROLES,
+  CUSTOM_COMPANY_ROLE_BASE,
   DEFAULT_COMPANY_ROLE_PERMISSIONS,
   isCustomCompanyPermissions,
   resolveCompanyPermissions,
@@ -32,6 +40,7 @@ import {
 } from "@/domain/provider-team-permissions";
 import { useRouter } from "@/i18n/navigation";
 import { getConvexErrorCode } from "@/lib/provider-errors";
+import { useTeamRoleLabel } from "@/lib/team-role-label";
 import { cn } from "@/lib/utils";
 import { pathnames } from "@/routing/pathnames";
 
@@ -42,6 +51,7 @@ type Member = Team["members"][number];
 type EditableStatus = Exclude<Member["status"], "archived">;
 type MembershipDraft = {
   role: CompanyMemberRole;
+  customRoleId: Id<"companyCustomRoles"> | undefined;
   status: EditableStatus;
   permissions: CompanyMemberPermission[];
   updatedAt: number;
@@ -54,6 +64,7 @@ const errorKeys = {
   COMPANY_MEMBER_NOT_FOUND: "unavailable",
   LAST_COMPANY_OWNER_REQUIRED: "lastOwner",
   COMPANY_OWNER_REQUIRED: "ownerRequired",
+  COMPANY_CUSTOM_ROLE_NOT_FOUND: "roleUnavailable",
   ADMIN_ACCOUNT_CANNOT_HOLD_MEMBERSHIP: "unavailable",
 } as const;
 
@@ -121,7 +132,9 @@ function CompanyMembersPageContent({ slug }: { slug: string }) {
       {team.canManage && (
         <CompanyInvitations
           canGrantTeamManage={team.canGrantTeamManage}
+          canManageCustomRoles={team.canManageCustomRoles}
           companyId={team.companyId}
+          customRoles={team.customRoles}
           key={team.companyId}
         />
       )}
@@ -140,8 +153,10 @@ function CompanyMembersPageContent({ slug }: { slug: string }) {
             {members.map((member) => (
               <CompanyMemberRow
                 canGrantTeamManage={team.canGrantTeamManage}
+                canManageCustomRoles={team.canManageCustomRoles}
                 canManageOwners={team.canManageOwners}
                 companyId={team.companyId}
+                customRoles={team.customRoles}
                 isViewer={member.membershipId === team.viewerMembershipId}
                 key={member.membershipId}
                 member={member}
@@ -150,26 +165,34 @@ function CompanyMembersPageContent({ slug }: { slug: string }) {
           </ul>
         )}
       </Card>
+
+      {team.canManageCustomRoles && (
+        <CompanyCustomRoles companyId={team.companyId} customRoles={team.customRoles} />
+      )}
     </div>
   );
 }
 
 function CompanyMemberRow({
   canGrantTeamManage,
+  canManageCustomRoles,
   canManageOwners,
   companyId,
+  customRoles,
   isViewer,
   member,
 }: {
   canGrantTeamManage: boolean;
+  canManageCustomRoles: boolean;
   canManageOwners: boolean;
   companyId: Id<"companies">;
+  customRoles: readonly CompanyCustomRole[];
   isViewer: boolean;
   member: Member;
 }) {
   const remove = useMutation(api.companies.team.removeCompanyTeamMember);
   const t = useTranslations("provider.companyTeam");
-  const roleLabel = useTranslations("provider.role");
+  const roleLabel = useTeamRoleLabel();
   const nameId = useId();
   const status = member.status;
 
@@ -245,8 +268,10 @@ function CompanyMemberRow({
         {member.isEditable && status !== "archived" ? (
           <CompanyMemberEditor
             canGrantTeamManage={canGrantTeamManage}
+            canManageCustomRoles={canManageCustomRoles}
             canManageOwners={canManageOwners}
             companyId={companyId}
+            customRoles={customRoles}
             member={member}
             status={status}
           />
@@ -254,7 +279,7 @@ function CompanyMemberRow({
           <dl className="grid grid-cols-2 gap-3 text-sm @2xl:self-center">
             <div>
               <dt className="text-xs font-semibold text-[#50676b]">{t("role")}</dt>
-              <dd className="mt-1">{roleLabel(member.role)}</dd>
+              <dd className="mt-1">{roleLabel(member)}</dd>
             </div>
             <div>
               <dt className="text-xs font-semibold text-[#50676b]">
@@ -271,20 +296,24 @@ function CompanyMemberRow({
 
 function CompanyMemberEditor({
   canGrantTeamManage,
+  canManageCustomRoles,
   canManageOwners,
   companyId,
+  customRoles,
   member,
   status,
 }: {
   canGrantTeamManage: boolean;
+  canManageCustomRoles: boolean;
   canManageOwners: boolean;
   companyId: Id<"companies">;
+  customRoles: readonly CompanyCustomRole[];
   member: Member;
   status: EditableStatus;
 }) {
   const t = useTranslations("provider.companyTeam");
   const pt = useTranslations("provider.permissions");
-  const roleLabel = useTranslations("provider.role");
+  const ct = useTranslations("provider.customRoles");
   const roleId = useId();
   const statusId = useId();
   const update = useMutation(api.companies.team.updateCompanyTeamMember);
@@ -296,19 +325,27 @@ function CompanyMemberEditor({
   const saving = useRef(false);
 
   const stale = draft !== null && draft.updatedAt !== member.updatedAt;
-  const current = {
+  const current: MembershipDraft = {
     role: member.role,
+    customRoleId: member.customRoleId,
     status,
     permissions: member.permissions,
     updatedAt: member.updatedAt,
   };
   const selection = draft !== null && !stale ? draft : current;
+  const selectedCustomRole =
+    selection.customRoleId === undefined
+      ? null
+      : customRoles.find((role) => role.customRoleId === selection.customRoleId) ?? null;
+  const customRoleMissing =
+    selection.customRoleId !== undefined && selectedCustomRole === null;
   const effectiveSelectionPermissions = resolveCompanyPermissions(
     selection.role,
     selection.permissions,
   );
   const changed =
     selection.role !== current.role ||
+    selection.customRoleId !== current.customRoleId ||
     selection.status !== current.status ||
     !samePermissionList(effectiveSelectionPermissions, current.permissions);
   const feedback = error ?? (stale && !pending ? t("changed") : null);
@@ -317,10 +354,11 @@ function CompanyMemberEditor({
     : COMPANY_MEMBER_ROLES.filter((value) => value !== "owner");
 
   function change(
-    values: Partial<Pick<MembershipDraft, "role" | "status" | "permissions">>,
+    values: Partial<Omit<MembershipDraft, "updatedAt">>,
   ) {
     setDraft({
       role: values.role ?? selection.role,
+      customRoleId: "customRoleId" in values ? values.customRoleId : selection.customRoleId,
       status: values.status ?? selection.status,
       permissions: values.permissions ?? selection.permissions,
       updatedAt: current.updatedAt,
@@ -329,16 +367,25 @@ function CompanyMemberEditor({
     setError(null);
   }
 
-  function handleRoleChange(nextRole: CompanyMemberRole) {
+  function handleRoleChange(choice: CompanyRoleChoice<CompanyMemberRole>) {
+    if (choice.customRoleId === undefined) {
+      change({
+        role: choice.role,
+        customRoleId: undefined,
+        permissions: [...DEFAULT_COMPANY_ROLE_PERMISSIONS[choice.role]],
+      });
+      return;
+    }
     change({
-      role: nextRole,
-      permissions: [...DEFAULT_COMPANY_ROLE_PERMISSIONS[nextRole]],
+      role: CUSTOM_COMPANY_ROLE_BASE,
+      customRoleId: choice.customRoleId,
+      permissions: [],
     });
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!changed || saving.current) return;
+    if (!changed || customRoleMissing || saving.current) return;
     saving.current = true;
     setPending(true);
     setError(null);
@@ -349,9 +396,11 @@ function CompanyMemberEditor({
         membershipId: member.membershipId,
         role: selection.role,
         status: selection.status,
-        ...(selection.role === "owner"
-          ? {}
-          : { permissions: effectiveSelectionPermissions }),
+        ...(selection.customRoleId !== undefined
+          ? { customRoleId: selection.customRoleId }
+          : selection.role === "owner"
+            ? {}
+            : { permissions: effectiveSelectionPermissions }),
         expectedUpdatedAt: selection.updatedAt,
       });
       setDraft(null);
@@ -369,6 +418,19 @@ function CompanyMemberEditor({
     }
   }
 
+  const cancelButton = (
+    <button
+      className="min-h-9 justify-self-start rounded-lg px-2.5 text-xs font-semibold text-[#50676b] hover:bg-[#edf5f1] hover:text-[#142d32]"
+      disabled={pending}
+      onClick={() => {
+        setDraft(null);
+        setError(null);
+      }}
+      type="button"
+    >
+      {t("cancel")}
+    </button>
+  );
   const selectClass = cn(
     fieldClassName,
     "min-h-11 min-w-0 rounded-lg bg-white px-3 text-sm",
@@ -383,24 +445,19 @@ function CompanyMemberEditor({
       <div className="grid min-w-0 grid-cols-2 items-end gap-2.5 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <div className="grid min-w-0 gap-1.5 text-sm font-semibold text-[#29464b]">
           <label htmlFor={roleId}>{t("role")}</label>
-          <select
+          <CompanyRoleSelect
+            builtInRoles={availableRoles}
             className={selectClass}
+            customRoles={customRoles}
             disabled={pending}
             id={roleId}
-            onChange={(event) => {
-              const role = availableRoles.find(
-                (value) => value === event.currentTarget.value,
-              );
-              if (role) handleRoleChange(role);
-            }}
-            value={selection.role}
-          >
-            {availableRoles.map((role) => (
-              <option key={role} value={role}>
-                {roleLabel(role)}
-              </option>
-            ))}
-          </select>
+            onChange={handleRoleChange}
+            value={
+              selection.customRoleId === undefined
+                ? { role: selection.role }
+                : { customRoleId: selection.customRoleId }
+            }
+          />
         </div>
 
         <div className="grid min-w-0 gap-1.5 text-sm font-semibold text-[#29464b]">
@@ -427,14 +484,31 @@ function CompanyMemberEditor({
 
         <Button
           className="col-span-2 justify-self-start @xl:col-span-1"
-          disabled={!changed || pending}
+          disabled={!changed || customRoleMissing || pending}
           type="submit"
         >
           {t(pending ? "saving" : "save")}
         </Button>
       </div>
 
-      {selection.role === "owner" ? (
+      {canManageCustomRoles && (
+        <CreateCustomRole
+          companyId={companyId}
+          customRoleCount={customRoles.length}
+          disabled={pending}
+          onCreated={(customRoleId) => handleRoleChange({ customRoleId })}
+        />
+      )}
+
+      {selection.customRoleId !== undefined ? (
+        <div className="grid gap-2.5">
+          {selectedCustomRole && selection.customRoleId !== current.customRoleId && (
+            <PermissionChipList permissions={selectedCustomRole.permissions} />
+          )}
+          <p className="text-xs leading-5 text-[#50676b]">{ct("permissionsFromRole")}</p>
+          {changed && cancelButton}
+        </div>
+      ) : selection.role === "owner" ? (
         <p className="rounded-xl border border-[#d6e7e2] bg-[#f4f9f7] px-3 py-2 text-xs leading-5 text-[#355459]">
           {pt("ownerLockedDescription")}
         </p>
@@ -460,19 +534,7 @@ function CompanyMemberEditor({
                 size={14}
               />
             </button>
-            {changed && (
-              <button
-                className="min-h-9 rounded-lg px-2.5 text-xs font-semibold text-[#50676b] hover:bg-[#edf5f1] hover:text-[#142d32]"
-                disabled={pending}
-                onClick={() => {
-                  setDraft(null);
-                  setError(null);
-                }}
-                type="button"
-              >
-                {t("cancel")}
-              </button>
-            )}
+            {changed && cancelButton}
           </div>
 
           {permissionsOpen && (

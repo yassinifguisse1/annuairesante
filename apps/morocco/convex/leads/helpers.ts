@@ -2,7 +2,7 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { findActingCompanyMembership, hasCompanyCrmAccess } from "../companies/helpers";
+import { findActingCompanyMembership, hasCompanyCrmAccess, presentCustomRoleName } from "../companies/helpers";
 import { findActingMembership, MAXIMUM_PROFESSIONAL_MEMBERS } from "../professionals/helpers";
 import {
   canManageAllCompanyLeads,
@@ -232,7 +232,12 @@ export async function resolveCompanyLeadMember(
   }
   const user = await ctx.db.get("countryUsers", membership.countryUserId);
   if (user === null || user.status !== "active") return null;
-  return { memberId: membership._id, displayName: user.displayName, role: membership.role };
+  return {
+    memberId: membership._id,
+    displayName: user.displayName,
+    role: membership.role,
+    ...(await presentCustomRoleName(ctx, membership)),
+  };
 }
 
 /** Resolve an assignment candidate only through an active, Lead-working membership of the exact Professional. */

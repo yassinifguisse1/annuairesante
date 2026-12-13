@@ -53,6 +53,7 @@ type PublicationSecondaryAction = {
 export function ListingPublicationCard({
   listing,
   membershipRole,
+  membershipCustomRoleName,
   canSubmit = true,
   publicHref,
   locale,
@@ -61,6 +62,7 @@ export function ListingPublicationCard({
 }: Readonly<{
   listing: { profileStatus: ProviderProfileStatus; publishedAt?: number; updatedAt: number };
   membershipRole: ProfessionalMemberRole | CompanyMemberRole | null;
+  membershipCustomRoleName?: string | undefined;
   canSubmit?: boolean;
   publicHref: string;
   locale: AppLocale;
@@ -136,7 +138,7 @@ export function ListingPublicationCard({
         <PublicationFact label={t("listingOverview.updatedOn")}>
           <time dateTime={new Date(listing.updatedAt).toISOString()}>{formatDate(listing.updatedAt, locale, overviewDateOptions)}</time>
         </PublicationFact>
-        {membershipRole ? <PublicationFact label={t("membershipRole")}>{t(`role.${membershipRole}`)}</PublicationFact> : null}
+        {membershipRole ? <PublicationFact label={t("membershipRole")}>{membershipCustomRoleName === undefined ? t(`role.${membershipRole}`) : <bdi>{membershipCustomRoleName}</bdi>}</PublicationFact> : null}
       </dl>
       {result ? (
         <p className={cn("border-t border-[#dce9e3] px-4 py-3 text-sm font-medium sm:px-6", result.error ? "text-[#9b2c2c]" : "text-[#09645f]")} role={result.error ? "alert" : "status"}>

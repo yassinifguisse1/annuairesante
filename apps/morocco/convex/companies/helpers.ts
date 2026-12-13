@@ -13,6 +13,7 @@ import {
 } from "../geography/helpers";
 import { sanitizeProviderContactValue } from "../providers/contactValidation";
 import {
+  MAXIMUM_COMPANY_CUSTOM_ROLES,
   canAccessCompanyCrm,
   canAccessCompanyWorkspace,
   canManageCompanyTeam,
@@ -216,8 +217,46 @@ export async function listCurrentCompanyMembers(
   return rows;
 }
 
-export function hasCompanyCrmRole(role: CompanyMemberRole): boolean {
-  return role === "owner" || role === "manager" || role === "sales";
+/** Every Custom Company Role of one Company, bounded by the role limit. */
+export async function listCompanyCustomRoles(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+) {
+  return await ctx.db
+    .query("companyCustomRoles")
+    .withIndex("by_company", (index) => index.eq("companyId", companyId))
+    .take(MAXIMUM_COMPANY_CUSTOM_ROLES);
+}
+
+/**
+ * A Custom Company Role of exactly this Company. A role of another Company is
+ * reported as missing, so IDs cannot be probed across Companies.
+ */
+export async function requireCompanyCustomRole(
+  ctx: DatabaseCtx,
+  companyId: Id<"companies">,
+  customRoleId: Id<"companyCustomRoles">,
+) {
+  const customRole = await ctx.db.get("companyCustomRoles", customRoleId);
+  if (customRole === null || customRole.companyId !== companyId) {
+    companyError(
+      "COMPANY_CUSTOM_ROLE_NOT_FOUND",
+      "This custom role was not found in this Company.",
+    );
+  }
+  return customRole;
+}
+
+/** Display name of the Custom Company Role on a membership or invitation, if any. */
+export async function presentCustomRoleName(
+  ctx: DatabaseCtx,
+  row: Pick<Doc<"companyMembers">, "companyId" | "customRoleId">,
+): Promise<{ customRoleName?: string }> {
+  if (row.customRoleId === undefined) return {};
+  const customRole = await ctx.db.get("companyCustomRoles", row.customRoleId);
+  return customRole === null || customRole.companyId !== row.companyId
+    ? {}
+    : { customRoleName: customRole.name };
 }
 
 export function hasCompanyCrmAccess(

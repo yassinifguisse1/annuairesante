@@ -4,6 +4,7 @@ import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx } from "../_generated/server";
 import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import {
+  CUSTOM_COMPANY_ROLE_BASE,
   canManageCompanyTeam,
   canManageTargetCompanyMember,
   canViewCompanyTeam,
@@ -22,8 +23,10 @@ import {
   findActingCompanyMembership,
   findCompanyMembership,
   hasCompanyCrmAccess,
+  listCompanyCustomRoles,
   listCurrentCompanyMembers,
   requireCompany,
+  requireCompanyCustomRole,
   requireCompanyTeamManager,
 } from "./helpers";
 import { companyMemberRoleValidator, companyMemberStatusValidator } from "./validators";
@@ -49,6 +52,19 @@ export const getCompanyTeam = query({
       viewerMembershipId: v.id("companyMembers"),
       viewerRole: companyMemberRoleValidator,
       viewerPermissions: v.array(companyMemberPermissionValidator),
+      canManageCustomRoles: v.boolean(),
+      /** Present only for viewers who can manage the team. */
+      customRoles: v.array(
+        v.object({
+          customRoleId: v.id("companyCustomRoles"),
+          name: v.string(),
+          permissions: v.array(companyMemberPermissionValidator),
+          memberCount: v.number(),
+          /** False when the role grants team management and the viewer is not an Owner. */
+          canAssign: v.boolean(),
+          updatedAt: v.number(),
+        }),
+      ),
       members: v.array(
         v.object({
           membershipId: v.id("companyMembers"),
@@ -56,6 +72,8 @@ export const getCompanyTeam = query({
           /** Present only for viewers who can manage the team. */
           email: v.optional(v.string()),
           role: companyMemberRoleValidator,
+          customRoleId: v.optional(v.id("companyCustomRoles")),
+          customRoleName: v.optional(v.string()),
           status: companyMemberStatusValidator,
           permissions: v.array(companyMemberPermissionValidator),
           hasCustomPermissions: v.boolean(),
@@ -98,7 +116,11 @@ export const getCompanyTeam = query({
     };
 
     // Removed (archived) memberships are kept for Lead history but leave the roster.
-    const rows = await listCurrentCompanyMembers(ctx, company._id);
+    const [rows, customRoles] = await Promise.all([
+      listCurrentCompanyMembers(ctx, company._id),
+      listCompanyCustomRoles(ctx, company._id),
+    ]);
+    const customRoleNames = new Map(customRoles.map((role) => [role._id, role.name]));
     let activeOwnerCount = 0;
     const members = await Promise.all(
       rows.map(async (row) => {
@@ -129,14 +151,21 @@ export const getCompanyTeam = query({
         const crmScope = activeAccountAndMember
           ? getCompanyCrmScope({ role: row.role, permissions })
           : ("inactive" as const);
+        const customRoleName =
+          row.customRoleId === undefined ? undefined : customRoleNames.get(row.customRoleId);
         return {
           membershipId: row._id,
           displayName: account.displayName,
           ...(canSeeEmails && account.email ? { email: account.email } : {}),
           role: row.role,
+          ...(customRoleName === undefined
+            ? {}
+            : { customRoleId: row.customRoleId, customRoleName }),
           status: row.status,
           permissions,
-          hasCustomPermissions: isCustomCompanyPermissions(row.role, permissions),
+          hasCustomPermissions:
+            row.customRoleId === undefined &&
+            isCustomCompanyPermissions(row.role, permissions),
           crmScope,
           isEditable: targetManageable && row.status !== "archived",
           isRemovable: targetManageable && row._id !== membership._id,
@@ -156,6 +185,19 @@ export const getCompanyTeam = query({
       viewerMembershipId: membership._id,
       viewerRole: membership.role,
       viewerPermissions,
+      canManageCustomRoles: isOwner && mutable,
+      customRoles: canManage
+        ? customRoles
+            .map((role) => ({
+              customRoleId: role._id,
+              name: role.name,
+              permissions: role.permissions,
+              memberCount: rows.filter((row) => row.customRoleId === role._id).length,
+              canAssign: isOwner || !role.permissions.includes("team.manage"),
+              updatedAt: role.updatedAt,
+            }))
+            .sort((left, right) => left.name.localeCompare(right.name))
+        : [],
       members,
     };
   },
@@ -168,12 +210,25 @@ export const updateCompanyTeamMember = mutation({
     role: companyMemberRoleValidator,
     status: v.union(v.literal("active"), v.literal("suspended")),
     permissions: v.optional(v.array(companyMemberPermissionValidator)),
+    /**
+     * Assigns a Custom Company Role. The role then decides the permissions, so
+     * `role` and `permissions` are ignored. Omit it to use a built-in role.
+     */
+    customRoleId: v.optional(v.id("companyCustomRoles")),
     expectedUpdatedAt: v.number(),
   },
   returns: v.null(),
   handler: async (
     ctx,
-    { companyId, membershipId, role, status, permissions, expectedUpdatedAt },
+    {
+      companyId,
+      membershipId,
+      role: requestedRole,
+      status,
+      permissions,
+      customRoleId,
+      expectedUpdatedAt,
+    },
   ) => {
     const { membership: actor } = await requireCompanyTeamManager(ctx, companyId);
     assertCompanyMutable(await requireCompany(ctx, companyId));
@@ -201,7 +256,15 @@ export const updateCompanyTeamMember = mutation({
       );
     }
 
-    const nextStoredPermissions = storedCompanyPermissions(role, permissions);
+    const customRole =
+      customRoleId === undefined
+        ? null
+        : await requireCompanyCustomRole(ctx, companyId, customRoleId);
+    const role = customRole === null ? requestedRole : CUSTOM_COMPANY_ROLE_BASE;
+    const nextStoredPermissions = storedCompanyPermissions(
+      role,
+      customRole === null ? permissions : customRole.permissions,
+    );
     const nextEffective = resolveCompanyPermissions(role, nextStoredPermissions);
     if (actor.role !== "owner") {
       if (role === "owner" || nextEffective.includes("team.manage")) {
@@ -214,6 +277,7 @@ export const updateCompanyTeamMember = mutation({
 
     if (
       membership.role === role &&
+      membership.customRoleId === customRoleId &&
       membership.status === status &&
       samePermissionList(targetAccess.permissions, nextEffective)
     ) {
@@ -237,6 +301,7 @@ export const updateCompanyTeamMember = mutation({
       role,
       status,
       permissions: nextStoredPermissions,
+      customRoleId,
       updatedAt: Math.max(Date.now(), membership.updatedAt + 1),
     });
     return null;

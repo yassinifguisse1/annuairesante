@@ -363,6 +363,8 @@ export async function grantCompanyOwnerMembership(
   if (existing !== null) {
     await ctx.db.patch("companyMembers", existing._id, {
       role: "owner",
+      permissions: undefined,
+      customRoleId: undefined,
       status: "active",
       updatedAt: now,
     });

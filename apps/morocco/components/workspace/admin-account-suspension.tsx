@@ -24,6 +24,7 @@ import { formatDate } from "@/i18n/format";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { shouldSubscribeToPrivateQuery } from "@/lib/auth-transition";
 import { getConvexErrorCode } from "@/lib/provider-errors";
+import { useTeamRoleLabel } from "@/lib/team-role-label";
 import { pathnames } from "@/routing/pathnames";
 
 type FoundAccount = NonNullable<FunctionReturnType<typeof api.accounts.queries.findAccount>>;
@@ -244,7 +245,7 @@ function AccountActions({ result }: Readonly<{ result: FoundAccount }>) {
 
 function Memberships({ memberships, suspended }: Readonly<{ memberships: FoundAccount["memberships"]; suspended: boolean }>) {
   const t = useTranslations("adminAccounts.memberships");
-  const provider = useTranslations("provider");
+  const roleLabel = useTeamRoleLabel();
 
   return (
     <section aria-labelledby="admin-account-memberships" className="grid min-w-0 gap-2">
@@ -278,7 +279,7 @@ function Memberships({ memberships, suspended }: Readonly<{ memberships: FoundAc
                     </Link>
                   </TableCell>
                   <TableCell>{t(`types.${membership.type}`)}</TableCell>
-                  <TableCell>{provider(`role.${membership.role}`)}</TableCell>
+                  <TableCell>{roleLabel(membership)}</TableCell>
                   <TableCell>{t(`status.${membership.status}`)}</TableCell>
                 </TableRow>
               ))}

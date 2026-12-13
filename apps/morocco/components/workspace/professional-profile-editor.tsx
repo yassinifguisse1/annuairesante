@@ -1,11 +1,14 @@
 "use client";
 
 import { useMutation } from "convex/react";
-import { Archive, Eye } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AffiliationsPanel } from "@/components/workspace/affiliations-panel";
+import {
+  ArchivedListingPreview,
+  ProfilePreviewButton,
+} from "@/components/workspace/listing-profile-preview";
 import { PracticalDetailsSettings } from "@/components/workspace/practical-details-settings";
 import { ProfessionSettings } from "@/components/workspace/profession-settings";
 import { ProfessionalLocationsSettings } from "@/components/workspace/professional-locations-settings";
@@ -45,7 +48,6 @@ export function ProfessionalProfileEditor({
   sections?: readonly ProviderEditorSection<"professional">[];
   getSectionHref?: ProviderSectionHref;
 }) {
-  const previewT = useTranslations("provider.profilePreview");
   const providerT = useTranslations("provider");
   const [previewOpen, setPreviewOpen] = useState(false);
   const isArchived = workspace.managed.profileStatus === "archived";
@@ -69,36 +71,12 @@ export function ProfessionalProfileEditor({
 
   if (isArchived) {
     return (
-      <div className="grid min-w-0 gap-5">
-        <section
-          aria-labelledby="archived-professional-heading"
-          className="flex flex-wrap items-start gap-3 rounded-2xl border border-[#ead1ac] bg-[#fff8ec] p-4 text-[#5c3b0d] sm:p-5"
-          data-testid="archived-profile-banner"
-          role="status"
-        >
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f9e7c5] text-[#784910]">
-            <Archive aria-hidden="true" size={20} strokeWidth={2} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2
-              className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-base font-semibold text-[#3f2808] sm:text-lg"
-              id="archived-professional-heading"
-            >
-              {previewT("archivedBannerTitle")}
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-[#5c3b0d]">
-              {previewT("archivedBannerDescription")}
-            </p>
-          </div>
-        </section>
-
-        <div className="rounded-2xl border border-[#dce6e3] bg-[#f4f7f6] p-4 sm:p-5">
-          <ProfessionalProfilePreviewContent
-            locale={locale}
-            workspace={workspace}
-          />
-        </div>
-      </div>
+      <ArchivedListingPreview>
+        <ProfessionalProfilePreviewContent
+          locale={locale}
+          workspace={workspace}
+        />
+      </ArchivedListingPreview>
     );
   }
 
@@ -136,15 +114,7 @@ export function ProfessionalProfileEditor({
     <div className="grid min-w-0 gap-4">
       <ProviderProfileNavigation
         actions={
-          <button
-            aria-haspopup="dialog"
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-white ps-3 pe-3.5 text-sm font-semibold text-[#29464b] shadow-[0_0_0_1px_rgba(20,45,50,0.12),0_1px_2px_rgba(20,45,50,0.06)] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-[#eefaf7] hover:text-[#085c57] hover:shadow-[0_0_0_1px_rgba(8,127,120,0.34),0_2px_4px_rgba(8,127,120,0.08)] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100 sm:min-h-9"
-            onClick={() => setPreviewOpen(true)}
-            type="button"
-          >
-            <Eye aria-hidden="true" className="shrink-0" size={15} strokeWidth={1.85} />
-            <span>{previewT("openButton")}</span>
-          </button>
+          <ProfilePreviewButton onClick={() => setPreviewOpen(true)} />
         }
         counts={sectionCounts}
         section={section}

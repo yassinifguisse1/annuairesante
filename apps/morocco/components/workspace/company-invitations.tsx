@@ -9,6 +9,12 @@ import { type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import {
+  CompanyRoleSelect,
+  CreateCustomRole,
+  type CompanyCustomRole,
+  type CompanyRoleChoice,
+} from "@/components/workspace/company-custom-roles";
+import {
   CompanyPermissionsSelector,
   GeneratedInviteLinkBanner,
   PermissionChipList,
@@ -26,6 +32,7 @@ import {
 import { formatDate } from "@/i18n/format";
 import { isSupportedLocale } from "@/i18n/locales";
 import { getConvexErrorCode } from "@/lib/provider-errors";
+import { useTeamRoleLabel } from "@/lib/team-role-label";
 
 type Invitation = FunctionReturnType<
   typeof api.companies.invitations.listPending
@@ -40,6 +47,7 @@ const errorMessages = {
   INVALID_EMAIL: "invalidEmail",
   COMPANY_MEMBER_LIMIT: "teamLimit",
   COMPANY_OWNER_REQUIRED: "ownerRequired",
+  COMPANY_CUSTOM_ROLE_NOT_FOUND: "roleUnavailable",
 } as const;
 
 type GeneratedLink = {
@@ -48,19 +56,27 @@ type GeneratedLink = {
   expiresAt: number;
 };
 
-function isOfferedRole(role: Invitation["role"]): role is CompanyInvitationRole {
-  return COMPANY_INVITATION_ROLES.some((value) => value === role);
+/** Role arguments that renew a pending invitation; null for legacy Staff, which is no longer offered. */
+function renewalRole(invitation: Invitation) {
+  if (invitation.customRoleId !== undefined) return { customRoleId: invitation.customRoleId };
+  const role = COMPANY_INVITATION_ROLES.find((value) => value === invitation.role);
+  return role === undefined ? null : { role, permissions: invitation.permissions };
 }
 
 export function CompanyInvitations({
   companyId,
   canGrantTeamManage,
+  canManageCustomRoles,
+  customRoles,
 }: {
   companyId: Id<"companies">;
   canGrantTeamManage: boolean;
+  canManageCustomRoles: boolean;
+  customRoles: readonly CompanyCustomRole[];
 }) {
   const t = useTranslations("companyInvitation");
-  const roleLabel = useTranslations("provider.role");
+  const ct = useTranslations("provider.customRoles");
+  const roleLabel = useTeamRoleLabel();
   const localeValue = useLocale();
   const locale = isSupportedLocale(localeValue) ? localeValue : "fr";
   const pending = useQuery(api.companies.invitations.listPending, { companyId });
@@ -71,6 +87,7 @@ export function CompanyInvitations({
   const [formOpen, setFormOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<CompanyInvitationRole>("sales");
+  const [customRoleId, setCustomRoleId] = useState<Id<"companyCustomRoles">>();
   const [permissions, setPermissions] = useState<CompanyMemberPermission[]>(() => [
     ...DEFAULT_COMPANY_ROLE_PERMISSIONS.sales,
   ]);
@@ -81,9 +98,16 @@ export function CompanyInvitations({
 
   const deliveryAvailable = pending?.deliveryAvailable === true;
 
-  function handleRoleChange(nextRole: CompanyInvitationRole) {
-    setRole(nextRole);
-    setPermissions([...DEFAULT_COMPANY_ROLE_PERMISSIONS[nextRole]]);
+  const selectedCustomRole = customRoles.find((entry) => entry.customRoleId === customRoleId);
+  const customRoleMissing = customRoleId !== undefined && selectedCustomRole === undefined;
+  const invitedRole =
+    customRoleId === undefined ? { role, permissions } : { customRoleId };
+
+  function handleRoleChange(choice: CompanyRoleChoice<CompanyInvitationRole>) {
+    setCustomRoleId(choice.customRoleId);
+    if (choice.customRoleId !== undefined) return;
+    setRole(choice.role);
+    setPermissions([...DEFAULT_COMPANY_ROLE_PERMISSIONS[choice.role]]);
   }
 
   async function runOperation<Result>(
@@ -114,19 +138,19 @@ export function CompanyInvitations({
   function resetForm() {
     setEmail("");
     setRole("sales");
+    setCustomRoleId(undefined);
     setPermissions([...DEFAULT_COMPANY_ROLE_PERMISSIONS.sales]);
     setFormOpen(false);
   }
 
   async function submitEmailInvite() {
     const trimmed = email.trim();
-    if (!trimmed) return;
+    if (!trimmed || customRoleMissing) return;
     await runOperation(async () => {
       await send({
         companyId,
         email: trimmed,
-        role,
-        permissions,
+        ...invitedRole,
         locale,
       });
       setGeneratedLink(null);
@@ -137,13 +161,12 @@ export function CompanyInvitations({
 
   async function submitLinkInvite() {
     const trimmed = email.trim();
-    if (!trimmed) return;
+    if (!trimmed || customRoleMissing) return;
     await runOperation(async () => {
       const result = await createLink({
         companyId,
         email: trimmed,
-        role,
-        permissions,
+        ...invitedRole,
         locale,
       });
       setGeneratedLink({
@@ -211,49 +234,60 @@ export function CompanyInvitations({
                   <label className="text-sm font-semibold text-[#142d32]" htmlFor={`${id}-role`}>
                     {t("role")}
                   </label>
-                  <select
+                  <CompanyRoleSelect
+                    builtInRoles={COMPANY_INVITATION_ROLES}
                     className={fieldClassName}
+                    customRoles={customRoles}
                     disabled={busy}
                     id={`${id}-role`}
-                    onChange={(event) => {
-                      const selected = COMPANY_INVITATION_ROLES.find(
-                        (value) => value === event.currentTarget.value,
-                      );
-                      if (selected) handleRoleChange(selected);
-                    }}
-                    value={role}
-                  >
-                    {COMPANY_INVITATION_ROLES.map((value) => (
-                      <option key={value} value={value}>
-                        {roleLabel(value)}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={handleRoleChange}
+                    value={customRoleId === undefined ? { role } : { customRoleId }}
+                  />
                 </div>
               </div>
 
-              <p className="text-sm text-[#50676b]">{t(`access.${role}`)}</p>
+              {canManageCustomRoles && (
+                <CreateCustomRole
+                  companyId={companyId}
+                  customRoleCount={customRoles.length}
+                  disabled={busy}
+                  onCreated={(created) => handleRoleChange({ customRoleId: created })}
+                />
+              )}
 
-              <CompanyPermissionsSelector
-                canGrantTeamManage={canGrantTeamManage}
-                disabled={busy}
-                onChange={setPermissions}
-                onReset={() =>
-                  setPermissions([...DEFAULT_COMPANY_ROLE_PERMISSIONS[role]])
-                }
-                showReset={isCustomCompanyPermissions(role, permissions)}
-                value={permissions}
-              />
+              {customRoleId === undefined ? (
+                <>
+                  <p className="text-sm text-[#50676b]">{t(`access.${role}`)}</p>
+
+                  <CompanyPermissionsSelector
+                    canGrantTeamManage={canGrantTeamManage}
+                    disabled={busy}
+                    onChange={setPermissions}
+                    onReset={() =>
+                      setPermissions([...DEFAULT_COMPANY_ROLE_PERMISSIONS[role]])
+                    }
+                    showReset={isCustomCompanyPermissions(role, permissions)}
+                    value={permissions}
+                  />
+                </>
+              ) : (
+                <div className="grid gap-2">
+                  {selectedCustomRole && (
+                    <PermissionChipList permissions={selectedCustomRole.permissions} />
+                  )}
+                  <p className="text-xs leading-5 text-[#50676b]">{ct("permissionsFromRole")}</p>
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 {deliveryAvailable ? (
                   <>
-                    <Button disabled={busy || pending === undefined} type="submit">
+                    <Button disabled={busy || customRoleMissing || pending === undefined} type="submit">
                       <Mail aria-hidden="true" size={16} />
                       {t("sendInvitation")}
                     </Button>
                     <Button
-                      disabled={busy || pending === undefined || !email.trim()}
+                      disabled={busy || customRoleMissing || pending === undefined || !email.trim()}
                       onClick={() => void submitLinkInvite()}
                       type="button"
                       variant="outline"
@@ -263,7 +297,7 @@ export function CompanyInvitations({
                     </Button>
                   </>
                 ) : (
-                  <Button disabled={busy || pending === undefined} type="submit">
+                  <Button disabled={busy || customRoleMissing || pending === undefined} type="submit">
                     <Link2 aria-hidden="true" size={16} />
                     {t("createInviteLink")}
                   </Button>
@@ -295,7 +329,9 @@ export function CompanyInvitations({
           <CardContent>
             <h2 className="font-semibold text-[#142d32]">{t("pending")}</h2>
             <ul className="mt-3 divide-y divide-[#dce6e3]">
-              {pending.invitations.map((invitation) => (
+              {pending.invitations.map((invitation) => {
+                const renewal = renewalRole(invitation);
+                return (
                 <li
                   className="flex flex-wrap items-start justify-between gap-3 py-3.5"
                   key={invitation.id}
@@ -306,7 +342,7 @@ export function CompanyInvitations({
                     </p>
                     <p className="text-[#50676b]">
                       {t("pendingSummary", {
-                        role: roleLabel(invitation.role),
+                        role: roleLabel(invitation),
                         delivery: t(`delivery.${invitation.delivery}`),
                       })}
                       {" · "}
@@ -318,16 +354,19 @@ export function CompanyInvitations({
                       })}
                     </p>
                     <PermissionChipList
-                      custom={isCustomCompanyPermissions(
-                        invitation.role,
-                        invitation.permissions,
-                      )}
+                      custom={
+                        invitation.customRoleId === undefined &&
+                        isCustomCompanyPermissions(
+                          invitation.role,
+                          invitation.permissions,
+                        )
+                      }
                       permissions={invitation.permissions}
                     />
                   </div>
                   {invitation.canManage && (
                     <div className="flex flex-wrap gap-2">
-                      {isOfferedRole(invitation.role) && pending.deliveryAvailable && (
+                      {renewal !== null && pending.deliveryAvailable && (
                         <Button
                           disabled={busy}
                           onClick={() =>
@@ -336,8 +375,7 @@ export function CompanyInvitations({
                                 send({
                                   companyId,
                                   email: invitation.email,
-                                  role: invitation.role as CompanyInvitationRole,
-                                  permissions: invitation.permissions,
+                                  ...renewal,
                                   expectedSentAt: invitation.sentAt,
                                   locale,
                                 }),
@@ -350,7 +388,7 @@ export function CompanyInvitations({
                           {t("resend")}
                         </Button>
                       )}
-                      {isOfferedRole(invitation.role) && (
+                      {renewal !== null && (
                         <Button
                           disabled={busy}
                           onClick={() =>
@@ -358,8 +396,7 @@ export function CompanyInvitations({
                               const result = await createLink({
                                 companyId,
                                 email: invitation.email,
-                                role: invitation.role as CompanyInvitationRole,
-                                permissions: invitation.permissions,
+                                ...renewal,
                                 expectedSentAt: invitation.sentAt,
                                 locale,
                               });
@@ -398,7 +435,8 @@ export function CompanyInvitations({
                     </div>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </CardContent>
         </Card>

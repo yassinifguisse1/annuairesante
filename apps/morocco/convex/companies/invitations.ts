@@ -14,6 +14,7 @@ import {
 import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import { appLocaleValidator } from "../localization";
 import {
+  CUSTOM_COMPANY_ROLE_BASE,
   canManageCompanyTeam,
   companyMemberPermissionValidator,
   invitationDeliveryValidator,
@@ -36,7 +37,9 @@ import {
   findActingCompanyMembership,
   findCompanyMembership,
   listCurrentCompanyMembers,
+  presentCustomRoleName,
   requireCompany,
+  requireCompanyCustomRole,
   requireCompanyTeamManager,
 } from "./helpers";
 import {
@@ -49,26 +52,29 @@ const resendInterval = 60_000;
 const invitationFields = {
   companyId: v.id("companies"),
   email: v.string(),
-  role: companyInvitationRoleValidator,
+  /** Built-in role. Required unless `customRoleId` is given. */
+  role: v.optional(companyInvitationRoleValidator),
   permissions: v.optional(v.array(companyMemberPermissionValidator)),
+  /** Invites with a Custom Company Role, which then decides the permissions. */
+  customRoleId: v.optional(v.id("companyCustomRoles")),
   expectedSentAt: v.optional(v.number()),
 };
 
 const emailCopy = {
   fr: {
     subject: "Invitation à une équipe Annuaire Santé Maroc",
-    body: (company: string, url: string) =>
-      `${company} vous invite à rejoindre son équipe. Ouvrez ce lien, connectez-vous avec le code envoyé à votre adresse e-mail, puis acceptez l’invitation.\n\n${url}\n\nCe lien expire dans 7 jours.`,
+    body: (company: string, url: string, role: string | undefined) =>
+      `${company} vous invite à rejoindre son équipe.${role ? ` Votre rôle : ${role}.` : ""} Ouvrez ce lien, connectez-vous avec le code envoyé à votre adresse e-mail, puis acceptez l’invitation.\n\n${url}\n\nCe lien expire dans 7 jours.`,
   },
   ar: {
     subject: "دعوة للانضمام إلى فريق في دليل الصحة المغرب",
-    body: (company: string, url: string) =>
-      `يدعوك ${company} للانضمام إلى فريقه. افتح الرابط وسجّل الدخول بالرمز المرسل إلى بريدك الإلكتروني، ثم اقبل الدعوة.\n\n${url}\n\nتنتهي صلاحية الرابط بعد 7 أيام.`,
+    body: (company: string, url: string, role: string | undefined) =>
+      `يدعوك ${company} للانضمام إلى فريقه.${role ? ` دورك: ${role}.` : ""} افتح الرابط وسجّل الدخول بالرمز المرسل إلى بريدك الإلكتروني، ثم اقبل الدعوة.\n\n${url}\n\nتنتهي صلاحية الرابط بعد 7 أيام.`,
   },
   en: {
     subject: "Invitation to join an Annuaire Santé Morocco team",
-    body: (company: string, url: string) =>
-      `${company} has invited you to join their team. Open this link, sign in with the code sent to your email address, and accept the invitation.\n\n${url}\n\nThis link expires in 7 days.`,
+    body: (company: string, url: string, role: string | undefined) =>
+      `${company} has invited you to join their team.${role ? ` Your role: ${role}.` : ""} Open this link, sign in with the code sent to your email address, and accept the invitation.\n\n${url}\n\nThis link expires in 7 days.`,
   },
 };
 
@@ -132,6 +138,8 @@ export const listPending = query({
         id: v.id("companyInvitations"),
         email: v.string(),
         role: invitedCompanyMemberRoleValidator,
+        customRoleId: v.optional(v.id("companyCustomRoles")),
+        customRoleName: v.optional(v.string()),
         permissions: v.array(companyMemberPermissionValidator),
         delivery: invitationDeliveryValidator,
         expiresAt: v.number(),
@@ -148,13 +156,16 @@ export const listPending = query({
       .take(MAXIMUM_COMPANY_MEMBERS);
     return {
       deliveryAvailable: canSendEmail() && invitationOrigin() !== null,
-      invitations: rows.map(
-        ({ _id, email, role, permissions, delivery, expiresAt, sentAt }) => {
+      invitations: await Promise.all(rows.map(
+        async (row) => {
+          const { _id, email, role, customRoleId, permissions, delivery, expiresAt, sentAt } = row;
           const resolvedPermissions = resolveCompanyPermissions(role, permissions);
           return {
             id: _id,
             email,
             role,
+            ...(customRoleId === undefined ? {} : { customRoleId }),
+            ...(await presentCustomRoleName(ctx, row)),
             permissions: resolvedPermissions,
             delivery,
             expiresAt,
@@ -162,7 +173,7 @@ export const listPending = query({
             canManage: isOwner || !resolvedPermissions.includes("team.manage"),
           };
         },
-      ),
+      )),
     };
   },
 });
@@ -176,6 +187,7 @@ export const reserveInvitation = internalMutation({
   returns: v.object({
     invitationId: v.id("companyInvitations"),
     displayName: v.string(),
+    customRoleName: v.optional(v.string()),
     expiresAt: v.number(),
   }),
   handler: async (
@@ -183,8 +195,9 @@ export const reserveInvitation = internalMutation({
     {
       companyId,
       email,
-      role,
+      role: requestedRole,
       permissions: requestedPermissions,
+      customRoleId,
       expectedSentAt,
       tokenDigest,
       delivery = "sending",
@@ -197,6 +210,15 @@ export const reserveInvitation = internalMutation({
     const company = await requireCompany(ctx, companyId);
     assertCompanyMutable(company);
 
+    const customRole =
+      customRoleId === undefined
+        ? null
+        : await requireCompanyCustomRole(ctx, companyId, customRoleId);
+    const role = customRole === null ? requestedRole : CUSTOM_COMPANY_ROLE_BASE;
+    if (role === undefined) {
+      companyError("COMPANY_INVITATION_ROLE_REQUIRED", "Choose a role for this invitation.");
+    }
+
     const now = Date.now();
     const current = await ctx.db
       .query("companyInvitations")
@@ -207,8 +229,10 @@ export const reserveInvitation = internalMutation({
     const isPending = current?.status === "pending" && current.expiresAt > now;
     const resolvedPermissions = resolveCompanyPermissions(
       role,
-      requestedPermissions ??
-        (isPending && expectedSentAt !== undefined ? current.permissions : undefined),
+      customRole !== null
+        ? customRole.permissions
+        : requestedPermissions ??
+            (isPending && expectedSentAt !== undefined ? current.permissions : undefined),
     );
 
     if (
@@ -222,7 +246,12 @@ export const reserveInvitation = internalMutation({
     }
 
     if (expectedSentAt !== undefined) {
-      if (!isPending || current.sentAt !== expectedSentAt || current.role !== role) {
+      if (
+        !isPending ||
+        current.sentAt !== expectedSentAt ||
+        current.role !== role ||
+        current.customRoleId !== customRoleId
+      ) {
         companyError("INVITATION_UNAVAILABLE", "This invitation has changed.");
       }
       if (
@@ -285,18 +314,24 @@ export const reserveInvitation = internalMutation({
       sentAt,
       expiresAt,
     };
+    const customRoleName = customRole === null ? {} : { customRoleName: customRole.name };
     if (current) {
-      await ctx.db.patch("companyInvitations", current._id, update);
+      await ctx.db.patch("companyInvitations", current._id, { ...update, customRoleId });
       return {
         invitationId: current._id,
         displayName: company.displayName,
+        ...customRoleName,
         expiresAt,
       };
     }
-    const invitationId = await ctx.db.insert("companyInvitations", update);
+    const invitationId = await ctx.db.insert("companyInvitations", {
+      ...update,
+      ...(customRoleId === undefined ? {} : { customRoleId }),
+    });
     return {
       invitationId,
       displayName: company.displayName,
+      ...customRoleName,
       expiresAt,
     };
   },
@@ -330,7 +365,7 @@ export const send = action({
     const email = normalizeEmail(invitation.email);
     const secret = generateSecretToken();
     const tokenDigest = await digestEmailSecret(secret);
-    const { invitationId, displayName } = await ctx.runMutation(
+    const { invitationId, displayName, customRoleName } = await ctx.runMutation(
       internal.companies.invitations.reserveInvitation,
       {
         ...invitation,
@@ -345,7 +380,7 @@ export const send = action({
         {
           to: email,
           subject,
-          text: body(displayName, `${origin}/${locale}/invitation#${secret}`),
+          text: body(displayName, `${origin}/${locale}/invitation#${secret}`, customRoleName),
         },
         `company-invitation/${tokenDigest}`,
         ctx,
@@ -464,9 +499,17 @@ async function findAvailableInvitation(
   ) {
     return null;
   }
+  // A Custom Company Role grants what it grants now, not when the link was sent.
+  const customRole =
+    invitation.customRoleId === undefined
+      ? null
+      : await ctx.db.get("companyCustomRoles", invitation.customRoleId);
+  if (invitation.customRoleId !== undefined && customRole?.companyId !== company._id) {
+    return null;
+  }
   const resolvedPermissions = resolveCompanyPermissions(
     invitation.role,
-    invitation.permissions,
+    customRole === null ? invitation.permissions : customRole.permissions,
   );
   if (
     membership.role !== "owner" &&
@@ -474,7 +517,7 @@ async function findAvailableInvitation(
   ) {
     return null;
   }
-  return { company, invitation, resolvedPermissions };
+  return { company, invitation, customRole, resolvedPermissions };
 }
 
 export const getForRecipient = query({
@@ -486,6 +529,7 @@ export const getForRecipient = query({
       status: v.literal("ready"),
       companyName: v.string(),
       role: invitedCompanyMemberRoleValidator,
+      customRoleName: v.optional(v.string()),
       permissions: v.array(companyMemberPermissionValidator),
     }),
   ),
@@ -499,6 +543,7 @@ export const getForRecipient = query({
       status: "ready" as const,
       companyName: result.company.displayName,
       role: result.invitation.role,
+      ...(result.customRole === null ? {} : { customRoleName: result.customRole.name }),
       permissions: result.resolvedPermissions,
     };
   },
@@ -547,6 +592,7 @@ export const accept = mutation({
       await ctx.db.patch("companyMembers", existing._id, {
         role: invitation.role,
         permissions: persistedPermissions,
+        customRoleId: invitation.customRoleId,
         status: "active",
         updatedAt: Math.max(Date.now(), existing.updatedAt + 1),
       });
@@ -558,6 +604,9 @@ export const accept = mutation({
         ...(persistedPermissions === undefined
           ? {}
           : { permissions: persistedPermissions }),
+        ...(invitation.customRoleId === undefined
+          ? {}
+          : { customRoleId: invitation.customRoleId }),
         status: "active",
         updatedAt: Date.now(),
       });

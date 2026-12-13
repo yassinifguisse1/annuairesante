@@ -14,6 +14,7 @@ import {
   deriveAccountNavigationVisibility,
   deriveWorkspaceVisibility,
 } from "./account-activity.ts";
+import { providerEditorHref } from "./account-navigation.ts";
 
 describe("deriveAccountActivityContext", () => {
   it("treats zero memberships as a valid no-activity account", () => {
@@ -218,6 +219,14 @@ describe("account settings copy and routing", () => {
       shouldOmitPublicAlternateLinks(`/en${pathnames.workspaceAccount}`),
       true,
     );
+  });
+
+  it("keeps both listing editors on private workspace routes", () => {
+    for (const type of ["professional", "company"] as const) {
+      const { pathname } = providerEditorHref(type, "example");
+      assert.equal(isWorkspacePathname(pathname), true);
+      assert.equal(shouldOmitPublicAlternateLinks(`/en${pathname}`), true);
+    }
   });
 
   it("provides account settings copy in EN, FR and AR", () => {
