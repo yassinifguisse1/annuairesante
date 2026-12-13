@@ -16,6 +16,7 @@ import {
 } from "../users/helpers";
 import { detectLeadSpamSignals, hidesLeadFromProvider } from "../../lib/lead-spam";
 import { sanitizeExplicitReturnTo } from "../workspace/postLoginDestination";
+import { leadProductFields } from "./equipment";
 import { leadError, requireProviderLead } from "./helpers";
 import { listingAcceptsLeads } from "./recipients";
 import {
@@ -337,11 +338,7 @@ export const submitPublicLead = mutation({
         targetType: "company",
         companyId: company._id,
         ...shared,
-        ...(product === null ? {} : {
-          equipmentTypeId: product.type._id,
-          companyEquipmentId: product.row._id,
-          ...(product.row.name === undefined ? {} : { equipmentName: product.row.name }),
-        }),
+        ...(product === null ? {} : leadProductFields(product.row)),
         ...spamFields(),
       });
     }

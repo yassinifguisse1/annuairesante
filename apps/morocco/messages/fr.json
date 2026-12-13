@@ -3532,6 +3532,8 @@
       "contactHint": "Indiquez au moins un numéro de téléphone ou une adresse e-mail.",
       "source": "Source",
       "status": "Statut initial",
+      "equipment": "Matériel (facultatif)",
+      "equipmentNone": "Aucun matériel précis",
       "message": "Message ou résumé de la demande",
       "messagePlaceholder": "Décrivez brièvement le motif de l’appel ou de la visite…",
       "cancel": "Annuler",
@@ -3545,6 +3547,7 @@
         "invalidPhone": "Saisissez un numéro de téléphone valide (ex. 06 12 34 56 78).",
         "contactRequired": "Indiquez au moins un numéro de téléphone ou une adresse e-mail.",
         "archived": "Cette fiche est archivée : vous ne pouvez plus y ajouter de demandes.",
+        "productUnavailable": "Ce matériel n’est plus disponible. Choisissez-en un autre ou laissez le champ vide.",
         "forbidden": "Vous n’avez pas l’autorisation d’ajouter une demande pour cette fiche.",
         "generic": "Impossible d’enregistrer la demande. Veuillez réessayer."
       }

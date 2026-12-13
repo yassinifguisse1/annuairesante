@@ -2,8 +2,10 @@ import { v, type Infer } from "convex/values";
 
 /**
  * Transactional notification messages. They carry only what the email needs:
- * a listing's public name and slug, a decision, an administrator's reason, and
- * Lead ids for links. Never a Lead's contact details or message.
+ * a listing's public name and slug, the public name of the equipment a Lead is
+ * about (the Company's own product or its Equipment Type), a decision, an
+ * administrator's reason, and Lead ids for links. Never a Lead's contact name,
+ * contact details or message.
  */
 
 export const notificationListingValidator = v.object({
@@ -16,7 +18,12 @@ export type NotificationListing = Infer<typeof notificationListingValidator>;
 const reason = v.optional(v.string());
 
 export const notificationMessageValidator = v.union(
-  v.object({ type: v.literal("new_lead"), listing: notificationListingValidator }),
+  v.object({
+    type: v.literal("new_lead"),
+    listing: notificationListingValidator,
+    /** In the recipient's language; absent when the Lead names no equipment. */
+    equipmentName: v.optional(v.string()),
+  }),
   v.object({
     type: v.literal("claim_decision"),
     decision: v.union(v.literal("approved"), v.literal("rejected"), v.literal("information_requested")),
