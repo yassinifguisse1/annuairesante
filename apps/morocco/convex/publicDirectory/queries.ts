@@ -11,6 +11,7 @@ import { query } from "../_generated/server";
 import { equipmentSlug, hasOwnEquipmentContent } from "../companies/equipmentHelpers";
 import {
   MAXIMUM_COMPANY_BRANCHES,
+  MAXIMUM_COMPANY_CATEGORIES,
   MAXIMUM_COMPANY_EQUIPMENT,
   MAXIMUM_COMPANY_SERVICE_AREAS,
   MAXIMUM_COMPANY_SERVICES,
@@ -928,6 +929,7 @@ const publicProfessionalSitemapEntryValidator = v.object({
 
 const publicCompanySitemapEntryValidator = v.object({
   slug: v.string(),
+  categorySlugs: v.array(v.string()),
   serviceSlugs: v.array(v.string()),
   equipmentTypeSlugs: v.array(v.string()),
   productSlugs: v.array(v.string()),
@@ -1046,6 +1048,17 @@ export const listPublishedCompanySitemapEntries = query({
       ...result,
       page: await Promise.all(
         result.page.map(async (company) => {
+          const categoryLinks = await ctx.db
+            .query("companyCategoryLinks")
+            .withIndex("by_company_and_status", (index) =>
+              index.eq("companyId", company._id).eq("status", "active"),
+            )
+            .take(MAXIMUM_COMPANY_CATEGORIES);
+          const categories = await Promise.all(
+            categoryLinks.map((link) =>
+              ctx.db.get("companyCategories", link.companyCategoryId),
+            ),
+          );
           const [serviceLinks, equipmentLinks, branches] = await Promise.all([
             ctx.db
               .query("companyServices")
@@ -1088,6 +1101,9 @@ export const listPublishedCompanySitemapEntries = query({
           );
           return {
             slug: company.slug,
+            categorySlugs: categories
+              .filter((item) => item?.status === "active")
+              .map((item) => item!.slug),
             serviceSlugs: services
               .filter((item) => item?.status === "active")
               .map((item) => item!.slug),

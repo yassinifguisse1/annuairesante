@@ -354,6 +354,18 @@ describe("public directory filters", () => {
     );
   });
 
+  it("locks the category and city of a landing while keeping the other filters", () => {
+    const parsed = parsePublicCompanyDirectoryParams(
+      { activity: "other", city: "rabat", service: "soins", delivery: "true", cursor: "next" },
+      { categorySlug: "soins-domicile", physicalCitySlug: "casablanca" },
+    );
+    assert.equal(parsed.filters.categorySlug, "soins-domicile");
+    assert.equal(parsed.filters.physicalCitySlug, "casablanca");
+    assert.equal(parsed.filters.serviceSlug, "soins");
+    assert.equal(parsed.filters.delivery, true);
+    assert.equal(parsed.cursor, "next");
+  });
+
   it("strips blank FormData entries the same way as production filter submits", () => {
     const formData = new FormData();
     formData.set("q", "");
