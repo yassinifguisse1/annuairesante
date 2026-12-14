@@ -29,7 +29,7 @@ crons.cron(
 );
 
 crons.interval(
-  "delete expired lead rate limits",
+  "delete expired rate limits",
   { hours: 1 },
   internal.leads.retention.pruneRateLimits,
   {},

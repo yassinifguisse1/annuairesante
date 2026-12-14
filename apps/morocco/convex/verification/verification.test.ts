@@ -1286,3 +1286,85 @@ describe("Verification revocation", () => {
     ).toBe(true);
   });
 });
+
+describe("Verification limits and draft privacy", () => {
+  it("revokes a verification however long the listing's history is", async () => {
+    const t = createConvexTest(schema);
+    const reviewer = await createReviewer(t);
+    const { professionalId } = await createProfessionalOwner(t);
+    const { companyId } = await createCompanyOwner(t);
+    await t.run(async (ctx) => {
+      const event = {
+        eventType: "revocation" as const, previousStatus: "identity_verified" as const, newStatus: "unverified" as const,
+        actorCountryUserId: reviewer.countryUser._id, reason: "Earlier revocation", createdAt: Date.now(),
+      };
+      for (let i = 0; i < 85; i += 1) {
+        await ctx.db.insert("professionalVerificationEvents", { professionalId, ...event });
+        await ctx.db.insert("companyVerificationEvents", { companyId, ...event });
+      }
+      await ctx.db.patch("professionals", professionalId, { verificationStatus: "professional_verified" });
+      await ctx.db.patch("companies", companyId, { verificationStatus: "company_verified" });
+    });
+    await expect(reviewer.authenticated.mutation(api.verification.mutations.revokeProfessionalVerification, {
+      professionalId, reason: "Licence withdrawn",
+    })).resolves.toMatchObject({ verificationStatus: "unverified" });
+    await expect(reviewer.authenticated.mutation(api.verification.mutations.revokeCompanyVerification, {
+      companyId, reason: "Registration withdrawn",
+    })).resolves.toMatchObject({ verificationStatus: "unverified" });
+  });
+
+  it("lists the newest requests, with the open one, after more than 40", async () => {
+    const t = createConvexTest(schema);
+    const { owner, professionalId } = await createProfessionalOwner(t);
+    const { owner: companyOwner, companyId } = await createCompanyOwner(t);
+    await t.run(async (ctx) => {
+      const now = Date.now();
+      const closed = { status: "withdrawn" as const, requestedLevel: "identity" as const, applicantStatement: STATEMENT, withdrawnAt: now, createdAt: now, updatedAt: now };
+      for (let i = 0; i < 45; i += 1) {
+        await ctx.db.insert("professionalVerificationRequests", { professionalId, submittedByCountryUserId: owner.countryUser._id, ...closed });
+        await ctx.db.insert("companyVerificationRequests", { companyId, submittedByCountryUserId: companyOwner.countryUser._id, ...closed });
+      }
+    });
+    const professionalRequest = await submitProfessional(t, owner, professionalId);
+    const companyRequest = await submitCompany(t, companyOwner, companyId);
+    const professional = await owner.authenticated.query(api.verification.queries.getMyProfessionalVerification, { professionalId });
+    const company = await companyOwner.authenticated.query(api.verification.queries.getMyCompanyVerification, { companyId });
+    expect(professional.requests).toHaveLength(40);
+    expect(professional.requests.map(({ requestId }) => requestId)).toContain(professionalRequest);
+    expect(company.requests).toHaveLength(40);
+    expect(company.requests.map(({ requestId }) => requestId)).toContain(companyRequest);
+  });
+
+  it("refuses reviewers draft evidence until the owner submits it", async () => {
+    const t = createConvexTest(schema);
+    const reviewer = await createReviewer(t);
+    const { owner, professionalId } = await createProfessionalOwner(t);
+    const { owner: companyOwner, companyId } = await createCompanyOwner(t);
+    const professionalRequest = await submitProfessional(t, owner, professionalId);
+    const companyRequest = await submitCompany(t, companyOwner, companyId);
+    const setStatus = (status: "draft" | "pending_review") => t.run(async (ctx) => {
+      await ctx.db.patch("professionalVerificationRequests", professionalRequest, { status });
+      await ctx.db.patch("companyVerificationRequests", companyRequest, { status });
+    });
+    const [professionalEvidence, companyEvidence] = await t.run(async (ctx) => [
+      (await ctx.db.query("professionalVerificationEvidence").withIndex("by_request", (q) => q.eq("requestId", professionalRequest)).first())!,
+      (await ctx.db.query("companyVerificationEvidence").withIndex("by_request", (q) => q.eq("requestId", companyRequest)).first())!,
+    ] as const);
+    const professional = (user: typeof reviewer) => user.authenticated.query(
+      internal.verification.internal.authorizeProfessionalEvidenceDownload, { evidenceId: professionalEvidence._id },
+    );
+    const company = (user: typeof reviewer) => user.authenticated.query(
+      internal.verification.internal.authorizeCompanyEvidenceDownload, { evidenceId: companyEvidence._id },
+    );
+
+    await setStatus("draft");
+    await expect(professional(reviewer)).rejects.toThrow("membership is required");
+    await expect(company(reviewer)).rejects.toThrow("membership is required");
+    await expect(professional(owner)).resolves.toMatchObject({ fileName: "license.pdf" });
+    await expect(company(companyOwner)).resolves.toMatchObject({ fileName: "rc.pdf" });
+
+    await setStatus("pending_review");
+    await expect(professional(reviewer)).resolves.toMatchObject({ fileName: "license.pdf" });
+    await expect(company(reviewer)).resolves.toMatchObject({ fileName: "rc.pdf" });
+  });
+});

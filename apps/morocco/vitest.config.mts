@@ -35,6 +35,7 @@ export default defineConfig({
       "convex/adminOverview/adminOverview.test.ts",
       "convex/authorization/accountSeparation.test.ts",
       "convex/authorization/adminTeam.test.ts",
+      "convex/claims/claims.test.ts",
       "convex/companies/invitations.test.ts",
       "convex/companies/team.test.ts",
       "convex/professionals/invitations.test.ts",

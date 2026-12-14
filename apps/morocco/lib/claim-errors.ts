@@ -4,6 +4,8 @@ const CLAIM_ERROR_KEYS = {
   CLAIM_TARGET_NOT_FOUND: "errors.notFound",
   CLAIM_TARGET_MANAGED: "errors.managed",
   CLAIM_TARGET_LIMIT: "errors.limit",
+  CLAIM_ACCOUNT_LIMIT: "errors.accountLimit",
+  CLAIM_RATE_LIMITED: "errors.rateLimited",
   PROFESSIONAL_SELF_ATTESTATION_REQUIRED: "errors.attestation",
   INVALID_CLAIM_TEXT: "errors.text",
   INVALID_CLAIM_EMAIL: "errors.email",

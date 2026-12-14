@@ -706,8 +706,10 @@ export default defineSchema({
     .index("by_token_and_created", ["submissionToken", "createdAt"])
     .index("by_created", ["createdAt"]),
 
+  // Fixed-window counters for listing requests and claims, deleted once expired.
   publicRequestRateLimits: defineTable(publicRequestRateLimitDocumentValidator)
-    .index("by_key", ["key"]),
+    .index("by_key", ["key"])
+    .index("by_window_start", ["windowStart"]),
 
   listingImportBatches: defineTable(listingImportBatchDocumentValidator)
     .index("by_kind_and_created", ["kind", "createdAt"]),

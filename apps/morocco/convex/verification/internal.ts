@@ -34,8 +34,10 @@ export const authorizeProfessionalEvidenceDownload = internalQuery({
     if (request === null) {
       verificationError("VERIFICATION_ACTION_FORBIDDEN", "Evidence not found.");
     }
+    // Reviewers see evidence only once the owner has submitted the request.
     if (
-      await hasPermission(ctx, countryUser._id, "admin.verification.review")
+      request.status !== "draft" &&
+      (await hasPermission(ctx, countryUser._id, "admin.verification.review"))
     ) {
       return {
         storageId: evidence.storageId,
@@ -80,8 +82,10 @@ export const authorizeCompanyEvidenceDownload = internalQuery({
     if (request === null) {
       verificationError("VERIFICATION_ACTION_FORBIDDEN", "Evidence not found.");
     }
+    // Reviewers see evidence only once the owner has submitted the request.
     if (
-      await hasPermission(ctx, countryUser._id, "admin.verification.review")
+      request.status !== "draft" &&
+      (await hasPermission(ctx, countryUser._id, "admin.verification.review"))
     ) {
       return {
         storageId: evidence.storageId,

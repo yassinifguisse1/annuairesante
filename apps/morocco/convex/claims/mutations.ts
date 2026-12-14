@@ -8,7 +8,9 @@ import { scheduleListingNotification } from "../notifications/delivery";
 import { mutation } from "../listingQuality/trackedMutation";
 import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import {
+  assertClaimantOpenClaimCapacity,
   claimError,
+  enforceClaimNetworkLimit,
   MAXIMUM_OPEN_CLAIMS_PER_TARGET,
   findLatestCompanyClaim,
   findLatestProfessionalClaim,
@@ -105,6 +107,7 @@ export const submitProfessionalClaim = mutation({
     if (latest !== null && isOpenClaimStatus(latest.status)) {
       return { claimId: latest._id, created: false, status: latest.status };
     }
+    await assertClaimantOpenClaimCapacity(ctx, "professionalClaims", claimant._id);
     const openClaims = await listOpenProfessionalClaims(ctx, professional._id);
     if (openClaims.length >= MAXIMUM_OPEN_CLAIMS_PER_TARGET) {
       claimError(
@@ -116,6 +119,7 @@ export const submitProfessionalClaim = mutation({
     const now = Date.now();
     const contactEmail = sanitizeOptionalClaimEmail(args.contactEmail);
     const contactPhone = sanitizeOptionalClaimPhone(args.contactPhone);
+    await enforceClaimNetworkLimit(ctx, professional._id, now);
     const claimId = await ctx.db.insert("professionalClaims", {
       professionalId: professional._id,
       claimantCountryUserId: claimant._id,
@@ -162,6 +166,7 @@ export const submitCompanyClaim = mutation({
     if (latest !== null && isOpenClaimStatus(latest.status)) {
       return { claimId: latest._id, created: false, status: latest.status };
     }
+    await assertClaimantOpenClaimCapacity(ctx, "companyClaims", claimant._id);
     const openClaims = await listOpenCompanyClaims(ctx, company._id);
     if (openClaims.length >= MAXIMUM_OPEN_CLAIMS_PER_TARGET) {
       claimError(
@@ -173,6 +178,7 @@ export const submitCompanyClaim = mutation({
     const now = Date.now();
     const contactEmail = sanitizeOptionalClaimEmail(args.contactEmail);
     const contactPhone = sanitizeOptionalClaimPhone(args.contactPhone);
+    await enforceClaimNetworkLimit(ctx, company._id, now);
     const claimId = await ctx.db.insert("companyClaims", {
       companyId: company._id,
       claimantCountryUserId: claimant._id,

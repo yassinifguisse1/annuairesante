@@ -5,6 +5,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { assertCanHoldProviderMembership } from "../authorization/accountSeparation";
 import { requirePermission } from "../authorization/helpers";
+import { senderNetwork } from "../leads/submission";
 import {
   MAXIMUM_COMPANY_MEMBERS,
   findCompanyMembership,
@@ -13,12 +14,21 @@ import {
   MAXIMUM_PROFESSIONAL_MEMBERS,
   findMembership,
 } from "../professionals/helpers";
+import { digestEmailSecret } from "../users/email";
 import { requireActiveCountryUser } from "../users/helpers";
 import type { ClaimStatus } from "./validators";
 
 type DatabaseCtx = QueryCtx | MutationCtx;
 
-export const MAXIMUM_OPEN_CLAIMS_PER_TARGET = 32;
+/**
+ * Approval supersedes every competing open claim in one transaction, so open
+ * claims per listing stay bounded. The account and network limits below keep
+ * one person from filling this allowance and locking out the real claimant.
+ */
+export const MAXIMUM_OPEN_CLAIMS_PER_TARGET = 200;
+export const MAXIMUM_OPEN_CLAIMS_PER_ACCOUNT = 10; // per listing type
+export const CLAIM_NETWORK_LIMIT_PER_TARGET = 3; // new claims per network and listing / window
+export const CLAIM_NETWORK_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const MAXIMUM_MY_CLAIMS_PER_TYPE = 100;
 export const MAXIMUM_CLAIM_STATEMENT_LENGTH = 2_000;
 export const MAXIMUM_CLAIM_MESSAGE_LENGTH = 2_000;
@@ -245,6 +255,57 @@ export async function listOpenCompanyClaims(
     );
   }
   return rows;
+}
+
+export async function assertClaimantOpenClaimCapacity(
+  ctx: MutationCtx,
+  table: "professionalClaims" | "companyClaims",
+  claimantCountryUserId: Id<"countryUsers">,
+) {
+  const open = await Promise.all(
+    (["pending_review", "needs_more_information"] as const).map((status) =>
+      ctx.db
+        .query(table)
+        .withIndex("by_claimant_and_status", (index) =>
+          index.eq("claimantCountryUserId", claimantCountryUserId).eq("status", status),
+        )
+        .take(MAXIMUM_OPEN_CLAIMS_PER_ACCOUNT),
+    ),
+  );
+  if (open.flat().length >= MAXIMUM_OPEN_CLAIMS_PER_ACCOUNT) {
+    claimError(
+      "CLAIM_ACCOUNT_LIMIT",
+      "This account has too many open claims. Wait for a decision or withdraw one.",
+    );
+  }
+}
+
+/**
+ * Caps new claims on one listing from one network, whatever the account. The
+ * key stores a digest, never the address, and expired counters are deleted by
+ * `leads/retention:pruneRateLimits`. Skipped when Convex reports no address.
+ */
+export async function enforceClaimNetworkLimit(
+  ctx: MutationCtx,
+  targetId: Id<"professionals"> | Id<"companies">,
+  now: number,
+) {
+  const { ip } = await ctx.meta.getRequestMetadata();
+  if (!ip) return;
+  const key = `claim:${await digestEmailSecret(`${targetId}|${senderNetwork(ip)}`)}`;
+  const row = await ctx.db
+    .query("publicRequestRateLimits")
+    .withIndex("by_key", (index) => index.eq("key", key))
+    .unique();
+  if (row === null) {
+    await ctx.db.insert("publicRequestRateLimits", { key, windowStart: now, count: 1 });
+  } else if (now - row.windowStart >= CLAIM_NETWORK_WINDOW_MS) {
+    await ctx.db.patch("publicRequestRateLimits", row._id, { windowStart: now, count: 1 });
+  } else if (row.count >= CLAIM_NETWORK_LIMIT_PER_TARGET) {
+    claimError("CLAIM_RATE_LIMITED", "Too many claims for this listing. Try again tomorrow.");
+  } else {
+    await ctx.db.patch("publicRequestRateLimits", row._id, { count: row.count + 1 });
+  }
 }
 
 export async function serializeProfessionalClaimDecision(

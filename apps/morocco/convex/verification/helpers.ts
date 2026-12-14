@@ -25,8 +25,7 @@ export const MAXIMUM_VERIFICATION_MESSAGE_LENGTH = 2_000;
 export const MAXIMUM_EVIDENCE_FILE_NAME_LENGTH = 180;
 export const MAXIMUM_EVIDENCE_BYTES = 5 * 1024 * 1024;
 export const MAXIMUM_EVIDENCE_FILES_PER_REQUEST = 6;
-export const MAXIMUM_REQUESTS_PER_TARGET = 40;
-export const MAXIMUM_VERIFICATION_EVENTS_PER_TARGET = 80;
+export const MAXIMUM_LISTED_REQUESTS_PER_TARGET = 40;
 export const MAXIMUM_ADMIN_REVOCATION_EVENTS = 8;
 export const ALLOWED_EVIDENCE_CONTENT_TYPES = [
   "application/pdf",
@@ -316,40 +315,30 @@ export async function findOpenCompanyVerificationRequest(
   return rows[0] ?? null;
 }
 
+/** Newest requests first; older ones stay stored but are not listed. */
 export async function listProfessionalVerificationRequests(
   ctx: DatabaseCtx,
   professionalId: Id<"professionals">,
 ) {
-  const rows = await ctx.db
+  return await ctx.db
     .query("professionalVerificationRequests")
     .withIndex("by_professional", (index) =>
       index.eq("professionalId", professionalId),
     )
-    .take(MAXIMUM_REQUESTS_PER_TARGET + 1);
-  if (rows.length > MAXIMUM_REQUESTS_PER_TARGET) {
-    verificationError(
-      "VERIFICATION_REQUEST_LIMIT",
-      "This Professional has too many retained verification requests.",
-    );
-  }
-  return rows;
+    .order("desc")
+    .take(MAXIMUM_LISTED_REQUESTS_PER_TARGET);
 }
 
+/** Newest requests first; older ones stay stored but are not listed. */
 export async function listCompanyVerificationRequests(
   ctx: DatabaseCtx,
   companyId: Id<"companies">,
 ) {
-  const rows = await ctx.db
+  return await ctx.db
     .query("companyVerificationRequests")
     .withIndex("by_company", (index) => index.eq("companyId", companyId))
-    .take(MAXIMUM_REQUESTS_PER_TARGET + 1);
-  if (rows.length > MAXIMUM_REQUESTS_PER_TARGET) {
-    verificationError(
-      "VERIFICATION_REQUEST_LIMIT",
-      "This Company has too many retained verification requests.",
-    );
-  }
-  return rows;
+    .order("desc")
+    .take(MAXIMUM_LISTED_REQUESTS_PER_TARGET);
 }
 
 export async function listProfessionalEvidence(
@@ -602,40 +591,6 @@ export function assertCompanyVerificationRevocable(
   }
 }
 
-async function assertProfessionalEventCapacity(
-  ctx: MutationCtx,
-  professionalId: Id<"professionals">,
-) {
-  const rows = await ctx.db
-    .query("professionalVerificationEvents")
-    .withIndex("by_professional", (index) =>
-      index.eq("professionalId", professionalId),
-    )
-    .take(MAXIMUM_VERIFICATION_EVENTS_PER_TARGET + 1);
-  if (rows.length >= MAXIMUM_VERIFICATION_EVENTS_PER_TARGET) {
-    verificationError(
-      "VERIFICATION_REQUEST_LIMIT",
-      "This Professional has too many retained verification events.",
-    );
-  }
-}
-
-async function assertCompanyEventCapacity(
-  ctx: MutationCtx,
-  companyId: Id<"companies">,
-) {
-  const rows = await ctx.db
-    .query("companyVerificationEvents")
-    .withIndex("by_company", (index) => index.eq("companyId", companyId))
-    .take(MAXIMUM_VERIFICATION_EVENTS_PER_TARGET + 1);
-  if (rows.length >= MAXIMUM_VERIFICATION_EVENTS_PER_TARGET) {
-    verificationError(
-      "VERIFICATION_REQUEST_LIMIT",
-      "This Company has too many retained verification events.",
-    );
-  }
-}
-
 export async function revokeProfessionalListingVerification(
   ctx: MutationCtx,
   professionalId: Id<"professionals">,
@@ -648,7 +603,6 @@ export async function revokeProfessionalListingVerification(
   }
   assertProfessionalVerificationRevocable(professional.verificationStatus);
   const sanitizedReason = sanitizeVerificationMessage(reason, "reason");
-  await assertProfessionalEventCapacity(ctx, professional._id);
 
   const now = Date.now();
   await ctx.db.patch("professionals", professional._id, { updatedAt: now });
@@ -687,7 +641,6 @@ export async function revokeCompanyListingVerification(
   }
   assertCompanyVerificationRevocable(company.verificationStatus);
   const sanitizedReason = sanitizeVerificationMessage(reason, "reason");
-  await assertCompanyEventCapacity(ctx, company._id);
 
   const now = Date.now();
   await ctx.db.patch("companies", company._id, { updatedAt: now });

@@ -5,6 +5,8 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { Budget, drain, purgeLeadChildren } from "../accounts/dataDeletion";
+import { CLAIM_NETWORK_WINDOW_MS } from "../claims/helpers";
+import { REQUEST_RATE_LIMIT_WINDOW_MS } from "../listingRequests/helpers";
 import {
   LEAD_CONFIRMATION_WINDOW_MS,
   LEAD_RATE_LIMIT_WINDOW_MS,
@@ -37,6 +39,8 @@ const RATE_LIMIT_RETENTION_MS = Math.max(
   LEAD_SENDER_RATE_LIMIT_WINDOW_MS,
   LEAD_CONFIRMATION_WINDOW_MS,
 );
+/** The longest `publicRequestRateLimits` window. */
+const REQUEST_LIMIT_RETENTION_MS = Math.max(REQUEST_RATE_LIMIT_WINDOW_MS, CLAIM_NETWORK_WINDOW_MS);
 
 /** The instant before which a Lead's last activity is past retention. */
 export function leadRetentionCutoff(now: number, months: number = countryConfig.leadRetentionMonths) {
@@ -66,19 +70,26 @@ export const sweepExpiredLeads = internalMutation({
   },
 });
 
-/** Hourly: deletes expired rate-limit counters, so sender digests are short-lived. */
+/** Hourly: deletes expired rate-limit counters, so network digests are short-lived. */
 export const pruneRateLimits = internalMutation({
   args: {},
   returns: v.object({ deleted: v.number() }),
   handler: async (ctx) => {
-    const expired = await ctx.db.query("leadRateLimits")
-      .withIndex("by_window_start", (q) => q.lte("windowStart", Date.now() - RATE_LIMIT_RETENTION_MS))
-      .take(RATE_LIMIT_BATCH);
-    for (const row of expired) await ctx.db.delete("leadRateLimits", row._id);
-    if (expired.length === RATE_LIMIT_BATCH) {
+    const now = Date.now();
+    const [leads, requests] = await Promise.all([
+      ctx.db.query("leadRateLimits")
+        .withIndex("by_window_start", (q) => q.lte("windowStart", now - RATE_LIMIT_RETENTION_MS))
+        .take(RATE_LIMIT_BATCH),
+      ctx.db.query("publicRequestRateLimits")
+        .withIndex("by_window_start", (q) => q.lte("windowStart", now - REQUEST_LIMIT_RETENTION_MS))
+        .take(RATE_LIMIT_BATCH),
+    ]);
+    for (const row of leads) await ctx.db.delete("leadRateLimits", row._id);
+    for (const row of requests) await ctx.db.delete("publicRequestRateLimits", row._id);
+    if (leads.length === RATE_LIMIT_BATCH || requests.length === RATE_LIMIT_BATCH) {
       await ctx.scheduler.runAfter(0, internal.leads.retention.pruneRateLimits, {});
     }
-    return { deleted: expired.length };
+    return { deleted: leads.length + requests.length };
   },
 });
 
