@@ -24,7 +24,6 @@ export async function ProviderGrowthSection() {
               src: frame.src,
               alt: t(`media.${frame.altKey}`),
             }))}
-            playLabel={t("playLabel")}
           />
           <ProviderJoinCTA
             copy={{
