@@ -28,4 +28,11 @@ crons.cron(
   {},
 );
 
+crons.interval(
+  "delete expired lead rate limits",
+  { hours: 1 },
+  internal.leads.retention.pruneRateLimits,
+  {},
+);
+
 export default crons;

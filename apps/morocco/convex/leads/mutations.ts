@@ -23,8 +23,10 @@ import {
   LEAD_CONFIRMATION_LIMIT_PER_ADDRESS,
   LEAD_CONFIRMATION_WINDOW_MS,
   LEAD_RATE_LIMIT_PER_ACCOUNT,
+  LEAD_RATE_LIMIT_PER_SENDER,
   LEAD_RATE_LIMIT_PER_TARGET,
   LEAD_RATE_LIMIT_WINDOW_MS,
+  LEAD_SENDER_RATE_LIMIT_WINDOW_MS,
   LEAD_TARGET_RATE_LIMIT_WINDOW_MS,
   assertContactChannel,
   normalizeContactName,
@@ -32,6 +34,7 @@ import {
   normalizeOptionalEmail,
   normalizeOptionalPhone,
   normalizeSubmissionToken,
+  senderNetwork,
 } from "./submission";
 import {
   DEFAULT_LEAD_STATUS,
@@ -94,6 +97,28 @@ async function enforceRateLimit(
   }
   await ctx.db.patch("leadRateLimits", row._id, { count: row.count + 1 });
   return { count: row.count + 1, limit };
+}
+
+/**
+ * Caps one network address per listing, signed in or not, so a single sender is
+ * stopped before it can exhaust the shared per-target limit. The key stores a
+ * digest, never the address, and `pruneRateLimits` deletes it once expired.
+ * Without a known address only the per-target limit applies.
+ */
+async function enforceSenderRateLimit(
+  ctx: MutationCtx,
+  targetId: Id<"professionals"> | Id<"companies">,
+  now: number,
+) {
+  const { ip } = await ctx.meta.getRequestMetadata();
+  if (!ip) return [];
+  return [await enforceRateLimit(
+    ctx,
+    `sender:${await digestEmailSecret(`${targetId}|${senderNetwork(ip)}`)}`,
+    LEAD_RATE_LIMIT_PER_SENDER,
+    LEAD_SENDER_RATE_LIMIT_WINDOW_MS,
+    now,
+  )];
 }
 
 /**
@@ -301,6 +326,7 @@ export const submitPublicLead = mutation({
       }
       // Only a listing someone can read accepts Leads (B2, S22).
       if (!(await listingAcceptsLeads(ctx, { kind: "professional", id: professional._id }))) unmanaged();
+      rates.push(...(await enforceSenderRateLimit(ctx, professional._id, now)));
       rates.push(await enforceRateLimit(
         ctx,
         `target:professional:${professional._id}`,
@@ -323,6 +349,7 @@ export const submitPublicLead = mutation({
         leadError("LEAD_TARGET_UNAVAILABLE", "This listing is not available.");
       }
       if (!(await listingAcceptsLeads(ctx, { kind: "company", id: company._id }))) unmanaged();
+      rates.push(...(await enforceSenderRateLimit(ctx, company._id, now)));
       rates.push(await enforceRateLimit(
         ctx,
         `target:company:${company._id}`,

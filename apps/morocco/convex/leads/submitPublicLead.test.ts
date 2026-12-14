@@ -1,12 +1,13 @@
 /// <reference types="vite/client" />
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { RoleKey } from "../authorization/catalog";
 import schema from "../schema";
-import { createConvexTest } from "../test.setup";
+import { createConvexTest, setTestRequestIp } from "../test.setup";
+import { senderNetwork } from "./submission";
 
 type TestBackend = ReturnType<typeof createConvexTest<typeof schema.tables>>;
 
@@ -515,6 +516,83 @@ describe("Public lead submission — anti-spam", () => {
     const serialized = JSON.stringify(rows);
     expect(serialized).not.toContain("secret@example.ma");
     expect(serialized).not.toContain("Secret Person");
+  });
+});
+
+describe("Public lead submission — per-sender limit", () => {
+  afterEach(() => setTestRequestIp(null));
+
+  const submit = (t: TestBackend, targetType: "professional" | "company", slug: string) =>
+    t.mutation(api.leads.mutations.submitPublicLead, baseArgs(targetType, slug));
+  const received = { status: "received" };
+
+  it.each(["professional", "company"] as const)(
+    "stops one sender without blocking other visitors of a %s",
+    async (targetType) => {
+      const t = createConvexTest(schema);
+      const create = targetType === "professional" ? createProfessional : createCompany;
+      await create(t, "flooded");
+      await create(t, "other");
+
+      setTestRequestIp("203.0.113.7");
+      for (let i = 0; i < 5; i += 1) await submit(t, targetType, "flooded");
+      for (let i = 0; i < 30; i += 1) {
+        await expect(submit(t, targetType, "flooded")).rejects.toThrow("Too many requests");
+      }
+      // The same sender can still contact another listing.
+      await expect(submit(t, targetType, "other")).resolves.toEqual(received);
+
+      setTestRequestIp("203.0.113.8");
+      await expect(submit(t, targetType, "flooded")).resolves.toEqual(received);
+    },
+  );
+
+  it("cannot be bypassed with several accounts on one network", async () => {
+    const t = createConvexTest(schema);
+    await createProfessional(t, "accounts-pro");
+    const users = [await createUser(t, "one@example.ma"), await createUser(t, "two@example.ma")];
+    setTestRequestIp("203.0.113.7");
+    const send = (index: number) => users[index % 2]!.authenticated.mutation(
+      api.leads.mutations.submitPublicLead, baseArgs("professional", "accounts-pro"),
+    );
+    for (let i = 0; i < 5; i += 1) await send(i);
+    await expect(send(5)).rejects.toThrow("Too many requests");
+  });
+
+  it("keeps the per-target limit as a backstop, also without a known address", async () => {
+    const t = createConvexTest(schema);
+    await createProfessional(t, "backstop-pro");
+    for (let i = 0; i < 30; i += 1) await submit(t, "professional", "backstop-pro");
+    await expect(submit(t, "professional", "backstop-pro")).rejects.toThrow("Too many requests");
+  });
+
+  it("stores no address and deletes only expired counters", async () => {
+    const t = createConvexTest(schema);
+    await createProfessional(t, "prune-pro");
+    setTestRequestIp("203.0.113.7");
+    await submit(t, "professional", "prune-pro");
+    const rows = () => t.run((ctx) => ctx.db.query("leadRateLimits").collect());
+    const before = await rows();
+    expect(before.some(({ key }) => key.startsWith("sender:"))).toBe(true);
+    expect(JSON.stringify(before)).not.toContain("203.0.113");
+
+    await expect(t.mutation(internal.leads.retention.pruneRateLimits, {})).resolves.toEqual({ deleted: 0 });
+    await t.run(async (ctx) => {
+      for (const row of before.filter(({ key }) => key.startsWith("sender:"))) {
+        await ctx.db.patch("leadRateLimits", row._id, { windowStart: Date.now() - 60 * 60 * 1000 });
+      }
+    });
+    await expect(t.mutation(internal.leads.retention.pruneRateLimits, {})).resolves.toEqual({ deleted: 1 });
+    expect(await rows()).toHaveLength(before.length - 1);
+  });
+
+  it("groups IPv6 addresses by /64 and IPv4-mapped addresses as IPv4", () => {
+    expect(senderNetwork("2001:db8:1:2:aaaa::1")).toBe("2001:db8:1:2::/64");
+    expect(senderNetwork("2001:0DB8:0001:0002:bbbb:0:0:9")).toBe("2001:db8:1:2::/64");
+    expect(senderNetwork("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(senderNetwork("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(senderNetwork("::ffff:cb00:7107")).toBe("::ffff:cb00:7107");
+    expect(senderNetwork("::1")).toBe("::1");
   });
 });
 

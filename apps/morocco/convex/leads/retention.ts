@@ -5,6 +5,12 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { Budget, drain, purgeLeadChildren } from "../accounts/dataDeletion";
+import {
+  LEAD_CONFIRMATION_WINDOW_MS,
+  LEAD_RATE_LIMIT_WINDOW_MS,
+  LEAD_SENDER_RATE_LIMIT_WINDOW_MS,
+  LEAD_TARGET_RATE_LIMIT_WINDOW_MS,
+} from "./submission";
 
 /**
  * Lead retention and Lead data-rights deletion (S21).
@@ -23,6 +29,14 @@ import { Budget, drain, purgeLeadChildren } from "../accounts/dataDeletion";
 const RETENTION_BUDGET = 400;
 const REQUEST_BUDGET = 200;
 const PREVIEW_LIMIT = 200;
+const RATE_LIMIT_BATCH = 500;
+/** The longest `leadRateLimits` window: older counters no longer limit anything. */
+const RATE_LIMIT_RETENTION_MS = Math.max(
+  LEAD_RATE_LIMIT_WINDOW_MS,
+  LEAD_TARGET_RATE_LIMIT_WINDOW_MS,
+  LEAD_SENDER_RATE_LIMIT_WINDOW_MS,
+  LEAD_CONFIRMATION_WINDOW_MS,
+);
 
 /** The instant before which a Lead's last activity is past retention. */
 export function leadRetentionCutoff(now: number, months: number = countryConfig.leadRetentionMonths) {
@@ -49,6 +63,22 @@ export const sweepExpiredLeads = internalMutation({
     const done = await purgeLeads(ctx, budget, (n) => leadsPastRetention(ctx, cutoff).take(n));
     if (!done) await ctx.scheduler.runAfter(0, internal.leads.retention.sweepExpiredLeads, { cutoff });
     return { done, deleted: budget.deleted as Record<string, number> };
+  },
+});
+
+/** Hourly: deletes expired rate-limit counters, so sender digests are short-lived. */
+export const pruneRateLimits = internalMutation({
+  args: {},
+  returns: v.object({ deleted: v.number() }),
+  handler: async (ctx) => {
+    const expired = await ctx.db.query("leadRateLimits")
+      .withIndex("by_window_start", (q) => q.lte("windowStart", Date.now() - RATE_LIMIT_RETENTION_MS))
+      .take(RATE_LIMIT_BATCH);
+    for (const row of expired) await ctx.db.delete("leadRateLimits", row._id);
+    if (expired.length === RATE_LIMIT_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.leads.retention.pruneRateLimits, {});
+    }
+    return { deleted: expired.length };
   },
 });
 

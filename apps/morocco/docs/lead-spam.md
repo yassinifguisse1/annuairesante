@@ -13,9 +13,17 @@ runs `lib/lead-spam.ts` and marks the Lead `suspected` for the Provider to confi
 | `links` | Any link in the name, or more than one link in the message | Suspected, stays in the inbox with a badge |
 | `high_volume` | More than half of an account or target rate-limit window used | Suspected, stays in the inbox with a badge |
 
-The hard rate limits (5 per account per 10 minutes, 30 per target per hour) still
-reject with `LEAD_RATE_LIMITED`. Convex mutations do not see the client IP, so
-there is no per-IP limit.
+The hard rate limits still reject with `LEAD_RATE_LIMITED`:
+
+- 5 per account per 10 minutes
+- 5 per sender network and target per hour, signed in or not
+- 30 per target per hour, as a backstop
+
+The sender network is the client IP from `ctx.meta.getRequestMetadata()` (IPv6
+reduced to its /64). Only a digest of the target and network is stored, and
+`leads/retention:pruneRateLimits` deletes expired counters hourly. If Convex
+reports no IP, only the other limits apply. A sender using many networks can
+still reach the target limit.
 
 ## Provider CRM
 

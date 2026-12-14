@@ -4669,7 +4669,7 @@
               "leads": "Contact requests: name, email address or phone number, message and context of the request a visitor sends to a provider.",
               "claims": "Claims and verification: information and documents submitted to prove that a listing is yours or to have your activity verified.",
               "requests": "Correction or removal requests: name, email address, relationship to the listing, message and any supporting document.",
-              "technical": "Technical data: session information and technical logs needed to run and secure the website."
+              "technical": "Technical data: session information, IP address and technical logs needed to run and secure the website."
             }
           },
           "purposes": {

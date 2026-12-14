@@ -131,7 +131,7 @@ that calls the public `leads/mutations:submitPublicLead` mutation. Anonymous and
 authenticated Visitors both use it; the requester is resolved server-side (never
 client-supplied). Required: name, message, and email OR phone. Anti-abuse:
 honeypot (`hp_chk`, non-semantic to avoid autofill false positives) + client submission-token idempotency + fixed-window rate limits
-(account and per-target) in dedicated `leadRateLimits` / `leadSubmissionTokens`
+(account, sender network and per-target) in dedicated `leadRateLimits` / `leadSubmissionTokens`
 tables. The form is accessible (labels, `aria-busy`, `role="alert"`/`status`,
 loading/disabled, RTL) and localized EN/FR/AR. Submission returns only a minimal
 receipt; it never exposes or grants read access to private Lead data, and Step

@@ -21,6 +21,10 @@ export const LEAD_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 export const LEAD_RATE_LIMIT_PER_ACCOUNT = 5; // per authenticated CountryUser / window
 export const LEAD_TARGET_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 export const LEAD_RATE_LIMIT_PER_TARGET = 30; // new leads per target / window
+// Per network address and target, well below the target limit, so one sender
+// cannot use up the allowance every other visitor shares.
+export const LEAD_SENDER_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+export const LEAD_RATE_LIMIT_PER_SENDER = 5; // new leads per sender and target / window
 // Visitor confirmation emails per typed address (the address may not be the visitor's).
 export const LEAD_CONFIRMATION_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 export const LEAD_CONFIRMATION_LIMIT_PER_ADDRESS = 3;
@@ -113,6 +117,29 @@ export function normalizeSubmissionToken(value: string): string {
     );
   }
   return token;
+}
+
+/**
+ * The network a request comes from, for rate limiting. One IPv6 customer
+ * controls a whole /64, so IPv6 addresses are reduced to that prefix;
+ * IPv4-mapped addresses count as their IPv4 address.
+ */
+export function senderNetwork(ip: string): string {
+  const address = ip.trim().toLowerCase();
+  if (!address.includes(":")) return address;
+  const mapped = /:ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(address)?.[1];
+  if (mapped !== undefined) return mapped;
+  const [head = "", tail] = address.split("::");
+  const groups = head === "" ? [] : head.split(":");
+  if (tail !== undefined) {
+    const tailGroups = tail === "" ? [] : tail.split(":");
+    while (groups.length + tailGroups.length < 8) groups.push("0");
+    groups.push(...tailGroups);
+  }
+  const prefix = groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, ""));
+  // Reserved all-zero prefixes (loopback, hex IPv4-mapped) do not name one customer.
+  if (prefix.every((group) => group === "0")) return address;
+  return `${prefix.join(":")}::/64`;
 }
 
 /**

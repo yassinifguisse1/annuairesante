@@ -4669,7 +4669,7 @@
               "leads": "Demandes de contact : nom, adresse e-mail ou téléphone, message et contexte de la demande qu’un visiteur envoie à un prestataire.",
               "claims": "Revendication et vérification : informations et justificatifs transmis pour prouver qu’une fiche vous appartient ou pour faire vérifier votre activité.",
               "requests": "Demandes de correction ou de suppression : nom, adresse e-mail, lien avec la fiche, message et pièce justificative éventuelle.",
-              "technical": "Données techniques : informations de session et journaux techniques nécessaires au fonctionnement et à la sécurité du site."
+              "technical": "Données techniques : informations de session, adresse IP et journaux techniques nécessaires au fonctionnement et à la sécurité du site."
             }
           },
           "purposes": {

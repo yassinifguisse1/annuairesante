@@ -968,12 +968,13 @@ export default defineSchema({
   }).index("by_date_and_user", ["digestDate", "countryUserId"]),
 
   // Step 10.2 anti-abuse — kept separate from the canonical Lead record.
-  // Fixed-window counters keyed by a non-PII abuse key (account / target).
+  // Fixed-window counters keyed by account, target, or a digest (sender network,
+  // confirmation address). Expired rows are deleted hourly.
   leadRateLimits: defineTable({
     key: v.string(),
     windowStart: v.number(),
     count: v.number(),
-  }).index("by_key", ["key"]),
+  }).index("by_key", ["key"]).index("by_window_start", ["windowStart"]),
 
   // Idempotency: a client-generated submission token dedups double-submits and
   // network retries into a single Lead.

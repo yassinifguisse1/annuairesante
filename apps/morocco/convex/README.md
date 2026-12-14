@@ -882,11 +882,11 @@ anti-abuse value while adding CSRF surface.
   `url`/`email`/`phone`) rejects trivial bots; a client
   `submissionToken` gives idempotency via `leadSubmissionTokens` (a repeat is a
   no-op, so double-submit/retry creates one Lead); fixed-window rate limits in
-  `leadRateLimits` cap `account:{id}` (5 / 10 min for authenticated) and
-  `target:{type}:{id}` (30 / hour, which bounds anonymous flooding of one
-  Provider). Keys hold no PII. Per-anonymous-device (hashed-IP) limiting is a
-  documented future extension via the same key-agnostic table. Retention: these
-  are ephemeral abuse-control rows; a scheduled prune can be added later.
+  `leadRateLimits` cap `account:{id}` (5 / 10 min for authenticated),
+  `sender:{digest}` (5 / hour per client network and target) and
+  `target:{type}:{id}` (30 / hour, which bounds flooding of one Provider from
+  many networks). Sender keys hold a digest, never the IP address. Expired rows
+  are deleted hourly by `leads/retention:pruneRateLimits`.
 - **Receipt & privacy.** Returns only `{ status: "received" }`. It grants no
   Lead read/list capability — the Step 10.1 provider-scoped queries and their
   membership authorization are unchanged. The message is stored as plain text
