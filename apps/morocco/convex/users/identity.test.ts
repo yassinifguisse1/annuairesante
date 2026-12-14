@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
+import { resolveOAuthIdentity } from "./identity";
 import { createConvexTest } from "../test.setup";
 
 const issuer = "https://auth.morocco.example.test";
@@ -241,5 +242,32 @@ describe("one identity per verified email", () => {
     await expect(t.mutation(internal.users.devEmailOutbox.record, {
       to: "x@example.test", subject: "s", text: "t", idempotencyKey: "k",
     })).rejects.toThrow("disabled");
+  });
+});
+
+describe("Google sign-in identity", () => {
+  const google = (t: TestBackend, email: string, emailVerified = true) =>
+    t.run((ctx) => resolveOAuthIdentity(ctx, null, { email, emailVerified, name: "Nadia" }));
+
+  it("joins the confirmed account that already owns the address", async () => {
+    const t = createConvexTest(schema);
+    const { subject } = await signUpWithPassword(t, "nadia@example.test");
+
+    expect(await google(t, "nadia@example.test")).toBe(authUserIdOf(subject));
+    expect(await t.run((ctx) => ctx.db.query("users").take(10))).toHaveLength(1);
+  });
+
+  it("never joins an account whose address was never confirmed", async () => {
+    const t = createConvexTest(schema);
+    const { userId } = await legacyUnverifiedAccount(t, "old@example.test");
+
+    expect(await google(t, "old@example.test")).not.toBe(userId);
+  });
+
+  it("refuses an address Google has not verified", async () => {
+    const t = createConvexTest(schema);
+
+    await expect(google(t, "unverified@example.test", false)).rejects.toThrow("EMAIL_NOT_VERIFIED");
+    expect(await t.run((ctx) => ctx.db.query("users").take(1))).toHaveLength(0);
   });
 });

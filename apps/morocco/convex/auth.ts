@@ -1,3 +1,4 @@
+import Google from "@auth/core/providers/google";
 import { Email } from "@convex-dev/auth/providers/Email";
 import { Password } from "@convex-dev/auth/providers/Password";
 import { convexAuth } from "@convex-dev/auth/server";
@@ -19,7 +20,7 @@ import {
   sendTransactionalEmail,
   usesDevEmailOutbox,
 } from "./users/email";
-import { resolveVerifiedIdentity } from "./users/identity";
+import { resolveOAuthIdentity, resolveVerifiedIdentity } from "./users/identity";
 
 const MINIMUM_PASSWORD_LENGTH = 12;
 const MAXIMUM_PASSWORD_LENGTH = 128;
@@ -100,6 +101,17 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       reset: codeEmailProvider(passwordResetProviderId),
     }),
     codeEmailProvider(emailCodeProviderId),
+    // Reads AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET from this deployment.
+    Google({
+      profile(profile) {
+        return {
+          id: profile.sub,
+          name: profile.name,
+          email: profile.email.trim().toLocaleLowerCase("en-US"),
+          emailVerified: profile.email_verified === true,
+        };
+      },
+    }),
   ],
   callbacks: {
     async createOrUpdateUser(genericCtx, { existingUserId, profile, type }) {
@@ -107,6 +119,14 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       const userId = existingUserId as Id<"users"> | null;
       const email = profile.email;
       if (typeof email !== "string") throw new Error("An email address is required.");
+
+      if (type === "oauth") {
+        return await resolveOAuthIdentity(ctx, userId, {
+          email,
+          emailVerified: profile.emailVerified === true,
+          name: typeof profile.name === "string" ? profile.name : undefined,
+        });
+      }
 
       if (type === "email") {
         // Every code email (sign-in, sign-up confirmation, password reset)

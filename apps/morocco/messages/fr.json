@@ -482,7 +482,10 @@
     "resetError": "Impossible de changer le mot de passe. Vérifiez le code, utilisez au moins 12 caractères ou demandez un nouveau code.",
     "backToSignIn": "Retour à la connexion",
     "emailUnavailable": "La confirmation par e-mail est momentanément indisponible : la création de compte n’est pas possible pour l’instant. Réessayez plus tard.",
-    "rateLimited": "Patientez un instant avant de demander un nouvel e-mail."
+    "rateLimited": "Patientez un instant avant de demander un nouvel e-mail.",
+    "orDivider": "ou",
+    "continueWithGoogle": "Continuer avec Google",
+    "googleError": "Impossible d’ouvrir la connexion Google. Veuillez réessayer."
   },
   "workspace": {
     "loading": "Ouverture de votre espace…",

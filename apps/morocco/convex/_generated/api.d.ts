@@ -165,6 +165,7 @@ import type * as taxonomies_validators from "../taxonomies/validators.js";
 import type * as users_devEmailOutbox from "../users/devEmailOutbox.js";
 import type * as users_email from "../users/email.js";
 import type * as users_emailCode from "../users/emailCode.js";
+import type * as users_google from "../users/google.js";
 import type * as users_helpers from "../users/helpers.js";
 import type * as users_identity from "../users/identity.js";
 import type * as users_migrations from "../users/migrations.js";
@@ -348,6 +349,7 @@ declare const fullApi: ApiFromModules<{
   "users/devEmailOutbox": typeof users_devEmailOutbox;
   "users/email": typeof users_email;
   "users/emailCode": typeof users_emailCode;
+  "users/google": typeof users_google;
   "users/helpers": typeof users_helpers;
   "users/identity": typeof users_identity;
   "users/migrations": typeof users_migrations;

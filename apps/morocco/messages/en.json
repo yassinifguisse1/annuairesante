@@ -482,7 +482,10 @@
     "resetError": "We couldn’t change your password. Check the code, use at least 12 characters, or request a new code.",
     "backToSignIn": "Back to sign in",
     "emailUnavailable": "Email confirmation is temporarily unavailable, so accounts can’t be created right now. Please try again later.",
-    "rateLimited": "Please wait a moment before requesting another email."
+    "rateLimited": "Please wait a moment before requesting another email.",
+    "orDivider": "or",
+    "continueWithGoogle": "Continue with Google",
+    "googleError": "We couldn’t open Google sign-in. Please try again."
   },
   "workspace": {
     "loading": "Opening Your Workspace…",

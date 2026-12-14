@@ -18,6 +18,7 @@ import {
 import { AccountSuspendedNotice } from "@/components/auth/account-suspended-notice";
 import { useResolvedConvexAuth } from "@/components/auth/use-resolved-convex-auth";
 import { EmailCodeForm } from "@/components/auth/email-code-form";
+import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { useSignOutWithoutReturnTo } from "@/components/auth/use-sign-out-without-return-to";
 import { useIsConvexConfigured } from "@/components/providers/convex-client-provider";
 import { AuthFormSkeleton } from "@/components/loading/auth-skeleton";
@@ -633,6 +634,7 @@ function ConfiguredAuthPanel() {
             submitting={submitting}
           />
         )}
+        {view === "credentials" && <GoogleSignIn />}
         {emailCodeAvailable && view === "credentials" && (
           <button
             className="justify-self-center text-sm font-bold text-[#09645f] underline-offset-4 hover:underline disabled:opacity-60"

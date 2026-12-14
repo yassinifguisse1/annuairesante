@@ -1,3 +1,5 @@
+import { ConvexError } from "convex/values";
+
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 
@@ -64,4 +66,22 @@ export async function resolveVerifiedIdentity(
     .take(1);
   if (accounts.length <= 1 && sessions.length === 0) await ctx.db.delete("users", userId);
   return target.userId;
+}
+
+/**
+ * Sign-in through an identity provider (Google). The provider vouches for the
+ * address, so it follows the same one-identity-per-email rule as an email code.
+ * An address the provider has not verified is refused.
+ */
+export async function resolveOAuthIdentity(
+  ctx: MutationCtx,
+  existingUserId: Id<"users"> | null,
+  profile: { email: string; emailVerified: boolean; name: string | undefined },
+): Promise<Id<"users">> {
+  if (!profile.emailVerified) {
+    throw new ConvexError({ code: "EMAIL_NOT_VERIFIED", message: "This email address is not verified." });
+  }
+  const userId = existingUserId ??
+    (await ctx.db.insert("users", { email: profile.email, ...(profile.name ? { name: profile.name } : {}) }));
+  return await resolveVerifiedIdentity(ctx, userId, profile.email);
 }
