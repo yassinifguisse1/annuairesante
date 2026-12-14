@@ -4672,6 +4672,7 @@
             "title": "Data we process",
             "items": {
               "account": "Account: email address, display name, preferred language and password, stored only as an encrypted hash. Confirmation codes are sent by email.",
+              "google": "Google sign-in (optional): if you choose it, Google sends us your basic profile information. We keep only your name, email address and an account identifier, to create your account and sign you in. Your profile photo is not kept. We have no access to your Google password or to the rest of your Google account.",
               "listings": "Provider listings: professional information published in the directory, such as name, specialties, services, practice or facility address, professional contact details and description.",
               "leads": "Contact requests: name, email address or phone number, message and context of the request a visitor sends to a provider.",
               "claims": "Claims and verification: information and documents submitted to prove that a listing is yours or to have your activity verified.",
@@ -4693,7 +4694,8 @@
           "recipients": {
             "title": "Who can access it",
             "p1": "A contact request is passed only to the provider concerned and the members of its workspace. The Annuaire Santé Maroc administration team may access it for moderation and abuse prevention.",
-            "p2": "We use technical hosting, database and email delivery providers that process data on our behalf. Some of these providers may be established, or store data, outside Morocco."
+            "p2": "We use technical hosting, database and email delivery providers that process data on our behalf. Some of these providers may be established, or store data, outside Morocco.",
+            "p3": "If you sign in with Google, Google also processes data about that sign-in under its own privacy policy."
           },
           "retention": {
             "title": "How long we keep it",

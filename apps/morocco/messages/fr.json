@@ -4672,6 +4672,7 @@
             "title": "Données que nous traitons",
             "items": {
               "account": "Compte : adresse e-mail, nom affiché, langue préférée et mot de passe, conservé uniquement sous forme d’empreinte chiffrée. Des codes de confirmation sont envoyés par e-mail.",
+              "google": "Connexion avec Google (facultative) : si vous choisissez cette option, Google nous transmet les informations de base de votre profil. Nous conservons uniquement votre nom, votre adresse e-mail et un identifiant de compte, pour créer votre compte et vous connecter. Votre photo de profil n’est pas conservée. Nous n’avons pas accès à votre mot de passe Google ni au reste de votre compte Google.",
               "listings": "Fiches de prestataires : informations professionnelles publiées dans l’annuaire, comme le nom, les spécialités, les services, l’adresse du cabinet ou de l’établissement, les moyens de contact professionnels et la présentation.",
               "leads": "Demandes de contact : nom, adresse e-mail ou téléphone, message et contexte de la demande qu’un visiteur envoie à un prestataire.",
               "claims": "Revendication et vérification : informations et justificatifs transmis pour prouver qu’une fiche vous appartient ou pour faire vérifier votre activité.",
@@ -4693,7 +4694,8 @@
           "recipients": {
             "title": "Qui y a accès",
             "p1": "Une demande de contact n’est transmise qu’au prestataire concerné et aux membres de son espace. L’équipe d’administration d’Annuaire Santé Maroc peut y accéder pour la modération et la lutte contre les abus.",
-            "p2": "Nous faisons appel à des prestataires techniques d’hébergement, de base de données et d’envoi d’e-mails, qui traitent les données pour notre compte. Certains de ces prestataires peuvent être établis ou héberger des données hors du Maroc."
+            "p2": "Nous faisons appel à des prestataires techniques d’hébergement, de base de données et d’envoi d’e-mails, qui traitent les données pour notre compte. Certains de ces prestataires peuvent être établis ou héberger des données hors du Maroc.",
+            "p3": "Si vous vous connectez avec Google, Google traite aussi des données liées à cette connexion selon sa propre politique de confidentialité."
           },
           "retention": {
             "title": "Durée de conservation",
