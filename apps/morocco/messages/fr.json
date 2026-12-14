@@ -485,7 +485,8 @@
     "rateLimited": "Patientez un instant avant de demander un nouvel e-mail.",
     "orDivider": "ou",
     "continueWithGoogle": "Continuer avec Google",
-    "googleError": "Impossible d’ouvrir la connexion Google. Veuillez réessayer."
+    "googleError": "Impossible d’ouvrir la connexion Google. Veuillez réessayer.",
+    "googleIncomplete": "La connexion avec Google n’a pas abouti. Réessayez ou utilisez votre adresse e-mail."
   },
   "workspace": {
     "loading": "Ouverture de votre espace…",

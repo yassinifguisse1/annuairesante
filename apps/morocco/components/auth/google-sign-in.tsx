@@ -4,9 +4,17 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
 import { LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { api } from "@/convex/_generated/api";
+
+/**
+ * Added to the address Google sends people back to. Convex Auth reports no
+ * reason when Google sign-in fails or is cancelled, so returning here with
+ * this marker and no session means it did not complete.
+ */
+const RETURN_MARKER = "fromGoogle";
 
 function GoogleMark() {
   return (
@@ -19,6 +27,11 @@ function GoogleMark() {
   );
 }
 
+/** The message sits below the form, so bring it on screen when it appears. */
+function showMessage(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: "nearest" });
+}
+
 /**
  * Sign in and sign up are the same Google step: a first sign-in creates the
  * account. Renders nothing until this deployment has Google credentials.
@@ -28,18 +41,31 @@ export function GoogleSignIn() {
   const available = useQuery(api.users.google.isAvailable);
   const { signIn } = useAuthActions();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const searchParams = useSearchParams();
+  const [error, setError] = useState<"googleError" | "googleIncomplete" | null>(
+    searchParams.has(RETURN_MARKER) ? "googleIncomplete" : null,
+  );
+
+  // Drop the marker so a reload or a shared link does not repeat the message.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(RETURN_MARKER)) return;
+    url.searchParams.delete(RETURN_MARKER);
+    window.history.replaceState(null, "", url);
+  }, []);
 
   if (!available) return null;
 
   async function start() {
     setBusy(true);
-    setFailed(false);
+    setError(null);
     try {
       // Come back to this address so `mode` and `returnTo` still apply.
-      await signIn("google", { redirectTo: `${window.location.pathname}${window.location.search}` });
+      const params = new URLSearchParams(window.location.search);
+      params.set(RETURN_MARKER, "1");
+      await signIn("google", { redirectTo: `${window.location.pathname}?${params}` });
     } catch {
-      setFailed(true);
+      setError("googleError");
       setBusy(false);
     }
   }
@@ -64,7 +90,7 @@ export function GoogleSignIn() {
         )}
         {t("continueWithGoogle")}
       </button>
-      {failed && <p className="text-sm text-[#8d382b]" role="alert">{t("googleError")}</p>}
+      {error && <p className="scroll-mb-6 text-sm text-[#8d382b]" ref={showMessage} role="alert">{t(error)}</p>}
     </div>
   );
 }

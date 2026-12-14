@@ -485,7 +485,8 @@
     "rateLimited": "Please wait a moment before requesting another email.",
     "orDivider": "or",
     "continueWithGoogle": "Continue with Google",
-    "googleError": "We couldn’t open Google sign-in. Please try again."
+    "googleError": "We couldn’t open Google sign-in. Please try again.",
+    "googleIncomplete": "Google sign-in wasn’t completed. Try again or use your email address."
   },
   "workspace": {
     "loading": "Opening Your Workspace…",
