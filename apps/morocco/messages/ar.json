@@ -13,7 +13,690 @@
     "addActivity": "أضف نشاطي",
     "skipToContent": "الانتقال إلى المحتوى الرئيسي",
     "mainNav": "التنقل الرئيسي",
-    "openMenu": "فتح القائمة الرئيسية"
+    "openMenu": "فتح القائمة الرئيسية",
+    "myWorkspace": "مساحتي",
+    "accountSettings": "إعدادات الحساب",
+    "accountMenu": "الحساب",
+    "accountNavigation": "التنقل في الحساب",
+    "administration": "الإدارة",
+    "signOut": "تسجيل الخروج"
+  },
+  "account": {
+    "invalidName": "أدخل اسم عرض يتراوح بين حرف واحد و100 حرف.",
+    "invalidLanguage": "اختر إحدى اللغات المتاحة.",
+    "saveError": "تعذّر حفظ ملفك الشخصي. تعديلاتك لا تزال موجودة. حاول مجددًا.",
+    "loadError": "تعذّر تحميل إعداداتك",
+    "loadErrorHelp": "حاول مجددًا لإعادة تحميل هذه الصفحة.",
+    "retry": "إعادة المحاولة",
+    "metaTitle": "الإعدادات | دليل الصحة المغرب",
+    "metaDescription": "أدِر حسابك الشخصي وملفات أنشطتك في دليل الصحة المغرب.",
+    "settingsTitle": "الإعدادات",
+    "professionalSettings": "الإعدادات المهنية",
+    "companySettings": "إعدادات المؤسسة",
+    "professionalSettingsDescription": "أدِر بيانات ملفك المهني وخدماتك ومعلومات الاتصال.",
+    "companySettingsDescription": "أدِر بيانات مؤسستك وفروعها وخدماتها ومعداتها.",
+    "professionalListing": "الملف المهني",
+    "companyListing": "ملف المؤسسة",
+    "eyebrow": "الحساب",
+    "title": "ملفك الشخصي",
+    "description": "عدّل الاسم المعروض واللغة المفضلة.",
+    "activityProfileDescription": "أدِر ملف نشاطك وإعدادات حسابك الشخصي.",
+    "editProfessionalProfile": "تعديل الملف المهني",
+    "editCompanyProfile": "تعديل ملف الشركة",
+    "chooseActivityProfile": "اختر ملف النشاط الذي تريد تعديله.",
+    "accountSettings": "إعدادات الحساب الشخصي",
+    "preferences": "بيانات الملف الشخصي",
+    "saveChanges": "حفظ التغييرات",
+    "saving": "جارٍ حفظ التغييرات…",
+    "saved": "تم حفظ التغييرات.",
+    "languageHint": "احفظ لغتك المفضلة. استخدم محدد اللغة لتغيير لغة هذه الصفحة.",
+    "backToWorkspace": "العودة إلى مساحتي"
+  },
+  "adminGeography": {
+    "title": "الجغرافيا",
+    "description": "إدارة الجهات والأقاليم والعمالات والمدن المغربية المستخدمة في الدليل.",
+    "navigation": "أقسام الجغرافيا",
+    "sections": {
+      "regions": "الجهات",
+      "provinces": "الأقاليم والعمالات",
+      "cities": "المدن"
+    },
+    "region": "الجهة",
+    "province": "الإقليم أو العمالة",
+    "allRegions": "جميع الجهات",
+    "allProvinces": "جميع الأقاليم والعمالات",
+    "provinceKinds": {
+      "province": "إقليم",
+      "prefecture": "عمالة"
+    },
+    "type": "النوع الإداري",
+    "nameFr": "الاسم بالفرنسية",
+    "nameAr": "الاسم بالعربية",
+    "nameEn": "الاسم بالإنجليزية",
+    "slug": "معرّف الرابط العام",
+    "status": "الحالة",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "add": {
+      "regions": "إضافة جهة",
+      "provinces": "إضافة إقليم أو عمالة",
+      "cities": "إضافة مدينة"
+    },
+    "create": "إنشاء",
+    "edit": "تعديل",
+    "editTitle": "تعديل {name}",
+    "editHint": "معرّف الرابط ثابت. يمكن تعديل التبعية الإدارية ما دام السجل غير مرتبط بمراجع.",
+    "parentLockedHint": "تحمي المراجع الحالية أو صفحة معتمدة في الدليل معرّف الرابط والتبعية الإدارية.",
+    "save": "حفظ التغييرات",
+    "pickParent": "اختر التبعية الإدارية",
+    "parentMissing": "أضف الوحدة الإدارية التابعة لها هذه المنطقة أو أعد تفعيلها قبل إنشاء السجل.",
+    "empty": "لا توجد سجلات جغرافية تطابق عوامل التصفية.",
+    "emptyHint": "غيّر البحث أو عوامل التصفية لعرض سجلات أخرى.",
+    "truncated": "يشمل البحث أول 512 سجلًا في هذا النطاق. اختر نطاقًا أصغر للحصول على نتائج أدق.",
+    "loading": "جارٍ تحميل السجلات الجغرافية",
+    "recordRange": "من {from, number} إلى {to, number} من أصل {total, number} سجل",
+    "previous": "السابق",
+    "next": "التالي",
+    "usage": "الاستخدام",
+    "usageTitle": "استخدام {name}",
+    "usageDescription": "المراجع المسجّلة في المغرب، بما في ذلك السجلات النشطة وغير النشطة.",
+    "noUsage": "لا توجد مراجع لهذا السجل.",
+    "recordMissing": "هذا السجل لم يعد متاحًا.",
+    "protectedUrl": "الرابط العام لهذه المدينة في الدليل محمي.",
+    "close": "إغلاق",
+    "cappedCount": "أكثر من {count, number}",
+    "references": {
+      "provinces": "الأقاليم والعمالات",
+      "cities": "المدن",
+      "neighborhoods": "الأحياء",
+      "locations": "العناوين الفعلية",
+      "professionalServiceAreas": "مناطق خدمة المهنيين",
+      "companyServiceAreas": "مناطق خدمة الشركات",
+      "editorialRelations": "المراجع التحريرية",
+      "editorialLinks": "روابط الاستكشاف في الأدلة"
+    },
+    "errors": {
+      "dependencies": "لا يزال هذا السجل مرتبطًا بسجلات جغرافية نشطة أو عناوين أو مناطق خدمة أو محتوى تحريري. راجع استخدامه قبل إلغاء تفعيله.",
+      "protectedUrl": "لا يمكن إلغاء تفعيل هذه المدينة لأن رابطها العام محمي.",
+      "parent": "اختر وحدة إدارية صالحة. يتطلب السجل النشط وحدة إدارية نشطة.",
+      "parentLocked": "تمنع المراجع الحالية تغيير التبعية الإدارية لهذا السجل.",
+      "stale": "عدّل مسؤول آخر هذا السجل. أغلق نموذج التعديل وأعد فتحه للاطّلاع على آخر القيم.",
+      "slug": "استخدم حروفًا لاتينية صغيرة وأرقامًا وشرطات مفردة لمعرّف الرابط.",
+      "duplicateSlug": "معرّف الرابط هذا مستخدم في سجل آخر.",
+      "name": "أدخل أسماء تتراوح بين حرف واحد و160 حرفًا."
+    }
+  },
+  "adminLeads": {
+    "title": "متابعة الطلبات",
+    "intro": "تابع حجم الطلبات ونتائج معالجتها ونشاط مقدّمي الخدمات في دليل المغرب.",
+    "filters": "عوامل تصفية الطلبات",
+    "providerType": "نوع مقدّم الخدمة",
+    "allTypes": "جميع الأنواع",
+    "professional": "مهني",
+    "company": "شركة",
+    "status": "الحالة",
+    "allStatuses": "جميع الحالات",
+    "provider": "مقدّم الخدمة",
+    "providerPlaceholder": "ابحث باسم مقدّم الخدمة",
+    "unknownProvider": "مقدّم الخدمة غير متاح",
+    "city": "مدينة الطلب",
+    "cityPlaceholder": "ابحث باسم المدينة",
+    "cityHelp": "التصفية حسب المدينة المسجّلة مع الطلب.",
+    "from": "تاريخ الاستلام من",
+    "to": "تاريخ الاستلام حتى",
+    "dateHelp": "التواريخ حسب التوقيت المحلي للمغرب.",
+    "apply": "تطبيق التصفية",
+    "reset": "إعادة ضبط التصفية",
+    "invalidDates": "اختر تاريخَي بداية ونهاية صالحين بالترتيب.",
+    "remove": "مسح تصفية {label}",
+    "searching": "جارٍ البحث…",
+    "searchMore": "أدخل حرفين على الأقل للبحث.",
+    "noMatches": "لا توجد نتائج مطابقة.",
+    "statistics": "إحصاءات الطلبات",
+    "total": "الطلبات الواردة",
+    "unattended": "طلبات لم تُعالج",
+    "unattendedHelp": "ما زالت جديدة بعد مرور 24 ساعة، وفقًا للوقت {at}.",
+    "converted": "طلبات ناجحة",
+    "conversion": "معدل تحويل الطلبات المغلقة",
+    "conversionHelp": "نسبة الطلبات الناجحة من مجموع الطلبات الناجحة والمفقودة.",
+    "partialStats": "بَلغ الاستعلام حد القراءة بعد فحص {examined, number} سجل حديث. الأعداد حدود دنيا. ضيّق الفترة أو عوامل التصفية لحساب معدل تحويل دقيق.",
+    "distribution": "التوزيع حسب الحالة",
+    "volumes": "حجم الطلبات شهريًا",
+    "volumesHelp": "حتى ستة أشهر شهدت طلبات في الفترة المحددة.",
+    "emptyVolumes": "لا توجد طلبات في هذه الفترة.",
+    "listTitle": "الطلبات",
+    "loading": "جارٍ تحميل متابعة الطلبات…",
+    "emptyTitle": "لا توجد طلبات مطابقة",
+    "emptyDescription": "غيّر عوامل التصفية أو وسّع الفترة.",
+    "noCity": "لم تُسجّل مدينة",
+    "received": "تاريخ الاستلام",
+    "updated": "آخر تحديث",
+    "source": "المصدر",
+    "assignment": "الإسناد",
+    "assigned": "مسند",
+    "unassigned": "غير مسند",
+    "details": "عرض تفاصيل المتابعة",
+    "detailTitle": "تفاصيل الطلب",
+    "detailMissing": "هذا الطلب لم يعد متاحًا.",
+    "activity": "نشاط مقدّم الخدمة",
+    "activityHelp": "آخر 20 تغييرًا لحالة هذا الطلب.",
+    "noActivity": "لم تُسجّل تغييرات في الحالة.",
+    "transition": "من {before} إلى {after}",
+    "close": "إغلاق",
+    "errorTitle": "متابعة الطلبات غير متاحة",
+    "errorDescription": "أعد تحميل الصفحة للمحاولة مجددًا.",
+    "retry": "إعادة المحاولة",
+    "more": "تحميل مزيد من الطلبات",
+    "selectProvider": "اختر مقدّم خدمة من نتائج البحث أو امسح البحث.",
+    "selectCity": "اختر مدينة من نتائج البحث أو امسح البحث.",
+    "spam": {
+      "title": "الرسائل المزعجة",
+      "description": "أعداد فقط. يصنّف مقدمو الخدمة الرسائل المزعجة في صناديقهم؛ لا يرى المسؤولون الطلبات أبداً.",
+      "valid": "صالحة",
+      "marked": "مصنفة كمزعجة",
+      "suspected": "رصدتها الفحوص",
+      "suspectedHelp": "تنبيه تلقائي (حقل مخفي، روابط، حجم) ينتظر تأكيد مقدم الخدمة.",
+      "byMonth": "الطلبات الصالحة والمزعجة حسب الشهر",
+      "month": "الشهر"
+    }
+  },
+  "adminConfiguration": {
+    "common": {
+      "search": "البحث في السجل",
+      "searchPlaceholder": "الاسم أو المفتاح أو المعرّف العام",
+      "status": "الحالة",
+      "allStatuses": "جميع الحالات",
+      "statuses": {
+        "active": "نشط",
+        "inactive": "غير نشط",
+        "archived": "مؤرشف"
+      },
+      "cancel": "إلغاء",
+      "saving": "جارٍ الحفظ…",
+      "error": "تعذّر حفظ التعديل. تحقق من الحقول ثم أعد المحاولة.",
+      "selectOption": "اختر خيارًا",
+      "nameFr": "الاسم بالفرنسية",
+      "nameAr": "الاسم بالعربية",
+      "nameEn": "الاسم بالإنجليزية",
+      "slug": "المعرّف العام",
+      "key": "المفتاح التقني",
+      "sortOrder": "ترتيب العرض",
+      "add": "إضافة سجل",
+      "edit": "تعديل",
+      "editRecord": "تعديل {name}",
+      "save": "حفظ التعديلات",
+      "create": "إنشاء السجل",
+      "loadMore": "عرض مزيد من السجلات",
+      "loading": "جارٍ تحميل السجلات…",
+      "empty": "لا توجد سجلات مطابقة",
+      "noMatchingPage": "لا توجد نتائج مطابقة في السجلات المحمّلة حتى الآن.",
+      "emptyDescription": "جرّب عبارة بحث أخرى أو غيّر عوامل التصفية.",
+      "noUsage": "لا توجد مراجع مسجّلة.",
+      "usage": "مراجع الاستخدام",
+      "untranslated": "الترجمة غير متوفرة",
+      "stableIdentity": "يبقى المفتاح التقني والمعرّف العام ثابتَين بعد الإنشاء.",
+      "recordCount": "عدد السجلات المحمّلة {count, number}"
+    },
+    "taxonomies": {
+      "title": "تصنيفات الدليل",
+      "description": "إدارة المهن والتخصصات والخدمات والمعدات المستخدمة في دليل المغرب.",
+      "sections": "أقسام التصنيفات",
+      "professions": "المهن",
+      "specialties": "التخصصات",
+      "professionSpecialties": "توافق المهن والتخصصات",
+      "companyCategories": "فئات الشركات",
+      "serviceCategories": "فئات الخدمات",
+      "services": "الخدمات",
+      "equipmentCategories": "فئات المعدات",
+      "equipmentTypes": "أنواع المعدات",
+      "profession": "المهنة",
+      "specialty": "التخصص",
+      "serviceCategory": "فئة الخدمة",
+      "equipmentCategory": "فئة المعدات",
+      "chooseProfession": "اختر مهنة لعرض التخصصات المتوافقة معها.",
+      "addCompatibility": "ربط تخصص",
+      "compatibilityTitle": "ربط تخصص بهذه المهنة",
+      "compatibilityHelp": "يسمح الربط النشط لمزاولي هذه المهنة باختيار التخصص.",
+      "createTitle": "إضافة سجل إلى التصنيف",
+      "editTitle": "تعديل سجل التصنيف",
+      "usageTypes": {
+        "professionals": "ارتباطات المهنيين",
+        "companies": "ارتباطات الشركات",
+        "professionSpecialties": "روابط التوافق",
+        "services": "الخدمات",
+        "equipmentTypes": "أنواع المعدات",
+        "editorial": "المراجع في الأدلة"
+      },
+      "errors": {
+        "used": "هذا السجل قيد الاستخدام. عالج ارتباطاته النشطة أو السجلات التابعة له قبل تغيير حالته.",
+        "public": "يرتبط هذا السجل برابط عام في الدليل أو بمرجع في أحد الأدلة ويجب أن يظل متاحًا.",
+        "duplicate": "هذا المفتاح أو المعرّف العام أو رابط التوافق مستخدم بالفعل.",
+        "identity": "استخدم حروفًا لاتينية صغيرة وأرقامًا وشرطات مفردة في المفتاح والمعرّف العام.",
+        "labels": "أدخل اسمًا لا يتجاوز 160 حرفًا بكل لغة.",
+        "sort": "أدخل عددًا صحيحًا من 0 إلى 1,000,000 لترتيب العرض.",
+        "parent": "اختر سجلًا أبًا نشطًا.",
+        "stale": "تغيّر السجل أثناء التعديل. أعد فتح المحرر لعرض القيم الحالية."
+      },
+      "registrationNumbers": "أرقام التسجيل في الصفحات",
+      "registrationChoices": {
+        "none": "لا شيء",
+        "inpe": "INPE فقط",
+        "ordreNumber": "رقم الهيئة فقط",
+        "both": "INPE ورقم الهيئة"
+      }
+    }
+  },
+  "adminTeam": {
+    "title": "الفريق والصلاحيات",
+    "description": "إدارة الوصول إلى مساحة الإدارة الخاصة بالمغرب.",
+    "members": "فريق الإدارة",
+    "add": "إضافة عضو للفريق",
+    "find": "البحث عن الحساب",
+    "accountReference": "مرجع الحساب",
+    "referenceHelp": "اطلب من زميلك المرجع الظاهر في إعدادات حسابه.",
+    "selectMember": "اختر عضواً من الفريق أو ابحث عن حساب مسجّل.",
+    "accountNotFound": "لم يتم العثور على حساب مغربي بهذا المرجع.",
+    "loading": "جارٍ تحميل صلاحيات الفريق…",
+    "truncated": "تُعرض قائمة تضم حتى 64 عضواً. استخدم مرجع الحساب للعثور على عضو معيّن.",
+    "protected": "يتمتع هذا العضو بصلاحيات إدارية محمية.",
+    "roles": "الأدوار الإدارية",
+    "directPermissions": "الصلاحيات المباشرة",
+    "effectivePermissions": "الصلاحيات الفعلية",
+    "noPermissions": "لا توجد لهذا العضو صلاحيات إدارية فعلية.",
+    "save": "حفظ الصلاحيات",
+    "saving": "جارٍ الحفظ…",
+    "discard": "تجاهل التغييرات",
+    "clear": "إزالة الصلاحيات",
+    "saved": "تم حفظ الصلاحيات الإدارية.",
+    "conflict": "تغيّرت صلاحيات هذا العضو. تجاهل تغييراتك قبل متابعة التعديل.",
+    "saveFailed": "تعذّر حفظ التغييرات. حاول مرة أخرى.",
+    "status": {
+      "active": "نشط",
+      "suspended": "موقوف",
+      "disabled": "معطّل"
+    },
+    "role": {
+      "platform_admin": "مسؤول المنصّة",
+      "country_admin": "مسؤول إدارة البلد",
+      "country_staff": "عضو فريق البلد"
+    },
+    "permission": {
+      "inviteAdmins": "دعوة أعضاء الإدارة",
+      "removeAdmins": "إدارة وصول الموظفين",
+      "manageRoles": "إدارة الأدوار الإدارية",
+      "managePermissions": "إدارة الصلاحيات الإدارية",
+      "manageSettings": "إدارة إعدادات المنصّة",
+      "readAudit": "قراءة سجل الصلاحيات",
+      "reviewProviders": "مراجعة مقدّمي الخدمات",
+      "reviewVerification": "مراجعة طلبات التحقّق",
+      "reviewLeadOversight": "عرض متابعة الاستفسارات",
+      "manageGeography": "إدارة البيانات الجغرافية",
+      "manageTaxonomies": "إدارة التصنيفات",
+      "manageProfessionals": "إدارة صفحات المهنيين",
+      "publishProfessionals": "نشر صفحات المهنيين",
+      "manageProfessionalMembers": "إدارة عضويات المهنيين",
+      "manageCompanies": "إدارة صفحات الشركات",
+      "publishCompanies": "نشر صفحات الشركات",
+      "manageCompanyMembers": "إدارة أعضاء الشركات",
+      "manageAffiliations": "إدارة الانتسابات",
+      "reviewClaims": "مراجعة طلبات إثبات الملكية",
+      "reviewPrivacyRequests": "معالجة طلبات التصحيح والحذف",
+      "suspendAccounts": "تعليق الحسابات وإعادة تفعيلها"
+    },
+    "providerAccount": "يدير هذا الحساب مهنيًا أو شركة. استخدم حسابًا منفصلًا للإدارة."
+  },
+  "companyInvitation": {
+    "roleUnavailable": "لم يعد هذا الدور المخصص متاحاً. اختر دوراً آخر.",
+    "invite": "دعوة عضو",
+    "inviteTitle": "دعوة عضو إلى الفريق",
+    "email": "عنوان البريد الإلكتروني",
+    "role": "الدور في الشركة",
+    "sendInvitation": "إرسال الدعوة",
+    "pending": "الدعوات المعلّقة",
+    "pendingSummary": "{role} · {delivery}",
+    "expires": "تنتهي الصلاحية في {date}",
+    "resend": "إعادة الإرسال",
+    "revoke": "إلغاء الدعوة",
+    "sent": "تم إرسال الدعوة.",
+    "revoked": "تم إلغاء الدعوة.",
+    "delivery": {
+      "sending": "جارٍ الإرسال",
+      "sent": "تم الإرسال",
+      "failed": "تعذّر الإرسال",
+      "link_only": "تم إنشاء رابط الدعوة"
+    },
+    "access": {
+      "manager": "يمكنه عرض الفريق وإدارة جميع طلبات الشركة وإسنادها.",
+      "sales": "يمكنه إدارة الطلبات المسندة إليه فقط.",
+      "staff": "ليس لديه صلاحية الوصول إلى بيانات إدارة الطلبات الخاصة."
+    },
+    "deliveryUnavailable": "إرسال الدعوات عبر البريد الإلكتروني غير متاح حالياً.",
+    "rateLimited": "انتظر قليلاً قبل طلب رسالة جديدة.",
+    "alreadyPending": "توجد دعوة معلّقة بالفعل لهذا العنوان.",
+    "alreadyMember": "يرتبط هذا العنوان بالفعل بعضوية في الفريق.",
+    "unavailable": "هذه الدعوة غير متاحة. سجّل الدخول بالبريد الإلكتروني المدعو أو اطلب رابطاً جديداً من مالك الشركة.",
+    "invalidEmail": "أدخل عنوان بريد إلكتروني صالحاً.",
+    "teamLimit": "بلغت الشركة الحد الأقصى لأعضاء الفريق أو الدعوات.",
+    "operationError": "حدث خطأ. حاول مرة أخرى.",
+    "acceptTitle": "دعوة من شركة",
+    "loading": "جارٍ تحميل الدعوة…",
+    "signInExplanation": "سجّل الدخول برمز يُرسل إلى عنوان البريد الإلكتروني الذي تلقّى الدعوة.",
+    "code": "رمز تسجيل الدخول",
+    "codeSent": "تحقّق من صندوق الوارد للحصول على رمز تسجيل الدخول المكوّن من 10 أحرف.",
+    "sendCode": "إرسال رمز الدخول",
+    "verifyCode": "التحقّق من الرمز",
+    "changeEmailOrResendCode": "تغيير البريد الإلكتروني أو طلب رمز جديد",
+    "badCode": "الرمز غير صالح أو انتهت صلاحيته. تحقّق منه أو اطلب رمزاً جديداً.",
+    "sendCodeError": "تعذّر إرسال الرمز. حاول مرة أخرى.",
+    "useEmailCode": "تسجيل الدخول برمز عبر البريد الإلكتروني",
+    "usePassword": "استخدام كلمة مرور",
+    "invitedAs": "دعتك {company} للانضمام إلى فريقها بدور {role}.",
+    "accept": "قبول الدعوة",
+    "switchAccount": "تبديل الحساب",
+    "joined": "لقد انضممت إلى فريق الشركة.",
+    "openWorkspace": "فتح مساحة العمل",
+    "adminAccount": "أنت مسجّل الدخول بحساب إداري، ولا يمكنه الانضمام إلى فريق شركة. سجّل الدخول بحساب آخر.",
+    "deliveryUnavailableFallback": "إرسال البريد الإلكتروني غير متاح حالياً. لا يزال بإمكانك إنشاء رابط دعوة آمن لمرة واحدة أدناه ومشاركته مباشرة مع زميلك.",
+    "createInviteLink": "إنشاء رابط دعوة",
+    "newLink": "رابط جديد",
+    "linkCreated": "تم إنشاء رابط الدعوة لمرة واحدة.",
+    "linkReadyTitle": "رابط الدعوة جاهز لـ {email}",
+    "linkReadyDescription": "شارك هذا الرابط لمرة واحدة مباشرة مع {email}. لأسباب أمنية يُعرض مرة واحدة فقط وتنتهي صلاحيته في {date}. يجب تسجيل الدخول بنفس البريد الإلكتروني المؤكّد لقبول الدعوة.",
+    "invitationLink": "رابط الدعوة",
+    "copyLink": "نسخ الرابط",
+    "copiedLink": "تم النسخ",
+    "dismissLink": "إغلاق رابط الدعوة",
+    "ownerRequired": "يمكن لمالك نشط فقط منح هذه الصلاحية أو إدارة هذه الدعوة.",
+    "emailCodeUnavailable": "رموز تسجيل الدخول عبر البريد الإلكتروني غير متاحة مؤقتاً. استخدم حساباً حالياً بكلمة مرور وبريد إلكتروني مؤكّد، أو حاول لاحقاً.",
+    "emailCodeUnavailableFallback": "تسجيل الدخول برمز عبر البريد الإلكتروني غير متاح حالياً. سجّل الدخول أدناه بحسابك الحالي المؤكّد بكلمة مرور لنفس البريد الإلكتروني المدعو.",
+    "passwordSignInExplanation": "سجّل الدخول بحساب كلمة المرور المؤكّد المرتبط بعنوان البريد الإلكتروني الذي تلقّى هذه الدعوة.",
+    "emailVerificationRequired": "لم يتم تأكيد عنوان البريد الإلكتروني لحسابك الحالي بعد. بدّل الحساب وسجّل الدخول برمز بريد إلكتروني مؤكّد أو أكّد بريدك الإلكتروني لقبول هذه الدعوة.",
+    "signedInAs": "مسجّل الدخول حالياً بالحساب {email}."
+  },
+  "auth": {
+    "metaTitle": "تسجيل الدخول | دليل الصحة المغرب",
+    "registerMetaTitle": "إنشاء حساب | دليل الصحة المغرب",
+    "metaDescription": "سجّلوا الدخول أو أنشئوا حسابكم في دليل الصحة المغرب.",
+    "workspaceCaption": "أديروا صفحاتكم وتابعوا طلباتكم للمطالبة بإدارتها.",
+    "backHome": "العودة إلى الدليل",
+    "signInHeading": "تسجيل الدخول",
+    "signInLead": "سجّلوا الدخول إلى حسابكم في دليل الصحة.",
+    "signUpHeading": "إنشاء حساب",
+    "signUpLead": "أدخلوا بريدكم الإلكتروني واختاروا كلمة مرور.",
+    "email": "البريد الإلكتروني",
+    "emailPlaceholder": "you@example.ma",
+    "password": "كلمة المرور",
+    "passwordHint": "استخدموا 12 حرفاً على الأقل.",
+    "showPassword": "إظهار كلمة المرور",
+    "hidePassword": "إخفاء كلمة المرور",
+    "displayName": "الاسم المعروض",
+    "preferredLocale": "اللغة المفضلة",
+    "localeFr": "Français",
+    "localeAr": "العربية",
+    "localeEn": "English",
+    "signIn": "تسجيل الدخول",
+    "signUp": "إنشاء حساب",
+    "signOut": "تسجيل الخروج",
+    "submitting": "يرجى الانتظار…",
+    "needAccount": "ليس لديكم حساب؟",
+    "haveAccount": "لديكم حساب؟",
+    "switchToSignUp": "إنشاء حساب",
+    "switchToSignIn": "تسجيل الدخول",
+    "accountEyebrow": "حساب متصل",
+    "preferencesHeading": "تفضيلاتكم",
+    "preferencesLead": "تبقى هذه المعلومات محلية لتطبيق المغرب.",
+    "loading": "جارٍ التحميل…",
+    "provisioning": "جارٍ إعداد حسابكم في تطبيق المغرب…",
+    "savePreferences": "حفظ",
+    "preferencesSaved": "تم حفظ التفضيلات.",
+    "preferencesError": "تعذر حفظ هذه التفضيلات.",
+    "authError": "تعذّر تسجيل الدخول. تحققوا من البريد الإلكتروني وكلمة المرور ثم حاولوا مجدداً.",
+    "registrationError": "تعذّر إنشاء حسابكم. تحققوا من معلوماتكم ثم حاولوا مجدداً. إذا كان لديكم حساب، سجّلوا الدخول.",
+    "unavailable": "الوصول إلى الحساب غير متاح مؤقتاً. يرجى المحاولة لاحقاً.",
+    "notConfigured": "لم يتم ربط Convex Auth بعد ببيئة تطوير محلية. اضبطوا NEXT_PUBLIC_CONVEX_URL لاستخدام تسجيل الدخول.",
+    "accountTitle": "حسابكم",
+    "accountDescription": "حدّث تفضيلاتك ثم افتح مساحتك لإدارة أنشطتك.",
+    "goToWorkspace": "فتح مساحتي",
+    "redirecting": "جارٍ التحويل إلى مساحتك…",
+    "signingIn": "جارٍ تسجيل الدخول…",
+    "creatingAccount": "جارٍ إنشاء حسابكم…",
+    "preparingWorkspace": "جارٍ تجهيز مساحتكم…",
+    "signingOut": "جارٍ تسجيل الخروج…",
+    "checkingAccess": "جارٍ التحقق من صلاحيات الوصول…",
+    "verifyHeading": "تأكيد بريدكم الإلكتروني",
+    "verifyLead": "أرسلنا رمزاً من 10 أحرف إلى {email}. أدخلوه لتأكيد هذا العنوان والمتابعة.",
+    "confirmationCode": "رمز التأكيد",
+    "confirm": "تأكيد",
+    "resendCode": "إرسال رمز جديد",
+    "codeResent": "رمز جديد في الطريق إليكم.",
+    "codeError": "الرمز غير صالح أو انتهت صلاحيته. تحققوا منه أو اطلبوا رمزاً جديداً.",
+    "useDifferentEmail": "استخدام بريد إلكتروني آخر",
+    "forgotPassword": "نسيتم كلمة المرور؟",
+    "resetHeading": "إعادة تعيين كلمة المرور",
+    "resetLead": "أدخلوا البريد الإلكتروني لحسابكم. إذا كان هناك حساب بكلمة مرور لهذا العنوان، سنرسل إليه رمزاً.",
+    "sendResetCode": "إرسال الرمز",
+    "resetCodeLead": "إذا كان هناك حساب بكلمة مرور للعنوان {email}، فقد أرسلنا إليه رمزاً. أدخلوا الرمز واختاروا كلمة مرور جديدة.",
+    "resetCode": "رمز إعادة التعيين",
+    "newPassword": "كلمة المرور الجديدة",
+    "changePassword": "تغيير كلمة المرور",
+    "resetError": "تعذّر تغيير كلمة المرور. تحققوا من الرمز، واستخدموا 12 حرفاً على الأقل، أو اطلبوا رمزاً جديداً.",
+    "backToSignIn": "العودة إلى تسجيل الدخول",
+    "emailUnavailable": "تأكيد البريد الإلكتروني غير متاح مؤقتاً، لذا لا يمكن إنشاء حسابات حالياً. يرجى المحاولة لاحقاً.",
+    "rateLimited": "انتظروا قليلاً قبل طلب رسالة جديدة.",
+    "orDivider": "أو",
+    "continueWithGoogle": "المتابعة باستخدام Google",
+    "googleError": "تعذّر فتح تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى.",
+    "googleIncomplete": "لم يكتمل تسجيل الدخول عبر Google. حاولوا مرة أخرى أو استخدموا بريدكم الإلكتروني."
+  },
+  "workspace": {
+    "loading": "جارٍ فتح مساحتكم…",
+    "notConfigured": "لم يتم ربط Convex بعد ببيئة تطوير محلية. اضبطوا NEXT_PUBLIC_CONVEX_URL لفتح مساحة الحساب.",
+    "signedInAs": "متصلون باسم {name} ({email}).",
+    "backToAccount": "العودة إلى الحساب",
+    "visitor": {
+      "eyebrow": "زائر",
+      "title": "مساحة الزائر",
+      "description": "لا يدير هذا الحساب بعد أي ملف مهني أو مؤسسة، ولا يملك صلاحية إدارية. يمكنكم متابعة استخدام الدليل وإدارة تفضيلاتكم.",
+      "metaTitle": "مساحة الزائر | دليل الصحة المغرب"
+    },
+    "professional": {
+      "eyebrow": "مهني",
+      "title": "مساحة المهني",
+      "description": "ستستقبل هذه المساحة قريباً متابعة ملفكم المهني. تبقى الصفحات العامة منفصلة عن هذه المساحة المتصلة.",
+      "metaTitle": "مساحة المهني | دليل الصحة المغرب"
+    },
+    "company": {
+      "eyebrow": "مؤسسة",
+      "title": "مساحة المؤسسة",
+      "description": "تتيح هذه المساحة متابعة نشاط مؤسستكم. تبقى الصفحات العامة للمؤسسات منفصلة عن هذه المساحة المتصلة.",
+      "metaTitle": "مساحة المؤسسة | دليل الصحة المغرب"
+    },
+    "admin": {
+      "eyebrow": "إدارة",
+      "title": "إدارة دليل الصحة",
+      "description": "هذه المساحة مخصصة لإدارة تطبيق المغرب: الوصول والمراجعة ومسارات العمل الداخلية.",
+      "metaTitle": "الإدارة | دليل الصحة المغرب",
+      "authenticatedAs": "متصل باسم",
+      "accessLabel": "الصلاحية",
+      "accessPlatformOwner": "مالك المنصة",
+      "accessAdminWorker": "متعاون إداري",
+      "navigationTitle": "مساحات الإدارة",
+      "navigationDescription": "وحدات مفتوحة للمطالبات والتوثيق ونشر المهنيين. تبقى المساحات الأخرى للمراحل اللاحقة.",
+      "comingSoon": "قريباً",
+      "open": "فتح",
+      "returnToAccount": "العودة إلى الحساب",
+      "deniedEyebrow": "تم رفض الوصول",
+      "deniedTitle": "ليست لديكم صلاحية الوصول إلى الإدارة",
+      "deniedDescription": "تم توثيق هذا الحساب، لكن لم تُمنح له أي صلاحية إدارية نشطة.",
+      "dashboard": {
+        "title": "نظرة عامة على الإدارة",
+        "description": "تابعوا الطلبات قيد المراجعة والملفات في انتظار النشر في المغرب.",
+        "workspace": "مساحة المغرب",
+        "navigation": "التنقل في الإدارة",
+        "metrics": "إحصاءات المراجعة",
+        "publicationChart": "نشر الملفات",
+        "reviewChart": "حجم المراجعات",
+        "chartPublished": "منشورة",
+        "chartPending": "في انتظار المراجعة",
+        "chartProfessionals": "المهنيون",
+        "chartCompanies": "المؤسسات",
+        "chartQueues": {
+          "moderation": "المهنيون",
+          "companyModeration": "المؤسسات",
+          "verification": "التحقق",
+          "claims": "المطالبات"
+        },
+        "cappedDisplay": "{count}+",
+        "cappedAccessible": "أكثر من {count}",
+        "stats": {
+          "moderation": "ملفات المهنيين في انتظار النشر",
+          "companyModeration": "ملفات المؤسسات في انتظار النشر",
+          "verification": "طلبات التحقق المعلّقة",
+          "claims": "المطالبات المعلّقة",
+          "published": "ملفات المهنيين المنشورة",
+          "publishedCompanies": "ملفات المؤسسات المنشورة",
+          "listingRequests": "طلبات التصحيح والحذف المفتوحة"
+        },
+        "reviewTitle": "الطلبات قيد المراجعة",
+        "reviewDescription": "تظهر أقدم التحديثات أولًا.",
+        "queueEmpty": "أنت على اطلاع بكل الطلبات. لا توجد طلبات بانتظار المراجعة.",
+        "queues": {
+          "moderation": "نشر ملفات المهنيين",
+          "companyModeration": "نشر ملفات المؤسسات",
+          "verification": "طلبات التحقق",
+          "claims": "مطالبات الملكية"
+        },
+        "targets": {
+          "professional": "ملف مهني",
+          "company": "ملف مؤسسة"
+        },
+        "unavailableTitle": "بيانات الإدارة غير متاحة",
+        "unavailableDescription": "أعيدوا تحميل الصفحة للمحاولة مرة أخرى.",
+        "noQueues": "لا تتيح صلاحياتكم الوصول إلى أي قائمة مراجعة.",
+        "reviewListing": "مراجعة الملف",
+        "openQueue": "فتح قائمة المراجعة",
+        "updatedOn": "آخر تحديث: {date}",
+        "viewAllActivity": "عرض كل النشاط",
+        "activityUnavailable": "تعذّر تحميل النشاط الأخير. أعد تحميل الصفحة للمحاولة مجددًا.",
+        "quality": {
+          "title": "جودة البيانات",
+          "description": "بطاقات بمعلومات ناقصة أو مشكوك فيها. تشمل الأعداد أنواع البطاقات التي تديرها.",
+          "views": {
+            "missing_primary_taxonomy": "بدون مهنة أو فئة رئيسية",
+            "missing_location": "بدون مدينة أو منطقة خدمة",
+            "no_contact": "بدون وسيلة تواصل",
+            "missing_description": "بدون وصف",
+            "possible_duplicate": "تكرارات محتملة",
+            "published_incomplete": "منشورة لكن غير مكتملة",
+            "stale": "منشورة ولم تُحدَّث منذ 180 يوماً",
+            "missing_profile_image": "بدون صورة أو شعار",
+            "missing_opening_hours": "بدون مواعيد عمل"
+          }
+        }
+      },
+      "sections": {
+        "overview": "نظرة عامة",
+        "professionals": "المهنيون",
+        "companies": "المؤسسات",
+        "verification": "التحقق",
+        "crm": "إدارة علاقات العملاء",
+        "content": "المحتوى",
+        "claims": "المطالبات",
+        "leads": "متابعة الاستفسارات",
+        "geography": "الجغرافيا",
+        "taxonomies": "التصنيفات",
+        "teamAccess": "الفريق والصلاحيات",
+        "audit": "التدقيق",
+        "activity": "النشاط",
+        "requests": "الطلبات",
+        "quality": "جودة البيانات",
+        "users": "الحسابات"
+      },
+      "activity": {
+        "title": "النشاط الأخير",
+        "description": "تصفّحوا أحدث الأحداث المتاحة لكم، بحد أقصى {limit, number} حدث.",
+        "search": "البحث في النشاط",
+        "searchPlaceholder": "الحدث أو اسم الملف",
+        "category": "الفئة",
+        "allCategories": "جميع الفئات",
+        "columns": {
+          "event": "الحدث",
+          "kind": "الفئة",
+          "target": "الملف",
+          "date": "التاريخ والوقت"
+        },
+        "kinds": {
+          "claim": "المطالبات",
+          "verification": "التحقق",
+          "authorization": "الوصول والصلاحيات"
+        },
+        "noTarget": "—",
+        "noMatches": "لا توجد أحداث مطابقة لهذه الفلاتر.",
+        "results": "{count, plural, zero {لا توجد أحداث} one {حدث واحد} two {حدثان} few {# أحداث} other {# حدث}}",
+        "page": "الصفحة {current, number} من {total, number}",
+        "previous": "السابق",
+        "next": "التالي",
+        "empty": "لا يوجد نشاط حديث في المساحات المتاحة لكم.",
+        "authorizationActivity": "تم تسجيل تغيير في الصلاحيات",
+        "claimActivity": {
+          "approved": "الموافقة على المطالبة",
+          "rejected": "رفض المطالبة"
+        },
+        "verificationActivity": {
+          "approved": "الموافقة على التحقق",
+          "rejected": "رفض التحقق",
+          "revoked": "إلغاء التحقق"
+        },
+        "detail": {
+          "metadataTitle": "تفاصيل النشاط",
+          "back": "العودة إلى النشاط",
+          "summary": "تفاصيل الحدث",
+          "actor": "المسؤول عن الإجراء",
+          "notRecorded": "غير مسجّل",
+          "account": "الحساب المعني",
+          "source": "المصدر",
+          "role": "الدور",
+          "permission": "الصلاحية",
+          "reason": "سبب القرار",
+          "previousVerification": "التحقق السابق",
+          "nextVerification": "التحقق بعد الإلغاء",
+          "openClaims": "فتح المطالبات",
+          "openVerification": "فتح طلبات التحقق",
+          "sources": {
+            "trusted_bootstrap": "الإعداد الأولي",
+            "owner_api": "الإدارة",
+            "invitation_acceptance": "قبول الدعوة"
+          },
+          "auditActions": {
+            "worker": {
+              "invited": "تمت دعوة عضو في الفريق",
+              "activated": "تم تفعيل حساب عضو الفريق",
+              "suspended": "تم تعليق حساب عضو الفريق",
+              "reactivated": "تمت إعادة تفعيل حساب عضو الفريق"
+            },
+            "country_access": {
+              "granted": "تم منح الوصول إلى البلد",
+              "revoked": "تم إلغاء الوصول إلى البلد"
+            },
+            "invitation": {
+              "revoked": "تم إلغاء الدعوة"
+            },
+            "role": {
+              "granted": "تم منح الدور",
+              "revoked": "تم إلغاء الدور"
+            },
+            "permission": {
+              "granted": "تم منح الصلاحية",
+              "revoked": "تم إلغاء الصلاحية"
+            },
+            "ownership": {
+              "granted": "تم منح الملكية",
+              "revoked": "تم إلغاء الملكية"
+            }
+          }
+        }
+      }
+    }
   },
   "directoryView": {
     "groupLabel": "وضع العرض",
@@ -23,7 +706,7 @@
     "showGrid": "عرض كشبكة"
   },
   "hero": {
-    "badge": "الدليل الصحي المحلي الأول في المغرب",
+    "badge": "دليل الصحة القريب منك في المغرب",
     "title": "اعثر على <highlight>المهنيين</highlight> والخدمات والتجهيزات الصحية بالقرب منك",
     "journeyTitle": "كل مسارك الصحي",
     "journeySubtitle": "مجتمع في دليل واحد",
@@ -58,7 +741,8 @@
       "oxygenConcentrator": "مكثّف أكسجين",
       "ambulance": "سيارة إسعاف",
       "oxygen": "أكسجين"
-    }
+    },
+    "providerPrompt": "هل أنت مهني أو شركة في مجال الصحة؟"
   },
   "categories": {
     "eyebrow": "استكشف حسب الفئة",
@@ -66,22 +750,46 @@
     "description": "مهنيو صحة وخدمات منزلية وتجهيزات طبية في جميع أنحاء المغرب.",
     "viewAll": "عرض كل الفئات",
     "items": {
-      "medecins": { "name": "الأطباء", "label": "استشارات" },
-      "infirmiers": { "name": "الممرضون", "label": "رعاية" },
+      "medecins": {
+        "name": "الأطباء",
+        "label": "استشارات"
+      },
+      "infirmiers": {
+        "name": "الممرضون",
+        "label": "رعاية"
+      },
       "kinesitherapeutes": {
         "name": "أخصائيو العلاج الطبيعي",
         "label": "إعادة تأهيل"
       },
-      "cliniques-centres": { "name": "المصحات والمراكز", "label": "مؤسسات" },
-      "materiel-medical": { "name": "التجهيزات الطبية", "label": "شراء" },
-      "location-materiel": { "name": "تأجير التجهيزات", "label": "قصير الأمد" },
+      "cliniques-centres": {
+        "name": "المصحات والمراكز",
+        "label": "مؤسسات"
+      },
+      "materiel-medical": {
+        "name": "التجهيزات الطبية",
+        "label": "شراء"
+      },
+      "location-materiel": {
+        "name": "تأجير التجهيزات",
+        "label": "قصير الأمد"
+      },
       "oxygene-respiration": {
         "name": "الأكسجين والتنفس",
         "label": "في المنزل"
       },
-      "soins-domicile": { "name": "الرعاية المنزلية", "label": "خدمات" },
-      "aide-personnes-agees": { "name": "مساعدة كبار السن", "label": "مرافقة" },
-      "ambulance-transport": { "name": "الإسعاف والنقل", "label": "طوارئ" }
+      "soins-domicile": {
+        "name": "الرعاية المنزلية",
+        "label": "خدمات"
+      },
+      "aide-personnes-agees": {
+        "name": "مساعدة كبار السن",
+        "label": "مرافقة"
+      },
+      "ambulance-transport": {
+        "name": "الإسعاف والنقل",
+        "label": "طوارئ"
+      }
     }
   },
   "companies": {
@@ -96,7 +804,11 @@
       "delivery": "توصيل متاح",
       "home-visit": "تدخل منزلي",
       "rental": "تأجير متاح"
-    }
+    },
+    "emptyTitle": "الشركات الموثقة قادمة قريبًا",
+    "emptyDescription": "نقوم حاليًا بالتحقق من شركات الصحة في جميع أنحاء المغرب. في الأثناء، تصفّح الدليل الكامل أو أضف شركتك.",
+    "joinTitle": "هل شركتك مدرجة؟",
+    "joinDescription": "أضف شركتك للوصول إلى المرضى والعائلات الباحثين عن المعدات والرعاية."
   },
   "professionals": {
     "eyebrow": "مهنيون موثوقون",
@@ -109,7 +821,133 @@
       "home-visit": "تدخل منزلي",
       "this-week": "متاح هذا الأسبوع",
       "clinic": "استشارة في العيادة"
-    }
+    },
+    "admin": {
+      "metaTitle": "نشر المهنيين | إدارة دليل الصحة",
+      "metaDescription": "قائمة خاصة لنشر ملفات المهنيين قيد المراجعة.",
+      "backToAdmin": "العودة إلى الإدارة",
+      "eyebrow": "نشر المهنيين",
+      "title": "ملفات المهنيين",
+      "lead": "{name}، راجع ملفات المهنيين قيد المراجعة وانشر الجاهزة للدليل العام.",
+      "queueTitle": "قيد المراجعة",
+      "queueHelp": "راجعوا تفاصيل الملف قبل نشره.",
+      "loading": "جارٍ تحميل القائمة…",
+      "empty": "لا يوجد مهنيون بانتظار النشر.",
+      "loadMore": "تحميل المزيد",
+      "loadingMore": "جارٍ التحميل…",
+      "status": {
+        "pending_review": "قيد المراجعة"
+      },
+      "fields": {
+        "slug": "الرابط العام",
+        "profession": "المهنة",
+        "specialty": "التخصص",
+        "services": "الخدمات",
+        "location": "الموقع",
+        "serviceArea": "نطاق الخدمة",
+        "status": "حالة النشر",
+        "verification": "التوثيق (منفصل)",
+        "updatedAt": "آخر تحديث"
+      },
+      "verifiedYes": "موثّق",
+      "verifiedNo": "غير موثّق",
+      "publish": "نشر",
+      "publishDialogTitle": "تأكيد النشر",
+      "publishDialogDescription": "أنت على وشك نشر «{name}» في الدليل العام. هذا لا يوثّق الملف ولا يغيّر العضويات.",
+      "cancel": "إلغاء",
+      "confirmPublish": "تأكيد والنشر",
+      "publishedNotice": "«{name}» منشور الآن.",
+      "errors": {
+        "forbidden": "ليست لديك صلاحية نشر المهنيين.",
+        "archived": "لا يمكن نشر المهنيين المؤرشفين.",
+        "generic": "فشل النشر. حدّث القائمة وحاول مرة أخرى.",
+        "changed": "تغيّرت هذه البطاقة منذ فتح القائمة. راجعها مجددًا ثم أعد المحاولة.",
+        "reason": "أدخل سببًا لا يتجاوز 1000 حرف."
+      },
+      "intro": "راجعوا ملفات المهنيين قبل نشرها في الدليل العام.",
+      "viewsLabel": "عرض ملفات المهنيين",
+      "publishedTitle": "كل الملفات",
+      "browsePublished": "تصفّح كل الملفات",
+      "emptyDescription": "ستظهر هنا الملفات المقدّمة للنشر.",
+      "publishedEmpty": "لا توجد ملفات مهنية",
+      "publishedEmptyDescription": "لا يوجد ملف بهذه الحالة. أنشئ ملفًا جديدًا أو اختر حالة أخرى.",
+      "loaded": "{count, plural, one {ملف واحد} two {ملفان} few {# ملفات معروضة} other {# ملفًا معروضًا}}",
+      "updated": "آخر تحديث في {date}",
+      "listingDetails": "تفاصيل الملف",
+      "viewPublicProfile": "عرض الملف العام",
+      "requestChanges": "طلب تعديلات",
+      "requestChangesTitle": "طلب تعديلات؟",
+      "requestChangesDescription": "تعود «{name}» مسودة. يُعرض السبب على مقدّم الخدمة.",
+      "requestChangesReason": "التعديلات المطلوبة",
+      "changesRequestedNotice": "عادت «{name}» مسودة مع طلب التعديلات."
+    },
+    "emptyTitle": "الملفات الموثقة قادمة قريبًا",
+    "emptyDescription": "نقوم حاليًا بالتحقق من مهنيي الصحة في جميع أنحاء المغرب. في الأثناء، تصفّح الدليل الكامل أو أضف عيادتك.",
+    "joinTitle": "هل أنت من مهنيي الصحة؟",
+    "joinDescription": "أنشئ ملفك ليجدك المرضى الذين يبحثون بالقرب منك."
+  },
+  "publicDirectory": {
+    "filters": "عوامل تصفية البحث",
+    "searchLabel": "البحث بالاسم",
+    "professionalSearchPlaceholder": "اسم المهني",
+    "companySearchPlaceholder": "اسم المؤسسة",
+    "profession": "المهنة",
+    "allProfessions": "كل المهن",
+    "specialty": "التخصص",
+    "allSpecialties": "كل التخصصات",
+    "service": "الخدمة",
+    "allServices": "كل الخدمات",
+    "category": "فئة المؤسسة",
+    "allCategories": "كل الفئات",
+    "equipment": "نوع التجهيز",
+    "allEquipment": "كل التجهيزات",
+    "physicalCity": "مدينة المقر الفعلي",
+    "allCities": "كل المدن",
+    "serviceArea": "مدينة نطاق الخدمة",
+    "allServiceAreas": "كل مناطق الخدمة",
+    "language": "اللغة المتحدث بها",
+    "allLanguages": "كل اللغات",
+    "verifiedProfessionals": "المهنيون الموثقون",
+    "verifiedCompanies": "المؤسسات الموثقة",
+    "capabilities": "قدرات التجهيزات",
+    "capability": {
+      "sale": "بيع",
+      "rental": "تأجير",
+      "delivery": "توصيل",
+      "installation": "تركيب",
+      "maintenance": "صيانة"
+    },
+    "apply": "تطبيق عوامل التصفية",
+    "reset": "مسح عوامل التصفية",
+    "verified": "موثق",
+    "viewProfile": "عرض الملف",
+    "physicalLocation": "الموقع الفعلي",
+    "serviceAreas": "مناطق الخدمة",
+    "services": "الخدمات",
+    "browse": "تصفح الدليل النشط",
+    "emptyCatalog": "لا توجد إدخالات نشطة متاحة حاليًا.",
+    "professionals": "مهنيو الصحة",
+    "companies": "مؤسسات الصحة",
+    "noProfessionals": "لا يوجد حاليًا مهني منشور يطابق هذه الصفحة.",
+    "noCompanies": "لا توجد حاليًا مؤسسة منشورة تطابق هذه الصفحة.",
+    "nextPage": "الصفحة التالية",
+    "paginationProfessionals": "ترقيم صفحات المهنيين",
+    "paginationCompanies": "ترقيم صفحات المؤسسات",
+    "filtersHeading": "عوامل التصفية",
+    "clearAll": "مسح الكل",
+    "groupCare": "نوع الرعاية",
+    "groupActivity": "النشاط",
+    "groupLocation": "الموقع",
+    "groupMore": "خيارات إضافية",
+    "removeFilter": "إزالة عامل التصفية: {label}",
+    "searchSubmit": "بحث",
+    "searchChip": "«{text}»",
+    "serviceAreaChip": "يخدم {city}",
+    "activeFilters": "عوامل التصفية النشطة",
+    "quickFilters": "وصول سريع",
+    "forSale": "للبيع",
+    "forRent": "للتأجير",
+    "verifiedOnly": "الموثقون فقط"
   },
   "professionalDirectory": {
     "eyebrow": "دليل المهنيين",
@@ -190,13 +1028,31 @@
       "label": "ترقيم صفحات المهنيين",
       "previous": "الصفحة السابقة",
       "next": "الصفحة التالية"
-    }
+    },
+    "specialtyEyebrow": "تخصص طبي",
+    "specialtyIntro": "قارن مهنيي {specialty} في جميع أنحاء المغرب: خدماتهم وطرق الاستشارة والمدن التي يغطونها.",
+    "specialtyCityIntro": "مهنيو {specialty} الذين يمارسون في {city}، ومن يتنقلون إليها من المدن القريبة.",
+    "serving": {
+      "title": "يخدمون أيضاً {city}",
+      "description": "مقرهم في مدينة أخرى، لكن هؤلاء المختصين يستقبلون أيضاً في {city} أو يتنقلون إليها."
+    },
+    "seeNationwide": "عرض {specialty} في كل المغرب"
   },
   "companyDirectory": {
     "eyebrow": "دليل المؤسسات",
     "title": "مؤسسات الصحة في المغرب",
     "intro": "اكتشف مؤسسات متخصصة في التجهيزات والخدمات والحلول الصحية في جميع أنحاء المغرب.",
     "support": "قارن الأنشطة والخدمات والمناطق المخدومة قبل فتح ملف المؤسسة.",
+    "category": {
+      "title": "{category}: مؤسسات في المغرب",
+      "intro": "المؤسسات المدرجة في المغرب ضمن فئة {category}، مع خدماتها والمدن التي تغطيها.",
+      "cityTitle": "{category}: مؤسسات في {city}",
+      "cityIntro": "المؤسسات ضمن فئة {category} الموجودة في {city}.",
+      "localSupport": "تظهر هنا فقط المؤسسات التي لها عنوان في {city}. وتُعرض المناطق المخدومة في كل ملف.",
+      "seeNationwide": "عرض هذه الفئة في كل المغرب",
+      "allCompanies": "عرض كل المؤسسات",
+      "browse": "تصفح المؤسسات حسب الفئة"
+    },
     "search": {
       "title": "البحث عن مؤسسة",
       "activityLabel": "النشاط / الفئة",
@@ -486,7 +1342,130 @@
     "indicativePrice": "سعر استرشادي",
     "website": "الموقع",
     "phone": "الهاتف",
-    "visitWebsite": "زيارة موقع {name}"
+    "whatsapp": "واتساب",
+    "email": "البريد الإلكتروني",
+    "visitWebsite": "زيارة موقع {name}",
+    "professions": "المهن",
+    "specialties": "التخصصات",
+    "physicalLocations": "أماكن الممارسة العامة",
+    "serviceAreas": "مناطق الخدمة المعلنة",
+    "affiliations": "المؤسسات المرتبطة",
+    "publicContacts": "بيانات التواصل العامة",
+    "primaryLocation": "الموقع الرئيسي",
+    "fallbackProfession": "مهني صحي",
+    "sendRequest": "إرسال طلب",
+    "getDirections": "الاتجاهات",
+    "practicalInfo": "معلومات عملية",
+    "contactDetails": "معلومات الاتصال",
+    "notProvided": "غير متوفر",
+    "verification": "التحقق",
+    "verifiedByPlatform": "موثّق من طرف دليل الصحة",
+    "notVerified": "غير موثّق بعد",
+    "chat": "دردشة",
+    "write": "راسل",
+    "visit": "زيارة",
+    "addressLabel": "العنوان",
+    "otherLocations": "عناوين أخرى",
+    "factGroups": {
+      "location": "المكان والمناطق",
+      "consultation": "الاستشارة",
+      "identity": "التعريف المهني"
+    },
+    "contactMissing": "غير متوفر: {channels}"
+  },
+  "adminListingsTable": {
+    "emptyPage": "لا توجد ملفات في هذه الصفحة.",
+    "listing": "الملف",
+    "updated": "آخر تحديث",
+    "actions": "الإجراءات",
+    "slug": "معرّف الرابط العام",
+    "verification": "التحقق",
+    "publishedAt": "تاريخ النشر",
+    "notRecorded": "غير مسجّل",
+    "opensNewTab": "يفتح في علامة تبويب جديدة",
+    "pagination": "صفحات الجدول",
+    "previous": "السابق",
+    "next": "التالي",
+    "loading": "جارٍ التحميل…",
+    "page": "الصفحة {page, number}",
+    "pageOf": "الصفحة {page, number} من {total, number}",
+    "status": "الحالة"
+  },
+  "professionalAdminDetail": {
+    "title": "تفاصيل الملف المهني",
+    "back": "العودة إلى كل ملفات المهنيين",
+    "profile": "معلومات الملف"
+  },
+  "adminListingDetail": {
+    "listing": "ملخص الملف",
+    "created": "تاريخ الإنشاء",
+    "history": "نشاط الملف",
+    "record": "السجل",
+    "status": "الحالة",
+    "viewEvent": "عرض تفاصيل الحدث",
+    "empty": "لا توجد سجلات في هذا القسم.",
+    "claim": "طلب ملكية الملف",
+    "active": "نشط",
+    "archived": "مؤرشف",
+    "kinds": {
+      "claims": "طلبات الملكية",
+      "verification": "طلبات التحقق",
+      "revocations": "إلغاءات التحقق",
+      "affiliations": "الارتباطات",
+      "members": "الأعضاء",
+      "status": "تغييرات الحالة",
+      "media": "الصورة / الشعار"
+    },
+    "mediaEntry": "{action} بواسطة {actor}",
+    "mediaActions": {
+      "set": "إضافة صورة",
+      "replaced": "استبدال الصورة",
+      "removed": "حذف الصورة"
+    },
+    "mediaActors": {
+      "administrator": "مسؤول",
+      "provider": "مقدم الخدمة"
+    }
+  },
+  "companyPublication": {
+    "viewsLabel": "طرق عرض ملفات المؤسسات",
+    "publishedTitle": "كل الملفات",
+    "publishedDescription": "تصفّح كل ملفات المؤسسات وصفّها حسب حالة النشر.",
+    "publishedEmptyTitle": "لا توجد ملفات مؤسسات",
+    "publishedEmptyDescription": "لا يوجد ملف بهذه الحالة. أنشئ ملفًا جديدًا أو اختر حالة أخرى.",
+    "browsePublished": "تصفّح كل الملفات",
+    "searchPublished": "البحث في ملفات المؤسسات",
+    "loaded": "{count, number} من الملفات المعروضة",
+    "viewListing": "عرض الملف",
+    "backToPublished": "العودة إلى كل ملفات المؤسسات",
+    "title": "ملفات المؤسسات",
+    "intro": "راجع ملفات المؤسسات المقدّمة قبل نشرها في الدليل العام.",
+    "queue": "بانتظار المراجعة",
+    "queueDescription": "افتح الملف لمراجعة معلوماته العامة.",
+    "search": "البحث عن مؤسسة بانتظار المراجعة",
+    "searchPlaceholder": "اسم المؤسسة",
+    "loading": "جارٍ تحميل ملفات المؤسسات…",
+    "loadMore": "عرض المزيد",
+    "emptyTitle": "لا توجد مؤسسات بانتظار النشر.",
+    "emptyDescription": "ستظهر هنا الملفات المقدّمة للمراجعة.",
+    "noMatches": "لا توجد مؤسسات تطابق بحثك.",
+    "noMatchesDescription": "جرّب اسمًا آخر أو امسح البحث.",
+    "clearSearch": "مسح البحث",
+    "updated": "آخر تحديث في {date}",
+    "review": "مراجعة الملف",
+    "detailTitle": "مراجعة ملف المؤسسة للنشر",
+    "backToQueue": "العودة إلى ملفات المؤسسات للمراجعة",
+    "publicProfile": "معاينة الملف العام",
+    "reviewLocale": "تعرض المعاينة اللغة الحالية. استخدم قائمة اللغات لمراجعة نسخة أخرى.",
+    "noNarrative": "لا يتضمن هذا الملف عنوانًا أو وصفًا بهذه اللغة.",
+    "publish": "نشر ملف المؤسسة",
+    "publishTitle": "هل تريد نشر ملف المؤسسة؟",
+    "publishDescription": "سيظهر ملف {name} في الدليل العام عند نشره. يتم التحقق من المؤسسة بشكل منفصل.",
+    "cancel": "إلغاء",
+    "viewPublished": "عرض الملف العام",
+    "statusChanged": "لم تعد المؤسسة بانتظار المراجعة. حدّث الصفحة للاطلاع على حالتها الحالية.",
+    "reviewChanged": "تغيّر ملف المؤسسة بعد فتح المراجعة. حدّث الصفحة لمراجعة أحدث نسخة قبل النشر.",
+    "publishError": "تعذّر نشر ملف المؤسسة. حاول مرة أخرى."
   },
   "companyProfile": {
     "about": "نبذة عن المؤسسة",
@@ -509,7 +1488,7 @@
     "interventionZones": "مناطق التدخل",
     "deliveryZones": "مناطق التوصيل",
     "address": "العنوان المهني",
-    "openingHours": "أوقات العمل",
+    "openingHours": "مواعيد العمل",
     "hoursUnavailable": "أوقات العمل غير معلنة",
     "mapPlaceholder": "الخريطة قريبًا",
     "mapUnavailable": "الخريطة التفاعلية غير متاحة بعد.",
@@ -520,6 +1499,8 @@
     "visitWebsite": "زيارة موقع {name}",
     "website": "الموقع",
     "phone": "الهاتف",
+    "whatsapp": "واتساب",
+    "email": "البريد الإلكتروني",
     "contactTitle": "التواصل مع المؤسسة",
     "contactDescription": "تواصل مع {name} لطلب معلومات. دليل الصحة لا يوفّر طلبًا عبر الإنترنت ولا حجز مواعيد.",
     "finalCtaTitle": "هل تحتاج منتجًا أو خدمة؟",
@@ -527,7 +1508,66 @@
     "finalCta": "تواصل مع المؤسسة",
     "lastUpdated": "آخر تحديث في {date}",
     "verified": "موثّق",
-    "verifiedAria": "مؤسسة موثّقة"
+    "verifiedAria": "مؤسسة موثّقة",
+    "categories": "الفئات",
+    "equipment": "معدات للبيع أو للتأجير",
+    "branches": "الفروع العامة",
+    "serviceAreas": "مناطق الخدمة المعلنة",
+    "affiliatedProfessionals": "المهنيون المرتبطون",
+    "publicContacts": "بيانات التواصل العامة",
+    "primaryBranch": "الفرع الرئيسي",
+    "fallbackCategory": "مؤسسة صحية",
+    "sendRequest": "إرسال طلب",
+    "getDirections": "الاتجاهات",
+    "practicalInfo": "معلومات عملية",
+    "contactDetails": "معلومات الاتصال",
+    "notProvided": "غير متوفر",
+    "verification": "التحقق",
+    "verifiedByPlatform": "موثّق من طرف دليل الصحة",
+    "notVerified": "غير موثّق بعد",
+    "chat": "دردشة",
+    "write": "راسل",
+    "visit": "زيارة",
+    "addressLabel": "العنوان",
+    "otherLocations": "عناوين أخرى",
+    "factGroups": {
+      "location": "المكان والمناطق",
+      "activity": "النشاط",
+      "identity": "تعريف الشركة"
+    },
+    "contactMissing": "غير متوفر: {channels}",
+    "offerLabel": "بيع أو تأجير",
+    "servicesLabel": "خدمات مرافقة",
+    "saleCount": "{count, plural, one {معدّة واحدة للبيع} two {معدّتان للبيع} few {# معدات للبيع} many {# معدّة للبيع} other {# معدّة للبيع}}",
+    "rentalCount": "{count, plural, one {معدّة واحدة للتأجير} two {معدّتان للتأجير} few {# معدات للتأجير} many {# معدّة للتأجير} other {# معدّة للتأجير}}",
+    "product": {
+      "priceOnRequest": "السعر عند الطلب",
+      "pricePer": {
+        "day": "{price} / اليوم",
+        "week": "{price} / الأسبوع",
+        "month": "{price} / الشهر"
+      },
+      "period": {
+        "day": "لليوم",
+        "week": "للأسبوع",
+        "month": "للشهر"
+      },
+      "salePrice": "سعر البيع",
+      "rentalPrice": "سعر التأجير",
+      "description": "الوصف",
+      "noDescription": "لم تصف المؤسسة هذا التجهيز بعد. تواصل معها لمعرفة المزيد.",
+      "offeredBy": "مقدَّم من",
+      "viewCompany": "عرض المؤسسة",
+      "brand": "العلامة التجارية: {brand}",
+      "photo": "الصورة {number} من {name}",
+      "photos": "صور {name}",
+      "noPhoto": "لا توجد صورة بعد",
+      "request": "اطلب معلومات عن هذا التجهيز",
+      "others": "معدات أخرى من {name}",
+      "details": "عرض التفاصيل",
+      "noPayment": "دليل الصحة لا يبيع هذا المنتج ولا يستلم أي دفعة. السعر محدد من طرف المؤسسة.",
+      "typeHeading": "المعدات المعروضة"
+    }
   },
   "cities": {
     "eyebrow": "استكشف المغرب",
@@ -587,7 +1627,28 @@
     "related": {
       "title": "استكشفوا مدناً أخرى"
     },
-    "linkWithCity": "{label} في {city}"
+    "linkWithCity": "{label} في {city}",
+    "page": {
+      "eyebrow": "الصحة في {city}",
+      "title": "الصحة في {city}",
+      "intro": "اعثر على مهنيي الصحة والشركات والرعاية المنزلية والمعدات الطبية في {city}.",
+      "hubIntro": "اختر مدينتك لرؤية المهنيين والشركات وخدمات الرعاية المنزلية القريبة منك.",
+      "browseTitle": "اعثر على الرعاية في {city}",
+      "browseIntro": "افتح تخصصاً أو خدمة منزلية أو نوعاً من المعدات أو المؤسسات، مصفّى مسبقاً لـ{city}.",
+      "allSpecialties": "كل التخصصات",
+      "allHomeCare": "كل خدمات الرعاية المنزلية",
+      "allEquipment": "كل المعدات الطبية",
+      "companyCategoriesTitle": "أنواع المؤسسات في {city}",
+      "allCompanies": "كل المؤسسات",
+      "seeAll": "عرض الكل",
+      "browseDirectory": "تصفح الدليل",
+      "noProfessionals": "لا يوجد بعد مهني يمارس في {city}.",
+      "noCompanies": "لا توجد بعد شركة مقرها في {city}.",
+      "servingTitle": "يخدمون أيضاً {city}",
+      "servingIntro": "مقرهم في مدينة أخرى، لكن هؤلاء المزودين يتنقلون أو يوصلون أيضاً إلى {city}.",
+      "servingStat": "يخدمون المدينة",
+      "allCities": "كل المدن"
+    }
   },
   "howItWorks": {
     "eyebrow": "بسيط وسريع",
@@ -680,7 +1741,6 @@
     "description": "انضم إلى دليل الصحة لعرض نشاطك وتعزيز ظهورك ومساعدة المرضى والعائلات على إيجادك بسهولة أكبر.",
     "primaryCta": "أضف نشاطي مجانًا",
     "trustText": "تسجيل مجاني • الملف يخضع للمراجعة",
-    "playLabel": "فيديو تعريفي للمهنيين — قريبًا",
     "benefitsLabel": "مزايا للمهنيين والمؤسسات",
     "benefits": {
       "create-listing": {
@@ -739,7 +1799,7 @@
       "legalNotice": "الإشارات القانونية",
       "privacy": "سياسة الخصوصية",
       "terms": "شروط الاستخدام",
-      "cookies": "إدارة ملفات الارتباط"
+      "cookies": "سياسة ملفات الارتباط"
     },
     "groups": {
       "professionals": {
@@ -747,7 +1807,6 @@
         "doctors": "الأطباء",
         "nurses": "الممرضون",
         "physiotherapists": "أخصائيو العلاج الطبيعي",
-        "physicalTherapists": "أخصائيو العلاج الفيزيائي",
         "homeProfessionals": "مهنيون منزليون",
         "viewAll": "عرض كل المهنيين"
       },
@@ -787,7 +1846,8 @@
     "french": "Français",
     "arabic": "العربية",
     "localeFr": "FR",
-    "localeAr": "العربية"
+    "localeAr": "العربية",
+    "localeEn": "EN"
   },
   "errors": {
     "generic": "حدث خطأ. يرجى المحاولة من جديد.",
@@ -821,20 +1881,50 @@
     },
     "professional": {
       "title": "{name}، {profession} في {city} | دليل الصحة",
-      "description": "{name}، {profession} في {city}. اطّلع على الخدمات ومنطقة التدخل ومعلومات التواصل على دليل الصحة المغرب."
+      "description": "{name}، {profession} في {city}. {details}",
+      "countryTitle": "{name}، {profession} في المغرب | دليل الصحة",
+      "countryDescription": "{name}، {profession} في المغرب. {details}",
+      "descriptionDetails": {
+        "withFeatures": "اطّلع على {features} على دليل الصحة المغرب.",
+        "withoutFeatures": "اطّلع على ملف مهني الصحة على دليل الصحة المغرب.",
+        "services": "الخدمات",
+        "serviceAreas": "منطقة التدخل",
+        "contactInformation": "معلومات التواصل"
+      }
     },
     "companiesHub": {
       "title": "مؤسسات صحية في المغرب | دليل الصحة",
       "description": "اكتشف المؤسسات والمصحات والخدمات الصحية المدرجة في المغرب.",
       "breadcrumb": "المؤسسات"
     },
+    "companyCategory": {
+      "title": "{name}: مؤسسات في المغرب | دليل الصحة",
+      "description": "مؤسسات مدرجة في المغرب ضمن فئة {name}: الخدمات والمدن ومعلومات التواصل العامة."
+    },
+    "companyCategoryCity": {
+      "title": "{category}: مؤسسات في {city} | دليل الصحة",
+      "description": "مؤسسات ضمن فئة {category} مقرها في {city}، مدرجة في دليل الصحة المغرب."
+    },
     "company": {
       "title": "{name} في {city} | {category} | دليل الصحة",
-      "description": "{name} في {city} — {category}. اطّلع على الخدمات والمنتجات ومعلومات التواصل على دليل الصحة المغرب."
+      "description": "{name} في {city} — {category}. {details}",
+      "countryTitle": "{name} في المغرب | {category} | دليل الصحة",
+      "countryDescription": "{name} في المغرب — {category}. {details}",
+      "descriptionDetails": {
+        "withFeatures": "اطّلع على {features} على دليل الصحة المغرب.",
+        "withoutFeatures": "اطّلع على ملف المؤسسة الصحية على دليل الصحة المغرب.",
+        "services": "الخدمات",
+        "medicalEquipment": "التجهيزات الطبية",
+        "contactInformation": "معلومات التواصل"
+      }
+    },
+    "product": {
+      "title": "{name} | {company} | دليل الصحة",
+      "description": "{name} لدى {company} في المغرب. اطّلع على الصور والتفاصيل وتواصل مع المؤسسة."
     },
     "equipmentHub": {
       "title": "التجهيزات الطبية في المغرب | دليل الصحة",
-      "description": "استكشف التجهيزات الطبية التي تقدمها المؤسسات المدرجة في المغرب.",
+      "description": "أسرّة طبية، كراسٍ متحركة، مكثّفات أكسجين، أجهزة CPAP وغيرها: قارنوا المؤسسات التي تبيع وتؤجّر وتوصل وتركّب التجهيزات الطبية في المغرب.",
       "breadcrumb": "التجهيزات الطبية"
     },
     "equipment": {
@@ -847,7 +1937,7 @@
     },
     "homeCareHub": {
       "title": "خدمات منزلية في المغرب | دليل الصحة",
-      "description": "اعثر على رعاية وخدمات صحية منزلية في جميع أنحاء المغرب.",
+      "description": "تمريض منزلي، علاج طبيعي، رعاية المسنين، مرافقة ليلية ونقل طبي في المغرب. قارنوا مقدّمي الخدمات وتواصلوا معهم مباشرة.",
       "breadcrumb": "الخدمات المنزلية"
     },
     "service": {
@@ -885,6 +1975,3183 @@
       "description": "نتائج البحث على دليل الصحة المغرب.",
       "breadcrumb": "بحث"
     },
-    "homeCrumb": "الرئيسية"
+    "homeCrumb": "الرئيسية",
+    "legal": {
+      "legalNotice": {
+        "title": "الإشارات القانونية | دليل الصحة",
+        "description": "الناشر والاستضافة والمعلومات القانونية لموقع دليل الصحة المغرب.",
+        "breadcrumb": "الإشارات القانونية"
+      },
+      "privacyNotice": {
+        "title": "سياسة الخصوصية | دليل الصحة",
+        "description": "المعطيات الشخصية التي يعالجها دليل الصحة المغرب وأغراضها والجهات المتلقية لها وكيفية ممارسة حقوقك وفق القانون 09-08.",
+        "breadcrumb": "سياسة الخصوصية"
+      },
+      "termsOfUse": {
+        "title": "شروط الاستخدام | دليل الصحة",
+        "description": "قواعد استخدام الدليل والحسابات وبطاقات مقدّمي الخدمات وطلبات التواصل.",
+        "breadcrumb": "شروط الاستخدام"
+      },
+      "cookiePolicy": {
+        "title": "سياسة ملفات الارتباط | دليل الصحة",
+        "description": "ملفات الارتباط والتخزين المحلي التي يستعملها موقع دليل الصحة المغرب.",
+        "breadcrumb": "سياسة ملفات الارتباط"
+      }
+    },
+    "about": {
+      "title": "من نحن | دليل الصحة",
+      "description": "ما يقدّمه دليل الصحة المغرب، وكيف تُراجَع البطاقات وتُوثَّق، وما لا يقوم به الموقع.",
+      "breadcrumb": "من نحن"
+    },
+    "contact": {
+      "title": "اتصل بنا | دليل الصحة",
+      "description": "التواصل مع مقدّم خدمة، أو تصحيح بطاقة، أو إضافة نشاط، أو مراسلة دليل الصحة المغرب.",
+      "breadcrumb": "اتصل بنا"
+    }
+  },
+  "claims": {
+    "title": "مطالباتي",
+    "lead": "ابحث عن صفحة منشورة تمثّلك وتابع طلباتك لإدارتها.",
+    "claimListing": "البحث عن صفحة للمطالبة بإدارتها",
+    "lookupHelp": "اختر نوع الصفحة وأدخل اسمها أو جزءًا منه.",
+    "listingType": "نوع الملف",
+    "type": {
+      "professional": "مهني صحي",
+      "company": "مؤسسة"
+    },
+    "listingName": "اسم الصفحة",
+    "listingPlaceholder": "أدخل اسم شخص أو شركة",
+    "findListing": "بحث",
+    "searching": "جارٍ البحث عن الصفحات…",
+    "notFound": "لم نجد صفحة منشورة مطابقة. جرّب كتابة الاسم بطريقة أخرى أو استخدام جزء أقصر منه.",
+    "matchingListings": "أفضل النتائج",
+    "viewListing": "عرض الصفحة العامة",
+    "publicListingLink": "عرض الصفحة العامة لـ {name} (تُفتح في علامة تبويب جديدة)",
+    "startClaim": "طلب إدارة الصفحة",
+    "startClaimFor": "طلب إدارة صفحة {name}",
+    "viewRequest": "عرض الطلب الخاص بـ {name} · {status}",
+    "changeListing": "تغيير الصفحة",
+    "alreadyManaged": "تتم إدارته",
+    "managedHelp": "لهذا الملف حساب يديره بالفعل. لا تظهر أي معلومات عن أعضائه.",
+    "selfAttestation": "أؤكد أنني الشخص الذي يمثله هذا الملف المهني.",
+    "relationshipLabel": "علاقتك بالمؤسسة",
+    "relationship": {
+      "owner": "مالك",
+      "manager": "مسؤول",
+      "authorized_representative": "ممثل مفوّض"
+    },
+    "statementLabel": "اشرح طلبك",
+    "statementPlaceholder": "اشرح باختصار هويتك أو صفتك المخوّلة…",
+    "statementHelp": "من 20 إلى 2000 حرف. لا تضف وثائق طبية أو بيانات حساسة غير ضرورية.",
+    "emailOptional": "بريد التواصل (اختياري)",
+    "phoneOptional": "هاتف التواصل (اختياري)",
+    "privacyNote": "تبقى هذه المعلومات خاصة ولا يراها إلا أنت والمسؤولون المخوّلون بمراجعة المطالبات.",
+    "submitClaim": "إرسال المطالبة",
+    "submitting": "جارٍ الإرسال…",
+    "submitted": "أُرسلت مطالبتك للمراجعة.",
+    "duplicateOpen": "توجد مطالبة مفتوحة لهذا الملف بالفعل.",
+    "myClaims": "طلباتك",
+    "filterStatus": "التصفية حسب الحالة",
+    "allStatuses": "جميع الحالات",
+    "noClaimsForStatus": "لا توجد طلبات بهذه الحالة.",
+    "loadingClaims": "جارٍ تحميل المطالبات…",
+    "emptyClaims": "ستظهر طلباتك هنا بعد إرسالها.",
+    "lastUpdated": "آخر تحديث {date}",
+    "requestDetails": "تفاصيل الطلب",
+    "submittedDate": "تاريخ الإرسال",
+    "status": {
+      "pending_review": "قيد المراجعة",
+      "needs_more_information": "معلومات مطلوبة",
+      "approved": "مقبولة",
+      "rejected": "مرفوضة",
+      "withdrawn": "مسحوبة",
+      "superseded": "مستبدلة"
+    },
+    "statusHelp": {
+      "pending_review": "طلبك قيد المراجعة.",
+      "needs_more_information": "يحتاج دليل الصحة إلى معلومات إضافية.",
+      "approved": "تمت الموافقة على طلبك.",
+      "rejected": "لم تتم الموافقة على طلبك.",
+      "withdrawn": "تم سحب الطلب.",
+      "superseded": "تتم إدارة هذا الملف الآن."
+    },
+    "yourStatement": "تصريحك",
+    "informationRequested": "المعلومات التي طلبتها الإدارة",
+    "yourResponse": "ردك",
+    "decisionReason": "سبب القرار",
+    "responseLabel": "ردك على الإدارة",
+    "saving": "جارٍ الحفظ…",
+    "sendResponse": "إرسال الرد",
+    "withdraw": "سحب المطالبة",
+    "manageListing": "إدارة الملف",
+    "errors": {
+      "notFound": "تعذر العثور على هذا الملف المنشور.",
+      "managed": "تتم إدارة هذا الملف بالفعل ولا يمكن المطالبة به.",
+      "limit": "بلغ هذا الملف الحد الأقصى للمطالبات المفتوحة.",
+      "accountLimit": "لديك عدد كبير من المطالبات المفتوحة. انتظر القرار أو اسحب إحداها.",
+      "rateLimited": "تم إرسال عدد كبير من المطالبات لهذا الملف. حاول مجددًا غدًا.",
+      "attestation": "أكد أنك الشخص الذي يمثله الملف.",
+      "text": "تحقق من طول النص ومحتواه.",
+      "email": "أدخل عنوان بريد صالحًا.",
+      "phone": "أدخل رقم هاتف صالحًا.",
+      "forbidden": "هذا الإجراء غير مسموح لهذه المطالبة.",
+      "status": "الحالة الحالية لا تسمح بهذا الإجراء.",
+      "unavailable": "لم يعد الملف المنشور متاحًا.",
+      "inactive": "يجب أن يكون حساب صاحب المطالبة نشطًا.",
+      "generic": "فشل الإجراء. تحقق من المعلومات وحاول مجددًا.",
+      "adminAccount": "لا يمكن لحساب إداري أن يملك ملف مهني أو شركة."
+    },
+    "admin": {
+      "metaTitle": "المطالبات | إدارة دليل الصحة",
+      "metaDescription": "قائمة خاصة لمراجعة مطالبات ملفات المهنيين والمؤسسات.",
+      "backToAdmin": "العودة إلى الإدارة",
+      "eyebrow": "إدارة خاصة",
+      "title": "مراجعة المطالبات",
+      "lead": "{name}، تحقق من الهوية أو الصفة المخوّلة قبل منح الوصول إلى ملف موجود.",
+      "filters": "مرشحات قائمة المطالبات",
+      "typeFilter": "نوع الملف",
+      "type": {
+        "professional": "المهنيون",
+        "company": "المؤسسات"
+      },
+      "statusFilter": "الحالة",
+      "status": {
+        "all": "كل الحالات",
+        "pending_review": "قيد المراجعة",
+        "needs_more_information": "معلومات مطلوبة",
+        "approved": "مقبولة",
+        "rejected": "مرفوضة",
+        "withdrawn": "مسحوبة",
+        "superseded": "مستبدلة"
+      },
+      "loading": "جارٍ تحميل القائمة…",
+      "queueTitle": "قائمة المراجعة",
+      "empty": "لا توجد مطالبات تطابق هذه المرشحات.",
+      "loadMore": "تحميل المزيد",
+      "loadingMore": "جارٍ التحميل…",
+      "claimant": "صاحب المطالبة",
+      "accountEmail": "بريد الحساب",
+      "submittedAt": "تاريخ الإرسال",
+      "relationship": "العلاقة المصرّح بها",
+      "selfAttestation": "إقرار الهوية",
+      "confirmed": "مؤكد",
+      "statement": "التصريح",
+      "evidenceEmail": "البريد المقدّم",
+      "evidencePhone": "الهاتف المقدّم",
+      "informationRequest": "آخر طلب معلومات",
+      "claimantResponse": "رد صاحب المطالبة",
+      "relationshipValue": {
+        "owner": "مالك",
+        "manager": "مسؤول",
+        "authorized_representative": "ممثل مفوّض"
+      },
+      "requestInformationLabel": "المعلومات الإضافية المطلوبة",
+      "requestInformation": "طلب هذه المعلومات",
+      "approveTitle": "منح وصول المالك",
+      "approveHelp": "تضيف الموافقة عضوًا مالكًا لهذا الملف فقط ولا تمنحه شارة التحقق.",
+      "approve": "موافقة",
+      "approvalDialogTitle": "تأكيد الموافقة",
+      "approvalDialogDescription": "ستمنح صاحب المطالبة وصول المالك إلى «{name}». وستُستبدل المطالبات المفتوحة الأخرى.",
+      "cancel": "إلغاء",
+      "confirmApproval": "التأكيد ومنح الوصول",
+      "rejectionReasonLabel": "سبب الرفض الظاهر لصاحب المطالبة",
+      "reject": "رفض المطالبة",
+      "errors": {
+        "notFound": "تعذر العثور على هذا الملف المنشور.",
+        "managed": "تتم إدارة هذا الملف بالفعل.",
+        "limit": "بلغ هذا الملف حد المطالبات المفتوحة.",
+        "accountLimit": "لديك عدد كبير من المطالبات المفتوحة. انتظر القرار أو اسحب إحداها.",
+        "rateLimited": "تم إرسال عدد كبير من المطالبات لهذا الملف. حاول مجددًا غدًا.",
+        "attestation": "إقرار الهوية مطلوب.",
+        "text": "تحقق من طول النص ومحتواه.",
+        "email": "البريد المقدّم غير صالح.",
+        "phone": "الهاتف المقدّم غير صالح.",
+        "forbidden": "هذا الإجراء غير مسموح.",
+        "status": "الحالة الحالية لا تسمح بهذا الإجراء.",
+        "unavailable": "لم يعد الملف المنشور متاحًا.",
+        "inactive": "يجب أن يكون حساب صاحب المطالبة نشطًا.",
+        "generic": "فشل الإجراء. تحقق من الحالة وحاول مجددًا.",
+        "adminAccount": "لدى مقدّم الطلب حساب إداري، ولا يمكنه امتلاك ملف."
+      },
+      "intro": "راجعوا طلبات ملكية الملفات الحالية. تحقّقوا من هوية مقدم الطلب أو صلاحيته قبل منحه حق الوصول.",
+      "queueSelection": "{type} · {status}",
+      "loaded": "{count, plural, one {مطالبة واحدة معروضة} two {مطالبتان معروضتان} few {# مطالبات معروضة} other {# مطالبة معروضة}}",
+      "emptyAll": "لا توجد مطالبات مقدّمة",
+      "emptyDescription": "ستظهر هنا طلبات الملكية لهذا النوع من الملفات.",
+      "filteredEmptyDescription": "اطّلعوا على الحالات الأخرى لهذا النوع من الملفات.",
+      "showAllStatuses": "عرض جميع الحالات",
+      "claimDetails": "تفاصيل المطالبة",
+      "listingSlug": "المعرّف العام للملف",
+      "submissionDate": "قُدّمت في {date}",
+      "decisionReason": "سبب القرار",
+      "informationDialogTitle": "طلب معلومات إضافية",
+      "informationDialogDescription": "حدّدوا المعلومات اللازمة للتحقّق من هوية مقدم الطلب أو صلاحيته.",
+      "rejectDialogDescription": "سيظهر سبب هذا القرار لمقدم الطلب.",
+      "reasonLength": "أدخلوا بين 5 و2,000 حرف.",
+      "notices": {
+        "approved": "تمت الموافقة على المطالبة ومنح صلاحية المالك.",
+        "superseded": "الملف مُدار بالفعل. أُغلقت المطالبة لهذا السبب.",
+        "rejected": "تم رفض المطالبة.",
+        "informationRequested": "تم طلب معلومات إضافية."
+      }
+    }
+  },
+  "verification": {
+    "workspace": {
+      "listingStatus": "حالة التحقق من الملف",
+      "professionalTitle": "تحقّق من ملفك المهني",
+      "companyTitle": "تحقّق من شركتك",
+      "intro": "اختر نوع التحقق، وأضف الوثيقة المطلوبة، ثم أرسل طلبك إلى فريق دليل الصحة.",
+      "introDirect": "أضف الوثيقة المطلوبة، ثم أرسل طلبك إلى فريق دليل الصحة للمراجعة.",
+      "chooseLevel": "اختر نوع التحقق",
+      "documents": "أضف وثائقك",
+      "addNote": "أضف ملاحظة قصيرة",
+      "stepNumber": "الخطوة {number}",
+      "levelHelp": {
+        "identity": "يؤكد هويتك.",
+        "professional": "يؤكد أهليتك المهنية للحصول على شارة التحقق العامة.",
+        "company": "يؤكد تسجيل شركتك للحصول على شارة التحقق العامة."
+      },
+      "documentHelp": {
+        "identity": "أرفق نسخة واضحة من بطاقتك الوطنية أو جواز سفرك، وتأكد من أن اسمك مقروء.",
+        "professional": "أرفق نسخة واضحة من ترخيص مزاولة المهنة يظهر فيها اسمك والمهنة المرخّص لك بمزاولتها.",
+        "company": "أرفق نسخة واضحة من وثيقة التسجيل يظهر فيها الاسم القانوني للشركة ورقم تسجيلها."
+      },
+      "chooseFile": "اختر ملفًا",
+      "addFile": "أضف ملفًا",
+      "additionalDocument": "وثائق إضافية (اختياري)",
+      "fileRules": "PDF أو JPG أو PNG أو WebP · حتى 5 ميغابايت لكل ملف",
+      "notePlaceholder": "وضّح علاقة الوثيقة بهذا الملف.",
+      "noteHelp": "من 20 إلى 2,000 حرف.",
+      "noteRequired": "اكتب ملاحظة من 20 حرفًا على الأقل.",
+      "beforeYouSend": "قبل الإرسال",
+      "requiredDocument": "الوثيقة المطلوبة",
+      "documentReady": "تمت إضافة الوثيقة",
+      "privacyTitle": "وثائقك تبقى خاصة",
+      "privacyBody": "يمكن لمالك الملف والمراجعين المخوّلين فقط الوصول إلى هذه الملفات.",
+      "missingFile": "أضف الوثيقة المطلوبة للمتابعة: {document}.",
+      "replaceFile": "أزل أحد الملفات لتتمكن من إضافة الوثيقة المطلوبة: {document}.",
+      "removeNamedFile": "إزالة {name}",
+      "sending": "جارٍ الإرسال…",
+      "pendingTitle": "أُرسل الطلب للمراجعة",
+      "pendingHelp": "عد إلى هذه الصفحة للاطلاع على القرار أو الرد على أي طلب لمعلومات إضافية.",
+      "responseTitle": "رُدّ على فريق المراجعة",
+      "responseIntro": "اقرأ رسالة الفريق ورُدّ عليها أدناه. يمكنك إرفاق وثائق إضافية عند الحاجة.",
+      "responsePlaceholder": "اكتب ردّك…",
+      "responseHelp": "حتى 2,000 حرف.",
+      "responseRequired": "اكتب ردًا قبل الإرسال.",
+      "withdrawTitle": "هل تريد سحب هذا الطلب؟",
+      "withdrawHelp": "سيؤدي ذلك إلى إنهاء هذا الطلب. يمكنك تقديم طلب جديد إذا كنت لا تزال بحاجة إلى التحقق.",
+      "cancel": "إلغاء",
+      "withdrawing": "جارٍ السحب…",
+      "archivedTitle": "صفحة مؤرشفة (للقراءة فقط)",
+      "archivedNotice": "هذه الصفحة مؤرشفة. لم يعد بالإمكان إرسال طلبات التحقق أو تعديلها، بينما يبقى السجل متاحًا للاطلاع.",
+      "ownerOnlyTitle": "للقراءة فقط — خاص بالمالك"
+    },
+    "ownerGuide": "أرفق الوثائق الداعمة وتابع مراجعة ملفك هنا. تبقى وثائقك خاصة.",
+    "activeRequest": "الطلب الجاري",
+    "startRequest": "بدء طلب تحقق",
+    "documentType": "نوع الوثيقة",
+    "requestHistory": "سجل الطلبات",
+    "requestStatus": "الحالة",
+    "lastUpdated": "آخر تحديث",
+    "viewRequest": "عرض التفاصيل",
+    "hideRequest": "إخفاء التفاصيل",
+    "emptyHistory": "ستظهر طلبات التحقق السابقة هنا.",
+    "title": "التحقق من الملف",
+    "lead": "التحقق مراجعة إدارية مستقلة عن النشر والمطالبة والارتباطات المهنية. وحده مسؤول مخوّل يمكنه تغيير الحالة العلنية.",
+    "loading": "جارٍ تحميل التحقق…",
+    "ownerOnly": "مالك الملف وحده يمكنه إرسال الوثائق الداعمة. تبقى الملفات خاصة.",
+    "alreadyComplete": "هذا الملف حاصل أصلًا على أعلى مستوى تحقق.",
+    "requestedLevel": "المستوى المطلوب",
+    "statementLabel": "اشرح طلبك",
+    "statementHelp": "من 20 إلى 2000 حرف. أرسل فقط الوثائق اللازمة للتحقق.",
+    "uploadLabel": "إضافة وثيقة داعمة",
+    "uploadHelp": "PDF أو JPEG أو PNG أو WebP، بحد أقصى 5 ميغابايت. لا تُنشر الملفات أبدًا.",
+    "submit": "إرسال للمراجعة",
+    "sendResponse": "إرسال الرد",
+    "withdraw": "سحب الطلب",
+    "removeFile": "إزالة",
+    "responseLabel": "ردك للإدارة",
+    "yourStatement": "تصريحك",
+    "informationRequested": "معلومات طلبتها الإدارة",
+    "yourResponse": "ردك",
+    "decisionReason": "سبب القرار",
+    "history": "السجل",
+    "listingStatus": {
+      "unverified": "غير متحقَّق منه",
+      "identity_verified": "تم تأكيد الهوية",
+      "professional_verified": "مهني متحقَّق منه",
+      "company_verified": "مؤسسة متحقَّق منها"
+    },
+    "listingStatusHelp": {
+      "unverified": "لا يظهر شارة «متحقَّق منه» العلنية.",
+      "identity_verified": "تم تأكيد الهوية دون شارة علنية «متحقَّق منه».",
+      "professional_verified": "يمكن أن تظهر الشارة العلنية على الملف المنشور.",
+      "company_verified": "يمكن أن تظهر الشارة العلنية على الملف المنشور."
+    },
+    "levels": {
+      "identity": "التحقق من الهوية",
+      "professional": "التحقق المهني",
+      "company": "التحقق من المؤسسة"
+    },
+    "kinds": {
+      "identity_document": "وثيقة هوية",
+      "professional_license": "ترخيص مهني",
+      "company_registration": "وثيقة تسجيل المؤسسة",
+      "supporting_document": "وثيقة داعمة"
+    },
+    "status": {
+      "draft": "مسودة",
+      "pending_review": "قيد المراجعة",
+      "needs_more_information": "مطلوب مزيد من المعلومات",
+      "approved": "مقبول",
+      "rejected": "مرفوض",
+      "withdrawn": "مسحوب"
+    },
+    "statusHelp": {
+      "draft": "أضف الوثائق ثم أرسل الطلب.",
+      "pending_review": "طلبك قيد المراجعة.",
+      "needs_more_information": "يحتاج دليل الصحة إلى وثائق أو معلومات إضافية.",
+      "approved": "تم قبول الطلب وتحديث الحالة العلنية.",
+      "rejected": "لم يُقبل الطلب.",
+      "withdrawn": "تم سحب الطلب."
+    },
+    "errors": {
+      "notFound": "تعذّر العثور على هذا الملف.",
+      "unavailable": "لم يعد هذا الملف متاحًا للتحقق.",
+      "forbidden": "هذا الإجراء غير مسموح.",
+      "status": "الحالة الحالية لا تسمح بهذا الإجراء.",
+      "text": "تحقق من طول النص ومحتواه.",
+      "file": "تُقبل فقط ملفات PDF أو JPEG أو PNG أو WebP حتى 5 ميغابايت.",
+      "evidenceRequired": "أضف الوثيقة المطلوبة قبل الإرسال.",
+      "evidenceLimit": "بلغ هذا الطلب الحد الأقصى للملفات.",
+      "limit": "توجد أصلًا طلب تحقق مفتوح.",
+      "level": "تم بلوغ هذا المستوى من التحقق أصلًا.",
+      "inactive": "يجب أن يكون حساب مقدّم الطلب نشطًا.",
+      "owner": "مالك الملف وحده يمكنه إدارة التحقق.",
+      "generic": "فشل الإجراء. تحقق من المعلومات وحاول مجددًا."
+    },
+    "admin": {
+      "metaTitle": "التحقق | إدارة دليل الصحة",
+      "metaDescription": "قائمة مراجعة خاصة لطلبات التحقق المهنية والمؤسسات.",
+      "backToAdmin": "العودة إلى الإدارة",
+      "eyebrow": "إدارة خاصة",
+      "title": "مراجعة طلبات التحقق",
+      "lead": "{name}، راجع الوثائق الخاصة قبل تغيير حالة التحقق.",
+      "filters": "مرشحات قائمة التحقق",
+      "typeFilter": "نوع الملف",
+      "type": {
+        "professional": "المهنيون",
+        "company": "المؤسسات"
+      },
+      "statusFilter": "الحالة",
+      "status": {
+        "all": "كل الحالات المُرسلة",
+        "pending_review": "قيد المراجعة",
+        "needs_more_information": "مطلوب مزيد من المعلومات",
+        "approved": "مقبولة",
+        "rejected": "مرفوضة",
+        "withdrawn": "مسحوبة"
+      },
+      "loading": "جارٍ تحميل القائمة…",
+      "queueTitle": "قائمة المراجعة",
+      "empty": "لا يوجد طلب يطابق هذه المرشحات.",
+      "loadMore": "تحميل المزيد",
+      "loadingMore": "جارٍ التحميل…",
+      "submitter": "مقدّم الطلب",
+      "accountEmail": "بريد الحساب",
+      "requestedLevel": "المستوى المطلوب",
+      "listingStatusLabel": "حالة الملف الحالية",
+      "submittedAt": "أُرسل في",
+      "notSubmitted": "غير مُرسل",
+      "statement": "التصريح",
+      "informationRequest": "آخر طلب معلومات",
+      "applicantResponse": "رد مقدّم الطلب",
+      "levels": {
+        "identity": "الهوية",
+        "professional": "مهني",
+        "company": "مؤسسة"
+      },
+      "listingStatus": {
+        "unverified": "غير متحقَّق منه",
+        "identity_verified": "تم تأكيد الهوية",
+        "professional_verified": "مهني متحقَّق منه",
+        "company_verified": "مؤسسة متحقَّق منها"
+      },
+      "requestInformationLabel": "المعلومات الإضافية المطلوبة",
+      "requestInformation": "طلب هذه المعلومات",
+      "approve": "قبول التحقق",
+      "approvalDialogTitle": "تأكيد القبول",
+      "approvalDialogDescription": "ستغيّر حالة التحقق لـ «{name}». هذا لا يمنح صلاحية ولا يوافق على مطالبة ولا ينشر الملف.",
+      "cancel": "إلغاء",
+      "confirmApproval": "تأكيد التحقق",
+      "rejectionReasonLabel": "سبب الرفض الظاهر",
+      "reject": "رفض التحقق",
+      "revoke": "إلغاء التحقق",
+      "revokeCurrent": "إلغاء التحقق الحالي",
+      "revokeDialogTitle": "إلغاء التحقق الحالي",
+      "revokeDialogDescription": "سيُزال وضع التحقق الحالي. سيبقى سجل طلب التحقق المقبول. لن تتغيّر الملكية أو النشر أو بيانات الملف.",
+      "revocationReasonLabel": "سبب إلغاء التحقق",
+      "confirmRevocation": "تأكيد إلغاء التحقق",
+      "revoked": "تم إلغاء التحقق",
+      "currentVerification": "التحقق الحالي",
+      "currentVerificationStatus": "حالة التحقق الحالية",
+      "verificationHistory": "سجل التحقق",
+      "currentlyActive": "نشطة حالياً",
+      "historicalApproval": "موافقة تاريخية",
+      "revocationEventSummary": "{previous} → {next}",
+      "revokedOn": "أُلغي في {date}",
+      "errors": {
+        "notFound": "تعذّر العثور على هذا الملف.",
+        "unavailable": "لم يعد هذا الملف متاحًا.",
+        "forbidden": "هذا الإجراء غير مسموح.",
+        "status": "الحالة الحالية لا تسمح بهذا الإجراء.",
+        "text": "تحقق من طول النص ومحتواه.",
+        "file": "الملف المقدّم غير مقبول.",
+        "evidenceRequired": "الوثيقة المطلوبة ناقصة.",
+        "evidenceLimit": "هذا الطلب يحتوي على ملفات أكثر من المسموح.",
+        "limit": "يوجد طلب مفتوح أصلًا.",
+        "level": "تم بلوغ هذا المستوى أصلًا.",
+        "inactive": "يجب أن يكون حساب مقدّم الطلب نشطًا.",
+        "owner": "المالك وحده يمكنه إدارة هذا الطلب.",
+        "generic": "فشل الإجراء. تحقق من الحالة وحاول مجددًا."
+      },
+      "intro": "راجعوا وثائق الهوية والنشاط المهني الخاصة بالمهنيين والمؤسسات.",
+      "queueSelection": "{type} · {status}",
+      "loaded": "{count, plural, one {طلب واحد} two {طلبان} few {# طلبات معروضة} other {# طلبًا معروضًا}}",
+      "filteredEmptyDescription": "اطّلعوا على الحالات الأخرى لهذا النوع من الملفات.",
+      "emptyDescription": "ستظهر هنا طلبات التحقق المقدّمة لهذا النوع من الملفات.",
+      "showAllStatuses": "عرض جميع الحالات",
+      "revocationHistory": "سجل إلغاء التحقق",
+      "requestDetails": "تفاصيل الطلب",
+      "submissionDate": "قُدّم في {date}",
+      "documents": "المستندات الداعمة",
+      "noDocuments": "لا توجد مستندات مرفقة.",
+      "informationDialogTitle": "طلب معلومات إضافية",
+      "informationDialogDescription": "حدّدوا المعلومات أو المستندات التي يجب على مقدم الطلب تقديمها.",
+      "rejectDialogDescription": "سيظهر سبب هذا القرار لمقدم الطلب."
+    }
+  },
+  "provider": {
+    "metaTitle": "مساحتي | دليل الصحة المغرب",
+    "metaDescription": "أدِر حسابك في دليل الصحة وأنشطتك المهنية أو مؤسساتك في المغرب إن وجدت.",
+    "loading": "جارٍ فتح مساحتك…",
+    "provisioning": "جارٍ إعداد حساب المغرب…",
+    "notConfigured": "لم يُربَط Convex بعد بنشر محلي. اضبط NEXT_PUBLIC_CONVEX_URL لفتح مساحة الحساب.",
+    "signOut": "تسجيل الخروج",
+    "administrationEyebrow": "الإدارة",
+    "administrationTitle": "إدارة دليل الصحة المغرب",
+    "administrationDescription": "أدِر الإشراف والمطالبات والصلاحيات والعمليات الداخلية.",
+    "openAdministration": "فتح الإدارة",
+    "backToHub": "أنشطتي",
+    "back": "رجوع",
+    "openSections": "فتح الأقسام",
+    "dashboardNav": "تنقل المساحة",
+    "accessDenied": "تم رفض الوصول",
+    "accessDeniedDescription": "هذا الملف غير متاح في مساحتك، أو ليست لديك صلاحية إدارته.",
+    "hubEyebrow": "مساحة الحساب",
+    "hubGreeting": "مرحبًا {name}",
+    "overviewLead": "اعثر على الرعاية الصحية وأدِر حسابك وتابع مطالباتك.",
+    "manageActivitiesLead": "أدِر ملفات أنشطتك الصحية من مكان واحد.",
+    "accountOverview": "نظرة عامة على الحساب",
+    "selectActivity": "اختر نشاطًا",
+    "editActivityProfile": "تعديل الملف",
+    "hubTitle": "مساحتك في دليل الصحة",
+    "hubLead": "هذه الأنشطة التي تديرها على دليل الصحة.",
+    "emptyLead": "لم تُضف أي نشاط بعد.",
+    "adminEmptyLead": "لديك صلاحية الإدارة. يمكنك أيضًا إضافة نشاط لاحقًا.",
+    "accountSectionEyebrow": "حسابك",
+    "accountReady": "الحساب مُفعَّل",
+    "accountReadyLead": "حسابك جاهز.",
+    "accountSettings": "إعدادات الحساب",
+    "activitiesEmptyLead": "لا تدير أي نشاط صحي بعد.",
+    "activitiesOptional": "إضافة نشاط اختيارية. يمكنك القيام بذلك في أي وقت.",
+    "activityOverviewLead": "أنشئ ملفًا لنشاطك الصحي أو مؤسستك متى شئت.",
+    "addProfessionalActivity": "إضافة ملفي المهني",
+    "addCompanyActivity": "إضافة شركتي",
+    "addAnotherActivity": "إضافة نشاط آخر",
+    "alreadyListed": "مُدرَج بالفعل على دليل الصحة؟",
+    "overview": "نظرة عامة",
+    "myClaims": "مطالباتي",
+    "claimsOverviewLead": "اطلب الوصول إلى ملف موجود أو تابع مطالباتك.",
+    "viewMyClaims": "عرض مطالباتي",
+    "navPersonal": "الحساب",
+    "navDiscover": "استكشاف",
+    "quickAccess": "وصول سريع",
+    "quickAccessLead": "اعثر على الخدمات الصحية التي تحتاجها.",
+    "findProfessional": "ابحث عن مهني صحي",
+    "findCompany": "ابحث عن شركة",
+    "findEquipment": "المعدات الطبية",
+    "findHomeCare": "الخدمات المنزلية",
+    "openDashboardMenu": "فتح قائمة الحساب",
+    "closeDashboardMenu": "إغلاق قائمة الحساب",
+    "openSidebar": "فتح الشريط الجانبي",
+    "closeSidebar": "إغلاق الشريط الجانبي",
+    "emptyTitle": "أضف نشاطًا عندما تكون مستعدًا",
+    "emptyDescription": "أضف نشاطك عندما ترغب في إنشاء وإدارة ملف مهني صحي أو مؤسسة على دليل الصحة.",
+    "iAmProfessional": "أنا مهني صحي",
+    "iRepresentCompany": "أمثّل مؤسسة",
+    "addProfessionalProfile": "إضافة ملفي المهني",
+    "addCompany": "إضافة مؤسستي",
+    "myActivities": "أنشطتي",
+    "filterActivities": "تصفية الأنشطة…",
+    "clearActivityFilter": "مسح التصفية",
+    "noMatchingActivities": "لا توجد أنشطة مطابقة.",
+    "professionalProfiles": "الملفات المهنية",
+    "companyProfiles": "ملفات المؤسسات",
+    "typeProfessional": "مهني صحي",
+    "typeCompany": "مؤسسة",
+    "manage": "إدارة",
+    "manageProfessionalProfile": "إدارة الملف المهني",
+    "manageCompanyProfile": "إدارة الشركة",
+    "onboardingWelcomeTitle": "مرحبًا! لننشئ ملفك.",
+    "onboardingProfessionalName": "الاسم الكامل",
+    "onboardingCompanyName": "اسم المؤسسة",
+    "onboardingProfessionalExample": "مثال: د. أحمد بنعلي",
+    "onboardingCompanyExample": "مثال: أطلس ميديكال",
+    "onboardingTitle": "أي نشاط تريد إضافته؟",
+    "onboardingLead": "اختر ما يناسبك. لن يُنشر أي شيء قبل أن ترسل ملفك.",
+    "professionalCardTitle": "أنا مهني صحي",
+    "professionalCardBody": "طبيب، ممرض، أخصائي علاج طبيعي، مساعد حياة…",
+    "companyCardTitle": "أمثّل مؤسسة",
+    "companyCardBody": "تجهيز طبي، رعاية منزلية، سيارة إسعاف، مصحة…",
+    "doLater": "سأقوم بذلك لاحقًا",
+    "claimNote": "ابحث عنه واطلب إدارته.",
+    "claimExisting": "ملفي موجود بالفعل في الدليل",
+    "claimExistingHelp": "تُراجع المطالبة بشكل منفصل ولا تنشئ ملفًا جديدًا.",
+    "createProfessionalTitle": "ما اسمك؟",
+    "createCompanyTitle": "ما اسم مؤسستك؟",
+    "createLead": "هذا هو الاسم الذي سيراه الزوار. ستضيف الباقي بعد ذلك.",
+    "created": "تم إنشاء ملفك.",
+    "createdNext": "أنت وحدك من يراه الآن. أكمله ثم أرسله للمراجعة.",
+    "publicName": "الاسم العلني",
+    "slug": "رابط صفحتك:",
+    "slugHint": "تحقق من هذا الرابط: لا يمكن تغييره لاحقًا.",
+    "slugSuggestion": "اقتراح متاح: {slug}",
+    "create": "إنشاء ملفي",
+    "hello": "مرحبًا {name}",
+    "completion": "اكتمال الملف",
+    "continueProfile": "متابعة الملف",
+    "continueSetup": "متابعة الإعداد",
+    "submitForReview": "إرسال للتحقق",
+    "withdrawReview": "سحب من التحقق",
+    "submitted": "أُرسل ملفك للتحقق.",
+    "withdrawn": "عاد ملفك إلى المسودة.",
+    "membershipRole": "دورك",
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ…",
+    "saved": "تم الحفظ",
+    "saveError": "تعذّر الحفظ. تحقق من المعلومات ثم أعد المحاولة.",
+    "languageTabs": "لغة المحتوى",
+    "untranslatedHint": "المحتوى غير المترجم يبقى فارغًا. لا يُنسخ من لغة أخرى.",
+    "headline": "عبارة تعريفية",
+    "biography": "نبذة",
+    "description": "الوصف",
+    "remove": "إزالة",
+    "addProfession": "إضافة المهنة",
+    "addSpecialty": "إضافة التخصص",
+    "addService": "إضافة الخدمة",
+    "addLanguage": "إضافة اللغة",
+    "addLocation": "إضافة مكان",
+    "addServiceArea": "إضافة منطقة",
+    "addContact": "إضافة جهة اتصال",
+    "addCategory": "إضافة الفئة",
+    "addEquipment": "إضافة التجهيز",
+    "addBranch": "إضافة فرع",
+    "selectPlaceholder": "اختيار…",
+    "selectSpecialty": "اختر تخصصًا متوافقًا",
+    "serviceCategory": "فئة الخدمة",
+    "equipmentCategory": "فئة التجهيز",
+    "equipmentType": "نوع التجهيز",
+    "isPrimary": "رئيسي",
+    "isPublic": "علني",
+    "isPrivate": "خاص",
+    "contactType": "النوع",
+    "contactValue": "القيمة",
+    "contactPrivacyHint": "لا يُقترح بريد الحساب أبدًا كجهة اتصال علنية.",
+    "coverageScope": "المنطقة المخدومة",
+    "region": "الجهة",
+    "province": "العمالة / الإقليم",
+    "city": "المدينة",
+    "neighborhood": "الحي",
+    "optional": "(اختياري)",
+    "addressLine1": "العنوان",
+    "branchLabel": "اسم الفرع (اختياري)",
+    "branchContacts": "جهات اتصال الفرع",
+    "professionalLocationsHelp": "الأماكن: حيث تستقبل أو تعمل حضوريًا.",
+    "professionalServiceAreasHelp": "المناطق المخدومة: حيث يمكنك التنقل أو التدخل.",
+    "companyLocationsHelp": "الفروع: مواقعك أو مكاتبك الفعلية.",
+    "companyServiceAreasHelp": "المناطق المخدومة: حيث تسلّم أو تتدخل.",
+    "companyContactsHelp": "جهات اتصال المؤسسة، وهي منفصلة عن جهات اتصال الفرع.",
+    "emptyServices": "لم تُضف أي خدمة بعد.",
+    "emptyLanguages": "لم تُضف أي لغة محكية.",
+    "emptyLocations": "لم يُضف أي مكان فعلي.",
+    "emptyServiceAreas": "لم تُضف أي منطقة مخدومة.",
+    "emptyContacts": "لم تُضف أي جهة اتصال بعد.",
+    "emptyCategories": "لم تُضف أي فئة.",
+    "emptyEquipment": "لم يُضف أي تجهيز بعد.",
+    "equipmentSettings": {
+      "description": "اعرض المعدات التي تبيعها أو تؤجرها مع الصور والوصف والسعر. لكل تجهيز صفحة خاصة به ضمن صفحتك العامة.",
+      "choose": "اختر التجهيز",
+      "notListed": "التجهيز غير موجود في القائمة",
+      "notListedHint": "سيظهر في صفحتك وستكون له صفحة خاصة به، لكنه لن يظهر في الصفحات المصنفة حسب نوع التجهيز.",
+      "offerLegend": "ماذا تقدّم؟",
+      "extraLegend": "خدمات إضافية",
+      "help": {
+        "offersSale": "يمكن للزبائن شراؤه منك.",
+        "offersRental": "يمكن للزبائن كراؤه منك."
+      },
+      "newTitle": "تجهيز جديد",
+      "editTitle": "تعديل التجهيز",
+      "name": "اسم المنتج",
+      "nameHint": "اختياري. مثال: كرسي متحرك قابل للطي X200. بدون اسم، يظهر نوع التجهيز.",
+      "nameRequiredHint": "إلزامي: هذا هو الاسم الذي سيراه الزوار. مثال: طاولة وقوف كهربائية.",
+      "brand": "العلامة التجارية (اختياري)",
+      "productDescription": "الوصف",
+      "descriptionHint": "صف الحالة والأبعاد والملحقات وشروط الكراء.",
+      "priceLegend": "السعر",
+      "priceHint": "اختياري. بدون سعر، يرى الزوار عبارة «السعر عند الطلب».",
+      "salePrice": "سعر البيع (درهم)",
+      "rentalPrice": "سعر الكراء (درهم)",
+      "rentalPeriod": "مدة الكراء",
+      "photos": "الصور",
+      "photosHint": "حتى {max} صور. أي حجم مناسب: نعدّل الحجم بدلًا منك. الأولى هي الصورة الرئيسية.",
+      "preparingPhotos": "جارٍ تجهيز الصور…",
+      "addPhotos": "إضافة صور",
+      "mainPhoto": "الرئيسية",
+      "photoAlt": "الصورة {number}",
+      "moveEarlier": "تقديم الصورة {number}",
+      "moveLater": "تأخير الصورة {number}",
+      "removePhoto": "إزالة الصورة {number}",
+      "tooManyPhotos": "يمكنك إضافة {max} صور كحد أقصى.",
+      "loadingPhotos": "جارٍ تحميل الصور…",
+      "edit": "تعديل",
+      "editNamed": "تعديل {name}",
+      "viewPublic": "عرض الصفحة",
+      "viewPublicNamed": "عرض الصفحة العامة: {name}",
+      "notPublished": "ستظهر صفحات معداتك للزوار بعد نشر صفحتك."
+    },
+    "emptyBranches": "لم يُضف أي فرع.",
+    "locale": {
+      "fr": "Français",
+      "ar": "العربية",
+      "en": "English"
+    },
+    "nav": {
+      "overview": "نظرة عامة",
+      "profile": "الملف",
+      "profession": "المهنة والتخصصات",
+      "services": "الخدمات",
+      "languages": "اللغات",
+      "locations": "الأماكن",
+      "coverage": "المناطق المخدومة",
+      "contacts": "جهات الاتصال",
+      "companyProfile": "ملف المؤسسة",
+      "categories": "الفئات",
+      "equipment": "التجهيزات",
+      "branches": "الفروع",
+      "affiliations": "المؤسسات والارتباطات المهنية",
+      "verification": "التحقق",
+      "leads": "الطلبات",
+      "practical": "معلومات عملية",
+      "companyPractical": "معلومات عملية",
+      "listingDetails": "تفاصيل الملف"
+    },
+    "tabsNav": {
+      "scrollPrevious": "التمرير إلى الأقسام السابقة",
+      "scrollNext": "التمرير إلى الأقسام التالية"
+    },
+    "status": {
+      "draft": "مسودة",
+      "pending_review": "قيد التحقق",
+      "published": "منشور",
+      "suspended": "موقوف",
+      "archived": "مؤرشف"
+    },
+    "statusHelp": {
+      "draft": "أكمل ملفك ثم أرسله للتحقق.",
+      "pending_review": "ملفّك قيد المراجعة من فريق دليل الصحة.",
+      "published": "ملفّك منشور.",
+      "suspended": "ملفّك موقوف مؤقتًا.",
+      "archived": "هذا الملف لم يعد نشطًا."
+    },
+    "role": {
+      "owner": "مالك",
+      "manager": "مدير",
+      "sales": "مبيعات",
+      "staff": "فريق",
+      "secretary": "سكرتير / مساعد",
+      "editor": "محرر الصفحة"
+    },
+    "customRoles": {
+      "title": "الأدوار المخصصة",
+      "description": "سمِّ الأدوار الفعلية في فريقك وحدّد بدقة ما يتيحه كل دور.",
+      "empty": "لا توجد أدوار مخصصة بعد. أنشئ دوراً، مثل «موظف استقبال»، ثم استخدمه عند دعوة عضو أو تعديله.",
+      "createRole": "إنشاء دور مخصص",
+      "createTitle": "دور مخصص جديد",
+      "create": "إنشاء الدور",
+      "save": "حفظ الدور",
+      "saving": "جارٍ الحفظ…",
+      "cancel": "إلغاء",
+      "edit": "تعديل",
+      "editRole": "تعديل دور {name}",
+      "delete": "حذف",
+      "deleteRole": "حذف دور {name}",
+      "deleteTitle": "حذف «{name}»؟",
+      "deleteDescription": "لا يمكن التراجع عن هذا الإجراء. لا يُحذف الدور إلا إذا لم يكن مستخدماً من أي عضو أو دعوة معلّقة.",
+      "deleteConfirm": "حذف الدور",
+      "name": "اسم الدور",
+      "nameHelp": "مثال: موظف استقبال، منسق التوصيل.",
+      "applyNotice": "تُطبَّق تغييرات الصلاحيات فوراً على جميع الأعضاء والدعوات المعلّقة التي تستخدم هذا الدور.",
+      "permissionsFromRole": "تأتي الصلاحيات من هذا الدور المخصص. يمكن لمالك تغييرها في قسم «الأدوار المخصصة».",
+      "unavailableOption": "الدور لم يعد متاحاً",
+      "memberCount": "{count, plural, =0 {غير مستخدم من أي عضو} one {عضو واحد} two {عضوان} few {# أعضاء} many {# عضواً} other {# عضو}}",
+      "created": "تم إنشاء الدور المخصص.",
+      "updated": "تم تحديث الدور المخصص.",
+      "deleted": "تم حذف الدور المخصص.",
+      "errors": {
+        "duplicate": "يوجد دور مخصص بهذا الاسم.",
+        "reserved": "هذا الاسم مخصص لدور أساسي. اختر اسماً آخر.",
+        "invalidName": "أدخل اسماً للدور لا يتجاوز {maxLength} حرفاً.",
+        "permissionsRequired": "اختر صلاحية واحدة على الأقل لهذا الدور.",
+        "limit": "يمكنك إنشاء {max} دوراً مخصصاً كحد أقصى. احذف أولاً دوراً لم تعد تستخدمه.",
+        "inUse": "لا يزال هذا الدور مستخدماً. امنح أعضاءه دوراً آخر وألغِ دعواته المعلّقة أولاً.",
+        "changed": "تم تغيير هذا الدور أو حذفه. أغلق هذا النموذج وراجع الدور ثم أعد المحاولة.",
+        "ownerRequired": "يمكن لمالك نشط فقط إدارة الأدوار المخصصة.",
+        "archived": "هذه الصفحة مؤرشفة ولم يعد بالإمكان تعديلها.",
+        "generic": "تعذّر حفظ هذا الدور. أعد المحاولة."
+      }
+    },
+    "companyTeam": {
+      "roleUnavailable": "لم يعد هذا الدور المخصص متاحاً. اختر دوراً آخر.",
+      "title": "الفريق",
+      "description": "أدر أعضاء الشركة وأدوارهم وصلاحياتهم الدقيقة.",
+      "readOnly": "للقراءة فقط",
+      "role": "الدور",
+      "memberStatus": "الحالة",
+      "status": {
+        "active": "نشط",
+        "suspended": "موقوف",
+        "archived": "مؤرشف"
+      },
+      "crmAccess": {
+        "all": "جميع طلبات الشركة",
+        "assigned": "الطلبات المسندة فقط",
+        "none": "لا يمكنه الوصول إلى الطلبات",
+        "inactive": "لا يمكنه الوصول حالياً"
+      },
+      "save": "حفظ التغييرات",
+      "saving": "جارٍ الحفظ…",
+      "saved": "تم تحديث عضوية الفريق.",
+      "changed": "تغيّرت هذه العضوية. راجع الدور والحالة الحاليين ثم أعد المحاولة.",
+      "unavailable": "هذه العضوية أو الحساب المرتبط بها غير متاح.",
+      "lastOwner": "يجب أن يحتفظ الفريق بمالك نشط واحد على الأقل. عيّن عضوًا آخر مالكًا أولًا.",
+      "saveError": "تعذّر حفظ تغييرات العضوية. أعد المحاولة.",
+      "emptyTitle": "لم يتم العثور على أعضاء في الفريق.",
+      "loading": "جارٍ تحميل الفريق…",
+      "accessDeniedTitle": "الوصول إلى الفريق غير متاح",
+      "accessDeniedDescription": "يمكن للمالكين والمديرين النشطين في الشركة فقط الاطلاع على الفريق.",
+      "errorTitle": "تعذّر تحميل الفريق.",
+      "tryAgain": "إعادة المحاولة",
+      "email": "البريد الإلكتروني",
+      "remove": "إزالة",
+      "removeMember": "إزالة {name} من الفريق",
+      "removeTitle": "إزالة {name}؟",
+      "removeDescription": "سيفقد {name} فورًا الوصول إلى هذه الصفحة وطلباتها. تبقى الطلبات المسندة إليه غير نشطة إلى أن تعيد إسنادها. يمكنك دعوته مجددًا لاحقًا.",
+      "removeConfirm": "إزالة العضو",
+      "removing": "جارٍ الإزالة…",
+      "leave": "مغادرة الفريق",
+      "leaveListing": "مغادرة فريق {listing}",
+      "leaveTitle": "مغادرة {listing}؟",
+      "leaveDescription": "ستفقد فورًا الوصول إلى {listing} وطلباتها. يجب أن يدعوك مالك مجددًا لاستعادة الوصول.",
+      "leaveConfirm": "مغادرة",
+      "leaving": "جارٍ المغادرة…",
+      "cancel": "إلغاء",
+      "membershipActionError": "تعذّر تحديث هذه العضوية. حاول مجددًا.",
+      "myMemberships": "فرقك",
+      "myMembershipsDescription": "الصفحات التي تساعد في إدارتها. يمكنك مغادرة أي فريق في أي وقت، إلا إذا كنت آخر مالك له.",
+      "you": "أنت",
+      "ownerRequired": "يمكن لمالك نشط فقط إجراء هذا التغيير في الفريق."
+    },
+    "listingOverview": {
+      "leadActivity": "نشاط الطلبات",
+      "leadActivityPeriod": "الطلبات حسب الشهر خلال آخر ٦ أشهر",
+      "leadsReceived": "{count, plural, zero {طلبات واردة} one {طلب وارد} two {طلبان واردان} few {طلبات واردة} many {طلبًا واردًا} other {طلب وارد}}",
+      "leadsReceivedLabel": "الطلبات الواردة",
+      "loadingLeadActivity": "جارٍ تحميل نشاط الطلبات…",
+      "emptyLeadActivity": "لم ترد أي طلبات خلال هذه الفترة.",
+      "newLeadMetric": "طلبات جديدة",
+      "nextStep": "الخطوة التالية · <link>{step}</link>",
+      "checklistComplete": "اكتملت جميع خطوات الملف.",
+      "profileChecklist": "عرض قائمة خطوات الملف",
+      "publication": "النشر",
+      "visibleInDirectory": "ملفك ظاهر في الدليل.",
+      "viewPublicProfile": "عرض الملف العام",
+      "publishedOn": "تاريخ النشر",
+      "updatedOn": "آخر تحديث للملف",
+      "viewVerification": "عرض التحقق",
+      "verificationManagerNote": "للقراءة فقط للمديرين. مالك الملف وحده يمكنه إرسال وثائق التحقق.",
+      "openLeads": "فتح صندوق الطلبات",
+      "reviewNewLeads": "مراجعة الطلبات الجديدة",
+      "noNewLeads": "لا توجد طلبات جديدة حاليًا",
+      "leadsPendingPublicationTitle": "طلبات المرضى",
+      "leadsPendingPublication": "ستبدأ الطلبات بالوصول هنا بمجرد نشر ملفك في الدليل.",
+      "loadingLeads": "جارٍ التحقق من الطلبات الجديدة…",
+      "leadCount": "{count, number}",
+      "leadCountCapped": "{count, number}+",
+      "newLeads": "طلبات جديدة",
+      "complete": "مكتمل",
+      "incomplete": "غير مكتمل",
+      "contactSummary": "{publicCount, number} علنية · {privateCount, number} خاصة",
+      "moreValues": "{values} +{count, number}",
+      "leadsMemberAccess": "يمكن للمالكين والمديرين الاطلاع على طلبات هذا الملف.",
+      "recommended": "يُنصح به",
+      "imageAdded": "تمت إضافة الصورة",
+      "addPhoto": "أضف صورة للملف الشخصي",
+      "addLogo": "أضف شعارك",
+      "hoursAdded": "تم تحديد مواعيد العمل",
+      "addHours": "أضف مواعيد العمل"
+    },
+    "professionalOverview": {
+      "practiceDetails": "معلومات الممارسة المهنية",
+      "practicalSummary": "صورة الملف، أوقات العمل، تعريفة الاستشارة، رقم INPE أو الهيئة",
+      "introAdded": "أُضيف عنوان أو نبذة باللغة الفرنسية",
+      "addIntro": "أضف عنوانًا أو نبذة باللغة الفرنسية",
+      "addProfession": "اختر مهنتك",
+      "addSpecialty": "أضف تخصصًا عند الاقتضاء",
+      "addPlace": "أضف مكان عملك أو منطقة تقديم الرعاية"
+    },
+    "companyOverview": {
+      "operations": "نشاط الشركة",
+      "introAdded": "أُضيف عنوان أو وصف باللغة الفرنسية",
+      "addIntro": "أضف عنوانًا أو وصفًا باللغة الفرنسية",
+      "offerSummary": "الخدمات {services, number} · أنواع المعدات {equipment, number}",
+      "addOffer": "أضف خدمة أو نوعًا من المعدات",
+      "publicContacts": "{count, plural, =0 {لا توجد جهات اتصال عامة ونشطة للشركة} other {جهات الاتصال العامة والنشطة #}}",
+      "addPlace": "أضف فرعًا أو منطقة خدمة",
+      "emptyActiveBranches": "لا توجد فروع نشطة بعد."
+    },
+    "professionalChecklist": {
+      "profile": "معلومات الملف",
+      "profession": "المهنة",
+      "specialty": "التخصص",
+      "services": "الخدمات",
+      "contact": "جهة اتصال",
+      "place": "مكان أو منطقة مخدومة",
+      "practical": "المعلومات العملية"
+    },
+    "companyChecklist": {
+      "profile": "معلومات المؤسسة",
+      "category": "الفئة",
+      "offer": "خدمات أو تجهيزات",
+      "contact": "جهة اتصال علنية",
+      "place": "فرع أو منطقة مخدومة"
+    },
+    "contactTypes": {
+      "phone": "هاتف",
+      "whatsapp": "واتساب",
+      "email": "بريد إلكتروني",
+      "website": "موقع"
+    },
+    "scope": {
+      "region": "جهة",
+      "province_prefecture": "عمالة / إقليم",
+      "city": "مدينة",
+      "neighborhood": "حي"
+    },
+    "capability": {
+      "offersSale": "بيع",
+      "offersRental": "كراء",
+      "offersDelivery": "توصيل",
+      "offersInstallation": "تركيب",
+      "offersMaintenance": "صيانة"
+    },
+    "affiliations": {
+      "professionalTitle": "المؤسسات والارتباطات المهنية",
+      "companyDescription": "أدر طلبات الارتباط والفروع المرتبطة بمؤسستك.",
+      "healthcareProfessional": "مهني الصحة",
+      "companyTitle": "مهنيو الصحة المرتبطون بالمؤسسة",
+      "professionalDescription": "أدر المؤسسات والفروع المرتبطة بملفك المهني.",
+      "organization": "المؤسسة",
+      "statusColumn": "الحالة",
+      "emptyAffiliations": "لم تضف أي ارتباطات بعد.",
+      "alreadyListed": "هذا الملف موجود في الجدول. استخدم صفه لإدارة الارتباط.",
+      "editBranches": "تعديل فروع {name}",
+      "editBranchesHelp": "اطلب ارتباطاً بفرع أو أزله من هنا.",
+      "noBranches": "لا توجد فروع متاحة للإضافة.",
+      "removeAffiliationTitle": "هل تريد إزالة الارتباط بـ {name}؟",
+      "done": "تم",
+      "trustNote": "الارتباط علاقة دليل يؤكدها الطرفان. لا يمنح صلاحية إدارة الحساب، ولا يثبت علاقة عمل، ولا يغيّر حالة التحقق.",
+      "addTitle": "إضافة ارتباط",
+      "professionalAddHelp": "اربط ملفك المهني بمؤسسة تديرها أو ابحث عن مؤسسة منشورة بالاسم أو المعرّف الدقيق.",
+      "companyAddHelp": "أضف مهني صحة تدير ملفه أو أدخل المعرّف الدقيق لملف مهني منشور.",
+      "slugLabel": "معرّف الملف العام",
+      "slugPlaceholder": "example-profile",
+      "request": "طلب الارتباط بـ {name}",
+      "notFound": "لم يُعثر على ملف منشور مؤهل يطابق هذا المعرّف تماماً.",
+      "loading": "جارٍ تحميل الارتباطات…",
+      "empty": "لا توجد عناصر حالياً.",
+      "groups": {
+        "active": "الارتباطات النشطة",
+        "incoming": "الطلبات الواردة",
+        "outgoing": "الطلبات المرسلة",
+        "history": "الارتباطات السابقة"
+      },
+      "status": {
+        "pending_professional": "بانتظار مهني الصحة",
+        "pending_company": "بانتظار المؤسسة",
+        "active": "نشط",
+        "declined": "مرفوض",
+        "cancelled": "ملغى",
+        "ended": "منتهٍ"
+      },
+      "accept": "قبول",
+      "decline": "رفض",
+      "cancel": "إلغاء الطلب",
+      "end": "إنهاء",
+      "requestAgain": "إعادة الطلب",
+      "confirmDecline": "هل تريد رفض طلب الارتباط؟",
+      "confirmCancel": "هل تريد إلغاء هذا الطلب المعلّق؟",
+      "confirmEnd": "هل تريد إنهاء هذا الارتباط النشط؟ سيختفي فوراً من الصفحات العامة.",
+      "confirmEndBranch": "هل تريد إنهاء الارتباط بهذا الفرع؟",
+      "requestSaved": "تم حفظ طلب الارتباط.",
+      "accepted": "تم قبول الارتباط.",
+      "declined": "تم رفض الطلب.",
+      "cancelled": "تم إلغاء الطلب.",
+      "ended": "تم إنهاء الارتباط.",
+      "branches": "الفروع",
+      "unnamedBranch": "فرع",
+      "addBranch": "إضافة {name}",
+      "branchRequested": "تم حفظ طلب الارتباط بالفرع.",
+      "searchCompanyLabel": "البحث عن مؤسسة بالاسم أو المعرّف",
+      "searchCompanyPlaceholder": "اسم المؤسسة أو المعرّف الدقيق…",
+      "searching": "جارٍ البحث…",
+      "noCompaniesFound": "لم يُعثر على أي مؤسسة منشورة تطابق هذا البحث.",
+      "cannotRespondYet": "هذه المؤسسة غير مُدارة بعد على دليل الصحة ولا يمكنها الرد على طلبات الارتباط حالياً.",
+      "alreadyInList": "موجودة في قائمتك",
+      "sendRequest": "طلب"
+    },
+    "locationSettings": {
+      "editTitle": "تعديل العنوان",
+      "addressLine2": "السطر الثاني من العنوان",
+      "postalCode": "الرمز البريدي",
+      "saveAddress": "حفظ العنوان"
+    },
+    "settings": {
+      "branch": "الفرع",
+      "branchContactsFor": "جهات الاتصال لفرع {name}",
+      "inactiveBranch": "غير نشط",
+      "actions": "الإجراءات",
+      "areaScope": "النطاق",
+      "visibility": "الظهور",
+      "contactDetails": "بيانات الاتصال",
+      "edit": "تعديل",
+      "editItem": "تعديل {name}",
+      "cancel": "إلغاء",
+      "discard": "تجاهل التعديلات",
+      "loading": "جارٍ تحميل الإعدادات…",
+      "loadingOptions": "جارٍ تحميل الخيارات…",
+      "noOptions": "لا توجد خيارات متاحة",
+      "adding": "جارٍ الإضافة…",
+      "added": "تمت إضافة العنصر.",
+      "removing": "جارٍ الإزالة…",
+      "removed": "تمت إزالة العنصر.",
+      "removeTitle": "هل تريد إزالة {name}؟",
+      "removeDescription": "سيُزال هذا العنصر من صفحتك.",
+      "showPublic": "العرض على الصفحة العامة",
+      "alreadyAdded": "مُضاف بالفعل",
+      "professions": "المهن",
+      "specialties": "التخصصات",
+      "emptyProfessions": "لم تُضف أي مهنة بعد.",
+      "emptySpecialties": "لم تُضف أي تخصصات بعد.",
+      "moreSpecialties": "عرض المزيد من التخصصات",
+      "profession": "المهنة",
+      "specialty": "التخصص",
+      "language": "اللغة",
+      "category": "الفئة",
+      "service": "الخدمة",
+      "chooseProfessionFirst": "اختر مهنة أولًا",
+      "addProfessionFirst": "أضف المهنة المحددة أولًا",
+      "setPrimary": "تعيين كأساسي",
+      "settingPrimary": "جارٍ التحديث…",
+      "primaryUpdated": "تم تحديث العنصر الأساسي.",
+      "unsavedChanges": "تعديلات غير محفوظة",
+      "contactVisibilityPublic": "مرئي على الصفحة العامة",
+      "contactVisibilityPrivate": "خاص (للاستخدام الداخلي فقط)",
+      "contactPrivateWarning": "لن يرى الزوار وسيلة التواصل هذه على صفحتك العامة."
+    },
+    "professionPicker": {
+      "searchProfession": "ابحث عن مهنة…",
+      "searchSpecialty": "ابحث عن تخصص…",
+      "clearSearch": "مسح البحث",
+      "noMatches": "لا توجد نتائج لـ «{query}».",
+      "selected": "المختار: {name}",
+      "resultsCount": "{count, plural, =0 {لا توجد خيارات} one {خيار واحد} two {خياران} few {# خيارات} many {# خيارًا} other {# خيار}}",
+      "selectedCount": "{count, plural, one {عنصر واحد مختار} two {عنصران مختاران} few {# عناصر مختارة} many {# عنصرًا مختارًا} other {# عنصر مختار}}",
+      "clearSelection": "مسح الاختيار",
+      "removeSelected": "إلغاء اختيار {name}",
+      "multiHint": "اختر عنصرًا واحدًا أو أكثر لإضافتها دفعة واحدة.",
+      "primaryChoice": "المهنة الأساسية",
+      "addProfessionsCount": "إضافة {count, plural, one {المهنة} two {مهنتين} few {# مهن} many {# مهنة} other {# مهنة}}",
+      "addSpecialtiesCount": "إضافة {count, plural, one {التخصّص} two {تخصّصين} few {# تخصّصات} many {# تخصّصًا} other {# تخصّص}}",
+      "limitHint": "تم بلوغ الحد الأقصى للاختيار ({max, number})."
+    },
+    "errors": {
+      "duplicateEquipment": "هذا النوع من المعدات موجود في صفحتك بالفعل.",
+      "settingsEntryChanged": "تغيّر هذا العنصر أثناء التعديل. أغلق النموذج ثم افتحه مجددًا لعرض أحدث القيم.",
+      "locationChanged": "تغيّر هذا العنوان أثناء التعديل. أغلق النموذج ثم افتحه مجددًا لتحميل أحدث عنوان.",
+      "invalidGeographyValue": "تحقّق من الرمز البريدي وحاول مجددًا.",
+      "duplicateSpecialty": "هذا التخصص موجود في صفحتك بالفعل.",
+      "duplicateLanguage": "هذه اللغة موجودة في صفحتك بالفعل.",
+      "duplicateLocation": "هذا العنوان موجود في صفحتك بالفعل.",
+      "invalidContent": "اختصر النص في هذا الحقل وحاول مجددًا.",
+      "invalidContact": "أدخل بيانات اتصال أقصر وحاول مجددًا.",
+      "invalidPhone": "أدخل رقمًا صالحًا، مثل 06 12 34 56 78 أو ‎+212612345678.",
+      "invalidEmail": "تحقّق من عنوان البريد الإلكتروني وحاول مجددًا.",
+      "invalidWebsite": "أدخل عنوان موقع يبدأ بـ https:// أو http://.",
+      "invalidAddress": "تأكّد من اكتمال عنوان الشارع وحاول مجددًا.",
+      "invalidGeography": "اختر جهة صالحة وأكمل حقول الموقع المطلوبة.",
+      "unavailableItem": "هذا العنصر غير متاح حاليًا. اختر عنصرًا آخر أو أعد تحميل الإعدادات.",
+      "itemLimit": "بلغت الحد الأقصى لهذا القسم. تواصل مع الدعم إذا احتجت إلى مساحة إضافية.",
+      "professionNotAssigned": "أضف المهنة إلى صفحتك قبل إضافة تخصصاتها.",
+      "specialtyDepends": "انقل التخصصات المرتبطة أو أزلها قبل تغيير هذه المهنة أو إزالتها.",
+      "equipmentCapability": "اختر خيارًا واحدًا على الأقل: البيع أو الكراء أو التوصيل أو التركيب أو الصيانة.",
+      "equipmentNameRequired": "أدخل اسم التجهيز لأنه غير موجود في القائمة.",
+      "generic": "تعذّر إكمال هذا الإجراء. أعد المحاولة.",
+      "duplicateSlug": "عنوان الرابط هذا مستخدم أصلًا.",
+      "duplicateCategory": "هذه الفئة مضافة أصلًا.",
+      "duplicateProfession": "هذه المهنة مضافة أصلًا.",
+      "duplicateService": "هذه الخدمة مضافة أصلًا.",
+      "duplicateServiceArea": "هذه المنطقة مضافة أصلًا.",
+      "incompatibleSpecialty": "هذا التخصص غير متوافق مع المهنة المختارة.",
+      "invalidSlug": "يجب أن يكون عنوان الرابط بأحرف لاتينية صغيرة ومفصولًا بشرطات.",
+      "invalidName": "الاسم العلني قصير جدًا أو طويل جدًا.",
+      "forbidden": "ليست لديك صلاحية تنفيذ هذا الإجراء.",
+      "affiliationExists": "هذه العلاقة موجودة بالفعل. استخدم الإجراء المتاح عليها.",
+      "affiliationUnclaimed": "لا يوجد حالياً حساب قادر على الرد نيابة عن هذا الملف.",
+      "affiliationUnavailable": "لا يمكن لهذا الملف استقبال طلبات الارتباط.",
+      "adminAccount": "لا يمكن لحساب إداري أن يدير مهنيًا أو شركة.",
+      "ownerRequired": "يمكن لمالك البطاقة وحده القيام بذلك.",
+      "listingNotDeletable": "لا يمكن حذف إلا مسودة لم تُنشر قط. قم بأرشفة هذه البطاقة بدلًا من ذلك.",
+      "listingStatusChanged": "تغيّرت حالة البطاقة في الأثناء. حدّث الصفحة وحاول مرة أخرى.",
+      "imageType": "استخدم صورة بصيغة JPEG أو PNG أو WebP.",
+      "imageUnreadable": "تعذّر فتح «{name}». جرّب صورة أخرى، مثلًا بصيغة JPEG أو PNG.",
+      "imageTooLarge": "يجب ألا يتجاوز حجم الصورة 5 ميغابايت.",
+      "imageDimensions": "يجب أن يتراوح كل ضلع للصورة بين 64 و6000 بكسل.",
+      "imageRateLimited": "عدد كبير من عمليات الرفع. حاول بعد ساعة.",
+      "imageUploadFailed": "لم يكتمل الرفع. حاول مرة أخرى.",
+      "openingHoursInvalid": "بعض المواعيد غير صالحة. تحقق من الأيام المشار إليها.",
+      "equipmentPrice": "أدخل سعرًا صحيحًا أكبر من 0.",
+      "equipmentImageLimit": "بلغ هذا التجهيز الحد الأقصى من الصور."
+    },
+    "professionalTeam": {
+      "description": "أدر الأشخاص الذين يعملون على هذه الصفحة وأدوارهم وصلاحياتهم الدقيقة.",
+      "accessDeniedDescription": "لا يمكن الاطلاع على فريق هذه الصفحة إلا لمالكيها ومسيّريها النشطين.",
+      "soleOwnerCannotLeave": "أنت المالك النشط الوحيد لهذه الصفحة ولا يمكنك مغادرتها."
+    },
+    "listingControl": {
+      "title": "إدارة البطاقة",
+      "help": "يمكن للمالك وحده سحب البطاقة من الدليل أو أرشفتها أو حذف مسودة أُنشئت عن طريق الخطأ.",
+      "cancel": "إلغاء",
+      "unpublish": {
+        "trigger": "إلغاء النشر",
+        "title": "إلغاء نشر هذه البطاقة؟",
+        "description": "ستُسحب «{name}» من الدليل العام وتعود مسودة. يمكنك إرسالها للمراجعة لاحقًا.",
+        "confirm": "إلغاء النشر",
+        "done": "عادت البطاقة إلى مسودة."
+      },
+      "archive": {
+        "trigger": "أرشفة البطاقة",
+        "title": "أرشفة هذه البطاقة؟",
+        "description": "ستُسحب «{name}» من الدليل نهائيًا. لا يمكن تعديل البطاقة المؤرشفة أو نشرها مجددًا.",
+        "confirm": "أرشفة نهائية",
+        "done": "أُرشفت البطاقة."
+      },
+      "delete": {
+        "trigger": "حذف المسودة",
+        "title": "حذف هذه المسودة؟",
+        "description": "ستُحذف «{name}» وكل محتواها (الأنشطة والعناوين وجهات الاتصال وطلبات التحقق). لا يمكن التراجع عن ذلك.",
+        "confirm": "حذف نهائي"
+      },
+      "notice": {
+        "changes_requested": "طلب Annuaire Santé تعديلات قبل النشر",
+        "unpublished": "ألغى Annuaire Santé نشر بطاقتك",
+        "suspended": "علّق Annuaire Santé بطاقتك",
+        "archived": "أرشف Annuaire Santé بطاقتك",
+        "published": "بطاقتك منشورة",
+        "reasonLabel": "السبب:"
+      },
+      "renameWarning": "هذه البطاقة موثّقة. تغيير الاسم العام يُلغي التوثيق: تختفي شارة «موثّق» وسيلزم تقديم طلب تحقق جديد.",
+      "renameAcknowledge": "فهمت، غيّر الاسم على أي حال",
+      "primaryProfessionWarning": "تغيير المهنة الرئيسية يُنزل التوثيق إلى مستوى «الهوية موثّقة»: تختفي شارة «موثّق».",
+      "primaryCategoryWarning": "تغيير الفئة الرئيسية يُنزل التوثيق إلى مستوى «الهوية موثّقة»: تختفي شارة «موثّق»."
+    },
+    "media": {
+      "photoTitle": "صورة الملف الشخصي",
+      "logoTitle": "الشعار",
+      "photoDescription": "تظهر في ملفك العام وفي نتائج البحث وفي مساحة عملك.",
+      "logoDescription": "يظهر في ملفك العام وفي نتائج البحث وفي مساحة عملك.",
+      "requirements": "أي حجم مناسب: نعدّل حجم الصورة بدلًا منك.",
+      "previewAlt": "معاينة الصورة المختارة",
+      "verificationNote": "تغيير الصورة لا يؤثر على التحقق.",
+      "choose": "اختر صورة",
+      "replace": "استبدال الصورة",
+      "upload": "حفظ الصورة"
+    },
+    "hours": {
+      "title": "مواعيد العمل",
+      "description": "حدد مواعيدك الأسبوعية. تصبح عامة فور الحفظ.",
+      "defaultPlace": "المواعيد الافتراضية (جميع الأماكن)",
+      "unnamedPlace": "مكان",
+      "placeLabel": "مواعيد",
+      "usesDefault": "المواعيد الافتراضية",
+      "placeHint": "المكان الذي لا يملك مواعيد خاصة يعرض المواعيد الافتراضية.",
+      "kinds": {
+        "closed": "مغلق",
+        "intervals": "مفتوح",
+        "open24h": "24 ساعة"
+      },
+      "opens": "يفتح",
+      "closes": "يغلق",
+      "addInterval": "إضافة فترة",
+      "removeInterval": "حذف الفترة {index} يوم {day}",
+      "copyMonday": "نسخ الاثنين إلى الثلاثاء–الجمعة",
+      "noteTitle": "ملاحظة (اختيارية)",
+      "noteHint": "مثال: مغلق في العطل الرسمية. {max} حرفًا كحد أقصى.",
+      "midnightHint": "الإغلاق عند منتصف الليل: استخدم 00:00. المواعيد بعد منتصف الليل غير مدعومة؛ أنهِ اليوم عند 00:00 وافتح اليوم التالي من 00:00.",
+      "clear": "حذف المواعيد",
+      "useDefault": "استخدام المواعيد الافتراضية",
+      "issues": {
+        "no_intervals": "أضف فترة واحدة على الأقل أو اجعل اليوم مغلقًا.",
+        "too_many_intervals": "4 فترات كحد أقصى في اليوم.",
+        "invalid_time": "أدخل وقتي فتح وإغلاق صالحين.",
+        "end_before_start": "يجب أن يكون الإغلاق بعد الفتح. المواعيد بعد منتصف الليل غير مدعومة.",
+        "overlap": "الفترات متداخلة.",
+        "note_too_long": "الملاحظة طويلة جدًا."
+      }
+    },
+    "profilePreview": {
+      "openButton": "معاينة الملف",
+      "title": "معاينة خاصة لملفك",
+      "badge": "معاينة خاصة",
+      "noticeDraft": "هذه المعاينة خاصة. لا يصبح ملفك مرئيًا للزوار إلا بعد المراجعة والنشر.",
+      "noticePublished": "تعكس هذه المعاينة الخاصة المعلومات المحفوظة حاليًا في مساحتك.",
+      "noticeArchived": "هذا الملف مؤرشف ولم يعد مرئيًا في الدليل العام.",
+      "close": "إغلاق المعاينة",
+      "previewLanguage": "لغة المعاينة",
+      "noHeadlineInLocale": "لم يُضف عنوان فرعي بهذه اللغة بعد.",
+      "noBioInLocale": "لم تُضف نبذة تعريفية بهذه اللغة بعد.",
+      "noDescriptionInLocale": "لم يُضف وصف بهذه اللغة بعد.",
+      "noPublicContacts": "لا توجد وسائل تواصل عامة حاليًا. فقط وسائل التواصل المحددة كعامة تظهر للزوار.",
+      "privateContactsHidden": "{count, plural, one {وسيلة تواصل خاصة واحدة مخفية عن الزوار} two {وسيلتا تواصل خاصتان مخفيتان عن الزوار} few {# وسائل تواصل خاصة مخفية عن الزوار} other {# وسيلة تواصل خاصة مخفية عن الزوار}}",
+      "loadingPractical": "جارٍ تحميل الصورة وأوقات العمل والتعريفة…",
+      "loadingCompanyDetails": "جارٍ تحميل الشعار وأوقات العمل وأرقام التسجيل…",
+      "archivedBannerTitle": "هذا الملف مؤرشف (للقراءة فقط)",
+      "archivedBannerDescription": "تُزال الملفات المؤرشفة نهائيًا من الدليل ولا يمكن تعديلها أو إعادة نشرها."
+    },
+    "permissions": {
+      "heading": "الصلاحيات",
+      "grantedHeading": "الصلاحيات الممنوحة",
+      "ownerFullAccess": "صلاحيات كاملة (المالك)",
+      "ownerLockedDescription": "يمتلك المالكون تلقائياً جميع صلاحيات الصفحة، إضافة إلى التوثيق والتحكم في حالة النشر.",
+      "ownerOnlyNotice": "تبقى طلبات التوثيق ووثائق الهوية وإلغاء النشر أو الأرشفة أو حذف المسودة مقتصرة دائماً على المالكين.",
+      "ownerOnlyGrant": "يمكن للمالكين فقط منح صلاحية إدارة الفريق.",
+      "includedWithTeamManage": "مشمولة تلقائياً مع إدارة الفريق.",
+      "includedWithLeadsManage": "مشمولة تلقائياً مع إدارة الطلبات.",
+      "customBadge": "مخصّص",
+      "none": "لا توجد صلاحيات في مساحة العمل",
+      "resetDefaults": "استعادة صلاحيات الدور الافتراضية",
+      "customizeToggle": "تخصيص الصلاحيات ({count})",
+      "items": {
+        "listingEdit": {
+          "label": "تعديل الصفحة",
+          "professionalDescription": "تعديل تفاصيل الملف والصورة وساعات العمل والمهن والخدمات والمواقع ووسائل التواصل.",
+          "companyDescription": "تعديل تفاصيل الشركة والشعار وساعات العمل والفئات والخدمات والمعدات والفروع ووسائل التواصل."
+        },
+        "listingSubmit": {
+          "label": "إرسال للمراجعة",
+          "professionalDescription": "إرسال المسودة لمراجعة النشر أو سحب الطلبات قيد المراجعة.",
+          "companyDescription": "إرسال المسودة لمراجعة النشر أو سحب الطلبات قيد المراجعة."
+        },
+        "affiliationsManage": {
+          "label": "إدارة الانتسابات",
+          "professionalDescription": "طلب أو قبول أو رفض أو إنهاء الانتسابات مع مؤسسات وشركات الصحة.",
+          "companyDescription": "طلب أو قبول أو رفض أو إنهاء الانتسابات مع مهنيي الصحة والفروع."
+        },
+        "leadsManage": {
+          "label": "إدارة الطلبات",
+          "professionalDescription": "عرض والرد على جميع الطلبات والملاحظات والمتابعات وتصديرها وإدارتها.",
+          "companyDescription": "عرض وإدارة وإسناد جميع طلبات الشركة وملاحظاتها ومتابعاتها."
+        },
+        "leadsAssigned": {
+          "label": "الطلبات المسندة فقط",
+          "professionalDescription": "معالجة الطلبات المسندة إلى هذا العضو فقط.",
+          "companyDescription": "عرض ومعالجة طلبات الشركة المسندة مباشرة إلى هذا العضو فقط."
+        },
+        "teamView": {
+          "label": "عرض الفريق",
+          "professionalDescription": "عرض قائمة أعضاء الفريق دون الاطلاع على عناوين بريدهم الإلكتروني.",
+          "companyDescription": "عرض قائمة أعضاء الفريق دون الاطلاع على عناوين بريدهم الإلكتروني."
+        },
+        "teamManage": {
+          "label": "إدارة الفريق",
+          "professionalDescription": "دعوة وتعديل وتعليق أو إزالة الأعضاء غير المالكين وعرض بريدهم الإلكتروني.",
+          "companyDescription": "دعوة وتعديل وتعليق أو إزالة الأعضاء غير المالكين وعرض بريدهم الإلكتروني."
+        }
+      }
+    },
+    "customServices": {
+      "description": "ابحث ضمن خدمات الدليل أو أضف خدماتك الخاصة.",
+      "catalogOnlyDescription": "ابحث عن الخدمات التي تقدمها مؤسستك وأضفها بنقرة واحدة.",
+      "selectedHeading": "الخدمات المختارة",
+      "searchLabel": "ابحث عن خدمة أو أضفها",
+      "searchCatalogLabel": "ابحث عن خدمة",
+      "searchPlaceholder": "مثال: ممرض في المنزل، فحص بالصدى، متابعة بعد العملية…",
+      "searchCatalogPlaceholder": "تصفية الخدمات حسب الاسم…",
+      "clearSearch": "مسح البحث",
+      "categoryFilterLabel": "تصفية حسب الفئة",
+      "allCategories": "الكل",
+      "catalogHeading": "خدمات الدليل",
+      "customBadge": "مخصّص",
+      "addCustomButton": "إضافة «{name}» كخدمة مخصّصة",
+      "noCatalogMatch": "لا توجد خدمة في الدليل تطابق هذا البحث.",
+      "allCatalogAdded": "تمت إضافة جميع خدمات هذه الفئة بالفعل.",
+      "alreadyAdded": "هذه الخدمة مضافة بالفعل إلى ملفك.",
+      "duplicate": "هذه الخدمة المخصّصة مضافة بالفعل.",
+      "invalidLength": "أدخل ما بين حرفين و100 حرف.",
+      "tooLong": "يجب ألا يتجاوز اسم الخدمة 100 حرف.",
+      "limitReached": "بلغت الحد الأقصى البالغ 24 خدمة مخصّصة.",
+      "addedCustom": "تمت إضافة الخدمة المخصّصة.",
+      "removedItem": "تمت إزالة الخدمة."
+    },
+    "customLanguages": {
+      "description": "اختر اللغات التي تتحدث بها أو أضف أي لغة أخرى.",
+      "selectedHeading": "اللغات المختارة",
+      "inputLabel": "ابحث عن لغة أو اكتبها",
+      "inputPlaceholder": "مثال: الأمازيغية، الإسبانية، اليابانية، الولوفية…",
+      "clearSearch": "مسح البحث",
+      "addButton": "إضافة",
+      "addCustomButton": "إضافة «{name}»",
+      "catalogHeading": "اللغات الشائعة",
+      "customBadge": "مخصّصة",
+      "noCatalogMatch": "اضغط على إضافة لحفظ «{name}» كلغة محكية.",
+      "allCatalogAdded": "تمت إضافة جميع لغات الدليل بالفعل. يمكنك كتابة أي لغة أخرى أعلاه.",
+      "alreadyAdded": "هذه اللغة مضافة بالفعل إلى ملفك.",
+      "duplicate": "هذه اللغة المخصّصة مضافة بالفعل.",
+      "invalidLength": "أدخل ما بين حرفين و60 حرفًا.",
+      "tooLong": "يجب ألا يتجاوز اسم اللغة 60 حرفًا.",
+      "limitReached": "بلغت الحد الأقصى البالغ 12 لغة مخصّصة.",
+      "addedCustom": "تمت إضافة اللغة.",
+      "removedItem": "تمت إزالة اللغة."
+    },
+    "customProfessions": {
+      "heading": "مهن أخرى",
+      "description": "مهنتك غير موجودة في الدليل؟ أضف أي مهنة صحية أخرى تمارسها.",
+      "inputLabel": "إضافة مهنة أخرى",
+      "inputPlaceholder": "مثال: أخصائي تقويم العظام للأطفال، معالج بالتنويم الإيحائي، أخصائي الأجهزة التقويمية…",
+      "addButton": "إضافة",
+      "addCustomButton": "إضافة «{name}» كمهنة أخرى",
+      "customBadge": "مخصّصة",
+      "removeAria": "إزالة {name}",
+      "alreadyAdded": "هذه المهنة مضافة بالفعل إلى ملفك.",
+      "duplicate": "هذه المهنة المخصّصة مضافة بالفعل.",
+      "invalidLength": "أدخل ما بين حرفين و80 حرفًا.",
+      "tooLong": "يجب ألا يتجاوز اسم المهنة 80 حرفًا.",
+      "limitReached": "بلغت الحد الأقصى البالغ 6 مهن مخصّصة.",
+      "addedCustom": "تمت إضافة المهنة.",
+      "removedItem": "تمت إزالة المهنة."
+    },
+    "customSpecialties": {
+      "heading": "تخصّصات أخرى",
+      "description": "أضف أي تخصّص أو تخصّص دقيق أو مجال سريري غير مدرج في الدليل.",
+      "inputLabel": "إضافة تخصّص آخر",
+      "inputPlaceholder": "مثال: تخطيط صدى القلب للأطفال، تأهيل قاع الحوض، زراعة الأسنان…",
+      "addButton": "إضافة",
+      "addCustomButton": "إضافة «{name}» كتخصّص آخر",
+      "customBadge": "مخصّص",
+      "removeAria": "إزالة {name}",
+      "alreadyAdded": "هذا التخصّص مضاف بالفعل إلى ملفك.",
+      "duplicate": "هذا التخصّص المخصّص مضاف بالفعل.",
+      "invalidLength": "أدخل ما بين حرفين و100 حرف.",
+      "tooLong": "يجب ألا يتجاوز اسم التخصّص 100 حرف.",
+      "limitReached": "بلغت الحد الأقصى البالغ 12 تخصّصًا مخصّصًا.",
+      "addedCustom": "تمت إضافة التخصّص.",
+      "removedItem": "تمت إزالة التخصّص."
+    }
+  },
+  "leadForm": {
+    "ctaProfessional": "التواصل مع هذا المهني",
+    "ctaCompany": "التواصل مع هذه الشركة",
+    "intro": "أرسل طلبًا عبر دليل الصحة. تصل رسالتك إلى صاحب حساب هذه البطاقة.",
+    "name": "اسمك",
+    "email": "البريد الإلكتروني",
+    "phone": "الهاتف",
+    "contactHint": "يرجى إدخال بريد إلكتروني أو رقم هاتف على الأقل.",
+    "message": "رسالتك",
+    "privacyNote": "يرجى عدم تضمين معلومات طبية حساسة في هذه الرسالة.",
+    "emergencyNote": "في حالة الطوارئ الطبية، اتصل بخدمات الطوارئ المحلية. هذا النموذج غير مخصص للطوارئ.",
+    "honeypotLabel": "اترك هذا الحقل فارغًا",
+    "submit": "إرسال الطلب",
+    "submitting": "جارٍ الإرسال…",
+    "success": "تم إرسال طلبك إلى صاحب هذه البطاقة، وسيردّ عليك مباشرة. إذا أدخلت بريدًا إلكترونيًا، فقد أرسلنا إليك تأكيدًا.",
+    "errors": {
+      "contactRequired": "يرجى إدخال بريد إلكتروني أو رقم هاتف على الأقل.",
+      "invalidEmail": "أدخل عنوان بريد إلكتروني صالحًا.",
+      "invalidPhone": "أدخل رقم هاتف صالحًا (مثل 06 12 34 56 78).",
+      "invalidName": "أدخل اسمك.",
+      "invalidMessage": "أدخل رسالة.",
+      "rateLimited": "طلبات كثيرة في الوقت الحالي. يرجى المحاولة لاحقًا.",
+      "unavailable": "هذه البطاقة غير متاحة.",
+      "generic": "تعذر إرسال طلبك. يرجى المحاولة مرة أخرى.",
+      "accountSuspended": "حسابك معلّق. لا يمكنك إرسال طلب حاليًا.",
+      "unmanaged": "هذه البطاقة لا تقبل الطلبات عبر الإنترنت بعد. استخدم معلومات الاتصال المعروضة."
+    },
+    "unmanagedTitle": "هذه البطاقة غير مُدارة بعد",
+    "unmanagedNote": "لا أحد يدير هذه البطاقة على Annuaire Santé بعد، لذا فالطلبات عبر الإنترنت غير متاحة. تواصل مع مقدّم الخدمة مباشرة عبر المعلومات أدناه.",
+    "unmanagedNoContacts": "لا توجد معلومات اتصال منشورة لهذه البطاقة.",
+    "productMessage": "مرحبًا، أنا مهتم بـ: {product}. هل يمكنكم تزويدي بمزيد من المعلومات؟"
+  },
+  "leadsInbox": {
+    "subject": {
+      "label": "نوع الطلب",
+      "all": "الكل",
+      "equipment": "المعدات",
+      "other": "أخرى",
+      "emptyTitle": "لا توجد طلبات من هذا النوع",
+      "emptyDescription": "غيّر نوع الطلب أو الحالة لعرض طلبات أخرى."
+    },
+    "product": {
+      "title": "المعدات المطلوبة",
+      "view": "عرض صفحة المنتج",
+      "viewType": "عرض صفحة المعدات",
+      "removed": "لم تعد هذه المعدات ضمن بطاقتك."
+    },
+    "assignment": {
+      "title": "إسناد الطلب",
+      "assignee": "المسؤول عن الطلب",
+      "help": "اختر من يتولى هذا الطلب. تُرسل تذكيرات المتابعة الخاصة به إلى هذا الشخص فقط.",
+      "unassigned": "غير مسند",
+      "inactive": "المسؤول غير نشط",
+      "inactiveHelp": "اختاروا عضواً نشطاً آخر من الفريق أو اتركوا الطلب دون إسناد.",
+      "teamMember": "{name} · {role}",
+      "save": "حفظ الإسناد",
+      "saving": "جارٍ الحفظ…",
+      "saved": "تم حفظ الإسناد.",
+      "changed": "تغيّر إسناد الطلب. تحقّقوا من المسؤول الحالي ثم اختاروا مجدداً.",
+      "unavailable": "هذا العضو غير متاح. اختاروا مسؤولاً آخر.",
+      "saveError": "تعذّر حفظ الإسناد. حاولوا مجدداً."
+    },
+    "scope": {
+      "label": "التصفية حسب الإسناد",
+      "all": "جميع الطلبات",
+      "mine": "طلباتي",
+      "unassigned": "غير مسندة"
+    },
+    "followUps": {
+      "title": "المتابعات",
+      "help": "تذكيرات للعودة إلى هذا الشخص. يظهر كل تذكير في رسالة التذكير اليومية بتاريخ استحقاقه، وتُرسل إلى المكلَّف بالطلب، أو إلى كل من يدير الطلبات إن لم يكن هناك مكلَّف.",
+      "dueDate": "تاريخ الاستحقاق",
+      "newDueDate": "تاريخ الاستحقاق الجديد",
+      "schedule": "جدولة متابعة",
+      "saveDate": "حفظ التاريخ",
+      "saving": "جارٍ الحفظ…",
+      "cancel": "إلغاء",
+      "open": "المتابعات المفتوحة",
+      "empty": "لا توجد متابعات مفتوحة.",
+      "loading": "جارٍ تحميل المتابعات…",
+      "loadMore": "تحميل المزيد من المتابعات",
+      "overdue": "متأخرة",
+      "dueToday": "اليوم",
+      "scheduled": "قادم",
+      "reschedule": "إعادة الجدولة",
+      "markComplete": "وضع علامة كمكتملة",
+      "completing": "جارٍ التحديث…",
+      "completedTitle": "المتابعات المكتملة",
+      "completedOn": "تاريخ الإكمال",
+      "added": "تمت جدولة المتابعة.",
+      "rescheduled": "تمت إعادة جدولة المتابعة.",
+      "markedComplete": "تم وضع علامة على المتابعة كمكتملة.",
+      "invalidDate": "اختر تاريخًا ووقتًا صالحين بتوقيت المغرب.",
+      "changed": "تم تعديل هذه المتابعة من مكان آخر. أعد فتحها لعرض أحدث التفاصيل.",
+      "alreadyCompleted": "هذه المتابعة مكتملة بالفعل.",
+      "unavailable": "هذه المتابعة لم تعد متاحة.",
+      "saveError": "تعذّر حفظ المتابعة. حاولوا مجدداً.",
+      "next": "المتابعة التالية",
+      "untitled": "متابعة",
+      "titleField": "العنوان",
+      "descriptionField": "الوصف (اختياري)",
+      "dueDateTime": "تاريخ ووقت الاستحقاق (بتوقيت المغرب)",
+      "edit": "تعديل أو إعادة الجدولة",
+      "save": "حفظ التغييرات",
+      "saved": "تم تحديث المتابعة.",
+      "cancelFollowUp": "إلغاء المتابعة",
+      "cancelTitle": "هل تريد إلغاء هذه المتابعة؟",
+      "cancelDescription": "ستُزال المتابعة من قائمة المتابعات المفتوحة وسيظهر إلغاؤها في سجل النشاط.",
+      "keep": "الإبقاء على المتابعة",
+      "cancelled": "تم إلغاء المتابعة.",
+      "alreadyCancelled": "أُلغيت هذه المتابعة بالفعل.",
+      "invalidDetails": "أدخل عنوانًا لا يتجاوز 120 حرفًا ووصفًا لا يتجاوز 500 حرف.",
+      "reminders": "تذكيرات المتابعة",
+      "noOverdue": "لا توجد متابعات متأخرة.",
+      "noUpcoming": "لا توجد متابعات قادمة.",
+      "moreReminders": "تُعرض أول ست متابعات في هذه المجموعة."
+    },
+    "activity": {
+      "title": "سجل النشاط",
+      "loading": "جارٍ تحميل النشاط…",
+      "due": "موعد الاستحقاق {due}",
+      "by": "بواسطة <actor>{name}</actor>",
+      "event": {
+        "lead_received": "تم استلام الطلب",
+        "note_created": "أُضيفت ملاحظة",
+        "note_updated": "عُدّلت ملاحظة",
+        "note_deleted": "حُذفت ملاحظة",
+        "follow_up_scheduled": "تمت جدولة المتابعة",
+        "follow_up_edited": "عُدّلت المتابعة",
+        "follow_up_rescheduled": "أُعيدت جدولة المتابعة",
+        "follow_up_completed": "اكتملت المتابعة",
+        "follow_up_cancelled": "أُلغيت المتابعة",
+        "lead_assigned": "أُسند الطلب",
+        "lead_reassigned": "أُعيد إسناد الطلب",
+        "lead_unassigned": "أُلغي إسناد الطلب"
+      },
+      "fromAssignee": "الموظف المسؤول سابقاً <assignee>{name}</assignee>",
+      "toAssignee": "أُسند إلى <assignee>{name}</assignee>"
+    },
+    "notes": {
+      "title": "ملاحظات خاصة",
+      "privacy": "تظهر للأعضاء الذين يمكنهم الوصول إلى هذا الطلب.",
+      "empty": "لا توجد ملاحظات بعد.",
+      "loading": "جارٍ تحميل الملاحظات…",
+      "loadMore": "تحميل المزيد من الملاحظات",
+      "addLabel": "ملاحظة جديدة",
+      "editLabel": "تعديل الملاحظة",
+      "add": "إضافة ملاحظة",
+      "edit": "تعديل",
+      "save": "حفظ التغييرات",
+      "saving": "جارٍ الحفظ…",
+      "cancel": "إلغاء",
+      "remove": "حذف",
+      "removing": "جارٍ الحذف…",
+      "removeTitle": "حذف هذه الملاحظة؟",
+      "removeDescription": "سيتم حذف الملاحظة نهائياً من هذا الطلب لجميع من يمكنهم الاطّلاع عليه.",
+      "created": "تاريخ الإضافة",
+      "edited": "آخر تعديل",
+      "added": "تمت إضافة الملاحظة.",
+      "saved": "تم تحديث الملاحظة.",
+      "removed": "تم حذف الملاحظة.",
+      "invalidBody": "أدخلوا ملاحظة لا تتجاوز {max, number} حرفاً.",
+      "changed": "تم تعديل هذه الملاحظة في مكان آخر. انسخوا أي تغييرات لم تحفظوها، ثم افتحوا الملاحظة مجدداً.",
+      "unavailable": "هذه الملاحظة لم تعد متاحة.",
+      "saveError": "تعذّر تحديث الملاحظات. حاولوا مجدداً.",
+      "forbidden": "يمكنك تعديل ملاحظاتك فقط."
+    },
+    "views": "طرق عرض الطلبات",
+    "viewInbox": "صندوق الوارد",
+    "viewPipeline": "مراحل المتابعة",
+    "searchLabel": "البحث باسم صاحب الطلب",
+    "searchPlaceholder": "ابحثوا باسم صاحب الطلب",
+    "clearSearch": "مسح البحث",
+    "emptySearchTitle": "لا توجد طلبات مطابقة",
+    "emptySearchDescription": "جرّبوا اسماً آخر أو حالة أخرى.",
+    "emptyStage": "لا توجد طلبات في هذه المرحلة.",
+    "pipelineLabel": "مراحل متابعة الطلبات",
+    "pipelineDragHint": "اسحب بطاقة إلى مرحلة أخرى لتغيير حالتها.",
+    "cappedCount": "{count} على الأقل",
+    "changeStatus": "حالة الطلب",
+    "changeStatusFor": "تغيير حالة طلب {name}",
+    "savingStatus": "جارٍ حفظ الحالة…",
+    "statusSaved": "تم تحديث الحالة.",
+    "statusSaveError": "تعذّر تحديث الحالة. حاولوا مجدداً.",
+    "statusChangedElsewhere": "تم تعديل هذا الطلب. تحققوا من حالته الحالية ثم حاولوا مجدداً.",
+    "statusMoved": "انتقل طلب {name} إلى حالة «{status}».",
+    "statusHistory": "سجل تغييرات الحالة",
+    "loadingHistory": "جارٍ تحميل سجل تغييرات الحالة…",
+    "emptyHistory": "ستظهر تغييرات الحالة هنا.",
+    "statusTransition": "تغيّرت الحالة من «{before}» إلى «{after}».",
+    "statusChangedBy": "عدّل الحالة <actor>{name}</actor>",
+    "inboxTitle": "الطلبات الواردة",
+    "rowsPerPage": "الصفوف لكل صفحة",
+    "statusLabel": "الحالة",
+    "emptyFilteredTitle": "لا توجد طلبات بهذه الحالة",
+    "emptyFilteredDescription": "اختر حالة أخرى أو اختر الكل لعرض جميع الطلبات.",
+    "title": "الطلبات",
+    "heading": "الطلبات",
+    "subtitle": "طلبات وردت عبر ملفك على دليل الصحة.",
+    "back": "العودة إلى المساحة",
+    "backToLeads": "العودة إلى الطلبات",
+    "filterLabel": "التصفية حسب الحالة",
+    "filterAll": "الكل",
+    "contact": "جهة الاتصال",
+    "email": "البريد الإلكتروني",
+    "phone": "الهاتف",
+    "request": "الطلب",
+    "lead": "بيانات الطلب",
+    "sourceLabel": "المصدر",
+    "source": {
+      "professional_profile": "ملف المهني",
+      "company_profile": "ملف الشركة",
+      "professional_directory": "دليل المهنيين",
+      "company_directory": "دليل الشركات",
+      "home_care_service": "خدمة منزلية",
+      "medical_equipment": "المعدات الطبية",
+      "city": "صفحة المدينة",
+      "manual_phone": "مكالمة هاتفية",
+      "manual_walk_in": "زيارة مباشرة",
+      "other": "أخرى"
+    },
+    "received": "وردت في",
+    "attribution": "سياق الطلب",
+    "service": "الخدمة",
+    "equipment": "المعدات",
+    "city": "المدينة",
+    "emptyTitle": "لا توجد طلبات بعد",
+    "emptyDescription": "ستظهر هنا الطلبات الجديدة الواردة عبر ملفك على دليل الصحة.",
+    "loading": "جارٍ تحميل الطلبات…",
+    "loadMore": "تحميل المزيد",
+    "loadingMore": "جارٍ تحميل المزيد…",
+    "errorTitle": "الطلبات غير متاحة",
+    "error": "تعذر تحميل هذه الطلبات. يرجى المحاولة مرة أخرى.",
+    "accessDenied": "تم رفض الوصول",
+    "accessDeniedDescription": "ليس لديك صلاحية الوصول إلى هذا الطلب أو مساحة إدارة الطلبات.",
+    "notFound": "الطلب غير موجود",
+    "notFoundDescription": "هذا الطلب غير متاح.",
+    "tryAgain": "إعادة المحاولة",
+    "metaTitle": "الطلبات | دليل الصحة المغرب",
+    "noContactValue": "—",
+    "openRequest": "فتح الطلب",
+    "status": {
+      "new": "جديد",
+      "contacted": "تم التواصل",
+      "qualified": "مؤهَّل",
+      "in_progress": "قيد المعالجة",
+      "won": "ناجح",
+      "lost": "غير ناجح"
+    },
+    "spam": {
+      "filter": "مزعجة",
+      "states": {
+        "suspected": "يُشتبه أنها مزعجة",
+        "spam": "مزعجة"
+      },
+      "title": "الرسائل المزعجة",
+      "stateHelp": {
+        "none": "إذا كان هذا الطلب مزعجاً، صنّفه كذلك ليخرج من صندوقك وأعدادك. ستجده لاحقاً ضمن فلتر «مزعجة».",
+        "suspected": "رصدت الفحوص التلقائية هذا الطلب كرسالة مزعجة محتملة. أكّد ذلك أو صنّفه كغير مزعج.",
+        "spam": "صنّفت هذا الطلب كمزعج. خرج من صندوقك وأعدادك ويبقى ضمن فلتر «مزعجة».",
+        "not_spam": "صنّفت هذا الطلب كغير مزعج."
+      },
+      "signalsLabel": "سبب التنبيه",
+      "signals": {
+        "honeypot": "تم ملء حقل مخفي في النموذج",
+        "links": "روابط كثيرة",
+        "high_volume": "عدد غير معتاد من الطلبات"
+      },
+      "reason": "السبب (اختياري)",
+      "markSpam": "تصنيف كمزعج",
+      "markNotSpam": "غير مزعج",
+      "markedSpam": "تم تصنيف الطلب كمزعج.",
+      "markedNotSpam": "تم تصنيف الطلب كغير مزعج.",
+      "reasonTooLong": "يجب أن يقل السبب عن {max, number} حرف.",
+      "error": "تعذر حفظ قرارك. حاول مرة أخرى.",
+      "historyLabel": "سجل الإزعاج",
+      "actions": {
+        "flagged_suspected": "رصدته الفحوص التلقائية",
+        "marked_spam": "صُنف كمزعج",
+        "marked_not_spam": "صُنف كغير مزعج"
+      },
+      "emptyTitle": "لا توجد رسائل مزعجة",
+      "emptyDescription": "تظهر هنا الطلبات التي تصنفها كمزعجة."
+    },
+    "whatsapp": "واتساب",
+    "manual": {
+      "addButton": "إضافة طلب",
+      "title": "إضافة طلب يدوي",
+      "description": "سجّل طلباً وارداً عبر الهاتف أو زيارة مباشرة في مساحة المتابعة الخاصة بك.",
+      "contactName": "اسم جهة الاتصال",
+      "contactNamePlaceholder": "مثال: كريمة بنعلي",
+      "contactPhone": "الهاتف",
+      "contactPhonePlaceholder": "مثال: 06 12 34 56 78",
+      "contactEmail": "البريد الإلكتروني",
+      "contactEmailPlaceholder": "مثال: contact@example.ma",
+      "contactHint": "أدخل رقم هاتف أو بريداً إلكترونياً على الأقل.",
+      "source": "المصدر",
+      "status": "الحالة الأولية",
+      "equipment": "المعدات (اختياري)",
+      "equipmentNone": "بدون معدات محددة",
+      "message": "تفاصيل الطلب أو ملخصه",
+      "messagePlaceholder": "صف باختصار سبب المكالمة أو الزيارة…",
+      "cancel": "إلغاء",
+      "submit": "حفظ الطلب",
+      "saving": "جارٍ الحفظ…",
+      "created": "تمت إضافة الطلب.",
+      "errors": {
+        "invalidName": "أدخل اسم جهة اتصال صالحاً.",
+        "invalidMessage": "أدخل تفاصيل الطلب.",
+        "invalidEmail": "أدخل عنوان بريد إلكتروني صالحاً.",
+        "invalidPhone": "أدخل رقم هاتف صالحاً (مثل 06 12 34 56 78).",
+        "contactRequired": "أدخل رقم هاتف أو بريداً إلكترونياً على الأقل.",
+        "archived": "هذه البطاقة مؤرشفة ولا يمكن إضافة طلبات جديدة إليها.",
+        "productUnavailable": "لم تعد هذه المعدات متاحة. اختر غيرها أو اترك الحقل فارغاً.",
+        "forbidden": "ليست لديك صلاحية إضافة طلب لهذه البطاقة.",
+        "generic": "تعذر حفظ الطلب. يرجى المحاولة مرة أخرى."
+      }
+    },
+    "quickReplies": {
+      "title": "ردود سريعة",
+      "description": "اختر قالباً وعدّل النص عند الحاجة، ثم انسخه أو أرسله عبر واتساب أو البريد الإلكتروني.",
+      "templatesLabel": "قوالب الرد",
+      "templates": {
+        "confirm_receipt": "تأكيد الاستلام",
+        "ask_availability": "طلب أوقات التفرغ",
+        "invite_callback": "اقتراح معاودة الاتصال"
+      },
+      "subjectLabel": "الموضوع (البريد الإلكتروني)",
+      "bodyLabel": "نص الرسالة",
+      "copy": "نسخ الرسالة",
+      "copied": "تم نسخ الرسالة.",
+      "copyError": "تعذر النسخ تلقائياً. يرجى نسخ النص يدوياً.",
+      "openWhatsApp": "فتح في واتساب",
+      "openEmail": "فتح في البريد"
+    },
+    "bulk": {
+      "selectAll": "تحديد الكل في هذه الصفحة",
+      "selectLead": "تحديد طلب {name}",
+      "toolbarLabel": "إجراءات جماعية للطلبات المحددة",
+      "selectedCount": "{count} محدد",
+      "statusLabel": "الحالة الجديدة للطلبات المحددة",
+      "applyStatus": "تطبيق",
+      "applying": "جارٍ التطبيق…",
+      "markSpam": "تصنيف كمزعجة",
+      "markNotSpam": "ليست مزعجة",
+      "clearSelection": "إلغاء التحديد",
+      "statusUpdated": "تم تحديث {count} طلب(ات).",
+      "noChanges": "لم تكن هناك حاجة لتعديل أي طلب.",
+      "markedSpam": "تم تصنيف {count} طلب(ات) كمزعجة.",
+      "markedNotSpam": "تم تصنيف {count} طلب(ات) كغير مزعجة.",
+      "limitExceeded": "يمكنك تعديل ما يصل إلى {max, number} طلباً في المرة الواحدة.",
+      "error": "تعذر تنفيذ الإجراء الجماعي. تحقّق من التحديد وحاول مرة أخرى."
+    },
+    "export": {
+      "button": "تصدير CSV",
+      "exporting": "جارٍ التصدير…",
+      "exported": "تم تنزيل ملف CSV ({count} طلب).",
+      "exportedTruncated": "تم تنزيل ملف CSV (أحدث {count} طلباً — تم بلوغ الحد الأقصى للتصدير).",
+      "empty": "لا توجد طلبات مطابقة للفلاتر الحالية للتصدير.",
+      "error": "تعذر تصدير الطلبات. يرجى المحاولة مرة أخرى.",
+      "columns": {
+        "contactName": "اسم جهة الاتصال",
+        "contactEmail": "البريد الإلكتروني",
+        "contactPhone": "الهاتف",
+        "status": "الحالة",
+        "source": "المصدر",
+        "message": "الرسالة",
+        "serviceName": "الخدمة",
+        "cityName": "المدينة",
+        "createdAt": "تاريخ الاستلام",
+        "updatedAt": "تاريخ التحديث"
+      }
+    }
+  },
+  "followUpBell": {
+    "title": "متابعات متأخرة",
+    "label": "متابعات متأخرة: {count}",
+    "labelEmpty": "متابعات متأخرة: لا شيء",
+    "countCapped": "+{count}",
+    "empty": "لا توجد متابعات متأخرة. أنت على اطلاع بكل شيء.",
+    "untitled": "متابعة",
+    "overdueSince": "الموعد",
+    "more": "تُعرض الأقدم أولاً. افتح طلباتك لرؤية الباقي."
+  },
+  "studio": {
+    "fixtureNotice": "بيانات عرض لأساس واجهة المرحلة 11.3 فقط — غير متصلة بخلفية المحتوى التحريري.",
+    "breadcrumb": {
+      "studio": "الاستوديو"
+    },
+    "nav": {
+      "overview": "نظرة عامة",
+      "content": "المحتوى",
+      "review": "قائمة المراجعة",
+      "pillars": "الركائز",
+      "media": "الوسائط",
+      "authors": "المؤلفون",
+      "categories": "الفئات"
+    },
+    "status": {
+      "draft": "مسودة",
+      "in_review": "قيد المراجعة",
+      "published": "منشور",
+      "archived": "مؤرشف"
+    },
+    "visibility": {
+      "index": "قابل للفهرسة",
+      "noindex": "غير قابل للفهرسة"
+    },
+    "role": {
+      "pillar": "ركيزة",
+      "cluster": "عنقود",
+      "standalone": "مستقل"
+    },
+    "rolePlural": {
+      "pillar": "ركائز",
+      "cluster": "عناقيد",
+      "standalone": "مستقلة"
+    },
+    "readiness": {
+      "missing": "غير موجود"
+    },
+    "entityType": {
+      "profession": "مهنة",
+      "specialty": "تخصص",
+      "service_category": "فئة خدمة",
+      "service": "خدمة",
+      "company_category": "فئة شركة",
+      "equipment_category": "فئة معدات",
+      "equipment_type": "نوع معدات",
+      "region": "جهة",
+      "province_prefecture": "إقليم / عمالة",
+      "city": "مدينة"
+    },
+    "overview": {
+      "title": "المحتوى التحريري",
+      "description": "أدر المحتوى التحريري متعدد اللغات لدليل الصحة.",
+      "reviewQueue": "قائمة المراجعة",
+      "createContent": "إنشاء محتوى",
+      "statusHeading": "حالة المحتوى",
+      "localeVersions": "نسخ اللغات",
+      "localeReadiness": "الجاهزية حسب اللغة",
+      "localeReadinessHint": "النسخ المنشورة لكل لغة.",
+      "publishedCount": "{count} منشور",
+      "missingCount": "{count} غير موجود",
+      "structure": "بنية المحتوى",
+      "structureHint": "الركائز والعناقيد والأدلة المستقلة.",
+      "reviewQueueTitle": "بانتظار المراجعة",
+      "reviewEmpty": "لا شيء بانتظار المراجعة.",
+      "recentTitle": "المحدَّثة مؤخراً",
+      "viewAll": "عرض الكل"
+    },
+    "inventory": {
+      "title": "المحتوى",
+      "description": "كل دليل تحريري ودوره وجاهزيته اللغوية وقابليته للفهرسة.",
+      "none": "—",
+      "empty": "لا يوجد محتوى يطابق عوامل التصفية هذه.",
+      "resultCount": "{count} عنصر",
+      "selectedCount": "{count} محدد",
+      "selectAll": "تحديد الكل في هذه الصفحة",
+      "columns": {
+        "content": "المحتوى",
+        "role": "الدور",
+        "pillar": "الركيزة",
+        "locales": "FR · AR · EN",
+        "indexability": "الفهرسة",
+        "author": "المؤلف",
+        "updated": "آخر تحديث",
+        "actions": "إجراءات"
+      },
+      "filters": {
+        "label": "تصفية المحتوى",
+        "search": "بحث",
+        "searchPlaceholder": "ابحث بالعنوان أو المعرف",
+        "role": "الدور",
+        "allRoles": "كل الأدوار",
+        "status": "حالة سير العمل",
+        "allStatuses": "كل الحالات",
+        "localeReadiness": "الجاهزية حسب اللغة",
+        "allLocales": "كل اللغات",
+        "enMissing": "الإنجليزية غير موجودة",
+        "frPublished": "الفرنسية منشورة",
+        "arPublished": "العربية منشورة",
+        "enPublished": "الإنجليزية منشورة",
+        "indexability": "الفهرسة",
+        "allIndexability": "كل حالات الفهرسة",
+        "author": "المؤلف",
+        "allAuthors": "كل المؤلفين"
+      },
+      "actions": {
+        "open": "فتح في المحرر",
+        "preview": "معاينة الصفحة العامة",
+        "previewUnavailable": "لا توجد نسخة منشورة للمعاينة",
+        "more": "إجراءات إضافية"
+      },
+      "pagination": {
+        "label": "صفحات المحتوى",
+        "showing": "{from}–{to} من {total}",
+        "previous": "الصفحة السابقة",
+        "next": "الصفحة التالية"
+      }
+    },
+    "editor": {
+      "editTitle": "تعديل المحتوى",
+      "newTitle": "محتوى جديد",
+      "description": "تُحرَّر كل لغة وتُنشر بشكل مستقل.",
+      "newSlug": "محتوى-جديد",
+      "actions": {
+        "saveDraft": "حفظ المسودة",
+        "preview": "معاينة",
+        "submit": "إرسال للمراجعة",
+        "publish": "نشر"
+      },
+      "notices": {
+        "saved": "عرض فقط — الحفظ يصل مع خلفية المحتوى التحريري (المرحلة 11.3B).",
+        "preview": "عرض فقط — تُفتح المعاينة عندما يُقدَّم المحتوى من الخلفية.",
+        "submitted": "عرض فقط — إرسال المراجعة يصل مع خلفية المحتوى التحريري.",
+        "published": "عرض فقط — النشر يصل مع خلفية المحتوى التحريري."
+      },
+      "canvas": {
+        "title": "المحتوى"
+      },
+      "fields": {
+        "title": "العنوان",
+        "excerpt": "المقتطف",
+        "introduction": "المقدمة"
+      },
+      "blocks": {
+        "title": "كتل المحتوى",
+        "hint": "كتل منظمة وآمنة فقط — بدون HTML أو Markdown أو نصوص برمجية.",
+        "empty": "لا توجد كتل بعد. أضف الكتلة الأولى أدناه.",
+        "add": "إضافة كتلة",
+        "moveUp": "تحريك الكتلة لأعلى",
+        "moveDown": "تحريك الكتلة لأسفل",
+        "duplicate": "تكرار الكتلة",
+        "remove": "حذف الكتلة",
+        "headingLevel": "مستوى العنوان",
+        "listStyle": "نمط القائمة",
+        "bulleted": "نقطية",
+        "numbered": "مرقمة",
+        "listItems": "عناصر القائمة",
+        "listHint": "عنصر واحد في كل سطر.",
+        "calloutTitle": "عنوان التنبيه",
+        "attribution": "الإسناد (اختياري)",
+        "tableCaption": "تسمية الجدول",
+        "tableColumns": "الأعمدة (مفصولة بفواصل)",
+        "tableRows": "الصفوف",
+        "tableHint": "صف واحد في كل سطر، والخلايا مفصولة بفواصل."
+      },
+      "blockTypes": {
+        "heading": "عنوان",
+        "paragraph": "فقرة",
+        "list": "قائمة",
+        "callout": "تنبيه",
+        "quote": "اقتباس",
+        "table": "جدول"
+      },
+      "sources": {
+        "title": "المصادر",
+        "add": "إضافة مصدر",
+        "empty": "لا توجد مصادر لهذه اللغة بعد.",
+        "sourceTitle": "عنوان المصدر",
+        "url": "الرابط",
+        "remove": "حذف المصدر"
+      },
+      "seo": {
+        "title": "تحسين محركات البحث",
+        "seoTitle": "عنوان SEO",
+        "metaDescription": "الوصف التعريفي",
+        "chars": "{count}/{max} حرف",
+        "visibility": "ظهور البحث",
+        "canonical": "الرابط الأساسي",
+        "canonicalHint": "يُنشأ تلقائياً من المعرف الثابت.",
+        "ogTitle": "عنوان OpenGraph",
+        "ogDescription": "وصف OpenGraph",
+        "serpPreview": "معاينة البحث",
+        "socialPreview": "معاينة اجتماعية",
+        "untitled": "بدون عنوان",
+        "noDescription": "لا يوجد وصف بعد.",
+        "noImage": "لا توجد صورة"
+      },
+      "readiness": {
+        "title": "جاهزية SEO",
+        "summary": "{done} من {total} جاهز",
+        "ok": "جاهز",
+        "missing": "غير موجود",
+        "checks": {
+          "title": "العنوان",
+          "metaDescription": "الوصف التعريفي",
+          "canonical": "الرابط الأساسي",
+          "author": "المؤلف",
+          "featuredImage": "الصورة البارزة",
+          "imageAlt": "النص البديل للصورة",
+          "discovery": "وجهة الاكتشاف",
+          "sources": "المصادر",
+          "indexability": "الفهرسة"
+        }
+      },
+      "rail": {
+        "workflow": "سير العمل",
+        "classification": "التصنيف",
+        "role": "الدور",
+        "parentPillar": "الركيزة الأم",
+        "selectPillar": "اختر ركيزة",
+        "featured": "مميز",
+        "people": "الأشخاص",
+        "author": "المؤلف",
+        "reviewer": "المراجع",
+        "noReviewer": "بدون مراجع",
+        "relations": "علاقات الكيانات",
+        "primary": "أساسية",
+        "discovery": "وجهة الاكتشاف",
+        "noRelations": "لا توجد علاقات كيانات."
+      },
+      "missingLocale": {
+        "title": "لم تُنشأ نسخة {locale}",
+        "description": "لا توجد نسخة لهذه اللغة بعد. أنشئ واحدة لبدء التحرير — لا يتم نسخ الفرنسية تلقائياً أبداً.",
+        "create": "إنشاء نسخة {locale}"
+      },
+      "readOnly": "للقراءة فقط"
+    },
+    "review": {
+      "title": "قائمة المراجعة",
+      "description": "المراجعة لكل لغة على حدة — يمكن نشر الفرنسية بينما تبقى الإنجليزية مسودة.",
+      "count": "{count} بانتظار المراجعة",
+      "empty": "لا شيء بانتظار المراجعة.",
+      "reviewAction": "مراجعة",
+      "readinessValue": "{done}/{total}",
+      "columns": {
+        "content": "المحتوى",
+        "locale": "اللغة",
+        "role": "الدور",
+        "author": "المؤلف",
+        "submitted": "أُرسل",
+        "readiness": "جاهزية SEO",
+        "action": "إجراء"
+      }
+    },
+    "pillars": {
+      "title": "الركائز",
+      "description": "عرض مُصفّى للمحتوى ذي دور الركيزة وشجرة عناقيده.",
+      "count": "{count} ركائز",
+      "clusterCount": "{count} عناقيد",
+      "clusterTree": "شجرة العناقيد",
+      "noClusters": "لا توجد عناقيد مرتبطة بعد."
+    },
+    "media": {
+      "title": "الوسائط",
+      "description": "ارفع وأدر الأصول التحريرية القابلة لإعادة الاستخدام.",
+      "upload": "رفع وسائط",
+      "uploadTitle": "رفع وسائط",
+      "uploadClose": "إغلاق الرفع",
+      "dropzoneTitle": "اسحب الملفات وأفلتها هنا",
+      "dropzoneHint": "PNG أو JPEG أو WebP. تبقى الصور قابلة لإعادة الاستخدام عبر الأدلة.",
+      "browse": "تصفح الملفات",
+      "uploadBackendGap": "عرض فقط — تخزين الملفات يصل مع خلفية الوسائط (المرحلة 11.3B).",
+      "empty": "لا توجد وسائط تطابق عوامل التصفية هذه.",
+      "metaComplete": "البيانات الوصفية مكتملة",
+      "metaMissing": "{count} ناقصة",
+      "usageCount": "استُخدمت {count}×",
+      "stats": {
+        "total": "إجمالي الأصول",
+        "incomplete": "بيانات وصفية ناقصة",
+        "used": "قيد الاستخدام"
+      },
+      "filters": {
+        "label": "تصفية الوسائط",
+        "search": "بحث",
+        "searchPlaceholder": "ابحث باسم الملف",
+        "type": "النوع",
+        "allTypes": "كل الأنواع",
+        "metadata": "البيانات الوصفية",
+        "allMetadata": "كل البيانات الوصفية",
+        "complete": "مكتملة",
+        "incomplete": "ناقصة",
+        "usage": "الاستخدام",
+        "allUsage": "كل الاستخدامات",
+        "used": "قيد الاستخدام",
+        "unused": "غير مستخدمة"
+      },
+      "detail": {
+        "close": "إغلاق التفاصيل",
+        "type": "النوع",
+        "size": "الحجم",
+        "dimensions": "الأبعاد",
+        "usageCount": "الاستخدام",
+        "metadata": "بيانات وصفية مترجمة",
+        "alt": "النص البديل",
+        "caption": "التسمية التوضيحية",
+        "attribution": "الإسناد",
+        "credit": "الحقوق",
+        "source": "المصدر",
+        "none": "—",
+        "usage": "مستخدمة في",
+        "notUsed": "غير مستخدمة بعد.",
+        "deleteBlocked": "لا يمكن حذف الأصول قيد الاستخدام."
+      }
+    },
+    "authors": {
+      "title": "المؤلفون",
+      "description": "هويات تحريرية منسوبة إلى الأدلة المنشورة.",
+      "profilePresent": "الملف موجود",
+      "profileMissing": "الملف غير موجود",
+      "publishedCount": "{count} منشور",
+      "columns": {
+        "name": "المؤلف",
+        "type": "النوع",
+        "profiles": "الملفات",
+        "status": "الحالة",
+        "published": "منشور"
+      },
+      "type": {
+        "person": "شخص",
+        "organization": "مؤسسة"
+      },
+      "status": {
+        "public": "عام",
+        "private": "خاص",
+        "archived": "مؤرشف"
+      }
+    },
+    "categories": {
+      "title": "الفئات",
+      "description": "تصنيف تنظيمي بسيط للمحتوى التحريري.",
+      "notPillars": "الفئات تنظم المحتوى. ليست ركائز SEO ولا تنشئ صفحات هبوط.",
+      "missing": "غير موجود",
+      "usageValue": "{count} قيد الاستخدام",
+      "columns": {
+        "category": "الفئة",
+        "usage": "الاستخدام",
+        "status": "الحالة"
+      },
+      "status": {
+        "active": "نشطة",
+        "archived": "مؤرشفة"
+      }
+    },
+    "shell": {
+      "brand": "استوديو المحتوى",
+      "brandSub": "الفريق الداخلي",
+      "metaTitle": "استوديو المحتوى",
+      "metaDescription": "مساحة عمل تحريرية داخلية لدليل الصحة.",
+      "loading": "جارٍ التحميل…",
+      "deniedTitle": "الوصول إلى الاستوديو مطلوب",
+      "deniedBody": "مساحة العمل الداخلية هذه مخصصة لفريق التحرير في دليل الصحة فقط.",
+      "viewPublic": "عرض الموقع العام",
+      "account": "الحساب",
+      "signOut": "تسجيل الخروج",
+      "primaryNav": "تنقّل الاستوديو",
+      "openMenu": "فتح قائمة الاستوديو",
+      "closeMenu": "إغلاق قائمة الاستوديو",
+      "workspaceLabel": "استوديو المحتوى",
+      "skipToContent": "تخطٍ إلى المحتوى"
+    },
+    "groups": {
+      "content": "المحتوى",
+      "assets": "الأصول",
+      "organization": "التنظيم"
+    }
+  },
+  "adminListingManagement": {
+    "tabs": {
+      "label": "إدارة الملف",
+      "overview": "نظرة عامة",
+      "edit": "تعديل الملف",
+      "members": "الأعضاء"
+    },
+    "editor": {
+      "unavailable": "لا يمكن تعديل هذا الملف حاليًا. حدّث الصفحة وحاول مرة أخرى.",
+      "archived": "هذا الملف مؤرشف. محتواه للقراءة فقط.",
+      "verificationNote": "أنت تعدّل الملف بصفتك مسؤولًا. تُدار حالة التحقق بشكل منفصل ولا تتغير هنا."
+    },
+    "status": {
+      "title": "حالة النشر",
+      "current": "الحالة الحالية: {status}.",
+      "help": "كل تغيير، باستثناء النشر الأول، يتطلب سببًا يُسجَّل في نشاط الملف.",
+      "archivedHelp": "لا يمكن نشر الملف المؤرشف أو تعديله.",
+      "cancel": "إلغاء",
+      "reason": "السبب",
+      "reasonError": "أدخل سببًا.",
+      "actions": {
+        "publish": "نشر",
+        "republish": "إعادة النشر",
+        "unpublish": "إلغاء النشر",
+        "suspend": "تعليق",
+        "archive": "أرشفة",
+        "requestChanges": "طلب تعديلات"
+      },
+      "titles": {
+        "publish": "نشر هذا الملف؟",
+        "republish": "إعادة نشر هذا الملف؟",
+        "unpublish": "إلغاء نشر هذا الملف؟",
+        "suspend": "تعليق هذا الملف؟",
+        "archive": "أرشفة هذا الملف؟",
+        "requestChanges": "طلب تعديلات؟"
+      },
+      "descriptions": {
+        "publish": "سيظهر «{name}» في الدليل العام ونتائج البحث وخريطة الموقع. لا تتغير حالة التحقق.",
+        "republish": "سيصبح «{name}» مرئيًا للعموم من جديد. اشرح سبب رفع التعليق.",
+        "unpublish": "سيعود «{name}» إلى المسودة ويُزال من الصفحات العامة ونتائج البحث وخريطة الموقع.",
+        "suspend": "سيُزال «{name}» من الصفحات العامة ونتائج البحث وخريطة الموقع إلى أن يُعاد نشره.",
+        "archive": "سيُزال «{name}» نهائيًا من الصفحات العامة ولن يمكن تعديله أو نشره بعد ذلك.",
+        "requestChanges": "تعود «{name}» مسودة. يُعرض السبب على مقدّم الخدمة ليصحّح البطاقة ويعيد إرسالها."
+      },
+      "done": {
+        "publish": "تم نشر «{name}».",
+        "republish": "تمت إعادة نشر «{name}».",
+        "unpublish": "عاد «{name}» إلى المسودة.",
+        "suspend": "تم تعليق «{name}».",
+        "archive": "تمت أرشفة «{name}».",
+        "requestChanges": "عادت «{name}» مسودة مع طلب التعديلات."
+      },
+      "errors": {
+        "forbidden": "ليست لديك صلاحية تغيير حالة هذا الملف.",
+        "reason": "أدخل سببًا لا يتجاوز 1000 حرف.",
+        "archived": "لا يمكن تغيير حالة ملف مؤرشف.",
+        "transition": "تغيّرت حالة هذا الملف في الأثناء. حدّث الصفحة وحاول مرة أخرى.",
+        "generic": "تعذّر تغيير الحالة. حاول مرة أخرى.",
+        "changed": "تغيّرت البطاقة منذ فتح هذه الصفحة. حدّثها لمراجعة المحتوى قبل النشر."
+      }
+    },
+    "members": {
+      "title": "الأعضاء",
+      "description": "الحسابات التي تدير «{name}». لا يمكن للمسؤولين أن يكونوا أعضاء.",
+      "loading": "جارٍ تحميل الأعضاء…",
+      "empty": "لا يضم هذا الملف أي عضو بعد.",
+      "roster": "أعضاء الملف",
+      "columns": {
+        "member": "العضو",
+        "role": "الدور",
+        "status": "الحالة",
+        "actions": "الإجراءات"
+      },
+      "add": "إضافة عضو",
+      "accountReference": "مرجع الحساب",
+      "referenceHelp": "اطلب من الشخص مرجع الحساب الظاهر في إعدادات حسابه الشخصي. لا تُقبل عناوين البريد الإلكتروني.",
+      "find": "البحث عن الحساب",
+      "searching": "جارٍ البحث عن الحساب…",
+      "notFound": "لا يوجد حساب يطابق هذا المرجع.",
+      "role": "الدور",
+      "addSubmit": "إضافة العضو",
+      "added": "أصبح {name} عضوًا.",
+      "roleChanged": "أصبح دور {name}: {role}.",
+      "removed": "تمت إزالة {name}.",
+      "notRecorded": "الاسم غير مسجّل",
+      "changeRole": "تغيير دور {name}",
+      "status": {
+        "active": "نشط",
+        "archived": "أُزيل",
+        "suspended": "معلّق"
+      },
+      "cancel": "إلغاء",
+      "remove": "إزالة",
+      "removeMember": "إزالة {name}",
+      "removeTitle": "إزالة {name}؟",
+      "removeDescription": "سيفقد {name} الوصول إلى هذا الملف.",
+      "removeLastOwner": "إزالة آخر مالك",
+      "removeLastOwnerDescription": "{name} هو آخر مالك نشط. بعد الإزالة لن يتمكن أحد من إدارة هذا الملف إلى أن يضيف مسؤول مالكًا جديدًا.",
+      "errors": {
+        "lastOwner": "هذا آخر مالك نشط. أكّد الإزالة صراحةً للمتابعة.",
+        "adminAccount": "لا يمكن للحسابات ذات الصلاحيات الإدارية أن تكون أعضاء في ملف.",
+        "inactiveAccount": "هذا الحساب غير نشط ولا يمكن إضافته.",
+        "duplicate": "هذا الحساب عضو بالفعل.",
+        "limit": "بلغ هذا الملف الحد الأقصى للأعضاء.",
+        "archived": "لا يمكن تغيير أعضاء ملف مؤرشف.",
+        "forbidden": "ليست لديك صلاحية إدارة الأعضاء.",
+        "generic": "تعذّر حفظ التغيير. حاول مرة أخرى."
+      }
+    },
+    "create": {
+      "openProfessional": "إنشاء ملف مهني",
+      "openCompany": "إنشاء ملف مؤسسة",
+      "titleProfessional": "ملف مهني جديد",
+      "titleCompany": "ملف مؤسسة جديد",
+      "description": "يُنشأ الملف كمسودة غير مطالَب بها ودون أعضاء. يمكنك بعد ذلك استكماله ونشره.",
+      "name": "الاسم العام",
+      "slug": "الرابط العام",
+      "slugHint": "أحرف لاتينية صغيرة وأرقام وشرطات.",
+      "profession": "المهنة الرئيسية",
+      "specialty": "التخصص الرئيسي",
+      "category": "الفئة الرئيسية",
+      "none": "لا شيء حاليًا",
+      "submit": "إنشاء الملف",
+      "creating": "جارٍ الإنشاء…",
+      "cancel": "إلغاء",
+      "importCsv": "استيراد من ملف CSV"
+    },
+    "statusFilter": {
+      "label": "الحالة",
+      "all": "كل الحالات"
+    },
+    "history": {
+      "entry": "{action} (الحالة السابقة: {previous}) بواسطة {actor}",
+      "reason": "السبب: {reason}",
+      "actions": {
+        "published": "نُشر",
+        "unpublished": "أُلغي نشره",
+        "suspended": "عُلّق",
+        "archived": "أُرشف",
+        "changes_requested": "طُلبت تعديلات"
+      }
+    }
+  },
+  "listingRequest": {
+    "linkIntro": "هل هذه المعلومات غير صحيحة أو تخصّك؟",
+    "link": "طلب تصحيح أو حذف",
+    "metaTitle": "طلب تصحيح أو حذف · {name}",
+    "title": "طلب تصحيح أو حذف",
+    "intro": "وفقًا للقانون المغربي 09-08 المتعلق بالمعطيات الشخصية، يمكنك أن تطلب منا تصحيح هذه البطاقة أو حذفها أو التوقف عن معالجة معطياتك. ندرس كل طلب ونرد عبر البريد الإلكتروني.",
+    "back": "العودة إلى {name}",
+    "unavailable": "لا يمكن إرسال الطلبات حاليًا. حاول لاحقًا.",
+    "successTitle": "تم استلام الطلب",
+    "success": "شكرًا لك. سيدرس فريقنا طلبك وسيرد على عنوان البريد الإلكتروني الذي أدخلته.",
+    "honeypotLabel": "اترك هذا الحقل فارغًا",
+    "typeLabel": "ماذا تريد أن نفعل؟",
+    "types": {
+      "correction": "تصحيح معلومات",
+      "removal": "حذف البطاقة",
+      "objection": "أنا هذا الشخص أو هذه المؤسسة وأعترض على المعالجة"
+    },
+    "typeHelp": {
+      "correction": "توجد معلومة خاطئة أو قديمة في هذه البطاقة.",
+      "removal": "يجب ألا تظهر هذه البطاقة على الموقع بعد الآن.",
+      "objection": "أنت الشخص أو المؤسسة المعنية وتعترض على معالجة معطياتك."
+    },
+    "name": "اسمك الكامل",
+    "email": "بريدك الإلكتروني",
+    "relationshipLabel": "علاقتك بهذه البطاقة",
+    "relationships": {
+      "subject": "أنا هذا الشخص أو هذه المؤسسة",
+      "representative": "ممثل مفوَّض",
+      "employee": "موظف أو زميل",
+      "patient": "مريض أو زائر",
+      "other": "أخرى"
+    },
+    "message": "طلبك",
+    "messageHelp": "اذكر ما يجب تغييره ولماذا. 10 أحرف على الأقل.",
+    "attachment": "ملف داعم (اختياري)",
+    "attachmentHelp": "PDF أو JPEG أو PNG أو WebP، بحد أقصى 5 ميغابايت. مثل إثبات الهوية أو وثيقة تبيّن المعلومات الصحيحة.",
+    "privacyNote": "نستخدم هذه المعلومات فقط لمعالجة هذا الطلب، ولا تُعرض أبدًا على الموقع.",
+    "submit": "إرسال الطلب",
+    "submitting": "جارٍ الإرسال…",
+    "errors": {
+      "invalidName": "أدخل اسمك.",
+      "invalidEmail": "أدخل بريدًا إلكترونيًا صالحًا.",
+      "invalidMessage": "صف طلبك في 10 إلى 4000 حرف.",
+      "file": "أرفق ملف PDF أو JPEG أو PNG أو WebP لا يتجاوز 5 ميغابايت.",
+      "rateLimited": "تم إرسال عدد كبير من الطلبات. حاول بعد ساعة.",
+      "unavailable": "هذه البطاقة لم تعد متاحة.",
+      "generic": "تعذّر إرسال طلبك. حاول مرة أخرى.",
+      "accountSuspended": "حسابك معلّق. سجّل الخروج لإرسال هذا الطلب."
+    }
+  },
+  "adminRequests": {
+    "title": "طلبات التصحيح والحذف",
+    "description": "عالج الطلبات العامة لتصحيح بيانات البطاقات أو حذفها أو الاعتراض على معالجتها (القانون 09-08).",
+    "loading": "جارٍ تحميل الطلب…",
+    "notFound": "الطلب غير موجود",
+    "backToQueue": "العودة إلى الطلبات",
+    "listingUnavailable": "البطاقة لم تعد موجودة",
+    "empty": "لا توجد طلبات تطابق هذه المرشحات.",
+    "emptyDescription": "تظهر هنا الطلبات الجديدة المرسلة من الملفات العامة.",
+    "cancel": "إلغاء",
+    "targetKinds": {
+      "professional": "مهني",
+      "company": "مؤسسة"
+    },
+    "types": {
+      "correction": "تصحيح",
+      "removal": "حذف",
+      "objection": "اعتراض على المعالجة"
+    },
+    "statuses": {
+      "new": "جديد",
+      "in_progress": "قيد المعالجة",
+      "resolved": "تمت معالجته",
+      "rejected": "مرفوض"
+    },
+    "relationships": {
+      "subject": "الشخص أو المؤسسة المعنية",
+      "representative": "ممثل مفوَّض",
+      "employee": "موظف أو زميل",
+      "patient": "مريض أو زائر",
+      "other": "أخرى"
+    },
+    "listingStatuses": {
+      "draft": "مسودة",
+      "pending_review": "بانتظار المراجعة",
+      "published": "منشورة",
+      "suspended": "معلّقة",
+      "archived": "مؤرشفة"
+    },
+    "filters": {
+      "status": "الحالة",
+      "type": "نوع الطلب",
+      "allStatuses": "كل الحالات",
+      "allTypes": "كل الأنواع"
+    },
+    "table": {
+      "listing": "البطاقة",
+      "type": "النوع",
+      "status": "الحالة",
+      "attachment": "ملف",
+      "hasAttachment": "يحتوي على ملف داعم",
+      "noAttachment": "بدون ملف داعم",
+      "received": "تاريخ الاستلام"
+    },
+    "detail": {
+      "metaTitle": "تفاصيل الطلب",
+      "title": "الطلب",
+      "received": "تاريخ الاستلام",
+      "listing": "البطاقة",
+      "requesterName": "صاحب الطلب",
+      "requesterEmail": "البريد الإلكتروني",
+      "relationship": "العلاقة بالبطاقة",
+      "attachment": "ملف داعم",
+      "message": "الرسالة",
+      "openListingAdmin": "فتح البطاقة في الإدارة",
+      "openPublicProfile": "عرض الملف العام"
+    },
+    "removalGuidance": {
+      "title": "حذف البطاقة خطوة منفصلة",
+      "description": "معالجة هذا الطلب لا تغيّر البطاقة. ألغِ نشرها أو أرشفها من صفحة إدارتها، ثم أغلق الطلب مع ذكر السبب.",
+      "noPermission": "معالجة هذا الطلب لا تغيّر البطاقة. اطلب من زميل مخوَّل بنشر البطاقات إلغاء نشرها أو أرشفتها.",
+      "action": "إلغاء نشر البطاقة أو أرشفتها"
+    },
+    "decision": {
+      "title": "الحالة",
+      "reason": "السبب",
+      "reasonRequired": "أدخل السبب.",
+      "actions": {
+        "new": "إرجاع إلى جديد",
+        "in_progress": "بدء المراجعة",
+        "resolved": "تمت المعالجة",
+        "rejected": "رفض"
+      },
+      "confirm": {
+        "resolved": "إغلاق الطلب",
+        "rejected": "رفض الطلب"
+      },
+      "dialog": {
+        "resolved": "اذكر ما تم القيام به، مثل «تمت أرشفة البطاقة». يُحفظ السبب في سجل الطلب.",
+        "rejected": "اذكر سبب عدم قبول الطلب. يُحفظ السبب في سجل الطلب."
+      }
+    },
+    "notes": {
+      "title": "ملاحظات داخلية",
+      "help": "الملاحظات مرئية للمسؤولين فقط.",
+      "label": "ملاحظة داخلية",
+      "add": "إضافة ملاحظة",
+      "saving": "جارٍ الحفظ…"
+    },
+    "history": {
+      "title": "السجل",
+      "submitted": "تم استلام الطلب",
+      "note_added": "أُضيفت ملاحظة",
+      "status_changed": "تغيّرت الحالة",
+      "statusChanged": "تغيّرت الحالة إلى «{status}»"
+    },
+    "errors": {
+      "changed": "تغيّر هذا الطلب. راجع حالته الحالية وحاول مرة أخرى.",
+      "forbidden": "ليست لديك صلاحية القيام بهذا الإجراء.",
+      "generic": "تعذّر حفظ التغيير. حاول مرة أخرى."
+    }
+  },
+  "adminImport": {
+    "title": "استيراد البطاقات من ملف CSV",
+    "description": "أنشئ عدة بطاقات مسودة دفعة واحدة. يُفحص كل ملف أولاً، ولا تُستورد إلا الصفوف الصحيحة كمسودات بلا أعضاء.",
+    "kindLabel": "نوع البطاقة",
+    "kinds": {
+      "professional": "المهنيون",
+      "company": "الشركات"
+    },
+    "template": {
+      "title": "نموذج الأعمدة",
+      "description": "احفظ جدولك بصيغة CSV ‏(UTF-8) مع هذه الأعمدة في الصف الأول. ترتيب الأعمدة حر، وتُتجاهل الأعمدة غير المعروفة. حتى {limit} صف لكل ملف.",
+      "download": "تنزيل النموذج",
+      "column": "العمود",
+      "required": "إلزامي",
+      "meaning": "ما يجب إدخاله",
+      "yes": "نعم",
+      "no": "لا"
+    },
+    "columns": {
+      "slug": "اسم الرابط العام: حروف لاتينية صغيرة وأرقام وشرطات، مثل dr-amina-alaoui. يجب ألا يكون مستخدماً.",
+      "display_name": "الاسم العام، 160 حرفاً كحد أقصى.",
+      "first_name": "الاسم الشخصي.",
+      "last_name": "الاسم العائلي.",
+      "profession": "اسم رابط المهنة في التصنيف، مثل medecin.",
+      "specialty": "اسم رابط التخصص التابع للمهنة، مثل cardiologue.",
+      "category": "اسم رابط فئة الشركة، مثل materiel-medical.",
+      "city": "اسم رابط المدينة في الجغرافيا، مثل casablanca. تصبح منطقة الخدمة.",
+      "phone": "رقم الهاتف. تُحوَّل الأرقام الوطنية (06… و05…) إلى ‎+212.",
+      "whatsapp": "رقم واتساب، بنفس قواعد الهاتف.",
+      "email": "بريد التواصل العام.",
+      "website": "موقع إلكتروني يبدأ بـ http:// أو https://.",
+      "headline_fr": "عنوان قصير بالفرنسية، 240 حرفاً كحد أقصى.",
+      "bio_fr": "نبذة بالفرنسية.",
+      "description_fr": "وصف بالفرنسية.",
+      "opening_hours": "ساعات العمل"
+    },
+    "wizard": {
+      "title": "فحص ملف واستيراده",
+      "description": "اختيار ملف يُجري تجربة دون حفظ: لا يُحفظ أي شيء قبل تأكيدك.",
+      "choose": "اختر ملف CSV",
+      "checking": "جارٍ فحص الملف…",
+      "summary": "صفوف صحيحة: {valid}، صفوف بها أخطاء: {errors}، صفوف بها تنبيهات: {warnings}.",
+      "previewCaption": "نتيجة التجربة لكل صف",
+      "commit": "استيراد الصفوف الصحيحة ({count})",
+      "commitHelp": "تُتخطى الصفوف التي بها أخطاء وتُسجَّل في سجل الاستيراد. تُستورد الصفوف التي بها تنبيهات؛ راجعها بعد ذلك.",
+      "cancel": "اختيار ملف آخر",
+      "importing": "جارٍ الاستيراد… عولج {done} من {total} صفاً.",
+      "done": "اكتمل الاستيراد: أُنشئت {created} بطاقة، وتُخطي {skipped} صفاً."
+    },
+    "table": {
+      "row": "الصف",
+      "listing": "البطاقة",
+      "result": "النتيجة",
+      "issues": "المشاكل"
+    },
+    "results": {
+      "valid": "صحيح",
+      "warning": "تنبيه",
+      "error": "خطأ",
+      "created": "أُنشئت",
+      "skipped": "تُخطي"
+    },
+    "issueColumn": " ({column})",
+    "issues": {
+      "missing_value": "قيمة إلزامية مفقودة",
+      "value_too_long": "القيمة طويلة جداً",
+      "invalid_slug": "يجب أن يتكون اسم الرابط من حروف صغيرة وأرقام وشرطات",
+      "invalid_phone": "صيغة رقم الهاتف غير صحيحة",
+      "foreign_phone": "يجب أن يكون الرقم مغربياً ‎+212",
+      "invalid_email": "البريد الإلكتروني غير صحيح",
+      "invalid_website": "يجب أن يبدأ الموقع بـ http:// أو https://",
+      "duplicate_slug_in_file": "اسم الرابط مكرر في صف سابق",
+      "duplicate_name_in_file": "نفس الاسم والمدينة في صف سابق",
+      "slug_taken": "اسم الرابط مستخدم من قبل بطاقة أخرى",
+      "unknown_profession": "مهنة غير معروفة أو غير نشطة",
+      "unknown_specialty": "تخصص غير معروف أو غير نشط",
+      "specialty_mismatch": "التخصص لا ينتمي إلى هذه المهنة",
+      "unknown_category": "فئة شركة غير معروفة أو غير نشطة",
+      "unknown_city": "مدينة غير معروفة أو غير نشطة",
+      "likely_duplicate": "توجد بطاقة بهذا الاسم في هذه المدينة",
+      "invalid_opening_hours": "صيغة مواعيد العمل غير صالحة (مثال: mon-fri 09:00-12:30,15:00-19:00; sat 09:00-13:00; sun closed)"
+    },
+    "errors": {
+      "generic": "تعذر إكمال الاستيراد. حاول مرة أخرى.",
+      "fileTooLarge": "حجم الملف يتجاوز 1 ميغابايت.",
+      "empty_file": "لا يحتوي الملف على صفوف بيانات.",
+      "missing_columns": "أعمدة إلزامية مفقودة: {columns}.",
+      "too_many_rows": "يتجاوز الملف {limit} صف. قسّمه إلى ملفات أصغر.",
+      "FORBIDDEN": "لم تعد لديك صلاحية استيراد هذه البطاقات.",
+      "INVALID_IMPORT_ROW_COUNT": "يحتوي الملف على صفوف كثيرة جداً أو مكررة.",
+      "IMPORT_COMPLETED": "هذا الاستيراد مكتمل بالفعل."
+    },
+    "history": {
+      "title": "عمليات الاستيراد السابقة",
+      "empty": "لا توجد عمليات استيراد بعد.",
+      "meta": "{date} · {actor}",
+      "counts": "{total} صف · {created} أُنشئت · {skipped} تُخطيت · {warnings} بتنبيهات",
+      "running": "غير مكتمل",
+      "showRows": "عرض نتائج الصفوف",
+      "hideRows": "إخفاء نتائج الصفوف",
+      "moreRows": "عرض المزيد من الصفوف",
+      "rowNumber": "الصف {row}"
+    }
+  },
+  "adminQuality": {
+    "title": "جودة البيانات",
+    "description": "اعثر على البطاقات ذات المعلومات الناقصة أو المشكوك فيها وافتحها في المحرر.",
+    "kinds": {
+      "professional": "المهنيون",
+      "company": "الشركات"
+    },
+    "filters": {
+      "view": "المشكلة",
+      "kind": "نوع البطاقة",
+      "days": "لم تُحدَّث منذ",
+      "daysOption": "{days} يوماً"
+    },
+    "viewWithCount": "{view} ({count, number}{capped, select, true {+} other {}})",
+    "views": {
+      "missing_primary_taxonomy": "بدون مهنة أو فئة رئيسية",
+      "missing_location": "بدون مدينة أو منطقة خدمة",
+      "no_contact": "بدون وسيلة تواصل",
+      "missing_description": "بدون وصف",
+      "possible_duplicate": "تكرارات محتملة",
+      "published_incomplete": "منشورة دون الحقول الإلزامية",
+      "stale": "بطاقات منشورة قديمة",
+      "missing_profile_image": "بدون صورة أو شعار",
+      "missing_opening_hours": "بدون مواعيد العمل"
+    },
+    "help": {
+      "missing_primary_taxonomy": "ليس للبطاقة مهنة رئيسية (المهنيون) ولا فئة رئيسية (الشركات).",
+      "missing_location": "ليس للبطاقة منطقة خدمة ولا مكان عمل ولا فرع.",
+      "no_contact": "ليس للبطاقة هاتف أو واتساب أو بريد إلكتروني أو موقع نشط.",
+      "missing_description": "ليس للبطاقة نبذة ولا وصف بأي لغة.",
+      "possible_duplicate": "توجد بطاقة أخرى من نفس النوع بنفس الاسم (مع تجاهل حالة الأحرف والتشكيل والألقاب مثل «د.») في نفس المدينة. ادمج التكرارات أو أرشفها من صفحات إدارتها.",
+      "published_incomplete": "بطاقات منشورة تنقصها مهنة أو فئة رئيسية أو مكان أو وسيلة تواصل.",
+      "stale": "بطاقات منشورة لم يُحدَّث ملفها منذ {days} يوماً، الأقدم أولاً.",
+      "missing_profile_image": "لا تحتوي البطاقة على صورة (مهني) أو شعار (شركة). يُنصح بها، وليست إلزامية للنشر.",
+      "missing_opening_hours": "لا تحتوي البطاقة ولا أي من أماكنها أو فروعها على يوم عمل. يُنصح بها، وليست إلزامية للنشر."
+    },
+    "table": {
+      "listing": "البطاقة",
+      "status": "الحالة",
+      "updated": "آخر تحديث",
+      "actions": "إجراءات",
+      "edit": "تعديل"
+    },
+    "empty": "لا توجد بطاقات بهذه المشكلة.",
+    "emptyDescription": "تظهر البطاقات هنا بمجرد أن يؤدي تعديل إلى المشكلة."
+  },
+  "accountSuspended": {
+    "title": "الحساب معلّق",
+    "description": "علّق فريق الإدارة حسابك في دليل الصحة المغرب. لا يمكنك استخدام فضاء حسابك ولا إدارة بطاقاتك ما دام التعليق ساريًا.",
+    "help": "إذا كنت تعتقد أن هذا خطأ، فتواصل مع فريق دليل الصحة المغرب. تبقى بطاقاتك العامة ظاهرة.",
+    "signOut": "تسجيل الخروج",
+    "contact": "راسلنا على هذا العنوان:"
+  },
+  "adminAccounts": {
+    "title": "الحسابات",
+    "description": "ابحث عن حساب بمرجعه، واطّلع على ارتباطاته، ثم علّقه أو أعد تفعيله. لا تتغير البطاقات العامة.",
+    "find": {
+      "label": "مرجع الحساب",
+      "help": "اطلب من الشخص المرجع الظاهر في إعدادات حسابه. البحث بالبريد الإلكتروني غير متاح.",
+      "submit": "بحث"
+    },
+    "loading": "جارٍ تحميل الحساب…",
+    "notFound": "لا يوجد حساب بهذا المرجع.",
+    "administrative": "صلاحية إدارية",
+    "fields": {
+      "email": "البريد الإلكتروني للحساب",
+      "reference": "مرجع الحساب"
+    },
+    "status": {
+      "active": "نشط",
+      "suspended": "معلّق",
+      "disabled": "معطّل"
+    },
+    "effects": {
+      "active": "يمنع التعليق فورًا تسجيل الدخول وكل الإجراءات: الطلبات والمطالبات والتحقق وتعديل البطاقات. تبقى الارتباطات مسجّلة لكنها لا تمنح أي وصول.",
+      "suspended": "لا يستطيع هذا الحساب تسجيل الدخول ولا القيام بأي إجراء. تعود ارتباطاته للعمل فور إعادة التفعيل."
+    },
+    "blocked": {
+      "self": "لا يمكنك تعليق حسابك.",
+      "adminAccount": "وحده مالك المنصة يستطيع تعليق حساب إداري أو إعادة تفعيله.",
+      "status": "لا يمكن تغيير حالة هذا الحساب هنا."
+    },
+    "actions": {
+      "suspend": "تعليق الحساب",
+      "reinstate": "إعادة تفعيل الحساب"
+    },
+    "titles": {
+      "suspend": "تعليق هذا الحساب؟",
+      "reinstate": "إعادة تفعيل هذا الحساب؟"
+    },
+    "dialogs": {
+      "suspend": "لن يتمكن {name} من تسجيل الدخول ولا من القيام بأي إجراء على المنصة. اذكر السبب، فهو يُحفظ في السجل.",
+      "reinstate": "سيستعيد {name} الوصول إلى حسابه وارتباطاته. يمكنك إضافة سبب."
+    },
+    "reason": "السبب",
+    "optionalReason": "السبب (اختياري)",
+    "reasonError": "اكتب سببًا لا يتجاوز 1000 حرف.",
+    "cancel": "إلغاء",
+    "done": {
+      "suspend": "تم تعليق حساب {name}.",
+      "reinstate": "تمت إعادة تفعيل حساب {name}."
+    },
+    "errors": {
+      "self": "لا يمكنك تعليق حسابك.",
+      "adminAccount": "وحده مالك المنصة يستطيع تغيير حالة حساب إداري.",
+      "lastCountryAdmin": "هذا آخر مدير وطني نشط، لذا لا يمكن تعليقه.",
+      "lastOwner": "هذا آخر مالك نشط للمنصة، لذا لا يمكن تعليقه.",
+      "reason": "اكتب سببًا صالحًا.",
+      "changed": "تغيّرت حالة الحساب في الأثناء. حدّث الصفحة.",
+      "forbidden": "ليست لديك صلاحية تعليق الحسابات.",
+      "generic": "لم يكتمل الإجراء. حاول مجددًا."
+    },
+    "memberships": {
+      "title": "الارتباطات",
+      "empty": "لا يدير هذا الحساب أي بطاقة.",
+      "suspendedNote": "تُحفظ هذه الارتباطات لكنها لا تمنح أي وصول ما دام الحساب معلّقًا.",
+      "columns": {
+        "listing": "البطاقة",
+        "type": "النوع",
+        "role": "الدور",
+        "status": "حالة الارتباط"
+      },
+      "types": {
+        "professional": "مهني",
+        "company": "مؤسسة"
+      },
+      "status": {
+        "active": "نشط",
+        "suspended": "معلّق",
+        "archived": "مؤرشف"
+      }
+    },
+    "history": {
+      "title": "سجل الحالة",
+      "loading": "جارٍ تحميل السجل…",
+      "empty": "لا يوجد أي تغيير مسجّل في الحالة.",
+      "actions": {
+        "suspended": "علّقه {actor} (الحالة السابقة: {previous})",
+        "reinstated": "أعاد تفعيله {actor} (الحالة السابقة: {previous})"
+      },
+      "reason": "السبب: {reason}",
+      "unknownActor": "أحد المسؤولين"
+    },
+    "suspendedList": {
+      "title": "الحسابات المعلّقة",
+      "loading": "جارٍ التحميل…",
+      "empty": "لا توجد حسابات معلّقة.",
+      "open": "فتح",
+      "columns": {
+        "account": "الحساب",
+        "updated": "آخر تغيير",
+        "actions": "الإجراءات"
+      }
+    }
+  },
+  "legal": {
+    "placeholder": "يُستكمل",
+    "placeholderHint": "معلومة يجب أن يقدّمها الناشر قبل الإطلاق.",
+    "tocLabel": "في هذه الصفحة",
+    "relatedLabel": "معلومات قانونية أخرى",
+    "facts": {
+      "listLabel": "معلومات عن الناشر",
+      "pending": "ستُنشر هذه المعلومات قريبًا.",
+      "publisherName": "الناشر",
+      "legalForm": "الشكل القانوني",
+      "registeredAddress": "المقر الاجتماعي",
+      "commercialRegisterNumber": "السجل التجاري",
+      "ice": "المعرّف الموحد للمقاولة (ICE)",
+      "publicationDirector": "مدير النشر",
+      "contactEmail": "التواصل",
+      "dataRightsEmail": "التواصل بشأن المعطيات الشخصية",
+      "hostingProvider": "مزوّد الاستضافة",
+      "cndpFiling": "اللجنة الوطنية لمراقبة حماية المعطيات ذات الطابع الشخصي (CNDP)",
+      "cndpDeclaration": "تصريح رقم {reference}",
+      "cndpAuthorization": "إذن رقم {reference}"
+    },
+    "dataRights": {
+      "label": "العنوان الخاص بطلباتك المتعلقة بمعطياتك الشخصية",
+      "fallback": "إذا كانت بطاقة في الدليل تخصّك، فاستخدم رابط «طلب تصحيح أو حذف» الموجود في تلك البطاقة."
+    },
+    "pages": {
+      "legalNotice": {
+        "eyebrow": "معلومات قانونية",
+        "title": "الإشارات القانونية",
+        "intro": "معلومات عن ناشر موقع دليل الصحة المغرب واستضافته.",
+        "sections": {
+          "publisher": {
+            "title": "ناشر الموقع",
+            "p1": "ينشر موقعَ دليل الصحة المغرب:"
+          },
+          "hosting": {
+            "title": "الاستضافة",
+            "p1": "يعتمد الموقع وقاعدة بياناته وإرسال الرسائل الإلكترونية على مزوّدين تقنيين للاستضافة وإرسال البريد الإلكتروني."
+          },
+          "purpose": {
+            "title": "الغرض من الموقع",
+            "p1": "دليل الصحة المغرب دليل إلكتروني لمهنيي الصحة ومقاولات قطاع الصحة في المغرب، مثل التجهيزات الطبية والخدمات المنزلية وغيرها من مقدّمي الخدمات. يمكن للزوار تصفّح البطاقات وإرسال طلب تواصل إلى مقدّم خدمة.",
+            "p2": "لا يقدّم الموقع تشخيصًا ولا استشارة طبية ولا يعوّض خدمات الطوارئ. في حالة الطوارئ، اتصل فورًا بخدمات الطوارئ."
+          },
+          "content": {
+            "title": "محتوى البطاقات",
+            "p1": "تأتي معلومات البطاقات من مقدّمي الخدمات أنفسهم أو من مصادر عامة أو من فريق دليل الصحة المغرب. نراجعها دون أن نضمن أنها دقيقة أو محدّثة دائمًا. كل مقدّم خدمة مسؤول عن المعلومات التي ينشرها في بطاقته.",
+            "p2": "إذا كانت معلومة غير دقيقة أو تخصّك، فاستخدم رابط «طلب تصحيح أو حذف» الموجود في كل بطاقة."
+          },
+          "intellectualProperty": {
+            "title": "الملكية الفكرية",
+            "p1": "بنية الموقع ونصوصه وعناصره الرسومية محمية. لا يُسمح بنسخها أو استخراجها، كليًا أو جزئيًا، دون إذن مسبق."
+          }
+        }
+      },
+      "privacyNotice": {
+        "eyebrow": "المعطيات الشخصية",
+        "title": "سياسة الخصوصية",
+        "intro": "توضّح هذه الصفحة المعطيات الشخصية التي يعالجها دليل الصحة المغرب، ولماذا، ومع من تُشارَك، وكيف تمارس حقوقك.",
+        "sections": {
+          "controller": {
+            "title": "المسؤول عن المعالجة",
+            "p1": "المسؤول عن معالجة المعطيات الشخصية التي تُجمع في هذا الموقع هو ناشر دليل الصحة المغرب:"
+          },
+          "law": {
+            "title": "الإطار القانوني",
+            "p1": "تخضع المعالجات الموصوفة في هذه الصفحة للقانون رقم 09-08 المتعلق بحماية الأشخاص الذاتيين تجاه معالجة المعطيات ذات الطابع الشخصي."
+          },
+          "data": {
+            "title": "المعطيات التي نعالجها",
+            "items": {
+              "account": "الحساب: البريد الإلكتروني والاسم المعروض واللغة المفضّلة وكلمة المرور، التي لا تُحفظ إلا في شكل بصمة مشفّرة. تُرسل رموز التأكيد عبر البريد الإلكتروني.",
+              "google": "تسجيل الدخول عبر Google (اختياري): إذا اخترت هذه الطريقة، ترسل إلينا Google المعلومات الأساسية لملفك الشخصي. ولا نحتفظ إلا باسمك وبريدك الإلكتروني ومعرّف حسابك، لإنشاء حسابك وتسجيل دخولك. ولا نحتفظ بصورة ملفك الشخصي. ولا يمكننا الاطلاع على كلمة مرور Google الخاصة بك ولا على باقي محتوى حسابك على Google.",
+              "listings": "بطاقات مقدّمي الخدمات: المعلومات المهنية المنشورة في الدليل، مثل الاسم والتخصصات والخدمات وعنوان العيادة أو المؤسسة ووسائل التواصل المهنية والتقديم.",
+              "leads": "طلبات التواصل: الاسم والبريد الإلكتروني أو الهاتف والرسالة وسياق الطلب الذي يرسله زائر إلى مقدّم خدمة.",
+              "claims": "المطالبة والتحقق: المعلومات والوثائق المقدّمة لإثبات أن بطاقة ما تخصّك أو للتحقق من نشاطك.",
+              "requests": "طلبات التصحيح أو الحذف: الاسم والبريد الإلكتروني والعلاقة بالبطاقة والرسالة وأي وثيقة داعمة.",
+              "technical": "المعطيات التقنية: معلومات الجلسة وعنوان IP والسجلات التقنية اللازمة لتشغيل الموقع وتأمينه."
+            }
+          },
+          "purposes": {
+            "title": "لماذا نستعملها",
+            "items": {
+              "directory": "نشر الدليل وتحديثه.",
+              "accounts": "تدبير حسابك ووصولك إلى فضاء مقدّم الخدمة.",
+              "leads": "إيصال كل طلب تواصل إلى مقدّم الخدمة المعني وحده.",
+              "review": "دراسة طلبات المطالبة بالبطاقات وطلبات التحقق.",
+              "requests": "معالجة طلبات التصحيح والحذف والتعرض.",
+              "security": "حماية الخدمة من الإساءة، مثلًا بالحد من الإرسال المتكرر ورصد الطلبات غير المرغوب فيها."
+            }
+          },
+          "recipients": {
+            "title": "من يمكنه الاطلاع عليها",
+            "p1": "لا يُرسل طلب التواصل إلا إلى مقدّم الخدمة المعني وأعضاء فضائه. ويمكن لفريق إدارة دليل الصحة المغرب الاطلاع عليه لأغراض الإشراف ومكافحة الإساءة.",
+            "p2": "نستعين بمزوّدين تقنيين للاستضافة وقواعد البيانات وإرسال البريد الإلكتروني يعالجون المعطيات لحسابنا. قد يكون بعض هؤلاء المزوّدين مقيمين خارج المغرب أو يستضيفون المعطيات خارجه.",
+            "p3": "إذا سجّلت الدخول عبر Google، فإنها تعالج أيضًا المعطيات المتعلقة بتسجيل الدخول هذا وفقًا لسياسة الخصوصية الخاصة بها."
+          },
+          "retention": {
+            "title": "مدة الاحتفاظ",
+            "p1": "نحتفظ بالمعطيات المدة اللازمة للأغراض المذكورة أعلاه: معطيات الحساب ما دام الحساب قائمًا، والبطاقات المنشورة ما دامت ظاهرة في الدليل. تُحذف طلبات التواصل تلقائيًا بعد 24 شهرًا من آخر نشاط عليها، أو قبل ذلك إذا حذفها مقدّم الخدمة أو بناءً على طلب حذف."
+          },
+          "rights": {
+            "title": "حقوقك",
+            "p1": "وفقًا للقانون رقم 09-08، يمكنك طلب الولوج إلى معطياتك وتصحيحها، والتعرض لمعالجتها لأسباب مشروعة.",
+            "p2": "إذا كانت بطاقة في الدليل تخصّك، فاستخدم رابط «طلب تصحيح أو حذف» الموجود في تلك البطاقة.",
+            "p3": "لأي طلب آخر، ولا سيما حذف حسابك، راسلنا مع ذكر البريد الإلكتروني لحسابك:",
+            "p4": "يمكنك أيضًا تقديم شكاية إلى اللجنة الوطنية لمراقبة حماية المعطيات ذات الطابع الشخصي (CNDP)."
+          },
+          "accountDeletion": {
+            "title": "حذف حسابك",
+            "p1": "بناءً على طلبك، نحذف حسابك وصلاحيات وصولك والبطاقات المسودّة التي تديرها وحدك وطلبات التواصل التي أرسلتها أو تلقيتها على تلك المسودّات.",
+            "p2": "البطاقات المنشورة جزء من الدليل: لا تُحذف مع حسابك، لكن يُسحب وصولك إليها. ويمكنك أن تطلب بشكل منفصل تصحيح بطاقة منشورة أو حذفها."
+          },
+          "cookies": {
+            "title": "ملفات الارتباط",
+            "p1": "ملفات الارتباط التي يستعملها الموقع موصوفة في سياسة ملفات الارتباط."
+          }
+        }
+      },
+      "termsOfUse": {
+        "eyebrow": "معلومات قانونية",
+        "title": "شروط الاستخدام",
+        "intro": "تسري هذه الشروط على كل استخدام لموقع دليل الصحة المغرب، بحساب أو بدونه.",
+        "sections": {
+          "service": {
+            "title": "الخدمة",
+            "p1": "يتيح دليل الصحة المغرب البحث عن مهنيي الصحة ومقاولات قطاع الصحة، والاطلاع على بطاقاتهم، وإرسال طلبات تواصل إليهم.",
+            "p2": "لا يقدّم الموقع علاجًا ولا تشخيصًا ولا استشارة طبية، ولا يتدخل في العلاقة بين الزائر ومقدّم الخدمة."
+          },
+          "accounts": {
+            "title": "الحساب",
+            "p1": "يُنشأ الحساب ببريد إلكتروني مؤكَّد. أنت مسؤول عن سرية كلمة مرورك وعن الوصول إلى بريدك الإلكتروني.",
+            "p2": "يمكن لفريق الإدارة تعليق حساب يُستعمل بما يخالف هذه الشروط."
+          },
+          "providers": {
+            "title": "مقدّمو الخدمات",
+            "p1": "يمكن لمقدّم الخدمة المطالبة ببطاقته وتدبير معلوماتها. ويلتزم بنشر معلومات دقيقة وبامتلاك الحقوق اللازمة على ما ينشره.",
+            "p2": "يتمثل التحقق في دراسة الوثائق المقدّمة، ولا يُعدّ ضمانًا لجودة خدمات مقدّم الخدمة."
+          },
+          "leads": {
+            "title": "طلبات التواصل",
+            "p1": "تُرسل معلومات طلب التواصل إلى مقدّم الخدمة الذي تختاره. لا تذكر إلا ما يلزم لطلبك وتجنّب مشاركة معلومات طبية مفصّلة.",
+            "p2": "يستعمل مقدّم الخدمة طلب التواصل للرد عليه فقط، لا للتسويق غير المرغوب فيه."
+          },
+          "conduct": {
+            "title": "الاستخدام المقبول",
+            "items": {
+              "accuracy": "عدم نشر معلومات خاطئة أو مضلِّلة.",
+              "spam": "عدم إرسال طلبات جماعية أو آلية أو غير مرغوب فيها.",
+              "scraping": "عدم استخراج محتوى الدليل بوسائل آلية.",
+              "security": "عدم محاولة الالتفاف على إجراءات أمان الموقع."
+            }
+          },
+          "liability": {
+            "title": "المسؤولية",
+            "p1": "تُقدَّم معلومات البطاقات على سبيل الإرشاد. نحرص على دقتها دون أن نضمنها. وكل مقدّم خدمة مسؤول وحده عن الخدمات التي يقدّمها."
+          },
+          "changes": {
+            "title": "تعديل الشروط",
+            "p1": "قد تُحدَّث هذه الشروط. والصيغة المنشورة في هذه الصفحة هي المعمول بها."
+          }
+        }
+      },
+      "cookiePolicy": {
+        "eyebrow": "معلومات قانونية",
+        "title": "سياسة ملفات الارتباط",
+        "intro": "تصف هذه الصفحة ملفات الارتباط والتخزين المحلي التي يستعملها دليل الصحة المغرب.",
+        "sections": {
+          "what": {
+            "title": "ما هو ملف الارتباط؟",
+            "p1": "ملف الارتباط ملف صغير يحفظه متصفحك عند زيارة موقع. والتخزين المحلي آلية مماثلة تحفظ معلومات في متصفحك."
+          },
+          "used": {
+            "title": "ما نستعمله",
+            "items": {
+              "session": "ملفات الجلسة والمصادقة: تُبقيك متصلًا بفضائك وتؤمّن الاتصال. تُوضع عند تسجيل الدخول.",
+              "preferences": "تفضيلات العرض: قد تُحفظ بعض اختياراتك، مثل عرض الدليل في شكل قائمة أو خريطة، في التخزين المحلي لمتصفحك."
+            }
+          },
+          "notUsed": {
+            "title": "ما لا نستعمله",
+            "p1": "لا يستعمل الموقع ملفات ارتباط إشهارية ولا أدوات خارجية لقياس الجمهور. وإذا تغيّر ذلك، ستُحدَّث هذه الصفحة قبل اعتمادها."
+          },
+          "control": {
+            "title": "اختياراتك",
+            "p1": "يمكنك حذف ملفات الارتباط والتخزين المحلي أو حظرها من إعدادات متصفحك. وبدون ملفات الجلسة، لن تتمكن من تسجيل الدخول إلى فضائك."
+          }
+        }
+      }
+    }
+  },
+  "claimFlow": {
+    "profileCtaTitle": "هل هذا ملفك؟",
+    "profileCtaProfessional": "لا يدير أي حساب هذا الملف بعد. إذا كنت هذا المهني، اطلب إدارته لتحديث معلوماته.",
+    "profileCtaCompany": "لا يدير أي حساب هذا الملف بعد. إذا كنت تمثل هذه الشركة، اطلب إدارته لتحديث معلوماته.",
+    "profileCta": "المطالبة بهذا الملف",
+    "existsTitle": "هذا الملف موجود بالفعل",
+    "existsClaimable": "«{name}» منشور بالفعل في الدليل. إذا كان هذا نشاطك، فطالب به بدلًا من إنشاء ملف مكرر.",
+    "claimThis": "المطالبة بـ«{name}»",
+    "existsManaged": "«{name}» منشور بالفعل ويديره حساب آخر.",
+    "existsManagedByYou": "أنت تدير «{name}» بالفعل.",
+    "openListing": "فتح الملف",
+    "draftExists": "يوجد ملف بهذا الاسم أو بهذا العنوان لكنه غير منشور. لا يمكن المطالبة بالملفات غير المنشورة (المسودات والملفات المستوردة): اختر عنوانًا آخر، أو تواصل مع الفريق إذا كان هذا الملف يخصك.",
+    "managedContactHelp": "هل تعتقد أن هذا الملف يخصك؟ تواصل مع فريق الدليل.",
+    "contactTeam": "التواصل مع الفريق",
+    "contactSubject": "ملف تتم إدارته بالفعل: {slug}",
+    "slugChecking": "جارٍ التحقق…",
+    "slugAvailable": "هذا الرابط متاح.",
+    "slugTaken": "هذا الرابط مستخدم بالفعل.",
+    "useSuggestion": "استخدام {slug}",
+    "slugFromArabic": "رابط أُنشئ من الاسم العربي: تحقق من الكتابة.",
+    "disabledNeedName": "أدخل اسمًا للمتابعة.",
+    "disabledNeedSlug": "اكتب الرابط بأحرف لاتينية (a-z)، مع أرقام أو شرطات عند الحاجة.",
+    "disabledSlugTaken": "اختر رابطًا متاحًا للمتابعة.",
+    "notFoundCreatePrompt": "نشاطك غير موجود بعد في الدليل؟",
+    "createListing": "إنشاء ملف",
+    "draftsNotClaimable": "لا يمكن المطالبة إلا بالملفات المنشورة. لا يظهر الملف المسودة أو المستورد هنا إلا بعد نشره.",
+    "customizePublicLink": "تعديل",
+    "hideLinkDetails": "إخفاء التفاصيل"
+  },
+  "professionalInvitation": {
+    "invite": "دعوة عضو",
+    "inviteTitle": "دعوة عضو إلى الفريق",
+    "managerAccess": "يمكن للمسيّر، مثل السكرتير، تعديل الصفحة وإدارة طلباتها. وحدهم المالكون يمكنهم دعوة الأعضاء أو إزالتهم.",
+    "alreadyMember": "هذا البريد الإلكتروني يدير هذه الصفحة بالفعل.",
+    "teamLimit": "بلغت هذه الصفحة الحد الأقصى للأعضاء أو الدعوات.",
+    "adminAccount": "أنت مسجّل الدخول بحساب إداري لا يمكنه إدارة صفحة. سجّل الدخول بحساب آخر.",
+    "unavailable": "هذه الدعوة غير متاحة. تأكّد من تسجيل الدخول بالبريد الإلكتروني المدعو أو اطلب رابطًا جديدًا من مالك الصفحة.",
+    "acceptTitle": "دعوة لإدارة صفحة",
+    "invitedAs": "يدعوك {professional} لمساعدته في إدارة صفحته بصفتك {role}.",
+    "joined": "أصبحت تساعد في إدارة هذه الصفحة.",
+    "role": "الدور",
+    "access": {
+      "manager": "إدارة يومية كاملة: تعديل الصفحة، الإرسال للمراجعة، إدارة الانتسابات، إدارة جميع الطلبات، وعرض الفريق.",
+      "secretary": "مثالي للسكرتير أو المساعد: إدارة جميع طلبات المرضى وعرض الفريق. يمكنك أيضاً منح صلاحية تعديل الصفحة أدناه.",
+      "editor": "إدارة محتوى الصفحة: تعديل التفاصيل وإرسال التحديثات للمراجعة دون الوصول إلى طلبات المرضى الخاصة."
+    }
+  },
+  "workspacePending": {
+    "title": "عناصر قيد الانتظار",
+    "changesRequested": "مطلوب إجراء تعديلات على {name}",
+    "claimNeedsInformation": "مطلوب معلومات إضافية لطلب المطالبة بـ {name}",
+    "claimInReview": "طلب المطالبة بـ {name} قيد المراجعة",
+    "verificationNeedsInformation": "مطلوب معلومات إضافية للتحقق من {name}",
+    "verificationInReview": "التحقق من {name} قيد المراجعة",
+    "affiliationRequest": "طلب ارتباط مهني من {counterpart} لـ {name}"
+  },
+  "practicalDetails": {
+    "openingHours": "أوقات العمل",
+    "consultationFee": "ثمن الاستشارة",
+    "feeIndicative": "تقريبي، قد يتغير",
+    "editor": {
+      "title": "معلومات عملية",
+      "companyTitle": "معلومات عملية",
+      "description": "تظهر هذه المعلومات في صفحتك العامة.",
+      "feeHint": "مبالغ صحيحة بـ {currency}. اترك الحد الأقصى فارغًا لسعر واحد.",
+      "feeMinimum": "ابتداءً من",
+      "feeMaximum": "إلى (اختياري)",
+      "save": "حفظ الأوقات والأسعار",
+      "saving": "جارٍ الحفظ…",
+      "saved": "تم الحفظ",
+      "saveFailed": "تعذّر الحفظ. تحقق من الأوقات والمبالغ ثم حاول مرة أخرى."
+    },
+    "registration": {
+      "title": "أرقام التسجيل",
+      "description": "تساعد الأرقام الرسمية المرضى وفريقنا على التأكد من هويتك.",
+      "companyDescription": "تساعد الأرقام الرسمية عملاءك وفريقنا على التأكد من شركتك.",
+      "inpe": "رقم INPE",
+      "ordreNumber": "رقم التسجيل في الهيئة",
+      "ice": "ICE",
+      "rcNumber": "السجل التجاري (RC)",
+      "inpeHint": "أرقام فقط، كما في شهادة INPE.",
+      "ordreHint": "رقم انخراطك في هيئتك المهنية.",
+      "iceHint": "15 رقمًا بالضبط.",
+      "rcHint": "رقم السجل التجاري متبوعًا بمدينة المحكمة، مثلًا 123456 الدار البيضاء.",
+      "verifiedNote": "تم التحقق من طرف دليل الصحة",
+      "declaredNote": "مُصرَّح به، لم يتم التحقق بعد",
+      "locked": "تم التحقق من هذه الأرقام. تواصل مع دليل الصحة لتغييرها.",
+      "save": "حفظ أرقام التسجيل",
+      "saved": "تم حفظ أرقام التسجيل.",
+      "invalid": "تحقق من صيغة الأرقام ثم حاول مرة أخرى.",
+      "taken": "هذا الرقم مُصرَّح به في صفحة أخرى. تواصل مع دليل الصحة إذا كان لك.",
+      "failed": "تعذّر حفظ أرقام التسجيل. حاول مرة أخرى.",
+      "requiresRegulatedProfessionTitle": "أرقام التسجيل (INPE / الهيئة)",
+      "requiresRegulatedProfessionHint": "تظهر حقول رقم INPE ورقم الهيئة تلقائيًا بعد إضافة مهنة مقننة (طبيب، طبيب أسنان، صيدلي…) إلى ملفك.",
+      "goToProfessionSection": "إدارة مهنتي"
+    }
+  },
+  "searchResults": {
+    "title": "نتائج البحث عن «{subject}»",
+    "titleWithCity": "نتائج البحث عن «{subject}» في {city}",
+    "everything": "كل الدليل",
+    "unknownCity": "لم نتعرف على المدينة «{city}». النتائج تشمل كل المغرب.",
+    "professionals": "مهنيو الصحة",
+    "companies": "الشركات والمعدات",
+    "products": "المنتجات",
+    "productsCount": "{count, plural, =0 {لا توجد منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
+    "productsMore": "{count, plural, one {أقرب منتج} two {أقرب منتجين} few {أقرب # منتجات} many {أقرب # منتجًا} other {أقرب # منتج}} إلى بحثك. أضف اسمًا أو علامة تجارية أو مدينة لتدقيق البحث.",
+    "seeAllProfessionals": "عرض كل المهنيين",
+    "seeAllCompanies": "عرض كل الشركات"
+  },
+  "openingHours": {
+    "days": {
+      "mon": "الاثنين",
+      "tue": "الثلاثاء",
+      "wed": "الأربعاء",
+      "thu": "الخميس",
+      "fri": "الجمعة",
+      "sat": "السبت",
+      "sun": "الأحد"
+    },
+    "today": "اليوم",
+    "open": "مفتوح",
+    "closed": "مغلق",
+    "openNow": "مفتوح الآن",
+    "closedNow": "مغلق حاليًا",
+    "closedDay": "مغلق",
+    "open24h": "مفتوح 24 ساعة",
+    "localTime": "المواعيد حسب التوقيت المحلي للمغرب.",
+    "status": {
+      "open": "مفتوح",
+      "open24h": "مفتوح 24 ساعة",
+      "closed": "لا توجد مواعيد هذا الأسبوع",
+      "closesAt": "يغلق على الساعة {time}",
+      "closesOnAt": "يغلق يوم {day} على الساعة {time}",
+      "opensAt": "يفتح على الساعة {time}",
+      "opensTomorrowAt": "يفتح غدًا على الساعة {time}",
+      "opensOnAt": "يفتح يوم {day} على الساعة {time}"
+    }
+  },
+  "catalogLanding": {
+    "common": {
+      "browseCta": "تصفّح الفئات",
+      "howItWorksCta": "كيف يعمل الدليل",
+      "trust": {
+        "free": "مجاني للمرضى والعائلات",
+        "direct": "تواصل مباشر بلا وسيط",
+        "moderated": "ملفات خاضعة للمراجعة"
+      },
+      "indexTitle": "في هذا الدليل",
+      "categoriesEyebrow": "حسب الحاجة",
+      "stepsEyebrow": "كيف يعمل",
+      "checklistEyebrow": "دليل عملي",
+      "citiesEyebrow": "بحث محلي",
+      "citiesTitle": "اعثروا على مقدّمي خدمات بالقرب منكم",
+      "allCities": "كل المدن",
+      "faqEyebrow": "أسئلة شائعة",
+      "faqDescription": "إجابات واضحة حول طريقة عمل الدليل وما يجب تأكيده مع مقدّم الخدمة.",
+      "providerEyebrow": "لمقدّمي الخدمات",
+      "providerDescription": "أنشئوا ملفكم مجاناً، وحدّدوا خدماتكم ومناطق تدخّلكم، ودعوا المرضى يتواصلون معكم مباشرة.",
+      "providerCta": "أضف نشاطي",
+      "emptyCatalog": "هذا الدليل قيد الإعداد. عودوا قريباً."
+    },
+    "homeCare": {
+      "eyebrow": "خدمات صحية منزلية",
+      "title": "الخدمات المنزلية في المغرب",
+      "intro": "تمريض، علاج طبيعي، رعاية المسنين، نقل طبي وغيرها. اعثروا على المهنيين والمؤسسات الذين يتنقلون إليكم، وقارنوا ملفاتهم، وتواصلوا معهم مباشرة.",
+      "indexSummary": "{items, plural, one {خدمة واحدة} two {خدمتان} few {# خدمات} other {# خدمة}} · {groups, plural, one {فئة واحدة} two {فئتان} few {# فئات} other {# فئة}}",
+      "groupCount": "{count, plural, one {خدمة واحدة} two {خدمتان} few {# خدمات} other {# خدمة}}",
+      "categoriesTitle": "اختاروا الرعاية التي تحتاجونها في المنزل",
+      "categoriesDescription": "الخدمات مصنّفة حسب نوع الحاجة. افتحوا خدمة لرؤية المهنيين والمؤسسات الذين يقدّمونها والمدن التي يغطّونها.",
+      "groups": {
+        "care": "رعاية تمريضية في المنزل: علاجات موصوفة، ضمادات، حقن ومتابعة.",
+        "rehabilitation": "جلسات علاج طبيعي وإعادة تأهيل لاستعادة الحركة والاستقلالية في المنزل.",
+        "assistance": "مساعدة يومية للمسنين والمرضى والأشخاص في وضعية إعاقة.",
+        "accompaniment": "مرافقة بعد العمليات الجراحية وحضور ليلي حتى لا يبقى قريبكم وحيداً.",
+        "transport": "نقل طبي وسيارات إسعاف خاصة لتنقلات آمنة نحو العلاج.",
+        "consultations": "زيارات الطبيب في المنزل، استشارات عن بُعد ومتابعة طبية منتظمة.",
+        "diagnostics-exams": "فحوصات وتحاليل يمكن لبعض مقدّمي الخدمات إجراؤها في المنزل أو بالقرب منه.",
+        "clinical-procedures": "حقن، علاج الجروح، تلقيح وأعمال أخرى يقوم بها مقدّمو خدمات مؤهلون."
+      },
+      "steps": {
+        "title": "اعثروا على الخدمة المنزلية المناسبة في ثلاث خطوات",
+        "s1": {
+          "title": "اختاروا خدمة",
+          "description": "حدّدوا نوع الرعاية التي تحتاجونها: تمريض، علاج طبيعي، مساعدة، نقل وغيرها."
+        },
+        "s2": {
+          "title": "قارنوا الملفات",
+          "description": "اطّلعوا على خدمات كل مقدّم، والمدن والمناطق التي يغطّيها، وشارة التحقق الخاصة به."
+        },
+        "s3": {
+          "title": "تواصلوا مباشرة",
+          "description": "اتصلوا أو أرسلوا طلباً لتأكيد التوفر والأسعار وطريقة تنظيم الرعاية."
+        }
+      },
+      "checklist": {
+        "title": "قبل التواصل مع مقدّم خدمة منزلية",
+        "items": {
+          "i1": "صِفوا الحاجة بوضوح: نوع الرعاية، عدد المرات والمدة.",
+          "i2": "احتفظوا بالوصفة أو التقرير الطبي في متناولكم إذا كانت الرعاية موصوفة.",
+          "i3": "تأكدوا من تغطية حيّكم ومن الأوقات المتاحة (ليلاً، نهاية الأسبوع).",
+          "i4": "اسألوا عن الأسعار وما تشمله قبل بدء الرعاية."
+        },
+        "noteTitle": "دليل وليس خدمة طبية",
+        "noteBody": "يساعدكم دليل الصحة على التعرف على مقدّمي الخدمات. لا يقدّم استشارة طبية ولا يحجز مواعيد ولا يضمن التوفر. في حالة الطوارئ، اتصلوا فوراً بخدمات الإسعاف."
+      },
+      "citiesDescription": "استكشفوا مقدّمي الخدمات الصحية مدينة بمدينة، ثم تحقّقوا من مناطق التدخل المذكورة في كل ملف.",
+      "faqTitle": "أسئلة حول الخدمات المنزلية",
+      "faq": {
+        "q1": {
+          "question": "كيف أجد مقدّم رعاية منزلية؟",
+          "answer": "اختاروا الخدمة التي تحتاجونها أعلاه، ثم قارنوا المهنيين والمؤسسات الذين يصرّحون بتقديمها. يوضّح كل ملف المدن والمناطق المغطّاة وطريقة التواصل مع مقدّم الخدمة."
+        },
+        "q2": {
+          "question": "من يقدّم الخدمات المنزلية؟",
+          "answer": "مهنيون مستقلون مثل الممرضين وأخصائيي العلاج الطبيعي ومساعدي الحياة اليومية، ومؤسسات مثل شركات الرعاية المنزلية أو الإسعاف. يظهرون معاً في كل صفحة خدمة."
+        },
+        "q3": {
+          "question": "هل يمكنني الحجز أو الدفع عبر دليل الصحة؟",
+          "answer": "لا. دليل الصحة هو دليل فقط. تتواصلون مباشرة مع مقدّم الخدمة لتأكيد التوفر والأسعار وطريقة تنظيم الرعاية."
+        },
+        "q4": {
+          "question": "هل يغطّي مقدّم خدمة في مدينتي حيّي؟",
+          "answer": "ليس بالضرورة. المدينة الرئيسية لمقدّم الخدمة لا تضمن التدخل في كل مكان. تحقّقوا من مناطق التدخل في الملف وأكّدوها عند التواصل."
+        },
+        "q5": {
+          "question": "هل يغني هذا عن الاستشارة الطبية؟",
+          "answer": "لا. بالنسبة للرعاية الموصوفة، اتبعوا تعليمات طبيبكم. في حالة الطوارئ، اتصلوا فوراً بخدمات الإسعاف بدل البحث في الدليل."
+        }
+      },
+      "providerTitle": "هل تقدّمون رعاية في المنزل؟"
+    },
+    "equipment": {
+      "eyebrow": "تجهيزات طبية",
+      "title": "التجهيزات الطبية في المغرب",
+      "intro": "أسرّة طبية، كراسٍ متحركة، مكثّفات أكسجين وغيرها. اعثروا على المؤسسات التي تبيع وتؤجّر وتوصل وتركّب التجهيزات الطبية، وتواصلوا معها مباشرة.",
+      "indexSummary": "{items, plural, one {تجهيز واحد} two {تجهيزان} few {# تجهيزات} other {# تجهيزاً}} · {groups, plural, one {فئة واحدة} two {فئتان} few {# فئات} other {# فئة}}",
+      "groupCount": "{count, plural, one {نوع واحد} two {نوعان} few {# أنواع} other {# نوعاً}}",
+      "categoriesTitle": "اعثروا على التجهيز الذي تحتاجونه",
+      "categoriesDescription": "التجهيزات مصنّفة حسب الاستعمال. افتحوا نوعاً لمقارنة المؤسسات التي تقدّمه للبيع أو الكراء، مع التوصيل والتركيب حسب الحالة.",
+      "groups": {
+        "mobility": "كراسٍ متحركة، مشّايات، عكازات وعصي للتنقل بأمان واستقلالية.",
+        "bed-rest-comfort": "أسرّة طبية، فرش مضادة للتقرحات ورافعات أشخاص لرعاية مريحة في المنزل.",
+        "respiratory": "مكثّفات وقوارير أكسجين، أجهزة CPAP وBiPAP، أجهزة استنشاق ومقاييس التأكسج.",
+        "clinic-rehabilitation": "أثاث طبي ومعدات إعادة التأهيل للعيادات والمصحات والمنازل."
+      },
+      "steps": {
+        "title": "احصلوا على التجهيز المناسب في ثلاث خطوات",
+        "s1": {
+          "title": "اختاروا التجهيز",
+          "description": "حدّدوا النوع الذي تحتاجونه، من السرير الطبي إلى الأكسجين ووسائل المساعدة على الحركة."
+        },
+        "s2": {
+          "title": "قارنوا المؤسسات",
+          "description": "اعرفوا من يقدّم البيع أو الكراء، التوصيل، التركيب والصيانة، وفي أي مناطق."
+        },
+        "s3": {
+          "title": "تواصلوا مباشرة",
+          "description": "اتصلوا أو أرسلوا طلباً لتأكيد المخزون والسعر وأجل التوصيل وشروط الكراء."
+        }
+      },
+      "checklist": {
+        "title": "قبل كراء أو شراء تجهيزات طبية",
+        "items": {
+          "i1": "اعرفوا بدقة ما تحتاجونه: الطراز، المقاس أو الإعدادات، ويفضَّل حسب الوصفة الطبية.",
+          "i2": "اختاروا بين الكراء والشراء حسب مدة الاستعمال المتوقعة.",
+          "i3": "أكّدوا التوصيل والتركيب وشرح طريقة الاستعمال الآمن.",
+          "i4": "اسألوا عن الصيانة وخدمة ما بعد البيع والاستبدال في حالة العطل."
+        },
+        "noteTitle": "دليل وليس متجراً إلكترونياً",
+        "noteBody": "يدرج دليل الصحة المؤسسات والخدمات التي تقدّمها. تُؤكَّد الأسعار والمخزون والتوصيل مباشرة مع كل مؤسسة. لا تغني هذه الصفحة عن الاستشارة الطبية."
+      },
+      "citiesDescription": "تصفّحوا مقدّمي الخدمات حسب المدينة، ثم تحقّقوا من مناطق التوصيل والتدخل لكل مؤسسة في ملفها.",
+      "faqTitle": "أسئلة حول التجهيزات الطبية",
+      "faq": {
+        "q1": {
+          "question": "هل يمكنني شراء التجهيزات مباشرة من الموقع؟",
+          "answer": "لا. دليل الصحة ليس متجراً إلكترونياً. يساعدكم على إيجاد المؤسسات، ثم تتواصلون معها مباشرة لتأكيد السعر والمخزون والتوصيل."
+        },
+        "q2": {
+          "question": "هل أكتري أم أشتري؟",
+          "answer": "يناسب الكراء عادةً الحاجات المؤقتة، مثل فترة النقاهة بعد عملية جراحية أو صعوبة مؤقتة في الحركة. أما الشراء فغالباً ما يكون أفضل للاستعمال الطويل. اسألوا عن الضمانة المالية والمدة الدنيا للكراء والصيانة."
+        },
+        "q3": {
+          "question": "هل توصل المؤسسات التجهيزات وتركّبها؟",
+          "answer": "كثير منها يفعل ذلك، خاصة بالنسبة للأسرّة الطبية ومكثّفات الأكسجين. تظهر الخدمات التي تقدّمها كل مؤسسة، مثل التوصيل والتركيب والصيانة، في ملفها."
+        },
+        "q4": {
+          "question": "هل أحتاج إلى وصفة طبية؟",
+          "answer": "بعض التجهيزات، مثل العلاج بالأكسجين أو أجهزة CPAP وBiPAP، يصفها الطبيب ويضبطها عادةً. وقد تُطلب الوصفة أيضاً لاسترداد المصاريف من التأمين الصحي."
+        },
+        "q5": {
+          "question": "كيف أختار مؤسسة موثوقة؟",
+          "answer": "ابحثوا عن شارة التحقق، وتحقّقوا من الخدمات والمناطق المذكورة، واسألوا عن الضمان وخدمة ما بعد البيع وسرعة استبدال الجهاز المعطّل."
+        }
+      },
+      "providerTitle": "هل تبيعون أو تؤجّرون تجهيزات طبية؟"
+    }
+  },
+  "sitePages": {
+    "about": {
+      "title": "عن دليل الصحة",
+      "intro": "يساعد دليل الصحة المغرب المرضى وذويهم على إيجاد مهني صحة أو مؤسسة أو خدمة منزلية أو تجهيزات طبية في جميع أنحاء المغرب.",
+      "sections": {
+        "find": {
+          "title": "ما الذي تجده هنا",
+          "text": "مهنيو الصحة والمؤسسات والخدمات المنزلية والتجهيزات الطبية للبيع أو للإيجار. تعرض كل بطاقة النشاط ومناطق الخدمة ووسائل التواصل المصرّح بها.",
+          "link": "عرض المهنيين"
+        },
+        "trust": {
+          "title": "بطاقات مُراجَعة وبطاقات موثّقة",
+          "text": "تخضع البطاقات للمراجعة ويمكن تصحيحها أو تعليقها. أما صفة «موثّق» فهي مختلفة: لا تُمنح إلا بعد فحص المعلومات والوثائق.",
+          "link": "كيف يعمل التوثيق"
+        },
+        "providers": {
+          "title": "للمهنيين والمؤسسات",
+          "text": "التسجيل مجاني. تعرض نشاطك وخدماتك ومناطق تدخلك، ثم تتلقى طلبات الزوار في مساحتك.",
+          "link": "أضف نشاطي"
+        },
+        "limits": {
+          "title": "ما لا يقوم به الموقع",
+          "text": "دليل الصحة منصة للإدراج والتواصل. لا يقدّم تشخيصًا ولا استشارة طبية، ولا يحجز المواعيد، ولا يبيع التجهيزات عبر الإنترنت. في حالة الطوارئ، اتصل فورًا بخدمات الطوارئ."
+        },
+        "contact": {
+          "title": "هل لديك سؤال؟",
+          "text": "للتواصل مع مقدّم خدمة أو تصحيح بطاقة أو مراسلتنا، اطّلع على صفحة الاتصال.",
+          "link": "اتصل بنا"
+        }
+      }
+    },
+    "contact": {
+      "title": "اتصل بنا",
+      "intro": "اختر ما تحتاج إليه: يمكن إنجاز معظم الطلبات مباشرة من البطاقة أو من مساحتك.",
+      "sections": {
+        "provider": {
+          "title": "التواصل مع مهني أو مؤسسة",
+          "text": "افتح البطاقة واستخدم «إرسال طلب». تصل رسالتك إلى صاحب البطاقة، وليس إلى دليل الصحة.",
+          "link": "البحث عن مقدّم خدمة"
+        },
+        "correction": {
+          "title": "تصحيح بطاقة أو حذفها",
+          "text": "افتح البطاقة المعنية واستخدم رابط «طلب تصحيح أو حذف» الموجود أسفل نموذج التواصل.",
+          "link": "البحث عن البطاقة"
+        },
+        "listing": {
+          "title": "إضافة نشاطك أو إدارته",
+          "text": "أنشئ حسابك لإضافة بطاقة، أو سجّل الدخول لتحديثها.",
+          "link": "أضف نشاطي"
+        },
+        "email": {
+          "title": "راسلنا",
+          "text": "لأي سؤال آخر يخص الموقع، راسلنا على هذا العنوان:"
+        },
+        "emergency": {
+          "title": "حالة طبية طارئة",
+          "text": "لا يعالج دليل الصحة الحالات الطارئة. اتصل فورًا بخدمات الطوارئ."
+        }
+      }
+    }
   }
 }

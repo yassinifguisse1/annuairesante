@@ -1,0 +1,43 @@
+name: Morocco CI
+
+on:
+  pull_request:
+    branches:
+      - backend
+      - main
+      - codex/morocco-admin-follow-ups
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [backend, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: morocco-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  morocco:
+    name: Morocco checks and browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: bash -n apps/morocco/scripts/vercel-build.sh
+      - run: pnpm --filter @annuaire-sante/morocco lint
+      - run: pnpm --filter @annuaire-sante/morocco typecheck
+      - run: pnpm --filter @annuaire-sante/morocco test
+      - run: pnpm --filter @annuaire-sante/morocco test:backend
+      - run: pnpm --filter @annuaire-sante/morocco exec playwright install --with-deps chromium
+      - run: pnpm --filter @annuaire-sante/morocco test:e2e

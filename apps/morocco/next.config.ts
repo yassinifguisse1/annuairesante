@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+import { convexImagePattern } from "./lib/convex-image-host";
 import { SLUG_REDIRECTS } from "./routing/redirects";
+
+// Listing photos and logos are served from this country's own Convex storage.
+const convexImages = convexImagePattern(process.env.NEXT_PUBLIC_CONVEX_URL);
 
 const PUBLIC_SLUG_SEGMENTS = {
   professional: "professionnel",
@@ -30,6 +34,9 @@ const entitySlugRedirects = SLUG_REDIRECTS.flatMap((redirect) => {
 const nextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react"],
+  },
+  images: {
+    remotePatterns: convexImages ? [convexImages] : [],
   },
   async redirects() {
     return [

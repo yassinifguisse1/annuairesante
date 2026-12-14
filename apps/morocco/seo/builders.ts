@@ -7,6 +7,8 @@ import type {
 import { createRoutes } from "@/routing/routes";
 import { createSeoDocument, homeCrumbs } from "@/seo/document";
 import { getSeoCopy, interpolate } from "@/seo/messages";
+import { buildDataAwareProfileDescription } from "@/seo/profile-description";
+export { withFilterRobots } from "./filter-robots.ts";
 
 function crumbs(
   locale: string,
@@ -127,9 +129,13 @@ export function buildProfessionalMetadata(options: {
   name: string;
   slug: string;
   profession: string;
-  city: string;
+  /** Left out when the listing has no city: the copy then names the country. */
+  city?: string;
   specialtySlug?: string;
   description?: string;
+  hasServices: boolean;
+  hasServiceAreas: boolean;
+  hasPublicContact: boolean;
   indexability?: IndexabilityStatus;
 }): SeoDocument {
   const routes = createRoutes(options.locale);
@@ -140,17 +146,36 @@ export function buildProfessionalMetadata(options: {
 
   return createSeoDocument({
     locale: options.locale,
-    title: interpolate(seo.professional.title, {
+    title: interpolate(options.city ? seo.professional.title : seo.professional.countryTitle, {
       name: options.name,
       profession: options.profession,
-      city: options.city,
+      city: options.city ?? "",
     }),
     description:
       options.description ??
-      interpolate(seo.professional.description, {
-        name: options.name,
-        profession: options.profession,
-        city: options.city,
+      buildDataAwareProfileDescription({
+        locale: options.locale,
+        template: options.city ? seo.professional.description : seo.professional.countryDescription,
+        values: {
+          name: options.name,
+          profession: options.profession,
+          city: options.city ?? "",
+        },
+        details: seo.professional.descriptionDetails,
+        features: [
+          {
+            available: options.hasServices,
+            label: seo.professional.descriptionDetails.services,
+          },
+          {
+            available: options.hasServiceAreas,
+            label: seo.professional.descriptionDetails.serviceAreas,
+          },
+          {
+            available: options.hasPublicContact,
+            label: seo.professional.descriptionDetails.contactInformation,
+          },
+        ],
       }),
     path: routes.professional(options.slug),
     breadcrumbs: crumbs(options.locale, [
@@ -184,14 +209,78 @@ export function buildCompaniesHubMetadata(locale: string): SeoDocument {
   });
 }
 
+export function buildCompanyCategoryMetadata(options: {
+  locale: string;
+  name: string;
+  slug: string;
+  indexability?: IndexabilityStatus;
+}): SeoDocument {
+  const routes = createRoutes(options.locale);
+  const seo = getSeoCopy(options.locale);
+  const path = routes.companyCategory(options.slug);
+
+  return createSeoDocument({
+    locale: options.locale,
+    title: interpolate(seo.companyCategory.title, { name: options.name }),
+    description: interpolate(seo.companyCategory.description, {
+      name: options.name,
+    }),
+    path,
+    breadcrumbs: crumbs(options.locale, [
+      { name: seo.companiesHub.breadcrumb, path: routes.companiesHub() },
+      { name: options.name, path },
+    ]),
+    entityType: "hub",
+    indexability: options.indexability ?? "noindex",
+  });
+}
+
+export function buildCompanyCategoryCityMetadata(options: {
+  locale: string;
+  categoryName: string;
+  categorySlug: string;
+  cityName: string;
+  citySlug: string;
+  indexability?: IndexabilityStatus;
+}): SeoDocument {
+  const routes = createRoutes(options.locale);
+  const seo = getSeoCopy(options.locale);
+  const values = { category: options.categoryName, city: options.cityName };
+  const path = routes.companyCategoryCity(
+    options.categorySlug,
+    options.citySlug,
+  );
+
+  return createSeoDocument({
+    locale: options.locale,
+    title: interpolate(seo.companyCategoryCity.title, values),
+    description: interpolate(seo.companyCategoryCity.description, values),
+    path,
+    breadcrumbs: crumbs(options.locale, [
+      { name: seo.companiesHub.breadcrumb, path: routes.companiesHub() },
+      {
+        name: options.categoryName,
+        path: routes.companyCategory(options.categorySlug),
+      },
+      { name: options.cityName, path },
+    ]),
+    entityType: "hub",
+    indexability: options.indexability ?? "noindex",
+  });
+}
+
 export function buildCompanyMetadata(options: {
   locale: string;
   name: string;
   slug: string;
-  city: string;
+  /** Left out when the listing has no city: the copy then names the country. */
+  city?: string;
   category: string;
   categoryPath?: `/${string}`;
   description?: string;
+  hasServices: boolean;
+  hasEquipment: boolean;
+  hasPublicContact: boolean;
   indexability?: IndexabilityStatus;
 }): SeoDocument {
   const routes = createRoutes(options.locale);
@@ -200,17 +289,36 @@ export function buildCompanyMetadata(options: {
 
   return createSeoDocument({
     locale: options.locale,
-    title: interpolate(seo.company.title, {
+    title: interpolate(options.city ? seo.company.title : seo.company.countryTitle, {
       name: options.name,
-      city: options.city,
+      city: options.city ?? "",
       category: options.category,
     }),
     description:
       options.description ??
-      interpolate(seo.company.description, {
-        name: options.name,
-        city: options.city,
-        category: options.category,
+      buildDataAwareProfileDescription({
+        locale: options.locale,
+        template: options.city ? seo.company.description : seo.company.countryDescription,
+        values: {
+          name: options.name,
+          city: options.city ?? "",
+          category: options.category,
+        },
+        details: seo.company.descriptionDetails,
+        features: [
+          {
+            available: options.hasServices,
+            label: seo.company.descriptionDetails.services,
+          },
+          {
+            available: options.hasEquipment,
+            label: seo.company.descriptionDetails.medicalEquipment,
+          },
+          {
+            available: options.hasPublicContact,
+            label: seo.company.descriptionDetails.contactInformation,
+          },
+        ],
       }),
     path: routes.company(options.slug),
     breadcrumbs: crumbs(options.locale, [
@@ -221,6 +329,47 @@ export function buildCompanyMetadata(options: {
     entityType: "company",
     openGraphType: "profile",
     indexability: options.indexability ?? "indexable",
+  });
+}
+
+const PRODUCT_DESCRIPTION_LENGTH = 160;
+
+/** The company's own text, cut on a word for search results. */
+function searchDescription(text: string) {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= PRODUCT_DESCRIPTION_LENGTH) return flat;
+  return `${flat.slice(0, PRODUCT_DESCRIPTION_LENGTH).replace(/\s+\S*$/, "")}…`;
+}
+
+/** One product of a Company. */
+export function buildProductMetadata(options: {
+  locale: string;
+  name: string;
+  slug: string;
+  companyName: string;
+  companySlug: string;
+  description?: string;
+  indexability: IndexabilityStatus;
+}): SeoDocument {
+  const routes = createRoutes(options.locale);
+  const seo = getSeoCopy(options.locale);
+  const values = { name: options.name, company: options.companyName };
+  const path = routes.companyProduct(options.companySlug, options.slug);
+
+  return createSeoDocument({
+    locale: options.locale,
+    title: interpolate(seo.product.title, values),
+    description: options.description
+      ? searchDescription(options.description)
+      : interpolate(seo.product.description, values),
+    path,
+    breadcrumbs: crumbs(options.locale, [
+      { name: seo.companiesHub.breadcrumb, path: routes.companiesHub() },
+      { name: options.companyName, path: routes.company(options.companySlug) },
+      { name: options.name, path },
+    ]),
+    entityType: "equipment",
+    indexability: options.indexability,
   });
 }
 
@@ -459,6 +608,7 @@ export function buildGuideMetadata(options: {
   categoryName: string;
   slug: string;
   indexability?: IndexabilityStatus;
+  hreflangLocales?: readonly string[];
 }): SeoDocument {
   const routes = createRoutes(options.locale);
   const seo = getSeoCopy(options.locale);
@@ -476,6 +626,9 @@ export function buildGuideMetadata(options: {
     entityType: "guide",
     openGraphType: "article",
     indexability: options.indexability ?? "indexable",
+    ...(options.hreflangLocales
+      ? { hreflangLocales: options.hreflangLocales }
+      : {}),
   });
 }
 
@@ -485,6 +638,7 @@ export function buildAuthorMetadata(options: {
   description?: string;
   slug: string;
   indexability?: IndexabilityStatus;
+  hreflangLocales?: readonly string[];
 }): SeoDocument {
   const routes = createRoutes(options.locale);
   const seo = getSeoCopy(options.locale);
@@ -503,6 +657,9 @@ export function buildAuthorMetadata(options: {
     entityType: "author",
     openGraphType: "profile",
     indexability: options.indexability ?? "indexable",
+    ...(options.hreflangLocales
+      ? { hreflangLocales: options.hreflangLocales }
+      : {}),
   });
 }
 
@@ -523,12 +680,56 @@ export function buildSearchMetadata(locale: string): SeoDocument {
   });
 }
 
-export function withFilterRobots(document: SeoDocument): SeoDocument {
-  return {
-    ...document,
-    robots: {
-      index: false,
-      follow: true,
-    },
-  };
+export type LegalPageKey =
+  | "legalNotice"
+  | "privacyNotice"
+  | "termsOfUse"
+  | "cookiePolicy";
+
+export const LEGAL_PAGE_KEYS: readonly LegalPageKey[] = [
+  "legalNotice",
+  "privacyNotice",
+  "termsOfUse",
+  "cookiePolicy",
+];
+
+export function buildLegalPageMetadata(
+  locale: string,
+  page: LegalPageKey,
+): SeoDocument {
+  const routes = createRoutes(locale);
+  const copy = getSeoCopy(locale).legal[page];
+  const path = routes[page]();
+
+  return createSeoDocument({
+    locale,
+    title: copy.title,
+    description: copy.description,
+    path,
+    breadcrumbs: crumbs(locale, [{ name: copy.breadcrumb, path }]),
+    entityType: "hub",
+    indexability: "indexable",
+  });
+}
+
+export const SITE_PAGE_KEYS = ["about", "contact"] as const;
+
+export type SitePageKey = (typeof SITE_PAGE_KEYS)[number];
+
+export function buildSitePageMetadata(
+  locale: string,
+  page: SitePageKey,
+): SeoDocument {
+  const copy = getSeoCopy(locale)[page];
+  const path = createRoutes(locale)[page]();
+
+  return createSeoDocument({
+    locale,
+    title: copy.title,
+    description: copy.description,
+    path,
+    breadcrumbs: crumbs(locale, [{ name: copy.breadcrumb, path }]),
+    entityType: "hub",
+    indexability: "indexable",
+  });
 }

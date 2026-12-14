@@ -1,21 +1,28 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { EquipmentDirectoryPage } from "@/components/equipment/equipment-directory-page";
-import { queryEquipmentDirectory } from "@/config/equipment-directory";
 import {
-  parseEquipmentDirectoryParams,
-  type DirectorySearchParams,
-} from "@/routing/filters";
+  CATALOG_LANDING_FAQ_KEYS,
+  CatalogLandingPage,
+} from "@/components/public-directory/catalog-landing-page";
+import { CatalogSkeleton } from "@/components/loading/public-skeletons";
+import { getPublicEquipmentCatalog } from "@/lib/public-directory";
+import type { DirectorySearchParams } from "@/routing/filters";
+import { pathnames } from "@/routing/pathnames";
 import { requireAppLocale } from "@/routing/resolve";
+import { createRoutes } from "@/routing/routes";
 import { buildEquipmentHubMetadata } from "@/seo/builders";
-import { buildEquipmentDirectoryJsonLd } from "@/seo/equipment-directory-json-ld";
+import { buildCatalogLandingJsonLd } from "@/seo/catalog-landing-json-ld";
+import { serializeJsonLd } from "@/seo/json-ld";
 import { metadataWithFilters } from "@/seo/page-metadata";
 
 type EquipmentHubPageProps = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<DirectorySearchParams>;
 };
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -27,41 +34,50 @@ export async function generateMetadata({
 
 export default async function EquipmentHubPage({
   params,
-  searchParams,
 }: EquipmentHubPageProps) {
   const locale = requireAppLocale((await params).locale);
   setRequestLocale(locale);
-  const query = parseEquipmentDirectoryParams(await searchParams);
-  const result = queryEquipmentDirectory({
-    locale,
-    filters: query.filters,
-    sort: query.sort,
-    ...(query.cursor ? { cursor: query.cursor } : {}),
-    limit: 3,
-  });
+  return (
+    <Suspense fallback={<CatalogSkeleton page="equipment-catalog" />}>
+      <EquipmentCatalogContent locale={locale} />
+    </Suspense>
+  );
+}
+
+async function EquipmentCatalogContent({ locale }: {
+  locale: ReturnType<typeof requireAppLocale>;
+}) {
+  const [catalog, t] = await Promise.all([
+    getPublicEquipmentCatalog(locale),
+    getTranslations("catalogLanding.equipment"),
+  ]);
   const document = buildEquipmentHubMetadata(locale);
-  const t = await getTranslations("equipmentDirectory");
-  const jsonLd = buildEquipmentDirectoryJsonLd({
+  const routes = createRoutes(locale);
+  const jsonLd = buildCatalogLandingJsonLd({
     breadcrumbs: document.breadcrumbs,
+    canonicalPath: document.canonicalPath,
+    name: t("title"),
+    description: document.description,
+    inLanguage: locale,
+    catalog,
+    itemPath: routes.equipment,
+    faq: CATALOG_LANDING_FAQ_KEYS.map((key) => ({
+      question: t(`faq.${key}.question`),
+      answer: t(`faq.${key}.answer`),
+    })),
   });
 
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <EquipmentDirectoryPage
+      <CatalogLandingPage
         breadcrumbs={document.breadcrumbs}
-        canonicalPath={document.canonicalPath}
-        context="hub"
-        filters={query.filters}
-        guideSlug="comment-choisir-lit-medicalise"
-        intro={t("hubIntro")}
-        locale={locale}
-        result={result}
-        sort={query.sort}
-        title={t("hubTitle")}
+        catalog={catalog}
+        hrefFor={pathnames.equipment}
+        variant="equipment"
       />
     </>
   );

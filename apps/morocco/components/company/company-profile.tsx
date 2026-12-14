@@ -1,173 +1,455 @@
 import type { BreadcrumbItem } from "@annuaire-sante/seo/contracts";
+import {
+  BadgeCheck,
+  Building2,
+  CircleCheck,
+  ClipboardList,
+  Layers,
+  MapPin,
+  MapPinned,
+  Package,
+  ShieldQuestion,
+  Stethoscope,
+  Truck,
+  UsersRound,
+  IdCard,
+  ScrollText,
+  ShoppingBag,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { CompanyAbout } from "@/components/company/company-about";
-import { CompanyBrands } from "@/components/company/company-brands";
-import { CompanyCapabilities } from "@/components/company/company-capabilities";
-import { CompanyContact } from "@/components/company/company-contact";
-import { CompanyCoverage } from "@/components/company/company-coverage";
-import { CompanyGallery } from "@/components/company/company-gallery";
-import { CompanyLocation } from "@/components/company/company-location";
-import { CompanyProducts } from "@/components/company/company-products";
-import { CompanyProfileHeader } from "@/components/company/company-profile-header";
-import { CompanyServices } from "@/components/company/company-services";
+import { CompanyEquipmentList } from "@/components/company/company-equipment-list";
+import { CompanyVerifiedBadge } from "@/components/company/company-verified-badge";
+import { ListingRequestLink } from "@/components/listing-requests/listing-request-link";
+import { ClaimListingCta } from "@/components/public-profile/claim-listing-cta";
+import { LeadContactForm } from "@/components/public-profile/lead-contact-form";
+import { OpeningHoursCard } from "@/components/public-profile/opening-hours-card";
+import { openingHoursPlaces } from "@/components/public-profile/opening-hours-places";
+import {
+  DirectionsLink,
+  formatAddress,
+  ProfileActions,
+  ProfileAddressCard,
+  ProfileContactCard,
+  ProfileFacts,
+  ProfileValueChips,
+  type ProfileHeroMeta,
+  ProfileHero,
+  ProfileSection,
+} from "@/components/public-profile/profile-layout";
+import { ProviderMonogram } from "@/components/public-profile/provider-monogram";
+import { PublicContactList } from "@/components/public-profile/public-contact-list";
 import { Breadcrumbs } from "@/components/routing/breadcrumbs";
-import type { CompanyProfile as CompanyProfileModel } from "@/domain/company";
-import type { LocalizedCompanyCopy } from "@/domain/company";
-import { formatDate } from "@/i18n/format";
-import type { AppLocale } from "@/i18n/locales";
+import type { PublicCompanyProfile as PublicCompanyProfileModel } from "@/convex/publicDirectory/validators";
+import { Link } from "@/i18n/navigation";
+import { pathnames } from "@/routing/pathnames";
 
 export type CompanyProfileProps = {
-  company: CompanyProfileModel;
-  copy: LocalizedCompanyCopy;
-  locale: AppLocale;
+  company: PublicCompanyProfileModel;
   breadcrumbs: readonly BreadcrumbItem[];
 };
 
+function displayArea(area: PublicCompanyProfileModel["serviceAreas"][number]) {
+  return (
+    area.neighborhood?.name ??
+    area.city?.name ??
+    area.provincePrefecture?.name ??
+    area.region.name
+  );
+}
+
 export async function CompanyProfile({
   company,
-  copy,
-  locale,
   breadcrumbs,
 }: CompanyProfileProps) {
   const t = await getTranslations("companyProfile");
-  const lastUpdatedLabel = t("lastUpdated", {
-    date: formatDate(company.lastUpdated, locale),
-  });
-  const capabilityItems = [
-    { key: "sale", label: t("sale"), available: company.saleAvailable },
-    { key: "rental", label: t("rental"), available: company.rentalAvailable },
-    {
-      key: "delivery",
-      label: t("delivery"),
-      available: company.deliveryAvailable,
-    },
-    {
-      key: "installation",
-      label: t("installation"),
-      available: company.installationAvailable,
-    },
-    {
-      key: "maintenance",
-      label: t("maintenance"),
-      available: company.maintenanceAvailable,
-    },
-    {
-      key: "homeIntervention",
-      label: t("homeIntervention"),
-      available: company.homeIntervention,
-    },
+  const practical = await getTranslations("practicalDetails");
+  const registration = await getTranslations("practicalDetails.registration");
+  const categories = company.categories.filter((item) => item.name !== null);
+  const services = [
+    ...company.services.filter((item) => item.name !== null),
+    ...company.customServices.map((name, index) => ({
+      key: `custom:${index}:${name}`,
+      name,
+    })),
   ];
-  const headerBadges = capabilityItems
-    .filter((item) => item.available)
-    .map((item) => ({ key: item.key, label: item.label }));
-  const contactCopy = {
-    title: t("finalCtaTitle"),
-    description: t("finalCtaDescription", { name: company.name }),
-    contactLabel: t("finalCta"),
-    callLabel: t("call"),
-    callNameLabel: t("callName", { name: company.name }),
-    websiteLabel: t("viewSite"),
-    visitWebsiteLabel: t("visitWebsite", { name: company.name }),
+  const equipment = company.equipment.filter((item) => item.name !== null);
+  const areaNames = [
+    ...new Set(
+      company.serviceAreas.flatMap((area) => {
+        const name = displayArea(area);
+        return name ? [name] : [];
+      }),
+    ),
+  ];
+  const contactLabels = {
+    phone: t("phone"),
+    whatsapp: t("whatsapp"),
+    email: t("email"),
+    website: t("website"),
   };
+  const primaryBranch =
+    company.branches.find((branch) => branch.isPrimary) ?? company.branches[0];
+  const otherBranches = company.branches.filter(
+    (branch) => branch !== primaryBranch,
+  );
+  // Company-level channels first; the primary branch's channels complete them.
+  const contacts = [
+    ...company.contactMethods,
+    ...(primaryBranch?.contactMethods ?? []),
+  ];
+  // Sale and rental are what a visitor comes for; the rest are add-ons.
+  const offerNames = [
+    equipment.some((item) => item.offersSale) ? t("sale") : null,
+    equipment.some((item) => item.offersRental) ? t("rental") : null,
+  ].filter((value): value is string => value !== null);
+  const serviceNames = [
+    equipment.some((item) => item.offersDelivery) ? t("delivery") : null,
+    equipment.some((item) => item.offersInstallation)
+      ? t("installation")
+      : null,
+    equipment.some((item) => item.offersMaintenance) ? t("maintenance") : null,
+  ].filter((value): value is string => value !== null);
+
+  const meta: ProfileHeroMeta[] = [];
+  if (primaryBranch?.location.city.name) {
+    meta.push({
+      icon: MapPin,
+      label: t("mainCity"),
+      text: primaryBranch.location.city.name,
+    });
+  }
+  if (offerNames.length > 0) {
+    meta.push({
+      icon: ShoppingBag,
+      label: t("offerLabel"),
+      text: offerNames.join(" · "),
+    });
+  }
 
   return (
     <article>
       <Breadcrumbs items={breadcrumbs} />
-      <div className="mt-6 grid gap-8 min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)] min-[1024px]:items-start min-[1024px]:gap-10">
-        <div className="grid min-w-0 gap-10">
-          <CompanyProfileHeader
-            capabilityLabels={headerBadges}
-            company={company}
-            copy={copy}
-            coverAlt={company.coverImage.alt[locale]}
+      <ProfileHero
+        actions={
+          <ProfileActions
+            contacts={contacts}
             labels={{
-              verifiedLabel: t("verified"),
-              verifiedAria: t("verifiedAria"),
-              lastUpdatedLabel,
-              contactLabel: t("contact"),
-              callLabel: t("call"),
-              callNameLabel: t("callName", { name: company.name }),
-              viewSiteLabel: t("viewSite"),
-              visitWebsiteLabel: t("visitWebsite", { name: company.name }),
+              sendRequest: t("sendRequest"),
+              call: t("call"),
+              whatsapp: t("whatsapp"),
             }}
-            logoAlt={company.logo.alt[locale]}
           />
-          <CompanyAbout description={copy.description} title={t("about")} />
-          <CompanyServices services={copy.services} title={t("services")} />
-          <CompanyProducts products={copy.products} title={t("products")} />
-          <CompanyCapabilities
-            availableLabel={t("available")}
-            items={capabilityItems}
-            notAvailableLabel={t("notAvailable")}
-            title={t("capabilities")}
+        }
+        badge={
+          company.verified ? (
+            <CompanyVerifiedBadge
+              ariaLabel={t("verifiedAria")}
+              label={t("verified")}
+            />
+          ) : null
+        }
+        kicker={categories.map((category) => category.name).join(" · ") || null}
+        meta={meta}
+        image={company.profileImage}
+        name={company.displayName}
+        shape="organization"
+        slug={company.slug}
+        subtitle={company.headline}
+      />
+
+      <div className="mt-6 grid gap-6 min-[1024px]:mt-8 min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(20rem,25rem)] min-[1024px]:items-start min-[1024px]:gap-8">
+        <div className="grid min-w-0 gap-5">
+          <ProfileFacts
+            facts={[
+              {
+                key: "categories",
+                icon: Layers,
+                label: t("categories"),
+                value:
+                  categories.length > 0 ? (
+                    <ProfileValueChips
+                      values={categories.flatMap((category) =>
+                        category.name ? [category.name] : [],
+                      )}
+                    />
+                  ) : null,
+              },
+              {
+                key: "address",
+                icon: MapPin,
+                wide: true,
+                label: t("addressLabel"),
+                value: primaryBranch
+                  ? formatAddress(primaryBranch.location)
+                  : null,
+                ...(primaryBranch
+                  ? {
+                      action: (
+                        <DirectionsLink
+                          label={t("getDirections")}
+                          location={primaryBranch.location}
+                        />
+                      ),
+                    }
+                  : {}),
+              },
+              {
+                key: "service-areas",
+                icon: Truck,
+                wide: true,
+                label: t("serviceAreas"),
+                value:
+                  areaNames.length > 0 ? (
+                    <ProfileValueChips values={areaNames} />
+                  ) : null,
+              },
+              {
+                key: "offer",
+                icon: ShoppingBag,
+                label: t("offerLabel"),
+                value:
+                  offerNames.length > 0 ? (
+                    <ProfileValueChips values={offerNames} />
+                  ) : null,
+              },
+              {
+                key: "services",
+                icon: Truck,
+                label: t("servicesLabel"),
+                value:
+                  serviceNames.length > 0 ? (
+                    <ProfileValueChips values={serviceNames} />
+                  ) : null,
+              },
+              {
+                key: "ice",
+                icon: IdCard,
+                label: registration("ice"),
+                value: company.registration.ice ? (
+                  <>
+                    <span className="tabular-nums" dir="ltr">
+                      {company.registration.ice}
+                    </span>
+                    <span className="mt-0.5 block text-xs font-normal text-[#6b8185]">
+                      {registration(
+                        company.verified ? "verifiedNote" : "declaredNote",
+                      )}
+                    </span>
+                  </>
+                ) : null,
+              },
+              ...(company.registration.rcNumber
+                ? [
+                    {
+                      key: "rcNumber",
+                      icon: ScrollText,
+                      label: registration("rcNumber"),
+                      value: company.registration.rcNumber ? (
+                        <>
+                          <span className="tabular-nums" dir="ltr">
+                            {company.registration.rcNumber}
+                          </span>
+                          <span className="mt-0.5 block text-xs font-normal text-[#6b8185]">
+                            {registration(
+                              company.verified
+                                ? "verifiedNote"
+                                : "declaredNote",
+                            )}
+                          </span>
+                        </>
+                      ) : null,
+                    },
+                  ]
+                : []),
+              {
+                key: "verification",
+                icon: company.verified ? BadgeCheck : ShieldQuestion,
+                label: t("verification"),
+                value: company.verified
+                  ? t("verifiedByPlatform")
+                  : t("notVerified"),
+              },
+            ]}
+            groups={[
+              {
+                key: "location",
+                title: t("factGroups.location"),
+                facts: ["address", "service-areas"],
+              },
+              {
+                key: "activity",
+                title: t("factGroups.activity"),
+                facts: ["categories", "offer", "services"],
+              },
+              {
+                key: "identity",
+                title: t("factGroups.identity"),
+                facts: ["ice", "rcNumber", "verification"],
+              },
+            ]}
+            icon={ClipboardList}
+            id="company-practical-info"
+            notProvided={t("notProvided")}
+            title={t("practicalInfo")}
           />
-          <CompanyCoverage
-            city={copy.city}
-            copy={{
-              title: t("coverage"),
-              mainCityLabel: t("mainCity"),
-              zonesLabel: t("interventionZones"),
-              deliveryZonesLabel: t("deliveryZones"),
-            }}
-            deliveryZones={copy.deliveryZones}
-            zones={copy.interventionZones}
-          />
-          <CompanyLocation
-            address={copy.address}
-            city={copy.city}
-            copy={{
-              title: t("location"),
-              addressLabel: t("address"),
-              openingHoursLabel: t("openingHours"),
-              hoursUnavailable: t("hoursUnavailable"),
-              mapPlaceholder: t("mapPlaceholder"),
-              mapUnavailable: t("mapUnavailable"),
-              phoneLabel: t("phone"),
-              websiteLabel: t("website"),
-              visitWebsiteLabel: t("visitWebsite", { name: company.name }),
-              callNameLabel: t("callName", { name: company.name }),
-            }}
-            openingHours={copy.openingHours}
-            {...(company.phone ? { phone: company.phone } : {})}
-            {...(company.website ? { website: company.website } : {})}
-          />
-          <CompanyBrands brands={copy.brands} title={t("brands")} />
-          <CompanyGallery
-            images={company.gallery}
-            locale={locale}
-            title={t("gallery")}
-          />
-          <section
-            aria-labelledby="contact-final"
-            className="rounded-[1.25rem] border border-[#142d3214] bg-[#eefaf7] px-5 py-6 min-[768px]:px-6"
-          >
-            <h2
-              className="font-['Figtree_Variable','Avenir_Next',sans-serif] text-[1.35rem] leading-snug font-medium tracking-[-0.035em] text-[#171d1f] [overflow-wrap:anywhere]"
-              id="contact-final"
+
+          {company.description ? (
+            <ProfileSection
+              icon={Building2}
+              id="company-about"
+              title={t("about")}
             >
-              {t("finalCtaTitle")}
-            </h2>
-            <p className="mt-3 max-w-[42rem] text-[0.95rem] leading-[1.65] text-[#29464b] [overflow-wrap:anywhere] [text-wrap:pretty]">
-              {t("finalCtaDescription", { name: company.name })}
-            </p>
-            <a
-              className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-[#087f78] px-5 text-[0.86rem] font-[740] text-white no-underline transition hover:-translate-y-px hover:bg-[#09645f] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875] motion-reduce:transform-none"
-              href="#contact"
+              <p className="max-w-[70ch] whitespace-pre-line text-[0.98rem] leading-7 text-[#29464b] [overflow-wrap:anywhere]">
+                {company.description}
+              </p>
+            </ProfileSection>
+          ) : null}
+
+          {services.length > 0 ? (
+            <ProfileSection
+              icon={Stethoscope}
+              id="company-services"
+              title={t("services")}
             >
-              {t("finalCta")}
-            </a>
-          </section>
+              <ul className="m-0 grid list-none gap-x-6 gap-y-3 p-0 min-[640px]:grid-cols-2">
+                {services.map((service) => (
+                  <li
+                    className="flex items-start gap-2.5 text-[0.95rem] text-[#29464b]"
+                    key={service.key}
+                  >
+                    <CircleCheck
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0 text-[#087f78]"
+                      size={18}
+                      strokeWidth={2}
+                    />
+                    <span className="min-w-0 wrap-anywhere">{service.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </ProfileSection>
+          ) : null}
+
+          {equipment.length > 0 ? (
+            <ProfileSection
+              icon={Package}
+              id="company-equipment"
+              title={t("equipment")}
+            >
+              <CompanyEquipmentList companySlug={company.slug} equipment={equipment} />
+            </ProfileSection>
+          ) : null}
+
+          {otherBranches.length > 0 ? (
+            <ProfileSection
+              icon={MapPinned}
+              id="company-branches"
+              title={t("otherLocations")}
+            >
+              <ul className="m-0 grid list-none gap-3 p-0">
+                {otherBranches.map((branch) => (
+                  <ProfileAddressCard
+                    directionsLabel={t("getDirections")}
+                    eyebrow={null}
+                    key={`${branch.location.addressLine1}-${branch.location.city.slug}`}
+                    location={branch.location}
+                    title={branch.branchLabel ?? branch.location.city.name}
+                  >
+                    {branch.contactMethods.length > 0 ? (
+                      <div className="mt-3">
+                        <PublicContactList
+                          contacts={branch.contactMethods}
+                          labels={contactLabels}
+                        />
+                      </div>
+                    ) : null}
+                  </ProfileAddressCard>
+                ))}
+              </ul>
+            </ProfileSection>
+          ) : null}
+
+          {company.affiliations.length > 0 ? (
+            <ProfileSection
+              icon={UsersRound}
+              id="company-affiliated-professionals"
+              title={t("affiliatedProfessionals")}
+            >
+              <ul className="m-0 grid list-none gap-2.5 p-0 min-[640px]:grid-cols-2">
+                {company.affiliations.map((affiliation) => (
+                  <li key={affiliation.slug}>
+                    <Link
+                      className="flex min-h-14 items-center gap-3 rounded-2xl p-2 pe-4 no-underline shadow-[0_0_0_1px_rgba(20,45,50,0.08)] transition-[background-color,box-shadow] duration-150 hover:bg-[#f6fbfa] hover:shadow-[0_0_0_1px_rgba(8,127,120,0.35)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#087f7875]"
+                      href={pathnames.professional(affiliation.slug)}
+                    >
+                      <ProviderMonogram
+                        name={affiliation.displayName}
+                        seed={affiliation.slug}
+                        shape="person"
+                      />
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-[#171d1f] [overflow-wrap:anywhere]">
+                          {affiliation.displayName}
+                        </span>
+                        {affiliation.branches.some(
+                          (branch) => branch.branchLabel,
+                        ) ? (
+                          <span className="mt-0.5 block text-xs text-[#567176]">
+                            {affiliation.branches
+                              .flatMap((branch) =>
+                                branch.branchLabel ? [branch.branchLabel] : [],
+                              )
+                              .join(", ")}
+                          </span>
+                        ) : null}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </ProfileSection>
+          ) : null}
+          <LeadContactForm
+            contactLabels={contactLabels}
+            contacts={contacts}
+            slug={company.slug}
+            targetType="company"
+          />
+          <ClaimListingCta kind="company" slug={company.slug} />
+          <ListingRequestLink kind="company" slug={company.slug} />
         </div>
 
-        <div className="min-[1024px]:sticky min-[1024px]:top-24">
-          <CompanyContact
-            copy={contactCopy}
-            name={company.name}
-            {...(company.phone ? { phone: company.phone } : {})}
-            {...(company.website ? { website: company.website } : {})}
+        <aside
+          aria-label={t("contact")}
+          className="grid min-w-0 gap-5 min-[1024px]:sticky min-[1024px]:top-24"
+        >
+          <ProfileContactCard
+            contacts={contacts}
+            copy={{
+              title: t("contactTitle"),
+              description: t("contactDescription", {
+                name: company.displayName,
+              }),
+              missing: (channels) => t("contactMissing", { channels }),
+              requestLabel: t("sendRequest"),
+              labels: contactLabels,
+              actions: {
+                phone: t("call"),
+                whatsapp: t("chat"),
+                email: t("write"),
+                website: t("visit"),
+              },
+            }}
+            id="company-contact-details"
           />
-        </div>
+          <OpeningHoursCard
+            headingId="company-opening-hours"
+            notProvided={t("notProvided")}
+            places={openingHoursPlaces(company.branches.map((branch) => ({ label: branch.branchLabel, location: branch.location })), company.openingHours)}
+            title={practical("openingHours")}
+          />
+        </aside>
       </div>
     </article>
   );

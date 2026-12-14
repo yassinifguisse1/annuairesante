@@ -11,8 +11,10 @@
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start",
-    "test": "node --experimental-strip-types --test routing/routes.test.ts i18n/locales.test.ts i18n/format.test.ts seo/hreflang.test.ts config/navigation.test.ts config/professionals.test.ts config/professional-directory.test.ts config/companies.test.ts config/company-directory.test.ts config/equipment-directory.test.ts config/home-care-directory.test.ts config/city-directory.test.ts config/editorial.test.ts domain/directory-view.test.ts",
-    "typecheck": "tsc --noEmit"
+    "test": "node --experimental-strip-types --test routing/routes.test.ts routing/pathnames.test.ts i18n/locales.test.ts i18n/format.test.ts i18n/messages.test.ts seo/hreflang.test.ts seo/metadata-origin.test.ts seo/english.test.ts seo/json-ld.test.ts seo/profile-description.test.ts config/navigation.test.ts config/professionals.test.ts config/professional-directory.test.ts config/companies.test.ts config/company-directory.test.ts config/equipment-directory.test.ts config/home-care-directory.test.ts config/city-directory.test.ts config/editorial.test.ts config/legal.test.ts domain/directory-view.test.ts domain/workspace.test.ts domain/account-navigation.test.ts domain/provider-team-permissions.test.ts domain/admin-listing.test.ts domain/provider-workspace.test.ts domain/provider-slug.test.ts domain/claims.test.ts domain/verification.test.ts domain/lead-display.test.ts domain/home-search.test.ts domain/listing-requests.test.ts domain/listing-import.test.ts domain/listing-quality.test.ts lib/safe-return-to.test.ts lib/claim-links.test.ts lib/auth-transition.test.ts lib/lead-honeypot.test.ts lib/lead-spam.test.ts lib/content-disposition.test.ts lib/phone.test.ts lib/opening-hours.test.ts lib/image-sniff.test.ts lib/prepare-image.test.ts lib/convex-image-host.test.ts",
+    "test:backend": "vitest run --config vitest.config.mts",
+    "test:e2e": "node e2e/run.mjs",
+    "typecheck": "next typegen && tsc --noEmit && tsc --project convex/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@annuaire-sante/config": "workspace:*",
@@ -20,9 +22,13 @@
     "@annuaire-sante/seo": "workspace:*",
     "@annuaire-sante/tailwind-config": "workspace:*",
     "@annuaire-sante/ui": "workspace:*",
+    "@auth/core": "0.41.3",
+    "@convex-dev/auth": "^0.0.100",
+    "@dnd-kit/core": "^6.3.1",
     "@fontsource-variable/figtree": "catalog:",
     "@fontsource-variable/noto-sans": "catalog:",
     "@radix-ui/react-select": "catalog:",
+    "@tanstack/react-table": "8.21.3",
     "clsx": "catalog:",
     "convex": "catalog:",
     "lucide-react": "catalog:",
@@ -30,16 +36,24 @@
     "next-intl": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-is": "19.2.8",
+    "recharts": "^3.8.2",
     "tailwind-merge": "catalog:"
   },
   "devDependencies": {
     "@annuaire-sante/eslint-config": "workspace:*",
     "@annuaire-sante/typescript-config": "workspace:*",
+    "@edge-runtime/vm": "^5.0.0",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "convex-test": "^0.0.56",
     "eslint": "catalog:",
     "eslint-config-next": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

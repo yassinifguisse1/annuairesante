@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DirectorySkeleton } from "@/components/loading/public-skeletons";
+import { serializeJsonLd } from "@/seo/json-ld";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { EquipmentDirectoryPage } from "@/components/equipment/equipment-directory-page";
+import { RealCompaniesDirectoryPage } from "@/components/public-directory/public-directory-pages";
 import {
-  EQUIPMENT_TYPES,
-  findEquipmentType,
-  getEquipmentDirectoryIndexability,
-  localizeEquipmentType,
-  queryEquipmentDirectory,
-} from "@/config/equipment-directory";
-import { EMPTY_EQUIPMENT_DIRECTORY_FILTERS } from "@/domain/equipment-directory";
-import { routing } from "@/i18n/routing";
+  getPublicDirectoryCatalogs,
+  getPublicEquipmentType,
+  getPublishedCompanyCards,
+  listPublishedProductsOfType,
+} from "@/lib/public-directory";
 import {
-  parseEquipmentDirectoryParams,
+  parsePublicCompanyDirectoryParams,
   type DirectorySearchParams,
 } from "@/routing/filters";
 import { requireAppLocale } from "@/routing/resolve";
@@ -26,32 +26,7 @@ type EquipmentProductPageProps = {
   searchParams: Promise<DirectorySearchParams>;
 };
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return routing.locales.flatMap((locale) =>
-    EQUIPMENT_TYPES.map((product) => ({
-      locale,
-      produit: product.slug,
-    })),
-  );
-}
-
-function requireProduct(slug: string) {
-  const product = findEquipmentType(slug);
-  if (!product) notFound();
-  return product;
-}
-
-function getBaseResultCount(locale: "fr" | "ar", productSlug: string) {
-  return queryEquipmentDirectory({
-    locale,
-    productSlug,
-    filters: EMPTY_EQUIPMENT_DIRECTORY_FILTERS,
-    sort: "relevance",
-    limit: 1,
-  }).total;
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -59,18 +34,27 @@ export async function generateMetadata({
 }: EquipmentProductPageProps): Promise<Metadata> {
   const { locale: localeParam, produit } = await params;
   const locale = requireAppLocale(localeParam);
-  const product = localizeEquipmentType(requireProduct(produit), locale);
-  const indexability = getEquipmentDirectoryIndexability({
-    kind: "product",
-    resultCount: getBaseResultCount(locale, product.slug),
+  const equipment = await getPublicEquipmentType(produit, locale);
+  if (!equipment) notFound();
+  const result = await getPublishedCompanyCards({
+    locale,
+    filters: {
+      equipmentTypeSlug: equipment.slug,
+      verified: false,
+      sale: false,
+      rental: false,
+      delivery: false,
+      installation: false,
+      maintenance: false,
+    },
+    pageSize: 1,
   });
-
   return metadataWithFilters(
     buildEquipmentMetadata({
       locale,
-      name: product.name,
-      slug: product.slug,
-      indexability: indexability.status,
+      name: equipment.name ?? equipment.slug,
+      slug: equipment.slug,
+      indexability: result.items.length > 0 ? "indexable" : "noindex",
     }),
     searchParams,
   );
@@ -83,27 +67,40 @@ export default async function EquipmentProductPage({
   const { locale: localeParam, produit } = await params;
   const locale = requireAppLocale(localeParam);
   setRequestLocale(locale);
-  const product = localizeEquipmentType(requireProduct(produit), locale);
-  const query = parseEquipmentDirectoryParams(await searchParams);
-  const result = queryEquipmentDirectory({
-    locale,
-    productSlug: product.slug,
-    filters: query.filters,
-    sort: query.sort,
-    ...(query.cursor ? { cursor: query.cursor } : {}),
-    limit: 3,
+  const equipment = await getPublicEquipmentType(produit, locale);
+  if (!equipment) notFound();
+  const query = parsePublicCompanyDirectoryParams(await searchParams, {
+    equipmentTypeSlug: equipment.slug,
   });
-  const indexability = getEquipmentDirectoryIndexability({
-    kind: "product",
-    resultCount: getBaseResultCount(locale, product.slug),
-  });
+  return (
+    <Suspense fallback={<DirectorySkeleton page="equipment" />}>
+      <EquipmentDirectoryContent locale={locale} equipment={equipment} query={query} />
+    </Suspense>
+  );
+}
+
+async function EquipmentDirectoryContent({ locale, equipment, query }: {
+  locale: ReturnType<typeof requireAppLocale>;
+  equipment: NonNullable<Awaited<ReturnType<typeof getPublicEquipmentType>>>;
+  query: ReturnType<typeof parsePublicCompanyDirectoryParams>;
+}) {
+  const [result, catalogs, t, products] = await Promise.all([
+    getPublishedCompanyCards({
+      locale,
+      filters: query.filters,
+      ...(query.cursor ? { cursor: query.cursor } : {}),
+    }),
+    getPublicDirectoryCatalogs(locale),
+    getTranslations("equipmentDirectory"),
+    query.cursor ? [] : listPublishedProductsOfType(equipment.slug, locale),
+  ]);
+  const name = equipment.name ?? equipment.slug;
   const document = buildEquipmentMetadata({
     locale,
-    name: product.name,
-    slug: product.slug,
-    indexability: indexability.status,
+    name,
+    slug: equipment.slug,
+    indexability: result.items.length > 0 ? "indexable" : "noindex",
   });
-  const t = await getTranslations("equipmentDirectory");
   const jsonLd = buildEquipmentDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
@@ -111,22 +108,19 @@ export default async function EquipmentProductPage({
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <EquipmentDirectoryPage
+      <RealCompaniesDirectoryPage
         breadcrumbs={document.breadcrumbs}
         canonicalPath={document.canonicalPath}
-        context="product"
+        catalogs={catalogs}
         filters={query.filters}
-        intro={product.intro}
-        locale={locale}
-        productName={product.name}
-        productSlug={product.slug}
+        intro={t("hubIntro")}
+        lockedEquipment
+        products={products}
         result={result}
-        sort={query.sort}
-        title={t("productTitle", { product: product.name })}
-        {...(product.guideSlug ? { guideSlug: product.guideSlug } : {})}
+        title={t("productTitle", { product: name })}
       />
     </>
   );

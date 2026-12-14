@@ -36,7 +36,7 @@ export function buildArticleJsonLd(options: {
       dateModified: options.article.updatedAt,
       mainEntityOfPage: canonicalAbsolute(options.canonicalPath),
       author: {
-        "@type": "Person",
+        "@type": options.author.type === "organization" ? "Organization" : "Person",
         name: options.author.displayName,
         url: canonicalAbsolute(
           options.canonicalPath.replace(
@@ -63,9 +63,9 @@ export function buildAuthorJsonLd(options: {
   return [
     {
       "@context": "https://schema.org",
-      "@type": "Person",
+      "@type": options.author.type === "organization" ? "Organization" : "Person",
       name: options.author.displayName,
-      jobTitle: options.author.professionalTitle,
+      ...(options.author.type !== "organization" ? { jobTitle: options.author.professionalTitle } : {}),
       description: options.author.biography,
       image: canonicalAbsolute(options.author.photo.src),
       url: canonicalAbsolute(options.canonicalPath),

@@ -1,3 +1,4 @@
+import type { AppLocale } from "@/i18n/locales";
 import { pathnames } from "@/routing/pathnames";
 
 export type FooterLink = {
@@ -15,22 +16,36 @@ export type FooterLinkGroupData = {
 };
 
 export const FOOTER_CITY_LINKS = [
-  { slug: "casablanca", name: "Casablanca" },
-  { slug: "rabat", name: "Rabat" },
-  { slug: "marrakech", name: "Marrakech" },
-  { slug: "agadir", name: "Agadir" },
-  { slug: "tanger", name: "Tanger" },
-  { slug: "fes", name: "Fès" },
+  {
+    slug: "casablanca",
+    name: { fr: "Casablanca", ar: "الدار البيضاء", en: "Casablanca" },
+  },
+  { slug: "rabat", name: { fr: "Rabat", ar: "الرباط", en: "Rabat" } },
+  {
+    slug: "marrakech",
+    name: { fr: "Marrakech", ar: "مراكش", en: "Marrakech" },
+  },
+  { slug: "agadir", name: { fr: "Agadir", ar: "أكادير", en: "Agadir" } },
+  { slug: "tanger", name: { fr: "Tanger", ar: "طنجة", en: "Tangier" } },
+  { slug: "fes", name: { fr: "Fès", ar: "فاس", en: "Fez" } },
 ] as const;
+
+export function getFooterCityLinks(locale: AppLocale) {
+  return FOOTER_CITY_LINKS.map((city) => ({
+    slug: city.slug,
+    name: city.name[locale],
+  }));
+}
 
 export function getFooterPathnames() {
   return {
     doctors: pathnames.specialty("medecin-generaliste"),
-    nurses: pathnames.specialty("infirmier"),
-    physiotherapists: pathnames.specialty("kinesitherapeute"),
+    nurses: pathnames.profession("infirmier"),
+    physiotherapists: pathnames.profession("kinesitherapeute"),
     professionalsHub: pathnames.professionalsHub,
     homeCareHub: pathnames.homeCareHub,
     equipmentHub: pathnames.equipmentHub,
+    equipmentRental: pathnames.companyCategory("location-materiel"),
     oxygen: pathnames.equipment("concentrateur-oxygene"),
     elderlyCare: pathnames.homeCareService("aide-personnes-agees"),
     ambulance: pathnames.homeCareService("ambulance-privee"),
@@ -38,7 +53,9 @@ export function getFooterPathnames() {
     citiesHub: pathnames.citiesHub,
     city: pathnames.city,
     guidesHub: pathnames.guidesHub,
-    addActivity: `${pathnames.home}#ajouter-activite`,
+    about: pathnames.about,
+    contact: pathnames.contact,
+    addActivity: pathnames.workspaceOnboarding,
     verification: `${pathnames.home}#confiance`,
   } as const;
 }

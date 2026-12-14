@@ -27,7 +27,7 @@ export function NavigationLinks({
       className={
         mobile
           ? "grid gap-0.5"
-          : "hidden items-center justify-center gap-[clamp(0.75rem,1.2vw,1.45rem)] min-[1280px]:flex"
+          : "hidden min-w-0 items-center justify-center gap-[clamp(0.75rem,1.2vw,1.45rem)] min-[1440px]:flex"
       }
       aria-label={label}
     >

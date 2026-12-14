@@ -24,7 +24,6 @@ export async function ProviderGrowthSection() {
               src: frame.src,
               alt: t(`media.${frame.altKey}`),
             }))}
-            playLabel={t("playLabel")}
           />
           <ProviderJoinCTA
             copy={{
@@ -32,7 +31,7 @@ export async function ProviderGrowthSection() {
               title: t("title"),
               description: t("description"),
               primaryCtaLabel: t("primaryCta"),
-              primaryCtaHref: "#inscription-activite",
+              primaryCtaHref: "/espace/onboarding",
               trustText: t("trustText"),
             }}
           />

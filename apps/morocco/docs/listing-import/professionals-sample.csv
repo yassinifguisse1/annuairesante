@@ -1,0 +1,4 @@
+slug,display_name,first_name,last_name,profession,specialty,city,phone,whatsapp,email,website,headline_fr,bio_fr,opening_hours
+dr-sample-amina-alaoui,Dr Amina Alaoui,Amina,Alaoui,medecin,cardiologue,casablanca,0522123456,,contact@example.ma,https://example.ma,Cardiologue à Casablanca,"Consultations de cardiologie adulte, échocardiographie.","mon-fri 09:00-12:30,15:00-19:00; sat 09:00-13:00; sun closed"
+dr-sample-youssef-bennani,Dr Youssef Bennani,Youssef,Bennani,medecin,medecin-generaliste,rabat,+212 6 12 34 56 78,0612345678,,,Médecin généraliste à Rabat,,"mon-thu 08:30-17:00; fri 08:30-12:00,14:30-17:00"
+sample-karim-kine,Karim Tazi,Karim,Tazi,kinesitherapeute,,marrakech,0524987654,,,,Kinésithérapeute à domicile,,

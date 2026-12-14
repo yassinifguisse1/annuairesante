@@ -46,11 +46,11 @@ export const HOME_CATEGORY_DEFINITIONS = [
 
 const HOME_CATEGORY_HREFS = {
   medecins: pathnames.specialty("medecin-generaliste"),
-  infirmiers: pathnames.specialty("infirmier"),
-  kinesitherapeutes: pathnames.specialty("kinesitherapeute"),
-  "cliniques-centres": pathnames.companiesHub,
+  infirmiers: pathnames.profession("infirmier"),
+  kinesitherapeutes: pathnames.profession("kinesitherapeute"),
+  "cliniques-centres": pathnames.companyCategory("cliniques-centres"),
   "materiel-medical": pathnames.equipmentHub,
-  "location-materiel": pathnames.equipmentHub,
+  "location-materiel": pathnames.companyCategory("location-materiel"),
   "oxygene-respiration": pathnames.equipment("concentrateur-oxygene"),
   "soins-domicile": pathnames.homeCareHub,
   "aide-personnes-agees": pathnames.homeCareService("aide-personnes-agees"),

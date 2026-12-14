@@ -43,7 +43,13 @@ export function createRoutes(locale: string = countryConfig.defaultLocale) {
     professional: (slug: string) =>
       localePath(locale, pathnames.professional(slug)),
     companiesHub: () => localePath(locale, pathnames.companiesHub),
+    companyCategory: (categorySlug: string) =>
+      localePath(locale, pathnames.companyCategory(categorySlug)),
+    companyCategoryCity: (categorySlug: string, citySlug: string) =>
+      localePath(locale, pathnames.companyCategoryCity(categorySlug, citySlug)),
     company: (slug: string) => localePath(locale, pathnames.company(slug)),
+    companyProduct: (slug: string, productSlug: string) =>
+      localePath(locale, pathnames.companyProduct(slug, productSlug)),
     equipmentHub: () => localePath(locale, pathnames.equipmentHub),
     equipment: (productSlug: string) =>
       localePath(locale, pathnames.equipment(productSlug)),
@@ -59,6 +65,12 @@ export function createRoutes(locale: string = countryConfig.defaultLocale) {
     guidesHub: () => localePath(locale, pathnames.guidesHub),
     guide: (slug: string) => localePath(locale, pathnames.guide(slug)),
     author: (slug: string) => localePath(locale, pathnames.author(slug)),
+    about: () => localePath(locale, pathnames.about),
+    contact: () => localePath(locale, pathnames.contact),
+    legalNotice: () => localePath(locale, pathnames.legalNotice),
+    privacyNotice: () => localePath(locale, pathnames.privacyNotice),
+    termsOfUse: () => localePath(locale, pathnames.termsOfUse),
+    cookiePolicy: () => localePath(locale, pathnames.cookiePolicy),
     search: ((query?: RouteQuery) => {
       const path = localePath(locale, pathnames.search);
       return query ? withQuery(path, query) : path;

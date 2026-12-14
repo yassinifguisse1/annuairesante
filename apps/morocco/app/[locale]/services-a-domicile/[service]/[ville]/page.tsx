@@ -1,29 +1,31 @@
+import { evaluateIndexability } from "@annuaire-sante/seo/indexability";
+import { serializeJsonLd } from "@/seo/json-ld";
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DiscoverySkeleton } from "@/components/loading/public-skeletons";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { HomeCareDirectoryPage } from "@/components/home-care/home-care-directory-page";
+import { PublicProviderDiscoveryPage } from "@/components/public-directory/public-discovery-pages";
 import {
-  findHomeCareCity,
-  findHomeCareService,
-  getHomeCareDirectoryIndexability,
-  localizeHomeCareCity,
-  localizeHomeCareService,
-  queryHomeCareDirectory,
-} from "@/config/home-care-directory";
-import { EMPTY_HOME_CARE_DIRECTORY_FILTERS } from "@/domain/home-care-directory";
+  getPublicCity,
+  getPublicService,
+  getPublishedCompanyCards,
+  getPublishedProfessionalCards,
+} from "@/lib/public-directory";
+import type { DirectorySearchParams } from "@/routing/filters";
 import {
-  parseHomeCareDirectoryParams,
-  type DirectorySearchParams,
+  parseDiscoveryPaginationParams,
+  serializeDiscoveryPaginationParams,
 } from "@/routing/filters";
-import { findCombinationOverride } from "@/routing/fixtures";
+import { pathnames } from "@/routing/pathnames";
 import {
   redirectHomeCareServiceIfNeeded,
   requireAppLocale,
 } from "@/routing/resolve";
+import { withSearchParams } from "@/routing/routes";
 import { buildServiceCityMetadata } from "@/seo/builders";
 import { buildHomeCareDirectoryJsonLd } from "@/seo/home-care-directory-json-ld";
-import { interpolate } from "@/seo/messages";
 import { metadataWithFilters } from "@/seo/page-metadata";
 
 type HomeCareServiceCityPageProps = {
@@ -31,45 +33,66 @@ type HomeCareServiceCityPageProps = {
   searchParams: Promise<DirectorySearchParams>;
 };
 
-export const dynamicParams = true;
+export const dynamic = "force-dynamic";
 
-function requireDirectoryContext(serviceSlug: string, citySlug: string) {
-  const service = findHomeCareService(serviceSlug);
-  const city = findHomeCareCity(citySlug);
+async function resolveContext(
+  locale: ReturnType<typeof requireAppLocale>,
+  serviceSlug: string,
+  citySlug: string,
+) {
+  redirectHomeCareServiceIfNeeded(locale, serviceSlug);
+  const [service, city] = await Promise.all([
+    getPublicService(serviceSlug, locale),
+    getPublicCity(citySlug, locale),
+  ]);
   if (!service || !city) notFound();
   return { service, city };
 }
 
-function getBaseResultCount(
-  locale: "fr" | "ar",
+async function results(
+  locale: ReturnType<typeof requireAppLocale>,
   serviceSlug: string,
   citySlug: string,
+  pageSize: number,
+  cursors: { professionalCursor?: string; companyCursor?: string },
 ) {
-  return queryHomeCareDirectory({
-    locale,
-    serviceSlug,
-    citySlug,
-    filters: EMPTY_HOME_CARE_DIRECTORY_FILTERS,
-    sort: "relevance",
-    limit: 1,
-  }).total;
+  return await Promise.all([
+    getPublishedProfessionalCards({
+      locale,
+      filters: {
+        serviceSlug,
+        physicalCitySlug: citySlug,
+        verified: false,
+      },
+      pageSize,
+      ...(cursors.professionalCursor
+        ? { cursor: cursors.professionalCursor }
+        : {}),
+    }),
+    getPublishedCompanyCards({
+      locale,
+      filters: {
+        serviceSlug,
+        physicalCitySlug: citySlug,
+        verified: false,
+        sale: false,
+        rental: false,
+        delivery: false,
+        installation: false,
+        maintenance: false,
+      },
+      pageSize,
+      ...(cursors.companyCursor ? { cursor: cursors.companyCursor } : {}),
+    }),
+  ]);
 }
 
-function resolveIndexability(
-  locale: "fr" | "ar",
-  serviceSlug: string,
-  citySlug: string,
-) {
-  const override = findCombinationOverride(
-    "home-care-city",
-    serviceSlug,
-    citySlug,
-  );
-
-  return getHomeCareDirectoryIndexability({
-    kind: "service-city",
-    resultCount: getBaseResultCount(locale, serviceSlug, citySlug),
-    ...(override ? { explicitStatus: override.indexability } : {}),
+function indexability(count: number) {
+  return evaluateIndexability({
+    resultCount: count,
+    hasUniqueMetadata: true,
+    hasLocalRelevance: true,
+    hasUsefulContent: count > 0,
   });
 }
 
@@ -79,22 +102,24 @@ export async function generateMetadata({
 }: HomeCareServiceCityPageProps): Promise<Metadata> {
   const { locale: localeParam, service: serviceSlug, ville } = await params;
   const locale = requireAppLocale(localeParam);
-  redirectHomeCareServiceIfNeeded(locale, serviceSlug);
-  const context = requireDirectoryContext(serviceSlug, ville);
-  const service = localizeHomeCareService(context.service, locale);
-  const city = localizeHomeCareCity(context.city, locale);
-  const indexability = resolveIndexability(locale, service.slug, city.slug);
-
+  const { service, city } = await resolveContext(locale, serviceSlug, ville);
+  const [professionals, companies] = await results(
+    locale,
+    service.slug,
+    city.slug,
+    3,
+    {},
+  );
   return metadataWithFilters(
     buildServiceCityMetadata({
       locale,
-      serviceName: service.name,
+      serviceName: service.name ?? service.slug,
       serviceSlug: service.slug,
-      cityName: city.name,
+      cityName: city.name ?? city.slug,
       citySlug: city.slug,
-      title: interpolate(service.seoTitleCity, { city: city.name }),
-      description: interpolate(service.seoDescriptionCity, { city: city.name }),
-      indexability: indexability.status,
+      indexability: indexability(
+        professionals.items.length + companies.items.length,
+      ),
     }),
     searchParams,
   );
@@ -107,57 +132,80 @@ export default async function HomeCareServiceCityPage({
   const { locale: localeParam, service: serviceSlug, ville } = await params;
   const locale = requireAppLocale(localeParam);
   setRequestLocale(locale);
-  redirectHomeCareServiceIfNeeded(locale, serviceSlug);
-  const context = requireDirectoryContext(serviceSlug, ville);
-  const service = localizeHomeCareService(context.service, locale);
-  const city = localizeHomeCareCity(context.city, locale);
-  const query = parseHomeCareDirectoryParams(await searchParams);
-  const result = queryHomeCareDirectory({
-    locale,
-    serviceSlug: service.slug,
-    citySlug: city.slug,
-    filters: query.filters,
-    sort: query.sort,
-    ...(query.cursor ? { cursor: query.cursor } : {}),
-    limit: 3,
-  });
-  const indexability = resolveIndexability(locale, service.slug, city.slug);
+  const { service, city } = await resolveContext(locale, serviceSlug, ville);
+  const resolvedSearchParams = await searchParams;
+  const cursors = parseDiscoveryPaginationParams(resolvedSearchParams);
+  return (
+    <Suspense fallback={<DiscoverySkeleton page="home-care-service-city" />}>
+      <HomeCareCityContent locale={locale} service={service} city={city} cursors={cursors} />
+    </Suspense>
+  );
+}
+
+async function HomeCareCityContent({ locale, service, city, cursors }: {
+  locale: ReturnType<typeof requireAppLocale>;
+  service: NonNullable<Awaited<ReturnType<typeof getPublicService>>>;
+  city: NonNullable<Awaited<ReturnType<typeof getPublicCity>>>;
+  cursors: ReturnType<typeof parseDiscoveryPaginationParams>;
+}) {
+  const [[professionals, companies], t] = await Promise.all([
+    results(locale, service.slug, city.slug, 12, cursors),
+    getTranslations("homeCareDirectory"),
+  ]);
+  const serviceName = service.name ?? service.slug;
+  const cityName = city.name ?? city.slug;
+  const path = pathnames.homeCareServiceCity(
+    service.slug,
+    city.slug,
+  ) as `/${string}`;
   const document = buildServiceCityMetadata({
     locale,
-    serviceName: service.name,
+    serviceName,
     serviceSlug: service.slug,
-    cityName: city.name,
+    cityName,
     citySlug: city.slug,
-    title: interpolate(service.seoTitleCity, { city: city.name }),
-    description: interpolate(service.seoDescriptionCity, { city: city.name }),
-    indexability: indexability.status,
+    indexability: indexability(
+      professionals.items.length + companies.items.length,
+    ),
   });
-  const t = await getTranslations("homeCareDirectory");
   const jsonLd = buildHomeCareDirectoryJsonLd({
     breadcrumbs: document.breadcrumbs,
   });
-
   return (
     <>
       <script
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         type="application/ld+json"
       />
-      <HomeCareDirectoryPage
+      <PublicProviderDiscoveryPage
         breadcrumbs={document.breadcrumbs}
-        canonicalPath={document.canonicalPath}
-        cityName={city.name}
-        citySlug={city.slug}
-        context="city"
-        filters={query.filters}
-        intro={interpolate(service.introCity, { city: city.name })}
-        locale={locale}
-        localSupport={t("localSupport", { city: city.name })}
-        result={result}
-        serviceName={service.name}
-        serviceSlug={service.slug}
-        sort={query.sort}
-        title={interpolate(service.h1City, { city: city.name })}
+        companies={companies}
+        companiesNextHref={
+          companies.isDone
+            ? undefined
+            : withSearchParams(
+                path,
+                serializeDiscoveryPaginationParams({
+                  professionalCursor: cursors.professionalCursor,
+                  companyCursor: companies.continueCursor,
+                }),
+              )
+        }
+        eyebrow={t("eyebrow")}
+        intro={t("localSupport", { city: cityName })}
+        professionals={professionals}
+        professionalsNextHref={
+          professionals.isDone
+            ? undefined
+            : withSearchParams(
+                path,
+                serializeDiscoveryPaginationParams({
+                  professionalCursor: professionals.continueCursor,
+                  companyCursor: cursors.companyCursor,
+                }),
+              )
+        }
+        title={serviceName + " — " + cityName}
       />
     </>
   );
