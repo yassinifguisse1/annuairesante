@@ -376,6 +376,7 @@ function AuthLoadingState({ label }: { label: string }) {
 function PasswordAuthForm({
   flow,
   error,
+  googleSignIn,
   submitting,
   onFlowChange,
   onForgotPassword,
@@ -383,6 +384,7 @@ function PasswordAuthForm({
 }: {
   flow: AuthFlow;
   error: string | null;
+  googleSignIn: ReactNode;
   submitting: boolean;
   onFlowChange: (flow: AuthFlow) => void;
   onForgotPassword: () => void;
@@ -418,6 +420,8 @@ function PasswordAuthForm({
           {isSignIn ? t("signInLead") : t("signUpLead")}
         </p>
       </div>
+
+      {googleSignIn}
 
       <form aria-busy={submitting || undefined} onSubmit={onSubmit}>
         <fieldset
@@ -496,7 +500,7 @@ function PasswordAuthForm({
   );
 }
 
-function ConfiguredAuthPanel() {
+function ConfiguredAuthPanel({ googleAvailable }: { googleAvailable: boolean }) {
   const t = useTranslations("auth");
   const emailT = useTranslations("companyInvitation");
   const localeValue = useLocale();
@@ -615,16 +619,23 @@ function ConfiguredAuthPanel() {
   }
 
   if (!isAuthenticated) {
+    const googleSignIn = <GoogleSignIn initiallyAvailable={googleAvailable} />;
     return (
       <div className="grid gap-5">
         {view === "confirm-email" ? (
           <EmailConfirmationForm email={pendingEmail} onBack={backToCredentials} onResend={resendConfirmation} />
         ) : view === "reset-password" ? (
           <PasswordResetForm onBack={backToCredentials} />
-        ) : useEmailCode && emailCodeAvailable ? <EmailCodeForm /> : (
+        ) : useEmailCode && emailCodeAvailable ? (
+          <>
+            {googleSignIn}
+            <EmailCodeForm />
+          </>
+        ) : (
           <PasswordAuthForm
             error={error}
             flow={flow}
+            googleSignIn={googleSignIn}
             onFlowChange={changeFlow}
             onForgotPassword={() => {
               setError(null);
@@ -634,7 +645,6 @@ function ConfiguredAuthPanel() {
             submitting={submitting}
           />
         )}
-        {view === "credentials" && <GoogleSignIn />}
         {emailCodeAvailable && view === "credentials" && (
           <button
             className="justify-self-center text-sm font-bold text-[#09645f] underline-offset-4 hover:underline disabled:opacity-60"
@@ -658,7 +668,7 @@ function ConfiguredAuthPanel() {
   );
 }
 
-export function AuthPanel() {
+export function AuthPanel({ googleAvailable }: { googleAvailable: boolean }) {
   const t = useTranslations("auth");
   const isConfigured = useIsConvexConfigured();
 
@@ -675,7 +685,7 @@ export function AuthPanel() {
 
   return (
     <Suspense fallback={<AuthFormSkeleton label={t("loading")} />}>
-      <ConfiguredAuthPanel />
+      <ConfiguredAuthPanel googleAvailable={googleAvailable} />
     </Suspense>
   );
 }

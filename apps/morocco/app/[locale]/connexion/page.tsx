@@ -1,8 +1,10 @@
+import { fetchQuery } from "convex/nextjs";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { AuthPanel } from "@/components/auth/auth-panel";
+import { api } from "@/convex/_generated/api";
 import { requireAppLocale } from "@/routing/resolve";
 
 type SignInPageProps = {
@@ -28,6 +30,15 @@ export async function generateMetadata({
   };
 }
 
+/** The sign-in page must still render when Convex cannot be reached. */
+async function isGoogleAvailable() {
+  try {
+    return await fetchQuery(api.users.google.isAvailable);
+  } catch {
+    return false;
+  }
+}
+
 export default async function SignInPage({ params }: Pick<SignInPageProps, "params">) {
   const { locale: localeValue } = await params;
   const locale = requireAppLocale(localeValue);
@@ -35,7 +46,7 @@ export default async function SignInPage({ params }: Pick<SignInPageProps, "para
 
   return (
     <AuthPageShell>
-      <AuthPanel />
+      <AuthPanel googleAvailable={await isGoogleAvailable()} />
     </AuthPageShell>
   );
 }

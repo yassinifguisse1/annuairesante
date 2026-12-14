@@ -27,18 +27,15 @@ function GoogleMark() {
   );
 }
 
-/** The message sits below the form, so bring it on screen when it appears. */
-function showMessage(element: HTMLElement | null) {
-  element?.scrollIntoView({ block: "nearest" });
-}
-
 /**
  * Sign in and sign up are the same Google step: a first sign-in creates the
- * account. Renders nothing until this deployment has Google credentials.
+ * account. Renders nothing until this deployment has Google credentials;
+ * `initiallyAvailable` is the server's answer, so the button comes with the
+ * form instead of after the first client query.
  */
-export function GoogleSignIn() {
+export function GoogleSignIn({ initiallyAvailable }: { initiallyAvailable: boolean }) {
   const t = useTranslations("auth");
-  const available = useQuery(api.users.google.isAvailable);
+  const available = useQuery(api.users.google.isAvailable) ?? initiallyAvailable;
   const { signIn } = useAuthActions();
   const [busy, setBusy] = useState(false);
   const searchParams = useSearchParams();
@@ -72,11 +69,6 @@ export function GoogleSignIn() {
 
   return (
     <div className="grid gap-4">
-      <div className="flex items-center gap-3 text-sm text-[#516763]">
-        <span aria-hidden="true" className="h-px flex-1 bg-[#d5ded6]" />
-        {t("orDivider")}
-        <span aria-hidden="true" className="h-px flex-1 bg-[#d5ded6]" />
-      </div>
       <button
         className="inline-flex min-h-[3.25rem] w-full items-center justify-center gap-3 rounded-lg border border-[#7c9087] bg-white px-5 text-sm font-semibold text-[#142d32] transition-colors enabled:hover:bg-[#eef3ee] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#08685e] disabled:cursor-wait disabled:opacity-60"
         disabled={busy}
@@ -90,7 +82,12 @@ export function GoogleSignIn() {
         )}
         {t("continueWithGoogle")}
       </button>
-      {error && <p className="scroll-mb-6 text-sm text-[#8d382b]" ref={showMessage} role="alert">{t(error)}</p>}
+      {error && <p className="text-sm text-[#8d382b]" role="alert">{t(error)}</p>}
+      <div className="flex items-center gap-3 text-sm text-[#516763]">
+        <span aria-hidden="true" className="h-px flex-1 bg-[#d5ded6]" />
+        {t("orDivider")}
+        <span aria-hidden="true" className="h-px flex-1 bg-[#d5ded6]" />
+      </div>
     </div>
   );
 }
