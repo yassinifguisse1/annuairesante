@@ -38,7 +38,7 @@ const company = {
 };
 
 describe("buildAccountNavigation", () => {
-  it("keeps claims and discovery available and opens the profile for an account without activities", () => {
+  it("keeps claims and discovery available and opens onboarding for an account without activities", () => {
     const model = buildAccountNavigation({
       activities: [],
     });
@@ -47,7 +47,7 @@ describe("buildAccountNavigation", () => {
       model.personal.map((item) => item.href),
       ["/espace/revendications"],
     );
-    assert.equal(model.landingHref, "/espace/compte");
+    assert.equal(model.landingHref, "/espace/onboarding");
     assert.deepEqual(
       model.discover.map((item) => item.href),
       [

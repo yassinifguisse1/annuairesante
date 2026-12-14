@@ -80,7 +80,7 @@ test("onboarding offers to claim an existing published listing instead of a dupl
   await registerProvider(page, `claim-onboarding-${suffix}@example.test`);
   await page.goto("/en/espace/onboarding?type=professional");
   // Same name, typed differently: case and courtesy title are ignored.
-  await page.getByLabel(en.provider.publicName).fill(name.replace("Dr ", "").toUpperCase());
+  await page.getByLabel(en.provider.onboardingProfessionalName).fill(name.replace("Dr ", "").toUpperCase());
 
   const notice = page.getByTestId("onboarding-existing-listing");
   await expect(notice.getByRole("heading", { name: flow.existsTitle })).toBeVisible();
@@ -103,7 +103,7 @@ test("onboarding normalizes a hand-typed slug and explains why Create is disable
   await expect(create).toBeDisabled();
   await expect(page.getByText(flow.disabledNeedName)).toBeVisible();
 
-  await page.getByLabel(en.provider.publicName).fill("أحمد بنعلي");
+  await page.getByLabel(en.provider.onboardingProfessionalName).fill("أحمد بنعلي");
   await expect(page.getByLabel(en.provider.slug)).toHaveValue("ahmd-bnali");
   await expect(page.getByText(flow.slugFromArabic)).toBeVisible();
 
@@ -116,4 +116,23 @@ test("onboarding normalizes a hand-typed slug and explains why Create is disable
   await page.getByLabel(en.provider.slug).fill("!!!");
   await expect(create).toBeDisabled();
   await expect(page.getByText(flow.disabledNeedSlug)).toBeVisible();
+});
+
+test("a new account picks what it is and only has to give a name", async ({ page }) => {
+  const name = `Simple Start ${suffix}`;
+  await registerProvider(page, `simple-start-${suffix}@example.test`);
+
+  for (const slug of [`simple-start-${suffix}`, `simple-start-${suffix}-2`]) {
+    await page.goto("/en/espace/onboarding");
+    await page.getByRole("link", { name: en.provider.professionalCardTitle }).click();
+    await expect(page.getByRole("heading", { name: en.provider.createProfessionalTitle })).toBeVisible();
+    await page.goBack();
+    await page.getByRole("link", { name: en.provider.companyCardTitle }).click();
+    await page.getByLabel(en.provider.onboardingCompanyName).fill(name);
+    // The second listing has the same name: its link moves to a free one by itself.
+    await expect(page.getByText(`/en/entreprise/${slug}`, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: en.provider.create }).click();
+    await expect(page).toHaveURL(new RegExp(`/en/espace/entreprise/${slug}\\?created=1$`));
+    await expect(page.getByText(en.provider.created)).toBeVisible();
+  }
 });

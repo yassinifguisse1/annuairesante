@@ -30,7 +30,10 @@ export async function registerProvider(page: Page, email: string) {
   await page.goto("/en/connexion");
   await submitCredentials(page, email, "register");
   await confirmEmailCode(page, email);
-  await expect(page).toHaveURL(/\/en\/espace\/compte$/);
+  // A new account is invited to add its listing; tests continue from its settings.
+  await expect(page).toHaveURL(/\/en\/espace\/onboarding$/);
+  await expect(page.getByRole("heading", { name: "Welcome! Let’s create your listing." })).toBeVisible();
+  await page.goto("/en/espace/compte");
 }
 
 /** Signs in with an emailed code (the "email-code" provider). */
@@ -54,9 +57,10 @@ export async function signInAdmin(page: Page) {
 
 export async function createListing(page: Page, kind: "company" | "professional", name: string, slug: string) {
   await page.goto(`/en/espace/onboarding?type=${kind}`);
-  await page.getByLabel("Public name").fill(name);
-  await page.getByLabel("Public URL").fill(slug);
-  await page.getByRole("button", { name: "Create draft" }).click();
+  await page.getByLabel(kind === "company" ? "Company name" : "First and last name").fill(name);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByLabel("Your page link").fill(slug);
+  await page.getByRole("button", { name: "Create my listing" }).click();
   const route = kind === "company" ? "entreprise" : "professionnel";
   const path = `/en/espace/${route}/${slug}`;
   await expect(page).toHaveURL(new RegExp(`${path}(?:\\?|$)`));

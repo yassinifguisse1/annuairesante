@@ -314,7 +314,10 @@ export function buildAccountNavigation(options: {
       },
     ],
     activities,
-    landingHref: landingActivity ? providerActivityEntryHref(landingActivity) : pathnames.workspaceAccount,
+    landingHref: landingActivity
+      ? providerActivityEntryHref(landingActivity)
+      // A new account starts by adding its listing, not in its settings.
+      : options.activities.length === 0 ? pathnames.workspaceOnboarding : pathnames.workspaceAccount,
     addActivityHref: pathnames.workspaceOnboarding,
   };
 }

@@ -129,9 +129,12 @@ export function ProfessionalOverview({ workspace, locale }: { workspace: Profess
           <div className="grid min-w-0 items-start gap-4 sm:gap-5 @3xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
             <div className="grid min-w-0 gap-4 sm:gap-5">
               <ProfileReadinessCard areaNames={areaNames} locale={locale} locationNames={locationNames} workspace={workspace} />
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3 sm:gap-4">
-                {metricCards}
-              </div>
+              {/* Before a first publication the checklist already shows what is missing. */}
+              {everPublished ? (
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3 sm:gap-4">
+                  {metricCards}
+                </div>
+              ) : null}
             </div>
 
             <div className="grid min-w-0 gap-4 sm:gap-5">

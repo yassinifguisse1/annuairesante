@@ -119,7 +119,7 @@ test("the owner deletes a draft created by mistake after confirming", async ({ p
 
   await page.getByRole("button", { name: control.delete.trigger }).click();
   await dialog.getByRole("button", { name: control.delete.confirm }).click();
-  await expect(page).toHaveURL(/\/en\/espace(?:\/compte)?(?:\?|$)/);
+  await expect(page).toHaveURL(/\/en\/espace\/onboarding$/);
   await expect(page.getByText(name, { exact: true })).toHaveCount(0);
 
   await page.goto(listing);

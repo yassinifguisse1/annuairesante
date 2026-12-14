@@ -64,7 +64,8 @@ export const legalConfig: LegalConfig = {
   contactEmail: placeholder,
   dataRightsEmail: placeholder,
   cndpFiling: placeholder,
-  hostingProvider: placeholder,
+  // Source: vercel.com/legal/privacy-policy, read on 2026-12-14.
+  hostingProvider: provided("Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, USA"),
 };
 
 export type LegalFactKey = keyof LegalConfig;

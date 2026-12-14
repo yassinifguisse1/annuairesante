@@ -100,6 +100,16 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
     { section: "branches", icon: MapPin, count: activeBranches.length, detail: summarizeNames(branchNames) ?? t("companyOverview.emptyActiveBranches"), accent: "bg-[#eaf0fb] text-[#334e7a]" },
   ] as const;
 
+  // Before a first publication there is nothing to count: the checklist leads.
+  const isFirstDraft =
+    managed.publishedAt === undefined &&
+    (managed.profileStatus === "draft" || managed.profileStatus === "pending_review");
+  const checklistCard = (
+    <ListingChecklistCard defaultOpen={isFirstDraft} items={items} locale={locale}>
+      <RecommendedChecklist slug={managed.slug} target={{ kind: "company", companyId: managed._id }} />
+    </ListingChecklistCard>
+  );
+
   return (
     <div className="@container grid min-w-0 gap-4 sm:gap-5">
       <ListingPublicationCard
@@ -113,7 +123,7 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
       />
       <ListingStatusNotice locale={locale} notice={membershipRole === null ? undefined : statusNotice} />
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3 sm:gap-4">
+      {isFirstDraft ? null : <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3 sm:gap-4">
         {canViewLeads && <NewLeadMetric data={leads} href={leadsHref} />}
         {operations.map(({ section, icon, count, detail, ...style }) => (
           <ListingMetricCard
@@ -126,17 +136,19 @@ export function CompanyOverview({ workspace, locale }: { workspace: CompanyWorks
             value={formatNumber(count, locale)}
           />
         ))}
-      </div>
+      </div>}
 
       <div className="grid min-w-0 items-start gap-4 sm:gap-5 @3xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4 sm:gap-5">
-          {canViewLeads && <ProviderFollowUpReminders provider={{ kind: "company", id: managed._id }} slug={managed.slug} />}
-          <ListingLeadActivity canView={canViewLeads} data={leads} href={leadsHref} locale={locale} />
+          {isFirstDraft ? checklistCard : (
+            <>
+              {canViewLeads && <ProviderFollowUpReminders provider={{ kind: "company", id: managed._id }} slug={managed.slug} />}
+              <ListingLeadActivity canView={canViewLeads} data={leads} href={leadsHref} locale={locale} />
+            </>
+          )}
         </div>
         <div className="grid min-w-0 gap-4 sm:gap-5">
-          <ListingChecklistCard items={items} locale={locale}>
-            <RecommendedChecklist slug={managed.slug} target={{ kind: "company", companyId: managed._id }} />
-          </ListingChecklistCard>
+          {isFirstDraft ? null : checklistCard}
           <ListingVerificationCard
             href={providerWorkspaceSectionHref(pathnames.workspaceCompany(managed.slug), "verification")}
             roleNote={membershipRole !== null && membershipRole !== "owner" ? t("listingOverview.verificationManagerNote") : undefined}
